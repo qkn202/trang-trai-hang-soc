@@ -1427,209 +1427,364 @@
     }
 
     /* =====================================================================
-       HPVN EMBED MODE (?embed=1) — Compact Fit Inside #puzzleArcadeDialog
+       HPVN EMBED MODE (?embed=1) — Maximum Full-Bleed Board Scale (Desktop + Mobile)
        ===================================================================== */
     body.is-embed .hs-sk-shell {
-      padding: 5px 7px;
-      gap: 5px;
+      padding: 1px 2px;
+      gap: 2px;
       box-shadow: none;
     }
 
     body.is-embed .hs-sk-header {
-      padding: 4px 8px;
-      gap: 5px;
-      border-radius: 11px;
+      flex-wrap: nowrap;
+      padding: 1px 5px;
+      gap: 4px;
+      border-width: 1px;
+      border-radius: 8px;
+      box-shadow: 0 2px 0 var(--hs-wood);
     }
 
     body.is-embed .hs-sk-brand {
       display: none;
     }
 
+    body.is-embed .hs-sk-mode-btn {
+      min-block-size: 26px;
+      min-inline-size: 0;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    body.is-embed .hs-sk-stats {
+      flex-wrap: nowrap;
+      gap: 3px;
+    }
+
+    body.is-embed .hs-sk-pill {
+      min-block-size: 24px;
+      padding: 1px 6px;
+      font-size: 11px;
+      gap: 3px;
+    }
+
+    body.is-embed .hs-sk-pill .lbl {
+      display: none;
+    }
+
+    body.is-embed .hs-sk-pill img {
+      width: 13px;
+      height: 13px;
+    }
+
+    body.is-embed .hs-sk-icon-btn {
+      min-block-size: 26px;
+      min-inline-size: 26px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
     body.is-embed .hs-sk-evo-bar {
-      padding: 3px 8px;
-      gap: 6px;
-      border-radius: 10px;
+      padding: 2px 5px;
+      gap: 3px;
+      border-width: 1px;
+      border-radius: 8px;
+    }
+
+    body.is-embed .hs-sk-evo-label,
+    body.is-embed .hs-sk-evo-peak {
+      display: none;
     }
 
     body.is-embed .hs-sk-evo-node {
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
     }
 
     body.is-embed .hs-sk-evo-node img {
-      width: 19px;
-      height: 19px;
+      width: 16px;
+      height: 16px;
+    }
+
+    body.is-embed .hs-sk-evo-node .evo-num {
+      display: none;
+    }
+
+    body.is-embed .hs-sk-stage-area {
+      max-inline-size: none;
+      gap: 5px;
+    }
+
+    body.is-embed .hs-sk-board-wrap {
+      gap: 0;
+    }
+
+    /* Overlay status toast over lower rim of barrel in embed mode so it never steals 38px of vertical board height! */
+    body.is-embed .hs-sk-banner {
+      position: absolute;
+      inset: auto 50% 8px auto;
+      transform: translateX(50%);
+      margin: 0;
     }
 
     body.is-embed .hs-sk-board-frame {
-      padding: 5px;
-      border-radius: 16px;
+      padding: 2px;
+      border-width: 1.5px;
+      border-radius: 11px;
+      box-shadow: 0 3px 0 var(--farm-wood-darkest), 0 8px 18px var(--farm-shadow-deep);
     }
 
     body.is-embed .hs-sk-dock {
-      padding: 7px;
-      gap: 6px;
-      border-radius: 14px;
+      padding: 5px;
+      gap: 5px;
+      border-radius: 11px;
     }
 
-    @media (min-width: 841px) and (min-height: 521px) {
+    body.is-embed .hs-sk-guide {
+      display: none;
+    }
+
+    /* Desktop/Mid-width Embed: Move 11-fruit evo ladder into Right Column so Barrel spans FULL height (~572×772)! */
+    @media (min-width: 580px) and (min-height: 400px) {
+      body.is-embed .hs-sk-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(178px, 21.5%, 220px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 3px 6px;
+        padding: 2px 4px;
+      }
+      body.is-embed .hs-sk-header {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+      body.is-embed .hs-sk-evo-bar {
+        grid-column: 2;
+        grid-row: 2;
+        padding: 5px 4px;
+        border-radius: 10px;
+      }
+      body.is-embed .hs-sk-evo-track {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        overflow: visible;
+      }
+      body.is-embed .hs-sk-evo-sep {
+        display: none;
+      }
+      body.is-embed .hs-sk-evo-node {
+        width: 24px;
+        height: 24px;
+      }
+      body.is-embed .hs-sk-evo-node img {
+        width: 18px;
+        height: 18px;
+      }
       body.is-embed .hs-sk-stage-area {
-        grid-template-columns: minmax(0, 1fr) 244px;
-        gap: 8px;
+        display: contents;
+      }
+      body.is-embed .hs-sk-board-wrap {
+        grid-column: 1;
+        grid-row: 2 / 4;
+        min-block-size: 0;
+        min-inline-size: 0;
+      }
+      body.is-embed .hs-sk-dock {
+        grid-column: 2;
+        grid-row: 3;
+        min-block-size: 0;
+        min-inline-size: 0;
+      }
+      body.is-embed .hs-sk-preview-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
       }
       body.is-embed .hs-sk-well {
-        min-block-size: 94px;
-        padding: 5px;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        min-block-size: 80px;
+        padding: 4px;
+        gap: 3px;
       }
       body.is-embed .hs-sk-well-orb {
-        width: 44px;
-        height: 44px;
+        width: 38px;
+        height: 38px;
       }
       body.is-embed .hs-sk-well-orb img {
-        width: 30px;
-        height: 30px;
+        width: 26px;
+        height: 26px;
       }
       body.is-embed .hs-sk-fever-btn {
-        block-size: 42px;
+        block-size: 38px;
+        font-size: 11.5px;
       }
       body.is-embed .hs-sk-tool-btn {
-        block-size: 44px;
+        block-size: 38px;
+        font-size: 11px;
       }
     }
 
     @media (max-height: 520px) and (min-width: 561px) {
       body.is-embed .hs-sk-shell {
-        padding: 3px 6px;
-        gap: 3px;
+        padding: 1px 3px;
+        gap: 2px;
       }
       body.is-embed .hs-sk-stage-area {
-        grid-template-columns: minmax(0, 1fr) minmax(228px, min(252px, 36vw));
-        gap: 6px;
-      }
-      body.is-embed .hs-sk-dock {
-        padding: 5px;
-        gap: 4px;
-      }
-      body.is-embed .hs-sk-well {
-        min-block-size: 76px;
-        padding: 4px;
-      }
-      body.is-embed .hs-sk-well-orb {
-        width: 36px;
-        height: 36px;
-      }
-      body.is-embed .hs-sk-well-orb img {
-        width: 24px;
-        height: 24px;
-      }
-      body.is-embed .hs-sk-fever-btn {
-        block-size: 38px;
-      }
-      body.is-embed .hs-sk-tool-btn {
-        block-size: 38px;
-      }
-    }
-
-    @media (max-width: 600px) {
-      body.is-embed .hs-sk-shell {
-        padding: 3px 4px;
-        gap: 3px;
-      }
-      body.is-embed .hs-sk-header {
-        padding: 3px 5px;
-        gap: 4px;
-        justify-content: center;
-      }
-      body.is-embed .hs-sk-modes {
-        width: 100%;
-        justify-content: center;
-      }
-      body.is-embed .hs-sk-mode-btn {
-        flex: 1 1 0;
-        min-block-size: 32px;
-        padding: 0 6px;
-        font-size: 11px;
-      }
-      body.is-embed .hs-sk-stats {
-        width: 100%;
-        gap: 3px;
-      }
-      body.is-embed .hs-sk-pill {
-        min-block-size: 28px;
-        padding: 2px 5px;
-        font-size: 10.5px;
-      }
-      body.is-embed .hs-sk-pill.is-combo {
-        min-inline-size: 54px;
-      }
-      body.is-embed .hs-sk-icon-btn {
-        min-block-size: 30px;
-        padding: 0 6px;
-        font-size: 10.5px;
-      }
-      body.is-embed .hs-sk-evo-bar {
-        padding: 2px 4px;
-      }
-      body.is-embed .hs-sk-evo-node {
-        width: 23px;
-        height: 23px;
-      }
-      body.is-embed .hs-sk-evo-node img {
-        width: 16px;
-        height: 16px;
-      }
-      body.is-embed .hs-sk-evo-node .evo-num {
-        display: none;
-      }
-      body.is-embed .hs-sk-stage-area {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
-        gap: 4px;
-      }
-      body.is-embed .hs-sk-board-frame {
-        padding: 3px;
-        border-radius: 13px;
-      }
-      body.is-embed .hs-sk-dock {
-        padding: 4px 5px;
-        gap: 4px;
-        border-radius: 12px;
-      }
-      body.is-embed .hs-sk-well {
-        min-block-size: 38px;
-        padding: 3px 6px;
+        grid-template-columns: minmax(0, 1fr) clamp(174px, 26vw, 214px);
         gap: 5px;
       }
+      body.is-embed .hs-sk-dock {
+        padding: 4px;
+        gap: 4px;
+      }
+      body.is-embed .hs-sk-well {
+        min-block-size: 66px;
+        padding: 3px;
+      }
       body.is-embed .hs-sk-well-orb {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
       }
       body.is-embed .hs-sk-well-orb img {
         width: 20px;
         height: 20px;
       }
-      body.is-embed .hs-sk-well-head {
+      body.is-embed .hs-sk-fever-btn,
+      body.is-embed .hs-sk-tool-btn {
+        block-size: 32px;
+      }
+    }
+
+    /* Narrow Portrait Phone Embed (<= 579px): Edge-to-edge 388px barrel + 2-row dock + ZERO header overflow! */
+    @media (max-width: 579px) {
+      body.is-embed .hs-sk-shell {
+        padding: 1px 0;
+        gap: 2px;
+      }
+      body.is-embed .hs-sk-header {
+        margin-inline: 2px;
+        padding: 2px 3px;
+        gap: 2px;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+      body.is-embed .hs-sk-modes {
+        width: auto;
+        flex: 0 1 auto;
+        min-inline-size: 0;
+        padding: 1px;
+        gap: 1px;
+      }
+      body.is-embed .hs-sk-mode-btn {
+        flex: 0 1 auto;
+        min-block-size: 26px;
+        padding: 0 4px;
+        font-size: 9.5px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-sk-stats {
+        width: auto;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        justify-content: flex-end;
+        gap: 2px;
+      }
+      body.is-embed .hs-sk-stats > .hs-sk-pill:nth-child(2) {
+        display: none;
+      }
+      body.is-embed .hs-sk-pill {
+        min-block-size: 24px;
+        padding: 1px 4px;
         font-size: 9.5px;
       }
-      body.is-embed .hs-sk-well-name {
-        font-size: 10.5px;
+      body.is-embed .hs-sk-pill.is-combo {
+        min-inline-size: 0;
+        padding: 1px 4px;
       }
-      body.is-embed .hs-sk-dock-actions {
+      body.is-embed .hs-sk-icon-btn {
+        min-block-size: 26px;
+        min-inline-size: 24px;
+        padding: 0 4px;
+        font-size: 9.5px;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-sk-evo-bar {
+        margin-inline: 2px;
+        padding: 1px 3px;
+      }
+      body.is-embed .hs-sk-evo-node {
+        width: 19px;
+        height: 19px;
+      }
+      body.is-embed .hs-sk-evo-node img {
+        width: 14px;
+        height: 14px;
+      }
+      body.is-embed .hs-sk-stage-area {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 2px;
+      }
+      body.is-embed .hs-sk-board-frame {
+        padding: 1px;
+        border-width: 1px 0;
+        border-radius: 6px;
+        box-shadow: none;
+      }
+      body.is-embed .hs-sk-dock {
+        margin-inline: 2px;
+        padding: 3px 4px;
+        gap: 3px;
+        border-radius: 10px;
+      }
+      body.is-embed .hs-sk-preview-pair {
         gap: 4px;
       }
+      body.is-embed .hs-sk-well {
+        min-block-size: 30px;
+        padding: 2px 5px;
+        gap: 4px;
+      }
+      body.is-embed .hs-sk-well-orb {
+        width: 22px;
+        height: 22px;
+      }
+      body.is-embed .hs-sk-well-orb img {
+        width: 16px;
+        height: 16px;
+      }
+      body.is-embed .hs-sk-well-head {
+        font-size: 8.5px;
+      }
+      body.is-embed .hs-sk-well-name {
+        font-size: 10px;
+      }
+      /* Collapse bottom dock actions into ONE row: Snitch Tiến Hóa + Lắc Vại (#btnHoldWell above handles Hold/Swap!) */
+      body.is-embed .hs-sk-dock-actions {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 3px;
+      }
+      body.is-embed .hs-sk-tools {
+        display: contents;
+      }
+      body.is-embed #btnHold {
+        display: none;
+      }
       body.is-embed .hs-sk-fever-btn {
-        block-size: 36px;
-        font-size: 11px;
-        padding: 0 8px;
+        block-size: 32px;
+        font-size: 10px;
+        padding: 0 6px;
       }
       body.is-embed .hs-sk-tool-btn {
-        block-size: 38px;
-        font-size: 10.5px;
-        padding: 2px 6px;
+        block-size: 32px;
+        font-size: 10px;
+        padding: 2px 5px;
       }
       body.is-embed .hs-sk-tool-btn img {
-        width: 18px;
-        height: 18px;
+        width: 15px;
+        height: 15px;
       }
     }
   </style>
@@ -1981,16 +2136,16 @@
     const FIXED_DT = 1 / 60;
     const SUBSTEPS = 8;
 
-    // Virtual World Geometry (resolution-independent physics!)
+    // Virtual World Geometry (resolution-independent physics — identical 440×530 barrel interior with slim outer frame!)
     const CLASSIC_WORLD = {
-      w: 480,
-      h: 660,
-      boxLeft: 20,
-      boxRight: 460,
-      boxTop: 108,
-      boxBottom: 638,
-      dangerY: 128,
-      spawnY: 54,
+      w: 458,
+      h: 618,
+      boxLeft: 9,
+      boxRight: 449,
+      boxTop: 80,
+      boxBottom: 610,
+      dangerY: 100,
+      spawnY: 41,
       gravity: 1120,
     };
 
@@ -2533,9 +2688,12 @@
       if (wrapRect.width <= 0 || wrapRect.height <= 0) return;
 
       const framePad = IS_EMBED
-        ? (window.innerWidth <= 600 ? 10 : 14)
+        ? (window.innerWidth <= 579 ? 2 : 6)
         : (window.innerWidth <= 840 || window.innerHeight <= 520 ? 12 : 18);
-      const bannerReserve = (boardBanner ? Math.max(28, boardBanner.offsetHeight) : 28) + 10;
+      // In embed mode, .hs-sk-banner is overlaid cleanly over the lower rim — 0px stolen from barrel height!
+      const bannerReserve = IS_EMBED
+        ? 0
+        : (boardBanner ? Math.max(28, boardBanner.offsetHeight) : 28) + 10;
       const availW = Math.max(160, wrapRect.width - framePad);
       const availH = Math.max(160, wrapRect.height - framePad - bannerReserve);
 
@@ -3717,18 +3875,18 @@
       ctx.strokeStyle = 'rgba(244, 198, 104, 0.55)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(w.boxLeft - 4, 8);
-      ctx.quadraticCurveTo(w.w * 0.5, 22, w.boxRight + 4, 8);
+      ctx.moveTo(w.boxLeft - 2, 4);
+      ctx.quadraticCurveTo(w.w * 0.5, 14, w.boxRight + 2, 4);
       ctx.stroke();
       for (let i = 0; i < 8; i++) {
         const t = (i + 0.5) / 8;
         const fx = (w.boxLeft + 6) + t * (w.boxRight - w.boxLeft - 12);
-        const fy = 10 + Math.sin(t * Math.PI) * 7;
+        const fy = 5 + Math.sin(t * Math.PI) * 5;
         ctx.fillStyle = houseColors[i % 4];
         ctx.beginPath();
-        ctx.moveTo(fx - 7, fy);
-        ctx.lineTo(fx + 7, fy);
-        ctx.lineTo(fx, fy + 13);
+        ctx.moveTo(fx - 6, fy);
+        ctx.lineTo(fx + 6, fy);
+        ctx.lineTo(fx, fy + 9);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = 'rgba(255, 236, 178, 0.55)';
@@ -3892,12 +4050,12 @@
         ctx.strokeStyle = '#331709';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(aimX - 16, w.spawnY - 26, 32, 13, 6);
+        ctx.roundRect(aimX - 15, w.spawnY - 22, 30, 12, 6);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#a61c1c';
         ctx.beginPath();
-        ctx.arc(aimX, w.spawnY - 19.5, 3.5, 0, Math.PI * 2);
+        ctx.arc(aimX, w.spawnY - 16, 3.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -3941,23 +4099,24 @@
       ctx.stroke();
 
       // Brass corner rivets & mid-barrel iron bands
+      const rivetX = w.boxLeft * 0.5;
       const rivets = [
-        [10, w.boxTop + 14],
-        [w.w - 10, w.boxTop + 14],
-        [10, w.boxTop + 155],
-        [w.w - 10, w.boxTop + 155],
-        [10, w.boxBottom - 128],
-        [w.w - 10, w.boxBottom - 128],
-        [10, w.boxBottom + 11],
-        [w.w - 10, w.boxBottom + 11],
+        [rivetX, w.boxTop + 14],
+        [w.w - rivetX, w.boxTop + 14],
+        [rivetX, w.boxTop + 155],
+        [w.w - rivetX, w.boxTop + 155],
+        [rivetX, w.boxBottom - 128],
+        [w.w - rivetX, w.boxBottom - 128],
+        [rivetX, w.boxBottom + (w.h - w.boxBottom) * 0.5],
+        [w.w - rivetX, w.boxBottom + (w.h - w.boxBottom) * 0.5],
       ];
       for (const [rx, ry] of rivets) {
         ctx.fillStyle = '#f4c668';
         ctx.beginPath();
-        ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 2.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#331709';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.1;
         ctx.stroke();
       }
     }

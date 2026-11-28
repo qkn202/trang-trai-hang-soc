@@ -1454,11 +1454,11 @@
     }
 
     /* =====================================================================
-       HPVN EMBED MODE (?embed=1) — COMPACT FIT INSIDE #puzzleArcadeDialog
+       HPVN EMBED MODE (?embed=1) — MAXIMUM FULL-BLEED LAWN SCALE (DESKTOP + MOBILE)
        ===================================================================== */
     body.is-embed .hs-pvz-shell {
-      padding: 4px 6px;
-      gap: 4px;
+      padding: 1px 2px;
+      gap: 2px;
       box-shadow: none;
     }
 
@@ -1467,40 +1467,65 @@
     }
 
     body.is-embed .hs-pvz-header {
-      padding: 4px 7px;
-      gap: 5px;
-      border-radius: 10px;
-      border-width: 1.5px;
+      flex-wrap: nowrap;
+      padding: 1px 5px;
+      gap: 4px;
+      border-radius: 8px;
+      border-width: 1px;
       box-shadow: 0 2px 0 var(--hs-wood);
       min-inline-size: 0;
       max-inline-size: 100%;
+    }
+
+    body.is-embed .hs-pvz-btn,
+    body.is-embed .hs-pvz-mode-btn {
+      min-block-size: 26px;
+      min-inline-size: 0;
+      padding: 0 7px;
+      font-size: 11px;
     }
 
     body.is-embed .hs-pvz-ribbon {
-      min-block-size: 36px;
-      padding: 3px 8px;
-      gap: 6px;
-      border-radius: 9px;
-      border-width: 1.5px;
+      min-block-size: 24px;
+      padding: 1px 5px;
+      gap: 4px;
+      border-radius: 7px;
+      border-width: 1px;
       box-shadow: 0 2px 0 var(--hs-wood);
       min-inline-size: 0;
       max-inline-size: 100%;
     }
 
+    body.is-embed .hs-pvz-tip {
+      display: none;
+    }
+
+    body.is-embed .hs-pvz-pill {
+      min-block-size: 22px;
+      padding: 1px 5px;
+      font-size: 10.5px;
+    }
+
+    body.is-embed .hs-pvz-sun-pill {
+      min-block-size: 22px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+
     body.is-embed .hs-pvz-stage {
-      gap: 5px;
-      max-inline-size: 100%;
+      gap: 2px;
+      max-inline-size: none;
       min-inline-size: 0;
     }
 
     body.is-embed .hs-pvz-board-frame {
-      padding: 4px;
-      border-width: 2px;
-      border-radius: 12px;
+      padding: 1px;
+      border-width: 1px;
+      border-radius: 8px;
       box-shadow:
-        0 3px 0 var(--hs-wood),
-        0 8px 18px var(--farm-shadow-deep),
-        inset 0 1.5px 0 var(--pvz-inset-light);
+        0 2px 0 var(--hs-wood),
+        0 6px 14px var(--farm-shadow-deep),
+        inset 0 1px 0 var(--pvz-inset-light);
     }
 
     body.is-embed dialog.hs-pvz-dialog {
@@ -1512,117 +1537,137 @@
       inline-size: min(740px, calc(100vw - 16px));
     }
 
-    @media (min-width: 841px) and (min-height: 521px) {
-      body.is-embed .hs-pvz-btn,
-      body.is-embed .hs-pvz-mode-btn {
-        min-block-size: 32px;
-        font-size: 11.5px;
-      }
+    @media (min-width: 560px) and (min-height: 400px) {
       body.is-embed .hs-pvz-dock {
-        height: 76px;
-        padding: 5px 7px;
-        border-radius: 12px;
-        border-width: 2px;
-      }
-      body.is-embed .hs-pvz-seed img {
-        width: 28px;
-        height: 28px;
-      }
-      body.is-embed .hs-pvz-tool img {
-        width: 22px;
-        height: 22px;
-      }
-    }
-
-    @media (max-width: 559px) {
-      body.is-embed .hs-pvz-shell {
-        padding: 3px 4px;
-        gap: 4px;
-      }
-      body.is-embed .hs-pvz-header {
+        height: 58px;
         padding: 3px 5px;
-        gap: 4px;
-      }
-      body.is-embed .hs-pvz-modes {
-        flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      body.is-embed .hs-pvz-mode-btn {
-        min-block-size: 34px;
-        min-inline-size: 0;
-        padding: 0 6px;
-        font-size: 11px;
-      }
-      body.is-embed .hs-pvz-actions {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 3px;
-        min-inline-size: 0;
-      }
-      body.is-embed .hs-pvz-btn {
-        flex: 1 1 auto;
-        min-inline-size: 0;
-        min-block-size: 34px;
-        padding: 0 4px;
-        font-size: 10.5px;
-        gap: 2px;
-        overflow: hidden;
-      }
-      body.is-embed #btnAlmanac {
-        flex: 1.35 1 auto;
-      }
-      body.is-embed .hs-pvz-btn img {
-        width: 12px;
-        height: 12px;
-      }
-      body.is-embed .hs-pvz-ribbon {
-        min-block-size: 36px;
-        padding: 2px 5px;
-        gap: 4px;
-      }
-      body.is-embed .hs-pvz-mini-step {
-        min-inline-size: 30px;
-        min-block-size: 30px;
-        width: 30px;
-        height: 30px;
-        font-size: 13px;
-      }
-      body.is-embed .hs-pvz-dock {
-        height: auto;
-        padding: 4px 5px;
-        gap: 4px;
-        border-radius: 11px;
-        border-width: 2px;
-      }
-      body.is-embed .hs-pvz-seeds {
-        gap: 3px;
+        border-radius: 10px;
+        border-width: 1.5px;
       }
       body.is-embed .hs-pvz-seed {
-        min-block-size: 52px;
-        padding: 3px 2px 2px;
+        padding: 2px 3px;
       }
       body.is-embed .hs-pvz-seed img {
-        width: 22px;
-        height: 22px;
-      }
-      body.is-embed .hs-pvz-seed-name,
-      body.is-embed .hs-pvz-seed-cost {
-        font-size: 9.5px;
-      }
-      body.is-embed .hs-pvz-tools {
-        padding-top: 4px;
-        gap: 4px;
-      }
-      body.is-embed .hs-pvz-tool {
-        min-block-size: 36px;
-        padding: 3px 6px;
-        font-size: 10.5px;
-        gap: 4px;
+        width: 24px;
+        height: 24px;
       }
       body.is-embed .hs-pvz-tool img {
         width: 18px;
         height: 18px;
+      }
+    }
+
+    /* Narrow Portrait Phone Embed (<= 559px): Single-row header + edge-to-edge full-width lawn! */
+    @media (max-width: 559px) {
+      body.is-embed .hs-pvz-shell {
+        padding: 1px 0;
+        gap: 2px;
+      }
+      body.is-embed .hs-pvz-header {
+        margin-inline: 2px;
+        flex-wrap: nowrap;
+        padding: 2px 3px;
+        gap: 2px;
+        overflow: hidden;
+      }
+      body.is-embed .hs-pvz-modes {
+        flex: 0 0 auto;
+        display: flex;
+        padding: 1px;
+        gap: 1px;
+      }
+      body.is-embed .hs-pvz-mode-btn {
+        min-block-size: 26px;
+        min-inline-size: 0;
+        padding: 0 4px;
+        font-size: 9.5px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-pvz-actions {
+        width: auto;
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 2px;
+        min-inline-size: 0;
+      }
+      body.is-embed .hs-pvz-btn {
+        flex: 0 1 auto;
+        min-inline-size: 0;
+        min-block-size: 26px;
+        padding: 0 4px;
+        font-size: 9.5px;
+        gap: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      body.is-embed #btnAlmanac {
+        flex: 0 0 auto;
+        padding: 0 5px;
+      }
+      body.is-embed #btnAlmanac span {
+        display: none;
+      }
+      body.is-embed .hs-pvz-btn img {
+        width: 13px;
+        height: 13px;
+      }
+      body.is-embed .hs-pvz-ribbon {
+        margin-inline: 2px;
+        min-block-size: 24px;
+        padding: 1px 4px;
+        gap: 3px;
+      }
+      body.is-embed .hs-pvz-mini-step {
+        min-inline-size: 22px;
+        min-block-size: 22px;
+        width: 22px;
+        height: 22px;
+        font-size: 11px;
+      }
+      body.is-embed .hs-pvz-board-frame {
+        padding: 0;
+        border-width: 1px 0;
+        border-radius: 4px;
+        box-shadow: none;
+      }
+      body.is-embed .hs-pvz-dock {
+        margin-inline: 2px;
+        height: auto;
+        padding: 2px 3px;
+        gap: 2px;
+        border-radius: 9px;
+        border-width: 1px;
+      }
+      body.is-embed .hs-pvz-seeds {
+        gap: 2px;
+      }
+      body.is-embed .hs-pvz-seed {
+        min-block-size: 42px;
+        padding: 2px 1px 1px;
+      }
+      body.is-embed .hs-pvz-seed img {
+        width: 19px;
+        height: 19px;
+      }
+      body.is-embed .hs-pvz-seed-name,
+      body.is-embed .hs-pvz-seed-cost {
+        font-size: 8.5px;
+      }
+      body.is-embed .hs-pvz-tools {
+        padding-top: 2px;
+        gap: 3px;
+      }
+      body.is-embed .hs-pvz-tool {
+        min-block-size: 28px;
+        padding: 2px 4px;
+        font-size: 9.5px;
+        gap: 3px;
+      }
+      body.is-embed .hs-pvz-tool img {
+        width: 14px;
+        height: 14px;
       }
       body.is-embed .hs-pvz-almanac-grid {
         grid-template-columns: 1fr;
@@ -2474,29 +2519,36 @@
       canvas.width = Math.round(layout.w * dpr);
       canvas.height = Math.round(layout.h * dpr);
 
-      const padX = Math.max(6, Math.round(layout.w * 0.012));
-      const padTop = Math.max(14, Math.round(layout.h * 0.055));
-      const padBot = Math.max(10, Math.round(layout.h * 0.035));
+      const isNarrowEmbed = IS_EMBED && layout.w <= 560;
+      const padX = IS_EMBED ? 1 : Math.max(6, Math.round(layout.w * 0.012));
+      const padTop = IS_EMBED
+        ? 3
+        : Math.max(14, Math.round(layout.h * 0.055));
+      const padBot = IS_EMBED
+        ? 3
+        : Math.max(10, Math.round(layout.h * 0.035));
 
       const availW = layout.w - padX * 2;
       const availH = layout.h - padTop - padBot;
 
-      // Total horizontal grid units: cartBay (0.85) + 9 tiles + right spawn hedge (0.55) = 10.4
-      const totalGridW = COLS + 1.40;
+      // Total horizontal grid units: cartBay + 9 tiles + right spawn hedge
+      const cartBayRatio = IS_EMBED ? (isNarrowEmbed ? 0.64 : 0.66) : 0.85;
+      const hedgeRatio = IS_EMBED ? (isNarrowEmbed ? 0.30 : 0.36) : 0.55;
+      const totalGridW = COLS + cartBayRatio + hedgeRatio;
       let tileW = availW / totalGridW;
       let tileH = availH / ROWS;
 
       // Keep tile proportions pleasant across ultra-wide desktop & narrow mobile portrait
-      const maxAspect = 1.24; // tileW / tileH max
-      const minAspect = 0.72; // tileW / tileH min (gives tall tap-friendly rows on portrait phones!)
+      const maxAspect = IS_EMBED ? 1.42 : 1.24; // tileW / tileH max
+      const minAspect = IS_EMBED ? (isNarrowEmbed ? 0.44 : 0.54) : 0.72; // tileW / tileH min (gives tall tap-friendly rows on portrait phones!)
       if (tileW / tileH > maxAspect) {
         tileW = tileH * maxAspect;
       } else if (tileW / tileH < minAspect) {
         tileH = tileW / minAspect;
       }
 
-      const cartBayW = tileW * 0.85;
-      const hedgeW = tileW * 0.55;
+      const cartBayW = tileW * cartBayRatio;
+      const hedgeW = tileW * hedgeRatio;
       const usedW = cartBayW + tileW * COLS + hedgeW;
       const usedH = tileH * ROWS;
 

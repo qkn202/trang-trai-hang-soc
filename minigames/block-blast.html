@@ -1304,103 +1304,301 @@
     }
 
     /* =====================================================================
-       HPVN EMBED MODE (?embed=1 inside #puzzleArcadeDialog)
+       HPVN EMBED MODE (?embed=1 inside #puzzleArcadeDialog) — Maximum Full-Bleed Board
        ===================================================================== */
     body.is-embed .hs-bb-shell {
       padding:
-        max(4px, env(safe-area-inset-top, 0px))
-        max(6px, env(safe-area-inset-right, 0px))
-        max(4px, env(safe-area-inset-bottom, 0px))
-        max(6px, env(safe-area-inset-left, 0px));
-      gap: 4px;
+        max(1px, env(safe-area-inset-top, 0px))
+        max(2px, env(safe-area-inset-right, 0px))
+        max(1px, env(safe-area-inset-bottom, 0px))
+        max(2px, env(safe-area-inset-left, 0px));
+      gap: 2px;
       box-shadow: none;
     }
 
-    body.is-embed .hs-bb-header {
-      padding: 4px 8px;
-      gap: 5px;
-      border-radius: 11px;
-      box-shadow: 0 2px 0 var(--hs-wood), 0 4px 10px var(--farm-shadow-deep);
-    }
-
+    body.is-embed .hs-bb-brand,
     body.is-embed .hs-bb-sub {
       display: none;
     }
 
+    body.is-embed .hs-bb-header {
+      flex-wrap: nowrap;
+      padding: 1px 5px;
+      gap: 4px;
+      border-width: 1px;
+      border-radius: 8px;
+      box-shadow: 0 2px 0 var(--hs-wood);
+    }
+
+    body.is-embed .hs-bb-mode-btn {
+      min-block-size: 26px;
+      min-inline-size: 0;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    body.is-embed .hs-bb-icon-btn {
+      min-block-size: 26px;
+      min-inline-size: 26px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    body.is-embed .hs-bb-stats {
+      flex-wrap: nowrap;
+      gap: 3px;
+    }
+
+    body.is-embed .hs-bb-pill {
+      min-block-size: 24px;
+      padding: 1px 6px;
+      font-size: 11px;
+      gap: 3px;
+    }
+
+    body.is-embed .hs-bb-pill .lbl {
+      display: none;
+    }
+
+    body.is-embed .hs-bb-pill img {
+      width: 13px;
+      height: 13px;
+    }
+
     body.is-embed .hs-bb-goalbar {
-      padding: 3px 8px;
-      gap: 6px;
-      border-radius: 10px;
+      padding: 2px 6px;
+      gap: 5px;
+      border-width: 1px;
+      border-radius: 8px;
+      box-shadow: 0 2px 0 var(--hs-wood);
+    }
+
+    body.is-embed .hs-bb-stage-badge {
+      padding: 1px 7px;
+      font-size: 10.5px;
+    }
+
+    body.is-embed .hs-bb-progress-track {
+      height: 9px;
+    }
+
+    body.is-embed .hs-bb-progress-txt,
+    body.is-embed .hs-bb-goal-chip {
+      font-size: 10.5px;
+      padding: 1px 5px;
+    }
+
+    body.is-embed .hs-bb-gravity-toggle {
+      min-block-size: 24px;
+      padding: 1px 7px;
+      font-size: 10.5px;
     }
 
     body.is-embed .hs-bb-stage-area {
-      gap: 8px;
-    }
-
-    body.is-embed .hs-bb-board-frame {
-      padding: 5px;
-    }
-
-    body.is-embed .hs-bb-dock {
-      padding: 6px;
+      max-inline-size: none;
       gap: 5px;
     }
 
-    @media (max-width: 640px) {
-      body.is-embed .hs-bb-brand {
-        display: none;
+    body.is-embed .hs-bb-board-frame {
+      padding: 2px;
+      border-width: 1.5px;
+      border-radius: 11px;
+      box-shadow: 0 3px 0 var(--farm-wood-darkest), 0 8px 18px var(--farm-shadow-deep);
+    }
+
+    body.is-embed .hs-bb-dock {
+      padding: 4px;
+      gap: 4px;
+      border-radius: 11px;
+    }
+
+    body.is-embed .hs-bb-dock-title {
+      font-size: 11px;
+    }
+
+    body.is-embed .hs-bb-dock-crests {
+      display: none;
+    }
+
+    /* Desktop/Mid-width Embed: Move Goalbar into Right Column so the 8×8 Board spans FULL height (~770×770)! */
+    @media (min-width: 580px) and (min-height: 400px) {
+      body.is-embed .hs-bb-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(178px, 20.5%, 212px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 3px 6px;
+        padding: 2px 4px;
       }
       body.is-embed .hs-bb-header {
-        padding: 4px 6px;
-        gap: 4px;
-        justify-content: center;
-      }
-      body.is-embed .hs-bb-mode-btn {
-        min-block-size: 32px;
-        padding: 0 8px;
-        font-size: 11px;
-      }
-      body.is-embed .hs-bb-icon-btn {
-        min-block-size: 32px;
-        padding: 0 7px;
-        font-size: 11px;
-      }
-      body.is-embed .hs-bb-pill {
-        min-block-size: 28px;
-        padding: 2px 6px;
-        font-size: 11px;
+        grid-column: 1 / -1;
+        grid-row: 1;
       }
       body.is-embed .hs-bb-goalbar {
-        padding: 3px 6px;
+        grid-column: 2;
+        grid-row: 2;
+        flex-direction: column;
+        align-items: stretch;
         gap: 4px;
+        padding: 5px 6px;
+        border-radius: 10px;
+      }
+      body.is-embed .hs-bb-goal-left {
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      body.is-embed .hs-bb-progress-wrap {
+        min-inline-size: 86px;
       }
       body.is-embed .hs-bb-gravity-toggle {
-        min-block-size: 30px;
-        padding: 2px 7px;
-        font-size: 10.5px;
+        inline-size: 100%;
+        justify-content: center;
       }
       body.is-embed .hs-bb-stage-area {
-        gap: 4px;
+        display: contents;
       }
-      body.is-embed .hs-bb-board-frame {
-        padding: 3px;
+      body.is-embed .hs-bb-board-wrap {
+        grid-column: 1;
+        grid-row: 2 / 4;
+        min-block-size: 0;
+        min-inline-size: 0;
       }
       body.is-embed .hs-bb-dock {
-        padding: 5px 6px;
+        grid-column: 2;
+        grid-row: 3;
+        min-block-size: 0;
+        min-inline-size: 0;
+      }
+      body.is-embed .hs-bb-tray {
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        flex: 1 1 0;
+        gap: 4px;
+      }
+      body.is-embed .hs-bb-dock-foot {
+        display: flex;
+        flex-direction: column;
         gap: 4px;
       }
       body.is-embed .hs-bb-rotate-btn {
-        min-block-size: 34px;
-        padding: 0 8px;
-        font-size: 11px;
-      }
-      body.is-embed .hs-bb-tray {
-        height: 70px;
+        min-block-size: 30px;
+        padding: 0 7px;
+        font-size: 10.5px;
       }
       body.is-embed .hs-bb-rage-btn,
       body.is-embed .hs-bb-spell-btn {
-        min-block-size: 38px;
-        font-size: 11px;
+        min-block-size: 32px;
+        padding: 3px 5px;
+        font-size: 10.5px;
+      }
+    }
+
+    /* Narrow Portrait Phone Embed (<= 579px): Edge-to-edge 388×388 board + ZERO top-bar overflow! */
+    @media (max-width: 579px) {
+      body.is-embed .hs-bb-shell {
+        padding: 1px 0;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-header {
+        margin-inline: 2px;
+        padding: 2px 3px;
+        gap: 2px;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+      body.is-embed .hs-bb-modes {
+        padding: 1px;
+        gap: 1px;
+        flex: 0 1 auto;
+        min-inline-size: 0;
+      }
+      body.is-embed .hs-bb-mode-btn {
+        min-block-size: 26px;
+        padding: 0 5px;
+        font-size: 10px;
+      }
+      body.is-embed .hs-bb-icon-btn {
+        min-block-size: 26px;
+        min-inline-size: 24px;
+        padding: 0 4px;
+        font-size: 10px;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-bb-stats {
+        width: auto;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        justify-content: flex-end;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-stats > .hs-bb-pill:nth-child(2) {
+        display: none;
+      }
+      body.is-embed .hs-bb-pill {
+        min-block-size: 24px;
+        padding: 1px 4px;
+        font-size: 10px;
+      }
+      body.is-embed .hs-bb-pill.is-combo {
+        min-inline-size: 0;
+        padding: 1px 4px;
+      }
+      body.is-embed .hs-bb-goalbar {
+        margin-inline: 2px;
+        padding: 2px 4px;
+        gap: 3px;
+      }
+      body.is-embed .hs-bb-gravity-toggle {
+        min-block-size: 22px;
+        padding: 1px 5px;
+        font-size: 9.5px;
+      }
+      body.is-embed .hs-bb-stage-area {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-board-frame {
+        padding: 1px;
+        border-width: 1px 0;
+        border-radius: 6px;
+        box-shadow: none;
+      }
+      body.is-embed .hs-bb-dock {
+        margin-inline: 2px;
+        padding: 3px 4px;
+        gap: 3px;
+        border-radius: 10px;
+      }
+      body.is-embed .hs-bb-dock-head {
+        justify-content: flex-end;
+      }
+      body.is-embed .hs-bb-dock-title {
+        display: none;
+      }
+      body.is-embed .hs-bb-rotate-btn {
+        min-block-size: 26px;
+        padding: 0 7px;
+        font-size: 10px;
+      }
+      body.is-embed .hs-bb-tray {
+        grid-template-rows: none;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        height: 60px;
+        gap: 4px;
+      }
+      body.is-embed .hs-bb-dock-foot {
+        gap: 3px;
+      }
+      body.is-embed .hs-bb-rage-btn,
+      body.is-embed .hs-bb-spell-btn {
+        min-block-size: 32px;
+        padding: 2px 5px;
+        font-size: 10px;
+      }
+      body.is-embed .hs-bb-spell-btn img {
+        width: 16px;
+        height: 16px;
       }
     }
 
@@ -1422,12 +1620,14 @@
       body.is-embed .hs-bb-mode-btn,
       body.is-embed .hs-bb-icon-btn,
       body.is-embed .hs-bb-gravity-toggle {
-        min-block-size: 40px;
+        min-block-size: 32px;
       }
-      body.is-embed .hs-bb-rotate-btn,
+      body.is-embed .hs-bb-rotate-btn {
+        min-block-size: 32px;
+      }
       body.is-embed .hs-bb-rage-btn,
       body.is-embed .hs-bb-spell-btn {
-        min-block-size: 44px;
+        min-block-size: 38px;
       }
     }
   </style>
@@ -3121,7 +3321,7 @@
         + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
       const frameY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
         + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-      const avail = Math.min(rect.width - frameX - 2, rect.height - frameY - 6, 860);
+      const avail = Math.min(rect.width - frameX, rect.height - frameY - (IS_EMBED ? 0 : 6), 1200);
       const side = Math.max(120, Math.floor(avail));
       boardCssSize = side;
       boardCanvas.style.width = `${side}px`;
