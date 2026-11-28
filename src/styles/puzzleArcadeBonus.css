@@ -1025,7 +1025,64 @@
   }
 }
 
-/* Embedded Bonus Arcade Stage & Controls Bar */
+/* Embedded Bonus Arcade Stage & Controls Bar — Maximum Full-Bleed Board Scale (Desktop + Mobile) */
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-modal-inner:has(.pa-layout-shell[data-pa-bonus-active='true']) {
+  padding: 4px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] {
+  grid-template-columns: clamp(198px, 16.8%, 218px) minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-dock-head-row .pa-currencies > .m3-res-chip {
+  padding: 0 2px;
+  font-size: var(--hs-text-11);
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-modal-inner:has(.pa-layout-shell[data-pa-bonus-active='true']) {
+  padding-inline: 0;
+  padding-block-start: max(2px, env(safe-area-inset-top, 0px));
+  padding-block-end: max(2px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] {
+  padding-inline: 0;
+  gap: 2px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock {
+  gap: 2px;
+  padding-inline: 3px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-dock-head-row .pa-currencies,
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-dock-head-row .minigame-lb-chip,
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-inline-close-btn {
+  block-size: 36px;
+  min-block-size: 36px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-dock-head-row .minigame-lb-chip {
+  min-inline-size: 38px;
+  padding-top: 7px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-inline-close-btn {
+  inline-size: 36px;
+  min-inline-size: 36px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
+  min-block-size: 34px;
+  block-size: 34px;
+}
+
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-stage-banner.hs-lv {
+  /* The 3 bonus games already display stage, score & mode controls inside the iframe — reclaim 44px+ height for the board! */
+  display: none;
+}
+
 #puzzleArcadeDialog .pa-stage-viewport.pa-bonus-stage-viewport {
   flex: 1 1 0;
   min-inline-size: 0;
@@ -1034,7 +1091,7 @@
   block-size: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
   padding: 0;
 }
 
@@ -1046,18 +1103,18 @@
   inline-size: 100%;
   block-size: 100%;
   display: flex;
-  overflow: hidden;
+  overflow: clip;
   box-sizing: border-box;
-  border: var(--hs-line-shell) solid var(--hs-brass-bright);
-  border-radius: var(--hs-radius-l);
+  border: var(--hs-line) solid var(--hs-brass-bright);
+  border-radius: var(--hs-radius-m);
   background: var(--hs-wood);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 246, 220, 0.22),
-    0 6px 18px rgba(24, 11, 4, 0.45);
+    inset 0 0 0 1px rgba(255, 246, 220, 0.2),
+    0 4px 14px rgba(24, 11, 4, 0.42);
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-bonus-iframe-shell {
-  border-inline: 0;
+  border: 0;
   border-radius: 0;
   box-shadow: none;
 }
@@ -1188,17 +1245,24 @@
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) {
-  padding-block: 4px;
+  padding-block: 0;
+  padding-inline: 3px;
+  min-block-size: 36px;
+  block-size: 36px;
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-molly-btn {
   max-inline-size: 62%;
-  padding: 4px var(--hs-space-2);
+  min-block-size: 36px;
+  block-size: 36px;
+  padding: 0 var(--hs-space-2);
   font-size: var(--hs-text-12);
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) :is(.pa-bonus-specialty-pill, .pa-bonus-spec-pill) {
-  padding: 4px var(--hs-space-2);
+  min-block-size: 34px;
+  block-size: 34px;
+  padding: 0 var(--hs-space-2);
   font-size: var(--hs-text-11);
 }
 
@@ -1213,7 +1277,7 @@
 }
 
 @media (pointer: coarse) {
-  #puzzleArcadeDialog .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-molly-btn {
+  #puzzleArcadeDialog:not([data-mg-layout='portrait']) .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-molly-btn {
     min-block-size: 44px;
   }
 }
