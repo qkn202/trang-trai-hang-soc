@@ -4,58 +4,79 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#381b0c" />
-  <title>Khảm Ngọc Hang Sóc — Block Blast × Tetris</title>
+  <title>Khảm Ngọc Hang Sóc — Bảo Ngọc 4 Nhà Hogwarts</title>
   <link rel="preload" href="../fonts/be-vietnam-pro-700-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../fonts/be-vietnam-pro-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../fonts/fonts.css" />
   <style>
     /* =====================================================================
-       TRANG TRẠI HANG SÓC — EXACT PALETTE TOKENS (--hs-* & --farm-*)
+       HARRY POTTER × TRANG TRẠI HANG SÓC — BURROW HEARTH & HOGWARTS TOKENS
        ===================================================================== */
     :root {
       color-scheme: light;
-      /* Official HPVN & Hang Sóc tokens from src/styles/main.css */
+      /* Official HPVN & Hang Sóc palette */
       --hs-paper: #fdf4dc;
-      --hs-paper-2: #f6e4b8;
+      --hs-paper-2: #f4dfae;
       --hs-ink: #4a2c16;
-      --hs-ink-soft: #7a5638;
+      --hs-ink-soft: #714b2d;
       --hs-cream: #fff6dc;
-      --hs-wood: #381b0c;
+      --hs-wood: #331709;
       --hs-wood-2: #6e391c;
       --hs-brass: #b07d43;
       --hs-brass-bright: #f4c668;
-      --hs-gold-bright: #ffe484;
+      --hs-gold-bright: #ffe694;
       --hs-gold: #f5b301;
-      --hs-gold-deep: #c98a00;
-      --hs-forest: #142620;
-      --hs-forest-2: #24483f;
-      --hs-ok: #22780f;
-      --hs-ok-bg: #e7f9d4;
-      --hs-bad: #b93822;
-      --hs-bad-bg: #fff1ed;
-      --hs-shade: rgba(74, 44, 22, 0.34);
+      --hs-gold-deep: #c48200;
+      --hs-forest: #172b22;
+      --hs-forest-2: #26483b;
+      --hs-ok: #1f6f10;
+      --hs-ok-bg: #e8f8d6;
+      --hs-bad: #a82818;
+      --hs-bad-bg: #fff0ea;
+      --hs-shade: rgba(58, 28, 12, 0.38);
 
-      --farm-wood-darkest: #381b0c;
-      --farm-wood-dark: #4f2813;
-      --farm-wood-mid: #6e391c;
-      --farm-wood-warm: #874925;
-      --farm-wood-well: #3f1f0e;
+      --farm-wood-darkest: #2a1207;
+      --farm-wood-dark: #4c2410;
+      --farm-wood-mid: #6b3519;
+      --farm-wood-warm: #8c4b24;
+      --farm-wood-well: #37190a;
       --farm-brass-bright: #f4c668;
       --farm-brass-mid: #d4963b;
       --farm-brass-dark: #8c5919;
-      --farm-sheet-top: #fffcf4;
-      --farm-sheet-bot: #f4e2bc;
-      --farm-sheet-well: #ecd4a4;
-      --farm-sheet-border: #cfa66b;
-      --farm-ink-title: #4a240d;
-      --farm-ink-body: #633416;
+      --farm-sheet-top: #fffdf5;
+      --farm-sheet-bot: #f2dda9;
+      --farm-sheet-well: #e9cf98;
+      --farm-sheet-border: #c99d5e;
+      --farm-ink-title: #431e0a;
+      --farm-ink-body: #5e3114;
       --farm-crimson-top: #c92a22;
-      --farm-crimson-mid: #a61919;
-      --farm-crimson-bot: #7a1414;
+      --farm-crimson-mid: #9c1a16;
+      --farm-crimson-bot: #6c1010;
       --farm-fire-core: #fff6a6;
       --farm-fire-mid: #ff851b;
       --farm-fire-deep: #9c2206;
-      --farm-shadow-deep: rgba(34, 16, 5, 0.52);
+      --farm-shadow-deep: rgba(24, 10, 4, 0.58);
+
+      /* Hogwarts 4-House Trim & Wax Seal Tokens */
+      --hp-gryff: #a61c1c;
+      --hp-huff: #e8a815;
+      --hp-rav: #1d4e89;
+      --hp-slyth: #1a663d;
+      --hp-house-ribbon: linear-gradient(
+        90deg,
+        var(--hp-gryff) 0% 25%,
+        var(--hp-huff) 25% 50%,
+        var(--hp-rav) 50% 75%,
+        var(--hp-slyth) 75% 100%
+      );
+      --hp-parchment-glow: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 232, 0.72), transparent 72%);
+      --hp-mahogany-top: #5e2f16;
+      --hp-mahogany-mid: #3e1d0d;
+      --hp-mahogany-bot: #271107;
+      --hp-brass-stud: radial-gradient(circle at 35% 35%, #fff6cf 0%, #e7b552 55%, #7c4c14 100%);
+      --hp-disabled-bg: #583a27;
+      --hp-disabled-ink: #e5d1b3;
+      --hp-disabled-border: #8f6b47;
 
       --target-size: 36px;
     }
@@ -100,7 +121,7 @@
       outline-offset: 2px;
     }
 
-    /* Fullscreen Hang Sóc Parlor Frame */
+    /* Fullscreen Burrow Parlor Fireplace Shell */
     .hs-bb-shell {
       position: relative;
       display: flex;
@@ -114,26 +135,46 @@
         max(10px, env(safe-area-inset-left, 0px));
       gap: 6px;
       background:
-        linear-gradient(180deg, rgba(58, 28, 10, 0.34) 0%, rgba(36, 17, 7, 0.54) 100%),
+        radial-gradient(ellipse 64% 58% at 14% 72%, rgba(255, 162, 54, 0.24), transparent 68%),
+        radial-gradient(ellipse 74% 66% at 50% 42%, rgba(44, 20, 8, 0.14) 0%, rgba(24, 10, 4, 0.56) 100%),
         url('../paintings/burrow_parlor_bg.webp') center center / cover no-repeat;
-      box-shadow: inset 0 0 0 3px var(--farm-brass-bright);
+      box-shadow:
+        inset 0 0 0 2.5px var(--farm-brass-bright),
+        inset 0 0 24px rgba(24, 10, 4, 0.55);
       overflow: hidden;
     }
 
-    /* Top Bar — exact Hang Sóc Forest/Wood + Brass Header */
+    /* Top Bar — Carved Burrow Mahogany & Hogwarts 4-House Brass Molding */
     .hs-bb-header {
+      position: relative;
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 6px;
-      padding: 5px 10px;
-      border-radius: 13px;
-      background: linear-gradient(180deg, var(--hs-forest-2) 0%, var(--hs-forest) 100%);
+      padding: 6px 11px 8px;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse 65% 90% at 18% 0%, rgba(255, 224, 132, 0.16), transparent 65%),
+        linear-gradient(180deg, var(--hp-mahogany-top) 0%, var(--hp-mahogany-mid) 56%, var(--hp-mahogany-bot) 100%);
       border: 2px solid var(--farm-brass-bright);
-      box-shadow: 0 3px 0 var(--hs-wood), 0 6px 16px var(--farm-shadow-deep);
+      box-shadow:
+        0 3px 0 var(--farm-wood-darkest),
+        0 7px 18px var(--farm-shadow-deep),
+        inset 0 1px 0 rgba(255, 246, 220, 0.28);
       color: var(--hs-cream);
+      overflow: hidden;
+    }
+
+    .hs-bb-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 3px;
+      background: var(--hp-house-ribbon);
+      opacity: 0.92;
+      pointer-events: none;
     }
 
     .hs-bb-brand {
@@ -144,10 +185,10 @@
     }
 
     .hs-bb-brand img {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
       flex: none;
     }
 
@@ -164,7 +205,8 @@
       font-size: 16px;
       font-weight: 800;
       line-height: 1.15;
-      color: var(--hs-cream);
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1.5px 0 var(--farm-wood-darkest);
       text-wrap: balance;
       letter-spacing: -0.01em;
     }
@@ -172,7 +214,8 @@
     .hs-bb-sub {
       font-size: 11px;
       font-weight: 600;
-      color: var(--farm-brass-bright);
+      color: var(--hs-cream);
+      opacity: 0.88;
       line-height: 1.2;
     }
 
@@ -180,11 +223,12 @@
     .hs-bb-modes {
       display: inline-flex;
       align-items: stretch;
-      gap: 2px;
-      padding: 2px;
+      gap: 3px;
+      padding: 2.5px;
       border-radius: 11px;
       border: 1.5px solid var(--hs-brass);
-      background: var(--hs-wood);
+      background: var(--farm-wood-darkest);
+      box-shadow: inset 0 2px 5px rgba(10, 4, 1, 0.55);
     }
 
     .hs-bb-mode-btn {
@@ -192,7 +236,7 @@
       min-inline-size: var(--target-size);
       padding: 0 11px;
       border: 0;
-      border-radius: 9px;
+      border-radius: 8px;
       background: transparent;
       color: var(--hs-cream);
       font-family: inherit;
@@ -203,9 +247,14 @@
       transition: background-color 0.14s ease, color 0.14s ease;
     }
 
+    .hs-bb-mode-btn:hover:not([aria-selected="true"]) {
+      background: rgba(244, 198, 104, 0.16);
+    }
+
     .hs-bb-mode-btn[aria-selected="true"] {
-      background: var(--hs-gold);
-      color: var(--hs-ink);
+      background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
+      color: var(--farm-ink-title);
+      box-shadow: 0 1.5px 0 var(--farm-brass-dark);
     }
 
     /* Score / Goal / Action Pills */
@@ -223,13 +272,15 @@
       min-block-size: 34px;
       padding: 3px 9px;
       border-radius: 10px;
-      border: 1.5px solid var(--hs-brass);
-      background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-bot) 100%);
+      border: 1.5px solid var(--farm-brass-bright);
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-bot) 100%);
       color: var(--hs-ink);
       font-size: 12px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 2px 0 var(--hs-wood);
+      box-shadow: 0 2px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.7);
     }
 
     .hs-bb-pill img {
@@ -239,9 +290,10 @@
     }
 
     .hs-bb-pill.is-combo {
-      background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
-      border-color: var(--farm-brass-dark);
-      color: var(--farm-ink-title);
+      background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-bot) 100%);
+      border-color: var(--farm-brass-bright);
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1px 2px rgba(24, 6, 4, 0.72);
       transition: transform 0.14s ease;
     }
 
@@ -272,32 +324,43 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
       transition: transform 0.12s ease, filter 0.14s ease;
     }
 
-    .hs-bb-icon-btn:active {
+    .hs-bb-icon-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .hs-bb-icon-btn:active:not(:disabled) {
       transform: translateY(1.5px);
     }
 
     .hs-bb-icon-btn.is-gold {
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 65%, var(--hs-gold-deep) 100%);
-      border-color: var(--hs-wood);
+      border-color: var(--farm-wood-darkest);
       color: var(--farm-ink-title);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
 
-    /* Stage Progress & Goal Bar (exact Hang Sóc Parchment Ribbon) */
+    /* Illuminated Weasley Parchment Goal Scroll */
     .hs-bb-goalbar {
+      position: relative;
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 4px 10px;
-      border-radius: 11px;
-      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      padding: 5px 11px;
+      border-radius: 12px;
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
       border: 2px solid var(--hs-brass);
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow:
+        0 3px 0 var(--farm-wood-darkest),
+        0 6px 14px rgba(24, 10, 4, 0.32),
+        inset 0 0 0 1.5px rgba(255, 252, 238, 0.65);
       font-variant-numeric: tabular-nums;
     }
 
@@ -309,15 +372,22 @@
       flex: 1 1 auto;
     }
 
+    /* Crimson Hogwarts Wax-Seal Stage Medallion */
     .hs-bb-stage-badge {
       flex: none;
-      padding: 3px 9px;
-      border-radius: 8px;
-      background: var(--hs-wood);
-      color: var(--farm-brass-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 28%, var(--farm-crimson-top) 0%, var(--farm-crimson-mid) 62%, var(--farm-crimson-bot) 100%);
+      border: 1.5px solid var(--farm-brass-bright);
+      color: var(--hs-gold-bright);
       font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
+      box-shadow: 0 2px 0 var(--farm-wood-darkest);
+      text-shadow: 0 1px 1px rgba(24, 6, 4, 0.72);
     }
 
     .hs-bb-progress-wrap {
@@ -332,12 +402,12 @@
     .hs-bb-progress-track {
       position: relative;
       flex: 1 1 auto;
-      height: 13px;
+      height: 14px;
       border-radius: 999px;
-      background: rgba(56, 27, 12, 0.22);
+      background: linear-gradient(180deg, #3c1c0b 0%, #542912 100%);
       border: 1.5px solid var(--hs-brass);
       overflow: hidden;
-      box-shadow: inset 0 2px 3px rgba(56, 27, 12, 0.28);
+      box-shadow: inset 0 2px 4px rgba(18, 7, 2, 0.55);
     }
 
     .hs-bb-progress-fill {
@@ -345,13 +415,14 @@
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--farm-fire-mid) 0%, var(--hs-gold) 65%, var(--farm-fire-core) 100%);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
       transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .hs-bb-progress-txt {
       font-size: 12px;
       font-weight: 800;
-      color: var(--hs-ink);
+      color: var(--farm-ink-title);
       white-space: nowrap;
     }
 
@@ -366,14 +437,15 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 2px 7px;
-      border-radius: 8px;
-      background: rgba(176, 125, 67, 0.16);
-      border: 1px solid rgba(176, 125, 67, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-well) 100%);
+      border: 1.5px solid var(--farm-sheet-border);
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--hs-ink);
+      color: var(--farm-ink-title);
       white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
     }
 
     .hs-bb-goal-chip.is-done {
@@ -388,27 +460,28 @@
       object-fit: contain;
     }
 
-    /* Gravity Toggle Pill */
+    /* Wizarding Gravity Toggle Pill */
     .hs-bb-gravity-toggle {
       flex: none;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       min-block-size: var(--target-size);
-      padding: 2px 10px;
+      padding: 2px 11px;
       border-radius: 999px;
       border: 1.5px solid var(--hs-brass);
       background: var(--farm-sheet-top);
-      color: var(--hs-ink);
+      color: var(--farm-ink-title);
       font-family: inherit;
       font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 1.5px 0 rgba(58, 28, 12, 0.25);
     }
 
     .hs-bb-gravity-toggle[aria-pressed="true"] {
-      background: var(--hs-ok-bg);
+      background: linear-gradient(180deg, #effce0 0%, var(--hs-ok-bg) 100%);
       border-color: var(--hs-ok);
       color: var(--hs-ok);
     }
@@ -418,7 +491,7 @@
       flex: 1 1 0;
       min-block-size: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 236px;
+      grid-template-columns: minmax(0, 1fr) 240px;
       gap: 10px;
       align-items: stretch;
       max-inline-size: 1360px;
@@ -426,7 +499,7 @@
       margin: 0 auto;
     }
 
-    /* Left: Carved Wood & Brass 8x8 Canvas Arena */
+    /* Left: Carved Mahogany & Brass-Studded Wizarding Table Arena */
     .hs-bb-board-wrap {
       position: relative;
       display: flex;
@@ -441,22 +514,28 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 7px;
-      border-radius: 18px;
-      background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-mid) 52%, var(--farm-wood-dark) 100%);
+      padding: 9px;
+      border-radius: 20px;
+      background:
+        var(--hp-brass-stud) 6px 6px / 7px 7px no-repeat,
+        var(--hp-brass-stud) calc(100% - 6px) 6px / 7px 7px no-repeat,
+        var(--hp-brass-stud) 6px calc(100% - 6px) / 7px 7px no-repeat,
+        var(--hp-brass-stud) calc(100% - 6px) calc(100% - 6px) / 7px 7px no-repeat,
+        linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-mid) 48%, var(--farm-wood-dark) 100%);
       border: 2.5px solid var(--farm-brass-bright);
       box-shadow:
-        0 5px 0 var(--hs-wood),
-        0 14px 32px var(--farm-shadow-deep),
-        inset 0 2px 0 rgba(255, 246, 220, 0.35);
+        0 6px 0 var(--farm-wood-darkest),
+        0 16px 34px var(--farm-shadow-deep),
+        inset 0 2px 0 rgba(255, 246, 220, 0.35),
+        inset 0 0 0 2px rgba(56, 27, 12, 0.55);
     }
 
     .hs-bb-board-frame.hammer-armed {
       border-color: var(--farm-fire-mid);
       box-shadow:
-        0 5px 0 var(--hs-wood),
-        0 0 0 4px rgba(255, 133, 27, 0.55),
-        0 14px 32px var(--farm-shadow-deep);
+        0 6px 0 var(--farm-wood-darkest),
+        0 0 0 4px rgba(255, 133, 27, 0.6),
+        0 16px 34px var(--farm-shadow-deep);
     }
 
     #boardCanvas {
@@ -470,17 +549,23 @@
       cursor: crosshair;
     }
 
-    /* Right Panel: 3-Piece Wood Tray + Rotate + Boosters */
+    /* Right Panel: Illuminated Weasley Parchment Jewel Tray */
     .hs-bb-dock {
+      position: relative;
       display: flex;
       flex-direction: column;
       gap: 6px;
       min-block-size: 0;
-      padding: 8px;
+      padding: 9px;
       border-radius: 16px;
-      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
-      border: 2.5px solid var(--hs-brass);
-      box-shadow: 0 5px 0 var(--hs-wood), 0 10px 24px var(--farm-shadow-deep);
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border: 2.5px solid var(--farm-brass-bright);
+      box-shadow:
+        0 5px 0 var(--farm-wood-darkest),
+        0 12px 26px var(--farm-shadow-deep),
+        inset 0 0 0 2px rgba(176, 125, 67, 0.38);
     }
 
     .hs-bb-dock-head {
@@ -489,13 +574,32 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px dashed rgba(176, 125, 67, 0.45);
     }
 
     .hs-bb-dock-title {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
       font-size: 12.5px;
       font-weight: 800;
       color: var(--farm-ink-title);
-      line-height: 1.2;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .hs-bb-dock-crests {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hs-bb-dock-crests img {
+      width: 14px;
+      height: 14px;
+      object-fit: contain;
     }
 
     .hs-bb-rotate-btn {
@@ -513,11 +617,16 @@
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.65);
       white-space: nowrap;
+      transition: transform 0.12s ease, filter 0.14s ease;
     }
 
-    .hs-bb-rotate-btn:active {
+    .hs-bb-rotate-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .hs-bb-rotate-btn:active:not(:disabled) {
       transform: translateY(1.5px);
     }
 
@@ -537,12 +646,16 @@
       min-block-size: 0;
       min-inline-size: 0;
       border-radius: 13px;
-      background: linear-gradient(180deg, var(--farm-wood-dark) 0%, var(--farm-wood-well) 100%);
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(138, 72, 34, 0.35), transparent 72%),
+        linear-gradient(180deg, var(--farm-wood-dark) 0%, var(--farm-wood-well) 100%);
       border: 2px solid var(--hs-brass);
-      box-shadow: inset 0 3px 8px rgba(18, 8, 3, 0.55);
+      box-shadow:
+        inset 0 3px 10px rgba(14, 6, 2, 0.65),
+        inset 0 0 0 1px rgba(244, 198, 104, 0.18);
       cursor: grab;
       touch-action: none;
-      transition: border-color 0.14s ease, opacity 0.16s ease;
+      transition: border-color 0.14s ease, opacity 0.16s ease, box-shadow 0.14s ease;
     }
 
     .hs-bb-slot:active {
@@ -550,8 +663,10 @@
     }
 
     .hs-bb-slot.is-selected {
-      border-color: var(--hs-gold);
-      box-shadow: inset 0 3px 8px rgba(18, 8, 3, 0.45), 0 0 0 2.5px rgba(245, 179, 1, 0.52);
+      border-color: var(--hs-gold-bright);
+      box-shadow:
+        inset 0 3px 8px rgba(18, 8, 3, 0.45),
+        0 0 0 2.5px rgba(245, 179, 1, 0.62);
     }
 
     .hs-bb-slot.is-dragging {
@@ -559,22 +674,26 @@
     }
 
     .hs-bb-slot.is-empty {
-      opacity: 0.34;
+      opacity: 0.38;
       cursor: default;
     }
 
     .hs-bb-slot.is-blocked {
       border-color: var(--hs-bad);
-      opacity: 0.72;
+      opacity: 0.78;
     }
 
     .hs-bb-slot-key {
       position: absolute;
       top: 4px;
       left: 6px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(24, 10, 4, 0.65);
+      border: 1px solid rgba(244, 198, 104, 0.38);
       font-size: 10px;
       font-weight: 800;
-      color: rgba(244, 198, 104, 0.92);
+      color: var(--farm-brass-bright);
       pointer-events: none;
     }
 
@@ -617,7 +736,7 @@
       pointer-events: none;
     }
 
-    /* Footer stack inside Dock (Desktop vertical, Mobile horizontal) */
+    /* Footer stack inside Dock */
     .hs-bb-dock-foot {
       flex: none;
       display: flex;
@@ -625,7 +744,7 @@
       gap: 6px;
     }
 
-    /* Fixed-height Unified Dragon Rage Gauge + CTA Button (ZERO Layout Shift!) */
+    /* Fixed-height Unified Norwegian Ridgeback Dragon Fire Gauge + CTA */
     .hs-bb-rage-btn {
       position: relative;
       display: flex;
@@ -637,14 +756,14 @@
       padding: 0 11px;
       border-radius: 11px;
       border: 2px solid var(--hs-brass);
-      background: var(--farm-wood-well);
+      background: linear-gradient(180deg, #3c190a 0%, #260f05 100%);
       color: var(--hs-cream);
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
       overflow: hidden;
       cursor: default;
-      box-shadow: inset 0 2px 5px rgba(18, 8, 3, 0.55);
+      box-shadow: inset 0 2px 6px rgba(12, 4, 1, 0.65);
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
@@ -661,19 +780,19 @@
     .hs-bb-rage-pct {
       position: relative;
       z-index: 1;
-      text-shadow: 0 1px 2px rgba(28, 12, 4, 0.9);
+      text-shadow: 0 1px 2px rgba(24, 10, 4, 0.92);
       white-space: nowrap;
     }
 
     .hs-bb-rage-btn.is-ready {
       cursor: pointer;
       border-color: var(--farm-fire-core);
-      box-shadow: 0 3px 0 var(--hs-wood), 0 0 14px rgba(255, 133, 27, 0.65);
+      box-shadow: 0 3px 0 var(--farm-wood-darkest), 0 0 16px rgba(255, 133, 27, 0.72);
       animation: ragePulse 1s ease-in-out infinite;
     }
 
     .hs-bb-rage-btn.is-ready .hs-bb-rage-fill {
-      width: 100% !important;
+      min-width: 100%;
       background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-mid) 60%, var(--farm-crimson-bot) 100%);
     }
 
@@ -716,11 +835,15 @@
       font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 3px 0 var(--hs-wood);
+      box-shadow: 0 3px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
       transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease;
     }
 
-    .hs-bb-spell-btn:active {
+    .hs-bb-spell-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .hs-bb-spell-btn:active:not(:disabled) {
       transform: translateY(1.5px);
     }
 
@@ -736,6 +859,7 @@
       flex-direction: column;
       align-items: flex-start;
       line-height: 1.15;
+      white-space: nowrap;
     }
 
     .hs-bb-spell-btn .spell-qty {
@@ -747,18 +871,35 @@
     .hs-bb-spell-btn.is-armed {
       background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-bot) 100%);
       border-color: var(--farm-fire-core);
-      box-shadow: 0 0 0 3px rgba(255, 133, 27, 0.55), 0 3px 0 var(--hs-wood);
+      box-shadow: 0 0 0 3px rgba(255, 133, 27, 0.55), 0 3px 0 var(--farm-wood-darkest);
       text-shadow: 0 1px 2px rgba(28, 12, 4, 0.85);
     }
 
     .hs-bb-spell-btn.is-hint {
-      box-shadow: 0 0 0 3px rgba(245, 179, 1, 0.7), 0 3px 0 var(--hs-wood);
+      box-shadow: 0 0 0 3px rgba(245, 179, 1, 0.72), 0 3px 0 var(--farm-wood-darkest);
     }
 
     .hs-bb-spell-btn:disabled {
-      opacity: 0.45;
+      background: var(--hp-disabled-bg);
+      border-color: var(--hp-disabled-border);
+      color: var(--hp-disabled-ink);
+      opacity: 0.76;
       cursor: not-allowed;
-      filter: grayscale(0.35);
+      box-shadow: none;
+    }
+
+    .hs-bb-spell-btn:disabled .spell-qty {
+      color: var(--hp-disabled-ink);
+    }
+
+    @media (forced-colors: active) {
+      .hs-bb-header, .hs-bb-goalbar, .hs-bb-dock, .hs-bb-board-frame, .hs-bb-pill, .hs-bb-icon-btn, .hs-bb-spell-btn, .hs-bb-rage-btn {
+        border: 2px solid ButtonText;
+        box-shadow: none;
+      }
+      .hs-bb-mode-btn[aria-selected="true"] {
+        border: 2px solid Highlight;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -831,11 +972,23 @@
 
     .hs-bb-dlg-head {
       flex: none;
-      padding: 11px 16px;
-      background: linear-gradient(180deg, var(--hs-forest-2) 0%, var(--hs-forest) 100%);
+      position: relative;
+      padding: 12px 16px 14px;
+      background:
+        radial-gradient(ellipse 75% 90% at 50% 0%, rgba(255, 228, 132, 0.18), transparent 70%),
+        linear-gradient(180deg, var(--hp-mahogany-top) 0%, var(--hp-mahogany-mid) 56%, var(--hp-mahogany-bot) 100%);
       border-bottom: 2px solid var(--farm-brass-bright);
-      color: var(--hs-cream);
+      color: var(--hs-gold-bright);
       text-align: center;
+      text-shadow: 0 1.5px 0 var(--farm-wood-darkest);
+    }
+
+    .hs-bb-dlg-head::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 3px;
+      background: var(--hp-house-ribbon);
     }
 
     .hs-bb-dlg-head h2 {
@@ -1250,22 +1403,49 @@
         font-size: 11px;
       }
     }
+
+    /* Coarse pointer (touch) hit-target uplift >= 40–44px without 390x844 overflow */
+    @media (pointer: coarse) {
+      .hs-bb-mode-btn,
+      .hs-bb-icon-btn,
+      .hs-bb-gravity-toggle {
+        min-block-size: 40px;
+      }
+      .hs-bb-icon-btn {
+        min-inline-size: 40px;
+      }
+      .hs-bb-rotate-btn,
+      .hs-bb-rage-btn,
+      .hs-bb-spell-btn {
+        min-block-size: 44px;
+      }
+      body.is-embed .hs-bb-mode-btn,
+      body.is-embed .hs-bb-icon-btn,
+      body.is-embed .hs-bb-gravity-toggle {
+        min-block-size: 40px;
+      }
+      body.is-embed .hs-bb-rotate-btn,
+      body.is-embed .hs-bb-rage-btn,
+      body.is-embed .hs-bb-spell-btn {
+        min-block-size: 44px;
+      }
+    }
   </style>
 </head>
 <body>
   <main class="hs-bb-shell">
-    <!-- Top Header -->
+    <!-- Top Header — Carved Burrow Mahogany & Hogwarts 4-House Trim -->
     <header class="hs-bb-header">
       <div class="hs-bb-brand">
-        <img src="../sprites/m3_sp_bomb.webp" alt="" width="26" height="26" />
+        <img src="../sprites/crest-gryffindor.webp" alt="" width="28" height="28" />
         <div class="hs-bb-title-wrap">
           <h1 class="hs-bb-title">Khảm Ngọc Hang Sóc</h1>
-          <span class="hs-bb-sub">Block Blast × Tetris · Khảo Thí Hang Sóc</span>
+          <span class="hs-bb-sub">Bảo Ngọc 4 Nhà Hogwarts · Gác Lò Sưởi Nhà Weasley</span>
         </div>
       </div>
 
       <div class="hs-bb-modes" role="tablist" aria-label="Chọn chế độ chơi">
-        <button id="btnModeStage" type="button" role="tab" aria-selected="true" class="hs-bb-mode-btn">Màn 1–777</button>
+        <button id="btnModeStage" type="button" role="tab" aria-selected="true" class="hs-bb-mode-btn">Khảo Thí 1–777</button>
         <button id="btnModeEndless" type="button" role="tab" aria-selected="false" class="hs-bb-mode-btn">Vô Tận</button>
       </div>
 
@@ -1300,8 +1480,8 @@
         </div>
         <div id="uiGoalChips" class="hs-bb-goal-chips"></div>
       </div>
-      <button id="btnGravityToggle" type="button" class="hs-bb-gravity-toggle" aria-pressed="true" title="Khi xóa hàng ngang hoặc nổ bom, gạch phía trên sập xuống tạo nổ liên hoàn kiểu Tetris">
-        Sập tầng: BẬT
+      <button id="btnGravityToggle" type="button" class="hs-bb-gravity-toggle" aria-pressed="true" title="Khi xóa hàng ngang hoặc nổ Vạc phép, ngọc phía trên rơi tầng tạo nổ liên hoàn">
+        Trọng Lực Phép: BẬT
       </button>
     </section>
 
@@ -1309,18 +1489,26 @@
     <section class="hs-bb-stage-area">
       <div class="hs-bb-board-wrap" id="boardWrap">
         <div id="boardBanner" class="hs-bb-banner" role="status">
-          Chạm vào vùng gạch trên bảng để đập Búa 3×3!
+          Chạm vào vùng ngọc trên bàn để vung Búa Đũa 3×3!
         </div>
         <div id="boardFrame" class="hs-bb-board-frame">
-          <canvas id="boardCanvas" aria-label="Bàn chơi Khảm Ngọc 8×8"></canvas>
+          <canvas id="boardCanvas" aria-label="Bàn Khảm Bảo Ngọc Hogwarts 8×8"></canvas>
         </div>
       </div>
 
       <!-- Right / Bottom Piece Tray & Boosters -->
-      <aside class="hs-bb-dock" aria-label="Khay khối ngọc và bùa trợ chiến">
+      <aside class="hs-bb-dock" aria-label="Khay bảo ngọc và bùa trợ chiến">
         <div class="hs-bb-dock-head">
-          <span class="hs-bb-dock-title">Khay Ngọc</span>
-          <button id="btnRotate" type="button" class="hs-bb-rotate-btn" title="Xoay khối đang chọn 90° (Phím R)">
+          <span class="hs-bb-dock-title">
+            <span>Khay Bảo Ngọc</span>
+            <span class="hs-bb-dock-crests" aria-hidden="true">
+              <img src="../sprites/crest-gryffindor.webp" alt="" />
+              <img src="../sprites/crest-hufflepuff.webp" alt="" />
+              <img src="../sprites/crest-ravenclaw.webp" alt="" />
+              <img src="../sprites/crest-slytherin.webp" alt="" />
+            </span>
+          </span>
+          <button id="btnRotate" type="button" class="hs-bb-rotate-btn" title="Xoay khối ngọc đang chọn 90° (Phím R)">
             ↻ Xoay (R)
           </button>
         </div>
@@ -1344,21 +1532,21 @@
         </div>
 
         <div class="hs-bb-dock-foot">
-          <button id="btnDragonBlast" type="button" class="hs-bb-rage-btn" aria-disabled="true" title="Tích đầy 100% Nộ Hỏa Long để quét cháy 2 hàng + 1 cột đầy nhất!">
+          <button id="btnDragonBlast" type="button" class="hs-bb-rage-btn" aria-disabled="true" title="Tích đầy 100% Lửa Rồng Na Uy để quét cháy 2 hàng + 1 cột đầy nhất!">
             <span id="uiRageFill" class="hs-bb-rage-fill"></span>
-            <span id="uiRageLabel" class="hs-bb-rage-label">Nộ Hỏa Long</span>
+            <span id="uiRageLabel" class="hs-bb-rage-label">Lửa Rồng Na Uy</span>
             <span id="uiRagePct" class="hs-bb-rage-pct">25%</span>
           </button>
 
           <div class="hs-bb-spells">
-            <button id="btnSpellHammer" type="button" class="hs-bb-spell-btn" title="Nổ tung vùng 3×3 bất kỳ trên bảng">
-              <img src="../sprites/m3_boost_hammer.webp" alt="" />
+            <button id="btnSpellHammer" type="button" class="hs-bb-spell-btn" title="Phá nổ vùng 3×3 bất kỳ trên bàn Khảm Ngọc">
+              <img src="../sprites/ui_icon_hammer_wand.webp" alt="" />
               <span class="spell-col">
-                <span>Búa 3×3</span>
-                <span id="uiHammerQty" class="spell-qty">×2</span>
+                <span>Búa Đũa</span>
+                <span class="spell-qty">3×3 · <span id="uiHammerQty">×2</span></span>
               </span>
             </button>
-            <button id="btnSpellShuffle" type="button" class="hs-bb-spell-btn" title="Đổi ngay 3 khối ngọc mới">
+            <button id="btnSpellShuffle" type="button" class="hs-bb-spell-btn" title="Triệu hồi 3 khối bảo ngọc mới">
               <img src="../sprites/m3_boost_shuffle.webp" alt="" />
               <span class="spell-col">
                 <span>Đổi Khay</span>
@@ -1457,6 +1645,45 @@
       } catch {}
     }
 
+    function getSafeTargetOrigin() {
+      if (window.location.origin && window.location.origin !== 'null') {
+        return window.location.origin;
+      }
+      return window.location.href;
+    }
+
+    function isTrustedParentMessage(ev) {
+      if (!ev || ev.source !== window.parent) return false;
+      if (typeof ev.origin !== 'string' || !ev.origin || ev.origin === 'null') return false;
+      if ('Origin' in globalThis && typeof globalThis.Origin?.from === 'function') {
+        try {
+          const expected = globalThis.Origin.from(window.location.href);
+          if (expected.opaque) return false;
+          let incoming;
+          try {
+            incoming = globalThis.Origin.from(ev);
+          } catch {
+            incoming = globalThis.Origin.from(ev.origin);
+          }
+          if (incoming.opaque) return false;
+          return expected.isSameOrigin(incoming);
+        } catch {
+          return false;
+        }
+      }
+      try {
+        const expectedUrl = new URL(window.location.href);
+        const incomingUrl = new URL(ev.origin);
+        return (
+          expectedUrl.origin !== 'null' &&
+          incomingUrl.origin !== 'null' &&
+          incomingUrl.origin === expectedUrl.origin
+        );
+      } catch {
+        return false;
+      }
+    }
+
     function postToParent(type, extra = {}) {
       if (!window.parent || window.parent === window) return;
       try {
@@ -1466,21 +1693,26 @@
           gameId: GAME_ID,
           token: EMBED_TOKEN,
           ...extra,
-        }, '*');
+        }, getSafeTargetOrigin());
       } catch {}
     }
 
-    // 5 Hogwarts House Jewel Colors tuned directly to Hang Sóc warm palette
+    // 5 Hogwarts House & Arcane Jewel Styles tuned directly to Hang Sóc warm palette
     const GEM_STYLES = [
-      { id: 'ruby',     name: 'Hồng Ngọc',  top: '#ff7066', mid: '#e03e36', bot: '#99140a' },
-      { id: 'emerald',  name: 'Lục Bảo',    top: '#9df043', mid: '#4ab818', bot: '#226908' },
-      { id: 'sapphire', name: 'Lam Ngọc',   top: '#7ee2ff', mid: '#2e8de0', bot: '#17519c' },
-      { id: 'topaz',    name: 'Hoàng Ngọc', top: '#fff08a', mid: '#f5b301', bot: '#b46900' },
-      { id: 'amethyst', name: 'Thạch Anh',  top: '#e28fff', mid: '#a840dc', bot: '#641894' },
+      { id: 'ruby',     name: 'Hồng Ngọc Gryffindor',  top: '#eb4d4b', mid: '#b71c1c', bot: '#690c0c', rim: '#ffd28c' },
+      { id: 'emerald',  name: 'Lục Bảo Slytherin',     top: '#52c967', mid: '#1f7a38', bot: '#0e421d', rim: '#d9f99d' },
+      { id: 'sapphire', name: 'Lam Ngọc Ravenclaw',    top: '#5cb8ff', mid: '#1f64b5', bot: '#0e3266', rim: '#bae6fd' },
+      { id: 'topaz',    name: 'Hoàng Ngọc Hufflepuff', top: '#ffe47a', mid: '#e09a09', bot: '#8c5100', rim: '#fff6cc' },
+      { id: 'amethyst', name: 'Thạch Anh Phép Thuật',  top: '#d482ff', mid: '#8430b8', bot: '#46126b', rim: '#f3d5ff' },
     ];
 
-    // Load only the real Hang Sóc .webp sprites rendered on Canvas (zero unused fetches)
+    // Load real Hang Sóc & Hogwarts hand-painted .webp sprites rendered on Canvas
     const SPRITE_URLS = {
+      ruby: '../sprites/m3_gem_ruby.webp',
+      emerald: '../sprites/m3_gem_emerald.webp',
+      sapphire: '../sprites/m3_gem_sapphire.webp',
+      topaz: '../sprites/m3_gem_topaz.webp',
+      amethyst: '../sprites/m3_gem_amethyst.webp',
       bomb: '../sprites/m3_sp_bomb.webp',
       crate: '../sprites/m3_obs_box_1.webp',
     };
@@ -2547,7 +2779,7 @@
       }
       if (targets.length === 0) {
         playInvalidSfx();
-        showToast('Chạm vào vùng có gạch để đập Búa 3×3!');
+        showToast('Chạm vào vùng có ngọc để vung Búa Đũa 3×3!');
         return;
       }
       state.hammerQty--;
@@ -2676,19 +2908,11 @@
     }
 
     function applyMollyClearRescue() {
-      // Revive cleanly if player was on game-over modal
-      if (state.status === 'lost') {
-        if (resultDialog.open) {
-          suppressDialogCloseAction = true;
-          resultDialog.close();
-        }
-        state.status = 'playing';
-      }
-      if (state.status !== 'playing') {
+      if (state.status !== 'playing' || resultDialog.open) {
         postToParent('boost-applied', {
-          ok: true,
+          ok: false,
           boostKind: 'clear_rescue',
-          msgVi: 'Bánh Táo Bà Molly đã sẵn sàng cho màn tiếp theo!',
+          msgVi: 'Chỉ dùng vật phẩm Bà Molly khi ván đang diễn ra!',
         });
         return;
       }
@@ -2805,25 +3029,84 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
 
-      const wellGrad = ctx.createLinearGradient(0, 0, 0, size);
-      wellGrad.addColorStop(0, '#492410');
-      wellGrad.addColorStop(1, '#311608');
+      // Rich carved Burrow mahogany table well with warm fireplace glow
+      const wellGrad = ctx.createRadialGradient(size * 0.25, size * 0.22, size * 0.08, size * 0.5, size * 0.5, size * 0.78);
+      wellGrad.addColorStop(0, '#532914');
+      wellGrad.addColorStop(0.55, '#3b1b0c');
+      wellGrad.addColorStop(1, '#261006');
       roundRectPath(ctx, 0, 0, size, size, 12);
       ctx.fillStyle = wellGrad;
       ctx.fill();
 
+      // Subtle wood grain planks across the table surface
+      ctx.save();
+      roundRectPath(ctx, 0, 0, size, size, 12);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(244, 198, 104, 0.045)';
+      ctx.lineWidth = 1;
+      for (let gy = 8; gy < size; gy += 14) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(size * 0.33, gy + 2, size * 0.66, gy - 2, size, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle Hogwarts star-compass filigree etched at center of the 8x8 inlay
+      ctx.save();
+      ctx.translate(size * 0.5, size * 0.5);
+      ctx.strokeStyle = 'rgba(244, 198, 104, 0.09)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const rOut = i % 2 === 0 ? size * 0.34 : size * 0.19;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 8x8 recessed wizarding tile sockets
+      const houseCorners = [
+        [0, 0, 'rgba(185, 36, 36, 0.16)'],
+        [0, GRID - 1, 'rgba(232, 168, 21, 0.16)'],
+        [GRID - 1, 0, 'rgba(29, 78, 137, 0.16)'],
+        [GRID - 1, GRID - 1, 'rgba(26, 102, 61, 0.16)'],
+      ];
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
           const x = pad + c * cell;
           const y = pad + r * cell;
           const isAlt = (r + c) % 2 === 0;
-          roundRectPath(ctx, x + 2, y + 2, cell - 4, cell - 4, 6);
-          ctx.fillStyle = isAlt ? 'rgba(244, 198, 104, 0.09)' : 'rgba(20, 8, 3, 0.26)';
+          roundRectPath(ctx, x + 2, y + 2, cell - 4, cell - 4, 7);
+          ctx.fillStyle = isAlt ? 'rgba(244, 198, 104, 0.095)' : 'rgba(16, 7, 3, 0.34)';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(176, 125, 67, 0.22)';
+          ctx.strokeStyle = isAlt ? 'rgba(244, 198, 104, 0.22)' : 'rgba(176, 125, 67, 0.18)';
           ctx.lineWidth = 1;
           ctx.stroke();
         }
+      }
+
+      // Subtle 4-House corner medallions on the 4 corner cells
+      for (const [cr, cc, colFill] of houseCorners) {
+        const cx = pad + (cc + 0.5) * cell;
+        const cy = pad + (cr + 0.5) * cell;
+        ctx.save();
+        ctx.fillStyle = colFill;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(244, 198, 104, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -2893,38 +3176,45 @@
 
       const st = GEM_STYLES[item.colorIdx] || GEM_STYLES[0];
 
-      // Warm drop shadow
-      roundRectPath(ctx, bx, by + Math.max(1.2, size * 0.05), bs, bs, rad);
-      ctx.fillStyle = 'rgba(22, 9, 3, 0.45)';
+      // Warm contact drop shadow
+      roundRectPath(ctx, bx, by + Math.max(1.2, size * 0.055), bs, bs, rad);
+      ctx.fillStyle = 'rgba(18, 7, 2, 0.5)';
       ctx.fill();
 
-      // Main 2.5D beveled jewel body
+      // Main 2.5D Hogwarts House tile body
       const grad = ctx.createLinearGradient(bx, by, bx, by + bs);
       grad.addColorStop(0, st.top);
-      grad.addColorStop(0.52, st.mid);
+      grad.addColorStop(0.54, st.mid);
       grad.addColorStop(1, st.bot);
       roundRectPath(ctx, bx, by, bs, bs, rad);
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Inner jewel facet
-      const inset = bs * 0.16;
-      roundRectPath(ctx, bx + inset, by + inset, bs - inset * 2, bs - inset * 2, rad * 0.55);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      // Burnished gold inner filigree bevel frame
+      const inset = Math.max(2, bs * 0.11);
+      roundRectPath(ctx, bx + inset, by + inset, bs - inset * 2, bs - inset * 2, rad * 0.62);
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.16)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = Math.max(0.8, lineW * 0.6);
+      ctx.strokeStyle = st.rim || 'rgba(255, 232, 165, 0.48)';
+      ctx.lineWidth = Math.max(0.8, lineW * 0.52);
       ctx.stroke();
 
-      // Specular highlight arc
-      roundRectPath(ctx, bx + bs * 0.14, by + bs * 0.1, bs * 0.72, bs * 0.22, rad * 0.5);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.fill();
+      // Real hand-painted Hogwarts Jewel sprite nestled cleanly inside the tile!
+      const gemImg = SPRITES[st.id];
+      if (!item.special && gemImg?.complete && gemImg.naturalWidth > 0) {
+        const gs = bs * 0.72;
+        ctx.drawImage(gemImg, bx + (bs - gs) * 0.5, by + (bs - gs) * 0.5, gs, gs);
+      } else {
+        // Specular highlight arc fallback / base under specials
+        roundRectPath(ctx, bx + bs * 0.14, by + bs * 0.1, bs * 0.72, bs * 0.22, rad * 0.5);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.fill();
+      }
 
       // Warm dark wood contour outline
       roundRectPath(ctx, bx, by, bs, bs, rad);
       ctx.lineWidth = lineW;
-      ctx.strokeStyle = '#381b0c';
+      ctx.strokeStyle = '#331709';
       ctx.stroke();
 
       // Special overlays
@@ -3372,7 +3662,29 @@
     // 6. MAIN 60FPS ANIMATION LOOP
     // =========================================================================
     let lastTime = performance.now();
+    let visibilityPaused = false;
+
+    function setVisibilityPaused(paused) {
+      visibilityPaused = Boolean(paused);
+      if (visibilityPaused) {
+        state.drag = null;
+        if (audioCtx?.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+      } else {
+        lastTime = performance.now();
+        if (soundEnabled && audioCtx?.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+    }
+
     function frame(now) {
+      if (visibilityPaused) {
+        lastTime = now;
+        requestAnimationFrame(frame);
+        return;
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -3478,7 +3790,7 @@
 
     function syncBannerDOM() {
       if (state.hammerArmed) {
-        boardBanner.textContent = 'Chạm vùng gạch để đập Búa 3×3! (ESC để hủy)';
+        boardBanner.textContent = 'Chạm vùng ngọc để vung Búa Đũa 3×3! (ESC để hủy)';
         boardBanner.classList.add('is-visible');
       } else if (state.toastTimer > 0 && state.toastText) {
         boardBanner.textContent = state.toastText;
@@ -3507,7 +3819,7 @@
         uiGoalChips.innerHTML = `
           <span class="hs-bb-goal-chip ${bombDone ? 'is-done' : ''}">
             <img src="../sprites/m3_sp_bomb.webp" alt="" />
-            Bom ${Math.min(state.stageBombsCleared, state.stageGoalBombs)}/${state.stageGoalBombs}
+            Vạc Nổ ${Math.min(state.stageBombsCleared, state.stageGoalBombs)}/${state.stageGoalBombs}
           </span>
           <span class="hs-bb-goal-chip ${crateDone ? 'is-done' : ''}">
             <img src="../sprites/m3_obs_box_1.webp" alt="" />
@@ -3532,7 +3844,7 @@
       const rageReady = isDragonRageReady();
       uiRagePct.textContent = `${rageDisplay}%`;
       uiRageFill.style.width = `${rageDisplay}%`;
-      uiRageLabel.textContent = rageReady ? 'KÍCH NỔ HỎA LONG!' : 'Nộ Hỏa Long';
+      uiRageLabel.textContent = rageReady ? 'KÍCH LỬA RỒNG NA UY!' : 'Lửa Rồng Na Uy';
       btnDragonBlast.classList.toggle('is-ready', rageReady);
       btnDragonBlast.setAttribute('aria-disabled', String(!rageReady));
 
@@ -3901,7 +4213,7 @@
     btnGravityToggle.addEventListener('click', () => {
       state.gravityEnabled = !state.gravityEnabled;
       btnGravityToggle.setAttribute('aria-pressed', String(state.gravityEnabled));
-      btnGravityToggle.textContent = state.gravityEnabled ? 'Sập tầng: BẬT' : 'Sập tầng: TẮT';
+      btnGravityToggle.textContent = state.gravityEnabled ? 'Trọng Lực Phép: BẬT' : 'Trọng Lực Phép: TẮT';
     });
 
     window.addEventListener('keydown', (e) => {
@@ -3940,10 +4252,11 @@
     // 9. HPVN BONUS ARCADE TWO-WAY postMessage BRIDGE
     // =========================================================================
     window.addEventListener('message', (ev) => {
+      if (!isTrustedParentMessage(ev)) return;
       const data = ev?.data;
       if (!data || typeof data !== 'object') return;
       if (data.channel !== BONUS_CHANNEL || data.gameId !== GAME_ID) return;
-      if (EMBED_TOKEN && data.token && data.token !== EMBED_TOKEN) return;
+      if (EMBED_TOKEN && data.token !== EMBED_TOKEN) return;
 
       if (data.type === 'init') {
         const rec = (data.record && typeof data.record === 'object')
@@ -4002,6 +4315,8 @@
           ? data.soundEnabled
           : (typeof data.muted === 'boolean' ? !data.muted : !soundEnabled);
         applySoundEnabled(nextSound);
+      } else if (data.type === 'visibility-pause') {
+        setVisibilityPaused(Boolean(data.paused));
       } else if (data.type === 'molly-boost') {
         if (!data.boostKind || data.boostKind === 'clear_rescue') {
           applyMollyClearRescue();
@@ -4009,12 +4324,21 @@
       }
     });
 
+    document.addEventListener('visibilitychange', () => {
+      setVisibilityPaused(document.hidden);
+    });
+
     window.addEventListener('resize', resizeBoardCanvas);
+    let ro = null;
     if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => resizeBoardCanvas());
+      ro = new ResizeObserver(() => resizeBoardCanvas());
       ro.observe(document.getElementById('boardWrap'));
       ro.observe(document.getElementById('pieceTray'));
     }
+    window.addEventListener('pagehide', () => {
+      setVisibilityPaused(true);
+      ro?.disconnect();
+    });
 
     // Boot!
     syncMuteDOM();

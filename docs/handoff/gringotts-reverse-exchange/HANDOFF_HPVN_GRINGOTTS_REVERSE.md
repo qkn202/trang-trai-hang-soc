@@ -23,8 +23,12 @@ Bổ sung cấu hình trong tài liệu config Quầy Gringotts trên Firestore 
   "reverseMinLevel": 10,
   "reverseDailyCapGalleons": 100000,
   "reverseWeeklyCapGalleons": 300000,
-  "maxSickleGainPerSave": 25000,
-  "maxSickleGainPerDay": 150000
+  "maxSickleGainPerSaveBase": 18000,
+  "maxSickleGainPerSavePerLevel": 650,
+  "maxSickleGainPerHourBase": 9500,
+  "maxSickleGainPerHourPerLevel": 450,
+  "maxSickleGainPerDayBase": 250000,
+  "maxSickleGainPerDayPerLevel": 8500
 }
 ```
 
@@ -84,8 +88,23 @@ const todayGain =
   (memberMeta?.sickleAuditDayKey === todayKey ? Number(memberMeta.todayOrganicSickleGain || 0) : 0) +
   organicGain;
 
-const suspiciousSingleSave = organicGain > (cfg.maxSickleGainPerSave || 25000);
-const suspiciousDailyTotal = todayGain > (cfg.maxSickleGainPerDay || 150000);
+// Khớp 100% công thức chuẩn theo cấp độ của `src/sim/economyIntegrity.ts` để người chơi Cấp 80–100 thu hoạch gộp không bị gắn cờ nhầm!
+const farmLevel = Math.max(1, Math.min(100, Math.floor(Number(nextSaveObj?.level) || 1)));
+const prevSavedAt = Math.max(0, Number(prevSaveObj?.lastSavedAt) || 0);
+const elapsedMs = prevSavedAt > 0 ? Math.max(0, Date.now() - prevSavedAt) : 900_000;
+const effectiveHours = Math.max(0.25, Math.min(168, elapsedMs / 3_600_000));
+const dynamicMaxSaveGain =
+  (cfg.maxSickleGainPerSaveBase || 18_000) +
+  farmLevel * (cfg.maxSickleGainPerSavePerLevel || 650) +
+  Math.ceil(
+    effectiveHours *
+      ((cfg.maxSickleGainPerHourBase || 9_500) + farmLevel * (cfg.maxSickleGainPerHourPerLevel || 450))
+  );
+const dynamicMaxDailyGain =
+  (cfg.maxSickleGainPerDayBase || 250_000) + farmLevel * (cfg.maxSickleGainPerDayPerLevel || 8_500);
+
+const suspiciousSingleSave = organicGain > dynamicMaxSaveGain;
+const suspiciousDailyTotal = todayGain > dynamicMaxDailyGain;
 
 if (suspiciousSingleSave || suspiciousDailyTotal) {
   // Gắn cờ khóa đổi ngược & ghi log cảnh báo cho Admin kiểm tra trong ACP

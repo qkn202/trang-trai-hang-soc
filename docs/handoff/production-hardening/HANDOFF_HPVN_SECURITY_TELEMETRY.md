@@ -32,10 +32,12 @@ Client đã tự động nén từng ván thắng của 6 môn xếp hạng (`ma
       "packedStepsHex": "0102003a..."
     }
   ],
-  "farmDerby": {
+  "farmProgress": {
     "weekKey": "2026-W48",
-    "points": 620,
-    "tasksCompleted": 3
+    "clearedMilestones": 14,
+    "weeklyMilestonesCleared": 6,
+    "weeklyWeightedScore": 120,
+    "totalSeasonXp": 1280
   }
 }
 ```
@@ -92,20 +94,21 @@ Server có thể gọi cùng hàm `computeEconomyStateSeal(snapshot)` để lưu
 
 ---
 
-## 3. Quy Tắc Kiểm Định `bonusArcade` & `farmDerby`
+## 3. Quy Tắc Kiểm Định `bonusArcade` & `farmProgress` (`farmScore.clearedMilestones`)
 
-### 3.1. `farmDerby` (Môn #7 Cúp Nhà — đã gắn sẵn vào `op: 'save'`)
+### 3.1. `farmProgress` (Môn #7 Thống Nhất: Nông Trại Hang Sóc — đã gắn sẵn vào `op: 'save'`)
 
-Client trích xuất `farmDerby: { weekKey, points, tasksCompleted }` qua `extractFarmDerbySyncPayload()` (`src/hpvn/bridge.ts:310-339`). Phía server cần áp dụng:
+Client trích xuất `farmProgress: { weekKey, clearedMilestones, weeklyMilestonesCleared, weeklyWeightedScore, totalSeasonXp }` qua `extractFarmProgressSyncPayload()` (`src/hpvn/bridge.ts:319-359`) đồng bộ 1:1 với `save.farmScore.clearedMilestones` (trường `farmDerby` legacy chỉ giữ để tương thích ngược, không tính đúp 2 môn). Phía server cần áp dụng:
 
-1. **Khớp tuần hiệu lực:** `farmDerby.weekKey` phải trùng đúng `activeWeekKey` của chu kỳ tuần hiện hành (`17:00 Thứ Sáu → 16:00 Thứ Sáu tuần sau`, giờ VN UTC+7). Nếu lệch tuần cũ → bỏ qua không ghi vào tuần mới.
-2. **Kẹp biên cứng (khớp `src/hpvn/houseCup.ts` & `src/sim/weeklyDerbyEngine.ts`):**
-   - `points`: số nguyên kẹp cứng `0..2500` (`HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS`).
-   - `tasksCompleted`: số nguyên kẹp cứng `0..8` (`MAX_WEEKLY_DERBY_BONUS_TASKS`).
-3. **Chống bơm đột biến trong cùng tuần:**
-   - Điểm mỗi nhiệm vụ Derby nằm trong khung `160..360` điểm; một lần `op: 'save'` không thể tăng quá `+750` điểm hoặc `+3` nhiệm vụ (nếu vượt, kẹp delta hoặc gắn cờ audit `DERBY_SPIKE`).
-   - Điều kiện tối thiểu ghi điểm Nhà Môn #7: `tasksCompleted >= 2` và `points > 0` (`HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS = 2`).
-   - Luôn giữ tính đơn điệu trong cùng `weekKey` (`Math.max(prevPoints, clampedPoints)`), reset sạch về `0` khi sang `weekKey` mới.
+1. **Khớp tuần hiệu lực:** `farmProgress.weekKey` phải trùng đúng `activeWeekKey` của chu kỳ tuần hiện hành (`17:00 Thứ Sáu → 16:00 Thứ Sáu tuần sau`, giờ VN UTC+7) và chỉ cộng điểm khi `sched.phase === 'active'` (bỏ qua khung nghỉ `16:00–17:00` Thứ Sáu). Nếu lệch tuần cũ → bỏ qua không ghi vào tuần mới.
+2. **Kẹp biên cứng (khớp `src/sim/farmScoreEngine.ts` & `src/hpvn/houseCup.ts`):**
+   - `clearedMilestones` (`save.farmScore.clearedMilestones`): số nguyên đơn điệu không giảm, kẹp cứng `0..7777` (`MAX_FARM_MILESTONE`).
+   - `weeklyMilestonesCleared`: tăng tối đa `<= 10` mốc/lần `op: 'save'` (dùng chung `computeWeeklyStageProgressScore` với 6 mini-game: `20 / 25 / 30 / 35 đ/mốc`).
+3. **Chống bơm đột biến & điều kiện ghi điểm Cúp Nhà Môn #7 (`farm`):**
+   - Khởi tạo `memberCup.lastClearedByDiscipline.farm = 0` (tuyệt đối không fallback bằng `nextCleared.farm`).
+   - Điều kiện tối thiểu ghi điểm Nhà Môn #7 (`farm`) và điều kiện chia quỹ `200.000 Galleons` Liên Minh #1: `weeklyMilestonesCleared >= 5` mốc mới trong tuần (`HOUSE_CUP_MIN_STAGES_FOR_POINTS = 5`).
+   - Nếu `farmScore.clearedMilestones` tăng bất thường vượt trần `10 + ceil(effectiveHours * 12)` trong `verifyFarmEconomyDelta`, gắn cờ `FARM_MILESTONE_SPIKE_EXCEEDED` và kẹp delta về tối đa `+10` mốc/save.
+   - Bỏ qua hoàn toàn nếu `sandboxMode === true` hoặc `sandboxTainted === true`.
 
 ### 3.2. `bonusArcade` (3 game Giải Trí Mới: `block_blast`, `suika`, `pvz`)
 
@@ -199,6 +202,6 @@ Client đã tự động gửi sự kiện lỗi có rate-limit (`<= 5` sự ki�
 
 ## 5. Lộ Trình Triển Khai An Toàn (3 Pha)
 
-1. **Pha 1 — Shadow Audit (Tuần 1):** Bật `verifyProofOfPlayEnvelope`, `verifyFarmEconomyDelta` và kiểm tra `farmDerby`/`bonusArcade` ở chế độ **chỉ ghi log** vào collection `gameSecurityAuditLogs` (TTL 30 ngày). Không chặn hay trừ điểm người chơi; rà soát tỷ lệ false positive (`< 0.1%`).
-2. **Pha 2 — Soft Clamp (Tuần 2):** Bật kẹp biên tự động (`phoenixTalismans <= 12`, `farmDerby.points <= 2500`, `farmDerby.tasksCompleted <= 8`, `sandboxMode = false`, `deltaStages <= 10`, `bonusArcade.bestScore <= 500_000`) và trừ điểm Cúp Nhà đối với gói `ProofOfPlay` bị sửa chữ ký (`chain-digest-mismatch` hoặc `replayed-nonce`).
+1. **Pha 1 — Shadow Audit (Tuần 1):** Bật `verifyProofOfPlayEnvelope`, `verifyFarmEconomyDelta` và kiểm tra `farmProgress`/`bonusArcade` ở chế độ **chỉ ghi log** vào collection `gameSecurityAuditLogs` (TTL 30 ngày). Không chặn hay trừ điểm người chơi; rà soát tỷ lệ false positive (`< 0.1%`).
+2. **Pha 2 — Soft Clamp (Tuần 2):** Bật kẹp biên tự động (`phoenixTalismans <= 12`, `farmProgress.clearedMilestones <= 7777`, `deltaStages <= 10` cho cả 7 môn gồm `farm`, `sandboxMode = false`, `bonusArcade.bestScore <= 500_000`) và trừ điểm Cúp Nhà đối với gói `ProofOfPlay` bị sửa chữ ký (`chain-digest-mismatch` hoặc `replayed-nonce`).
 3. **Pha 3 — Full Enforcement & Dashboard (Tuần 3+):** Đẩy các chỉ số SLO (§4.3) và phễu FTUE (§4.1) lên bảng giám sát HPVN; bật cảnh báo tự động khi tỷ lệ Crash-Free tụt dưới `99%` hoặc xuất hiện mẫu gian lận kinh tế lặp lại theo `uid`.
