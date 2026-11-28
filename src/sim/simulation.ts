@@ -1,25 +1,11 @@
 import {
-  computeRealTimeBuildSeconds,
-  FARM_CROPS,
+  CATALOG,
   FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
   FarmWorkshopRecipe,
   formatDurationCompactVi,
   getCatalogItem,
-  getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
   MORNING_DEW_REDUCTION_SEC,
-  PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
-import { HOUSES } from '../data/names';
 import {
   getJigsawValleyAuraPct,
   getMinigameFarmSpecialty,
@@ -44,6 +30,49 @@ import {
   WorkshopMasteryInfo,
 } from './hayDayFarming';
 import {
+  ApiaryPollinationInfo,
+  cancelWorkshopQueueSlot,
+  claimCountyFairRibbonMilestone,
+  claimCountyFairStampMilestone,
+  claimEndlessHarvestFeastChest,
+  claimMultitaskSlot,
+  computeApiaryPollinationInfo,
+  ensureCountyFairState,
+  ensureMultitaskBoard,
+  fulfillCountyFairBasket,
+  getActiveSeasonFarmSynergy,
+  getHarvestFeastActivePerks,
+  getRiverBoatForecastInfo,
+  getSeasonCropSpeedMult,
+  getSeasonWorkshopSpeedMult,
+  HarvestFeastActivePerks,
+  recordMultitaskProgress,
+  RiverBoatForecastInfo,
+  SeasonFarmSynergyInfo,
+  tickMultitaskBoard,
+  trashMultitaskSlot,
+} from './hayDay2026Depth';
+import {
+  getStarAlchemySummary,
+  transmuteMagicStars,
+  type StarAlchemySummary,
+  type StarAlchemyTransmuteResult,
+} from './starAlchemySink';
+import {
+  formatProgressiveUnlockToastVi,
+  getNewlyUnlockedFeatures,
+  getNextProgressiveUnlock,
+  getProgressiveHudSummary,
+  getProgressiveMilestone,
+  isProgressiveFeatureUnlocked,
+  PROGRESSIVE_FULL_UNLOCK_LEVEL,
+  PROGRESSIVE_MILESTONES,
+  type ProgressiveFeatureId,
+  type ProgressiveHudSummary,
+  type ProgressiveMilestoneDef,
+} from './progressiveDisclosure';
+import type { SeasonId } from '../engine/presentationCeiling';
+import {
   abandonWeeklyDerbyActiveTask,
   acceptWeeklyDerbyTask,
   claimWeeklyDerbyMilestone,
@@ -57,6 +86,13 @@ import {
   type WeeklyDerbySummary,
 } from './weeklyDerbyEngine';
 import {
+  ensureFarmScoreState,
+  getFarmScoreSummary,
+  recordFarmScoreAction,
+  type FarmScoreActionOutcome,
+  type FarmScoreSummary,
+} from './farmScoreEngine';
+import {
   completeBonusArcadeVictory,
   consumeBonusArcadeMollySupply,
   ensureBonusArcadeState,
@@ -67,61 +103,25 @@ import {
   type ResolvedBonusMollySupply,
 } from './bonusArcadeGames';
 import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
   ActiveSynergyResult,
-  CRAFT_RECIPES,
   CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
 } from '../data/synergiesAndSupply';
 import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
   getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
   MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
 } from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
-import { YULE_EVENT_END, YULE_EVENT_START, YULE_SCHEDULE, yuleAssetPrice, yuleDayIndex, yuleTaskComplete, yuleTaskProgress } from './yuleEvent';
+import { GRID_SIZE, ZONES } from '../data/zones';
+import { YULE_SCHEDULE, yuleAssetPrice, yuleDayIndex, yuleTaskComplete, yuleTaskProgress } from './yuleEvent';
 import type { YuleDayDef } from './yuleEvent';
-import { CATALOG } from '../data/catalog';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
+import { getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
   BonusArcadeGameId,
+  StarAlchemyRecipeId,
   BonusArcadeGameRecord,
   BuildReductionResult,
   CatalogItem,
+  CountyFairState,
   CraftedGoodId,
   CreatureMorphVariant,
   DailyProphetNewspaperState,
@@ -131,7 +131,9 @@ import {
   FarmCropId,
   FarmGoodId,
   FarmItemId,
+  FarmOrderRequirement,
   FarmOwlOrder,
+  FarmScoreActionKind,
   FarmVisitorOffer,
   FestivalType,
   FieldMicroEvent,
@@ -142,13 +144,10 @@ import {
   FlyRewardKind,
   GameState,
   HarvestFeastState,
-  HarvestFeastTierDef,
   HeatmapMode,
   HogsmeadeMarketFairState,
-  HomeOwlLanternMark,
   HonorGardenTourDef,
   HouseName,
-  IsoDirection,
   LanguageQuizState,
   LayoutPresetEntry,
   LayoutPresetId,
@@ -157,9 +156,10 @@ import {
   LeaderboardScope,
   LevelTrialRequirement,
   Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
   MinigameLeaderboardState,
   MinigameRescueContext,
+  MultitaskEventBoardState,
+  MultitaskTaskKind,
   PastureAnimalId,
   MinigameTrialKind,
   NeighborGardenHelpKind,
@@ -187,46 +187,16 @@ import {
   WeatherKind,
   WeeklyDerbyEventKind,
   WeeklyDerbyState,
+  YuleCollectionId,
   ZoneId,
   AlmanacChapterId,
   CoopSupplyCrateState,
   PostcardFrameThemeId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
+import { TrackWaypoint } from './coaster';
 import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
   LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
   PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
 } from './minigameLeaderboard';
 import {
   captureEconomyBaseline,
@@ -236,17 +206,12 @@ import {
 } from './economyIntegrity';
 import type { ProofOfPlayEnvelope } from './proofOfPlay';
 import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
   PuzzleRewardSpec,
 } from './puzzleShared';
 import {
   ActiveQuizChallenge,
-  createInitialLanguageQuizState,
   QUIZ_STREAK_MILESTONES,
   QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
 } from './languageQuizEngine';
 import {
   ACHIEVEMENT_REGISTRY,
@@ -254,11 +219,9 @@ import {
   claimAchievementReward,
   claimAllUnlockedAchievements,
   claimDailyRetentionReward,
-  DAY_1_TO_7_REWARDS,
   ensureRetentionState,
   evaluateAchievements,
   getClaimableRetentionCount,
-  loadFromNamedSlot,
   SaveSlotId,
   SaveSlotMetadata,
   saveToNamedSlot,
@@ -267,39 +230,15 @@ import {
 import {
   BackstageEvaluation,
   BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
 } from './zooAndBackstage';
 
 
 import {
-  FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
   createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
   FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
   getLocalDateKey,
-  getUpgradeCost,
   IS_SANDBOX_BUILD_ENABLED,
   isSandboxRuntimeAllowed,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
 } from './simulationData';
 
 export {
@@ -327,6 +266,7 @@ import {
   BarnUpgradeCostInfo,
   farmEnsureFarmBarn,
   farmGetBarnTotalUsed,
+  farmGetEffectiveBarnCapacity,
   farmGetBarnUpgradeCostInfo,
   farmGetFarmItemCount,
   farmAddFarmItemToBarn,
@@ -389,12 +329,15 @@ import {
   claimAlmanacChapterReward,
   claimCoopCrateMilestone,
   claimDailyTetLiXi,
+  claimDecoCollectionSetReward,
   claimHomeVisitorMysteryGift,
   claimSeasonalFestivalTask,
   contributeToCoopSupplyCrate,
+  DecoCollectionBookSetSummary,
   ensureCoopSupplyCrate,
   evaluateCollectionAlmanac,
   getActiveSeasonalFestivalDef,
+  getDecoCollectionBookSets,
   getNeighborhoodCoopSummary,
   getSeasonalFestivalTaskProgress,
   leaveMysteryGiftForNeighbor,
@@ -452,8 +395,6 @@ import {
   worldAutoBuildCoasterForStation,
   worldMoveBuilding,
   worldRotatePlacedBuilding,
-  isDragPaintableCatalogItem,
-  isRepeatableCatalogItem,
   worldGetBuildingFootprint,
   worldIsCatalogItemUnlocked,
   worldCanPlaceItem,
@@ -534,7 +475,6 @@ import {
 } from './simulationTrials';
 
 import {
-  questsTryDropWizardCard,
   questsGrantBuildingIngredientDrop,
   questsHarvestBuildingBubble,
   questsAddXp,
@@ -542,6 +482,10 @@ import {
   questsComputeObjectiveSnapshot,
   questsRecordQuestProgress,
   questsClaimQuest,
+  questsClaimAllReadyQuests,
+  questsEnsureGardenQuests,
+  questsGetGardenQuestSummary,
+  questsRerollGardenQuest,
   questsGetStoryAutoActionPreview,
   questsCompleteStoryStepWithStar,
   questsClaimOwlPostDelivery,
@@ -573,8 +517,8 @@ import {
   questsClaimAllHarvestFeastTiers,
   questsStartNextHarvestFeastCycle,
 } from './simulationQuests';
-import type { CargoCrateStockInfo } from './simulationQuests';
-export type { CargoCrateStockInfo } from './simulationQuests';
+import type { CargoCrateStockInfo, ClaimAllReadyQuestsResult } from './simulationQuests';
+export type { CargoCrateStockInfo, ClaimAllReadyQuestsResult } from './simulationQuests';
 
 import {
   socialEnsureNeighborSocial,
@@ -709,7 +653,17 @@ export class ParkSimulation {
   public stateRevision = 1;
   public onUiChange: (() => void) | null = null;
   public onToast: ((msg: string, icon?: string) => void) | null = null;
-  public onLevelUp: ((newLevel: number) => void) | null = null;
+  private _onLevelUp: ((newLevel: number) => void) | null = null;
+  private lastObservedProgressiveLevel = 1;
+  public get onLevelUp(): ((newLevel: number) => void) | null {
+    return (newLevel: number) => {
+      this.notifyProgressiveUnlocksIfLeveled();
+      this._onLevelUp?.(newLevel);
+    };
+  }
+  public set onLevelUp(fn: ((newLevel: number) => void) | null) {
+    this._onLevelUp = fn;
+  }
   public onRewardFly: ((kind: FlyRewardKind, amount: number, gx?: number, gy?: number) => void) | null = null;
   public onBuildingTactile: ((uid: string) => void) | null = null;
   /** Fired the moment a construction site turns into a finished building.
@@ -759,6 +713,10 @@ export class ParkSimulation {
     prevShowGrid: boolean;
   } | null = null;
   public activePresetSlot: LayoutPresetId = 'layout_1';
+  public exchangeInFlight = false;
+  public pastureFeedRewardAt = new Map<string, number>();
+  public waterPlotFarmXpAt = new Map<string, number>();
+  public plantPlotQuestAt = new Map<string, number>();
   public roamingPet: RoamingPetRuntime | null = null;
   public strollModeActive = false;
   public playerStrollAvatar: StrollAvatarRuntime | null = null;
@@ -767,6 +725,7 @@ export class ParkSimulation {
     this.audio = audio;
     const loaded = this.loadFromStorage();
     this.state = loaded ?? createInitialGameState();
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
     this.economyBaseline = captureEconomyBaseline(this.state);
     this.audio.enabled = this.state.settings.soundEnabled;
     this.audio.bgmEnabled = this.state.settings.bgmEnabled;
@@ -802,11 +761,23 @@ export class ParkSimulation {
 
   public exportSaveJson(): string { return lifecycleExportSaveJson(this); }
 
-  public importSaveJson(jsonStr: string): boolean { return lifecycleImportSaveJson(this, jsonStr); }
+  public importSaveJson(jsonStr: string): boolean {
+    const ok = lifecycleImportSaveJson(this, jsonStr);
+    if (ok) {
+      this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+    }
+    return ok;
+  }
 
-  public resetNewGame(): void { return lifecycleResetNewGame(this); }
+  public resetNewGame(): void {
+    lifecycleResetNewGame(this);
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+  }
 
-  public toggleHeadmasterPreview(targetLevel = 100): void { return lifecycleToggleHeadmasterPreview(this, targetLevel); }
+  public toggleHeadmasterPreview(targetLevel = 100): void {
+    lifecycleToggleHeadmasterPreview(this, targetLevel);
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+  }
 
   public rebuildGrid(): void { return worldRebuildGrid(this); }
 
@@ -1041,7 +1012,9 @@ export class ParkSimulation {
 
   public getRemovalLossText(gx: number, gy: number): string | null { return worldGetRemovalLossText(this, gx, gy); }
 
-  public tryDropWizardCard(_gx: number, _gy: number, _baseChance = 0.08): void { return questsTryDropWizardCard(this, _gx, _gy, _baseChance); }
+  public tryDropWizardCard(_gx: number, _gy: number, _baseChance = 0.08): void {
+    // Legacy no-op retained for external callers; Wizard Card drops were retired.
+  }
 
 
 
@@ -1117,7 +1090,12 @@ export class ParkSimulation {
     leveledUp: boolean;
     newLevel: number;
     wasFeatured: boolean;
-  } { return trialsAdvanceMasterPuzzleLevel(this, modeOrKind, countWinProgress); }
+  } {
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+    const res = trialsAdvanceMasterPuzzleLevel(this, modeOrKind, countWinProgress);
+    this.notifyProgressiveUnlocksIfLeveled();
+    return res;
+  }
 
   public tryAdvancePendingLevels(_silentGateToast = false): boolean { return trialsTryAdvancePendingLevels(this, _silentGateToast); }
 
@@ -1126,7 +1104,43 @@ export class ParkSimulation {
    * Rương Mùa Gặt Điền Trang (mỗi 200 XP tặng ngay +65 🪙 Sickle + 1 ⏳ Cát Thời Gian + định kỳ Bùa Trợ Lực),
    * hoàn toàn không thay thế Cấp Giải Đố Tổng để giữ đúng vòng lặp cày Mini-game mở khóa Nhà!
    */
-  public addXp(amount: number): void { return questsAddXp(this, amount); }
+  public addXp(amount: number): void {
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+    questsAddXp(this, amount);
+    this.notifyProgressiveUnlocksIfLeveled();
+  }
+
+  public notifyProgressiveUnlocksIfLeveled(): ProgressiveMilestoneDef[] {
+    const prev = this.lastObservedProgressiveLevel;
+    const next = Math.max(1, Math.floor(this.state.level || 1));
+    this.lastObservedProgressiveLevel = next;
+    if (this.isHeadmasterPreview || this.isVisitingNeighbor || this.state.sandboxMode) {
+      return [];
+    }
+    const newlyUnlocked = getNewlyUnlockedFeatures(prev, next);
+    if (newlyUnlocked.length === 0) return [];
+    const msg = formatProgressiveUnlockToastVi(newlyUnlocked, next);
+    if (msg) {
+      const social = this.state.neighborSocial;
+      if (social && Array.isArray(social.activityLog)) {
+        social.activityLog.unshift({
+          id: `prog_unlock_${next}_${Date.now()}`,
+          timestamp: Date.now(),
+          icon: '✨',
+          textVi: msg,
+        });
+        if (social.activityLog.length > 30) {
+          social.activityLog.length = 30;
+        }
+      }
+      this.onToast?.(msg, '✨');
+    }
+    return newlyUnlocked;
+  }
+
+  public getProgressiveHudSummary(): ProgressiveHudSummary {
+    return getProgressiveHudSummary(this.state, this.isHeadmasterPreview);
+  }
 
   public getActiveStoryQuest(): QuestDef | null { return questsGetActiveStoryQuest(this); }
 
@@ -1140,6 +1154,18 @@ export class ParkSimulation {
   public recordQuestProgress(type: QuestObjectiveType, targetId: string | undefined, delta: number): void { return questsRecordQuestProgress(this, type, targetId, delta); }
 
   public claimQuest(questId: string): boolean { return questsClaimQuest(this, questId); }
+
+  public claimAllReadyQuests(): ClaimAllReadyQuestsResult { return questsClaimAllReadyQuests(this); }
+
+  public ensureGardenQuests(): QuestDef[] { return questsEnsureGardenQuests(this); }
+
+  public getGardenQuestSummary(): ReturnType<typeof questsGetGardenQuestSummary> {
+    return questsGetGardenQuestSummary(this);
+  }
+
+  public rerollGardenQuest(questId: string, nowMs = Date.now()): { ok: boolean; msg: string } {
+    return questsRerollGardenQuest(this, questId, nowMs);
+  }
 
   public hireStaff(role: keyof GameState['staffHired']): boolean { return villagersHireStaff(this, role); }
 
@@ -1323,26 +1349,8 @@ export class ParkSimulation {
     }
 
     if (!this.isVisitingNeighbor) {
-      // Periodic gentle staff wage accounting every 45s
-      this.wageTickAcc += clampedDt;
-      if (this.wageTickAcc >= 45) {
-        this.wageTickAcc = 0;
-        const wage = this.getHourlyStaffWage();
-        if (!this.state.sandboxMode && this.state.galleons > wage * 3) {
-          this.state.galleons -= wage;
-          // HPVN: say once why Sickle drops while idle (there is no dismiss option, so no way to stop it)
-          if (wage > 0 && !this.state.wageToastShown) {
-            this.state.wageToastShown = true;
-            this.onToast?.(`Lương phụ tá: các phụ tá của bạn (Lao Công Phép Thuật, Phù Thủy Bảo Trì, Nhà Sinh Vật Học…) nhận ${wage} Sickle mỗi 45 giây. Bạn có thể cho phụ tá tạm nghỉ bất cứ lúc nào trong mục Nhân Sự.`, '🪙');
-          }
-        }
-        this.state.finance.staffWagesPaid += wage;
-      }
-
-      // Update Contraption Wear & Breakdowns (throttled to 4 Hz)
-      if (runProductionTick) {
-        this.updateRideQueues(clampedDt, now);
-      }
+      // [P3-1] Silent 45s staff wage drain disabled (farm UI removed staff dismissal; keep getHourlyStaffWage/dismissStaff intact)
+      void this.wageTickAcc;
 
       // Creature hunger (slowed down if a Creature Feeder is nearby; rural farmstead coops/pastures are auto-tended!)
       for (const b of this.state.buildings) {
@@ -1417,16 +1425,6 @@ export class ParkSimulation {
       this.fireworks[i].life += clampedDt;
       if (this.fireworks[i].life >= this.fireworks[i].maxLife) {
         this.fireworks.splice(i, 1);
-      }
-    }
-  }
-
-  private updateRideQueues(_dt: number, now: number): void {
-    // Cozy farmstead mode: no random contraption breakdowns during normal operation.
-    for (const b of this.state.buildings) {
-      if (now < b.constructEndsAt) continue;
-      if (!b.isBrokenDown && (b.durability ?? 100) < 100) {
-        b.durability = 100;
       }
     }
   }
@@ -1547,6 +1545,7 @@ export class ParkSimulation {
       sessionScore?: number;
       proofOfPlay?: ProofOfPlayEnvelope;
       completedStage?: number;
+      skipCompetitiveScore?: boolean;
     }
   ): {
     starsEarned: number;
@@ -1561,7 +1560,12 @@ export class ParkSimulation {
     buildReduction?: BuildReductionResult;
     leaderboardRankUp?: LeaderboardRankChange;
     specialtyReward?: MinigameFarmSpecialtyOutcome;
-  } { return trialsCompleteMatch3LevelVictory(this, bonusCoinsFromMoves, sessionMetrics); }
+  } {
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+    const res = trialsCompleteMatch3LevelVictory(this, bonusCoinsFromMoves, sessionMetrics);
+    this.notifyProgressiveUnlocksIfLeveled();
+    return res;
+  }
 
   public spendPuzzleHelperGold(goldCost: number): { ok: boolean; msg: string } { return trialsSpendPuzzleHelperGold(this, goldCost); }
 
@@ -1606,6 +1610,7 @@ export class ParkSimulation {
       proofOfPlay?: ProofOfPlayEnvelope;
       completedStage?: number;
       skipPlayCount?: boolean;
+      skipCompetitiveScore?: boolean;
     }
   ): {
     starsEarned: number;
@@ -1620,7 +1625,12 @@ export class ParkSimulation {
     buildReduction?: BuildReductionResult;
     leaderboardRankUp?: LeaderboardRankChange;
     specialtyReward?: MinigameFarmSpecialtyOutcome;
-  } { return trialsCompletePuzzleArcadeVictory(this, mode, reward, sessionMetrics); }
+  } {
+    this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
+    const res = trialsCompletePuzzleArcadeVictory(this, mode, reward, sessionMetrics);
+    this.notifyProgressiveUnlocksIfLeveled();
+    return res;
+  }
 
   public getJigsawValleyAuraPct(): number {
     return getJigsawValleyAuraPct(this.state);
@@ -1637,6 +1647,8 @@ export class ParkSimulation {
   public ensureFarmBarn(): FarmBarnState { return farmEnsureFarmBarn(this); }
 
   public getBarnTotalUsed(): number { return farmGetBarnTotalUsed(this); }
+
+  public getEffectiveBarnCapacity(): number { return farmGetEffectiveBarnCapacity(this); }
 
   public getFarmItemCount(itemId: FarmItemId): number { return farmGetFarmItemCount(this, itemId); }
 
@@ -1689,7 +1701,11 @@ export class ParkSimulation {
     visitorId: string,
     nowMs = Date.now()
   ): { ok: boolean; msg: string; earnedSickle: number } {
-    return acceptFarmVisitorOffer(this, visitorId, nowMs);
+    const res = acceptFarmVisitorOffer(this, visitorId, nowMs);
+    if (res.ok) {
+      recordMultitaskProgress(this, 'visitor_sale', 1, nowMs);
+    }
+    return res;
   }
 
   public dismissFarmVisitorOffer(visitorId: string, nowMs = Date.now()): { ok: boolean; msg: string } {
@@ -1836,7 +1852,11 @@ export class ParkSimulation {
   }
 
   public claimRoadsideStandSlot(slotIndex: number): { ok: boolean; msg: string; earnedSickle: number } {
-    return claimRoadsideStandSlot(this, slotIndex);
+    const res = claimRoadsideStandSlot(this, slotIndex);
+    if (res.ok && res.earnedSickle >= 15) {
+      recordMultitaskProgress(this, 'stand_claim', 1);
+    }
+    return res;
   }
 
   public advertiseRoadsideStandSlot(slotIndex: number, nowMs = Date.now()): { ok: boolean; msg: string } {
@@ -2513,6 +2533,14 @@ export class ParkSimulation {
     return claimAlmanacChapterReward(this, chapterId);
   }
 
+  public getDecoCollectionBookSets(): DecoCollectionBookSetSummary[] {
+    return getDecoCollectionBookSets(this);
+  }
+
+  public claimDecoCollectionSetReward(collectionId: YuleCollectionId): { ok: boolean; msg: string } {
+    return claimDecoCollectionSetReward(this, collectionId);
+  }
+
   public claimQuizDailyStreakMilestone(days: 3 | 7 | 14 | 30): { ok: boolean; msg: string } {
     if (this.isHeadmasterPreview || this.isVisitingHonorTour) {
       return { ok: false, msg: 'Hãy về vườn nhà để nhận quà Chuỗi Học Hằng Ngày!' };
@@ -2597,6 +2625,8 @@ export class ParkSimulation {
       galleons: this.state.galleons,
       prevShowGrid: Boolean(this.state.settings.showGrid),
     };
+    this.buildUndoStack = [];
+    this.buildRedoStack = [];
     this.state.settings.showGrid = true;
     this.audio.playClick();
     this.onUiChange?.();
@@ -2797,20 +2827,53 @@ export class ParkSimulation {
           }
         }
       }
+      // [P0-2] Relocating paths removed by switching presets is free (1:1 per pathType),
+      // while restoring net-new paths that were previously erased charges exact catalog Sickle cost.
+      const relocationPoolByType = new Map<string, number>();
+      const fallbackPathCost: Record<string, number> = {
+        cobble: 5,
+        snow_brick: 12,
+        wood_pier: 15,
+      };
       for (const [k, ov] of Object.entries(this.state.tileOverrides)) {
-        if (ov?.path && ov.path !== 'none' && !entry.pathMap[k]) {
+        const curPath = ov?.path;
+        if (!curPath || curPath === 'none') continue;
+        const targetPath = entry.pathMap[k];
+        if (!targetPath || targetPath === 'none') {
           this.state.tileOverrides[k] = { ...ov, path: 'none' };
+          relocationPoolByType.set(curPath, (relocationPoolByType.get(curPath) ?? 0) + 1);
+        } else if (targetPath !== curPath) {
+          relocationPoolByType.set(curPath, (relocationPoolByType.get(curPath) ?? 0) + 1);
         }
       }
+      let totalPathSpent = 0;
       for (const [k, pathType] of Object.entries(entry.pathMap)) {
-        if (occupiedFootprint.has(k)) continue;
+        if (!pathType || pathType === 'none' || occupiedFootprint.has(k)) continue;
         const [kx, ky] = k.split(',').map(Number);
         const c = this.grid[ky]?.[kx];
         if (!c || !unlockedSet.has(c.zoneId) || c.terrain === 'water') continue;
+        if (this.state.tileOverrides[k]?.path === pathType) {
+          continue;
+        }
+        const availForType = relocationPoolByType.get(pathType) ?? 0;
+        if (availForType > 0) {
+          relocationPoolByType.set(pathType, availForType - 1);
+        } else if (!this.state.sandboxMode) {
+          if (this.exchangeInFlight) continue;
+          const pathItem = getCatalogItem(`path_${pathType}`);
+          const unitCost = pathItem?.cost ?? fallbackPathCost[pathType] ?? 5;
+          if (this.state.galleons < unitCost) continue;
+          this.state.galleons -= unitCost;
+          this.state.finance.constructionSpent += unitCost;
+          totalPathSpent += unitCost;
+        }
         this.state.tileOverrides[k] = {
           ...(this.state.tileOverrides[k] ?? {}),
           path: pathType,
         };
+      }
+      if (totalPathSpent > 0) {
+        this.onToast?.(`🧱 Đã bổ sung đường mới theo bản vẽ (−${totalPathSpent} Sickle).`, '📐');
       }
     }
     this.activePresetSlot = presetId;
@@ -3039,6 +3102,37 @@ export class ParkSimulation {
         reducedSec: Math.round(savedMs / 1000),
       };
     }
+    if (b.workshopQueue && b.workshopQueue.length > 0 && now < b.workshopQueue[0].endsAt) {
+      const slot0 = b.workshopQueue[0];
+      const remainingMs = slot0.endsAt - now;
+      const cutMs = Math.min(remainingMs, MORNING_DEW_REDUCTION_SEC * 1000);
+      if (cutMs <= 0) {
+        return { ok: false, msg: 'Mẻ chế biến này đã sắp ra lò ngay!', reducedSec: 0 };
+      }
+      const reducedSec = Math.max(1, Math.round(cutMs / 1000));
+      slot0.endsAt -= cutMs;
+      for (let i = 1; i < b.workshopQueue.length; i++) {
+        const prevDur = Math.max(1000, b.workshopQueue[i].endsAt - b.workshopQueue[i].startedAt);
+        const nextStart = Math.max(now, b.workshopQueue[i - 1].endsAt);
+        b.workshopQueue[i].startedAt = nextStart;
+        b.workshopQueue[i].endsAt = nextStart + prevDur;
+      }
+      if (!this.state.sandboxMode) {
+        this.state.morningDewPhials = Math.max(0, have - 1);
+      }
+      if (slot0.endsAt <= now) {
+        this.tickProductionToTimestamp(now, false);
+      }
+      this.audio.playSpell();
+      this.onBuildingTactile?.(b.uid);
+      this.saveToStorage();
+      this.onUiChange?.();
+      return {
+        ok: true,
+        msg: `🧪 Bình Sương Mai rút ngắn ${formatDurationCompactVi(reducedSec)} cho lò chế biến!`,
+        reducedSec,
+      };
+    }
     return {
       ok: false,
       msg: 'Công trình này hiện không có đồng hồ chờ để dùng Bình Sương Mai!',
@@ -3214,6 +3308,26 @@ export class ParkSimulation {
     return recordWeeklyDerbyProgress(this, eventKind, amount, nowMs);
   }
 
+  public ensureFarmScore(nowMs?: number) {
+    return ensureFarmScoreState(this.state, nowMs);
+  }
+
+  public getFarmScoreSummary(nowMs?: number): FarmScoreSummary {
+    return getFarmScoreSummary(this.state, nowMs);
+  }
+
+  public recordFarmScoreAction(
+    kind: FarmScoreActionKind,
+    opts?: {
+      pointsOverride?: number;
+      labelOverrideVi?: string;
+      nowMs?: number;
+      silentToast?: boolean;
+    }
+  ): FarmScoreActionOutcome {
+    return recordFarmScoreAction(this, kind, opts);
+  }
+
   public getBonusArcadeRecord(gameId: BonusArcadeGameId): BonusArcadeGameRecord {
     return ensureBonusArcadeState(this.state)[gameId];
   }
@@ -3240,6 +3354,119 @@ export class ParkSimulation {
     gameId: BonusArcadeGameId
   ): { ok: boolean; msg: string; boostKind?: BonusArcadeMollyBoostKind; remaining: number } {
     return consumeBonusArcadeMollySupply(this, gameId);
+  }
+
+  // ==================== HAY DAY 2026 FARM GAMEPLAY DEPTH ====================
+
+  public cancelWorkshopQueueSlot(
+    uid: string,
+    slotIndex: number
+  ): { ok: boolean; msg: string; refundedInputs?: FarmOrderRequirement[] } {
+    return cancelWorkshopQueueSlot(this, uid, slotIndex);
+  }
+
+  public computeApiaryPollinationInfo(buildingUid?: string): ApiaryPollinationInfo {
+    return computeApiaryPollinationInfo(this, buildingUid);
+  }
+
+  public getActiveSeasonFarmSynergy(overrideSeason?: SeasonId | 'auto'): SeasonFarmSynergyInfo {
+    return getActiveSeasonFarmSynergy(this, overrideSeason);
+  }
+
+  public getSeasonCropSpeedMult(cropId: FarmCropId, overrideSeason?: SeasonId | 'auto'): number {
+    return getSeasonCropSpeedMult(this, cropId, overrideSeason);
+  }
+
+  public getSeasonWorkshopSpeedMult(
+    workshopGroupId: string | undefined,
+    overrideSeason?: SeasonId | 'auto'
+  ): number {
+    return getSeasonWorkshopSpeedMult(this, workshopGroupId, overrideSeason);
+  }
+
+  public ensureCountyFair(nowMs?: number): CountyFairState {
+    return ensureCountyFairState(this, nowMs);
+  }
+
+  public fulfillCountyFairBasket(
+    basketId: string,
+    nowMs?: number
+  ): { ok: boolean; msg: string; ribbonsEarned: number; stampedToday: boolean } {
+    return fulfillCountyFairBasket(this, basketId, nowMs);
+  }
+
+  public claimCountyFairRibbonMilestone(
+    tier: 100 | 200 | 300,
+    nowMs?: number
+  ): { ok: boolean; msg: string } {
+    return claimCountyFairRibbonMilestone(this, tier, nowMs);
+  }
+
+  public claimCountyFairStampMilestone(
+    dayTarget: 3 | 5 | 7,
+    nowMs?: number
+  ): { ok: boolean; msg: string } {
+    return claimCountyFairStampMilestone(this, dayTarget, nowMs);
+  }
+
+  public ensureMultitaskBoard(nowMs?: number): MultitaskEventBoardState {
+    return ensureMultitaskBoard(this, nowMs);
+  }
+
+  public tickMultitaskBoard(nowMs?: number): boolean {
+    return tickMultitaskBoard(this, nowMs);
+  }
+
+  public recordMultitaskProgress(
+    kind: MultitaskTaskKind,
+    delta = 1,
+    nowMs?: number
+  ): { updatedSlots: number[]; newlyReadySlots: number[] } {
+    return recordMultitaskProgress(this, kind, delta, nowMs);
+  }
+
+  public claimMultitaskSlot(
+    slotIndex: number,
+    nowMs?: number
+  ): { ok: boolean; msg: string; ribbonsEarned: number; sickleEarned: number; xpEarned: number } {
+    return claimMultitaskSlot(this, slotIndex, nowMs);
+  }
+
+  public trashMultitaskSlot(
+    slotIndex: number,
+    nowMs?: number
+  ): { ok: boolean; msg: string; readyAt?: number } {
+    return trashMultitaskSlot(this, slotIndex, nowMs);
+  }
+
+  public getHarvestFeastActivePerks(): HarvestFeastActivePerks {
+    return getHarvestFeastActivePerks(this);
+  }
+
+  public claimEndlessHarvestFeastChest(): {
+    ok: boolean;
+    msg: string;
+    remainingEndlessPoints: number;
+    chestsClaimed: number;
+  } {
+    return claimEndlessHarvestFeastChest(this);
+  }
+
+  public getRiverBoatForecastInfo(nowMs?: number): RiverBoatForecastInfo {
+    return getRiverBoatForecastInfo(this, nowMs);
+  }
+
+  // ==================== ĐÀI TINH LUYỆN SAO PHÉP THUẬT (ENDGAME STAR SINK) ====================
+
+  public getStarAlchemySummary(nowMs?: number): StarAlchemySummary {
+    return getStarAlchemySummary(this, nowMs);
+  }
+
+  public transmuteMagicStars(
+    recipeId: StarAlchemyRecipeId,
+    nowMs?: number
+  ): StarAlchemyTransmuteResult {
+    return transmuteMagicStars(this, recipeId, nowMs);
   }
 }
 
@@ -3276,3 +3503,61 @@ export type {
   SaveSlotMetadata,
   StoryCutsceneChapter,
 } from './retentionAndNarrative';
+export {
+  APIARY_POLLINATION_MAX_PCT,
+  APIARY_POLLINATION_RADIUS_TILES,
+  APIARY_POLLINATION_STEP_PCT,
+  COUNTY_FAIR_RIBBON_MILESTONES,
+  COUNTY_FAIR_STAMP_MILESTONES,
+  ENDLESS_HARVEST_FEAST_CHEST_COST,
+  HARVEST_FEAST_BARN_BONUS_SLOTS,
+  MULTITASK_SLOT_COUNT,
+  MULTITASK_TRASH_COOLDOWN_MS,
+  RIVER_BOAT_EARLY_BIRD_WINDOW_SEC,
+} from './hayDay2026Depth';
+export type {
+  ApiaryPollinationInfo,
+  CountyFairRibbonMilestoneDef,
+  CountyFairStampMilestoneDef,
+  HarvestFeastActivePerks,
+  RiverBoatForecastInfo,
+  RiverBoatNextCargoItem,
+  SeasonFarmSynergyInfo,
+} from './hayDay2026Depth';
+export {
+  DECO_COLLECTION_BOOK_META,
+  DECO_COLLECTION_BOOK_MILESTONE,
+} from './socialFestivalsAndAlmanac';
+export type {
+  DecoCollectionBookMetaEntry,
+  DecoCollectionBookSetSummary,
+} from './socialFestivalsAndAlmanac';
+export {
+  STAR_ALCHEMY_MAX_DEW_PHIALS,
+  STAR_ALCHEMY_MAX_PHOENIX_TALISMANS,
+  STAR_ALCHEMY_RECIPES,
+  STAR_ALCHEMY_UNLOCK_LEVEL,
+  STAR_ALCHEMY_UNLOCK_STAGE,
+  STAR_ALCHEMY_UNLOCK_ZONES,
+} from './starAlchemySink';
+export type {
+  StarAlchemyRecipeDef,
+  StarAlchemyRecipeStatus,
+  StarAlchemySummary,
+  StarAlchemyTransmuteResult,
+} from './starAlchemySink';
+export {
+  formatProgressiveUnlockToastVi,
+  getNewlyUnlockedFeatures,
+  getNextProgressiveUnlock,
+  getProgressiveHudSummary,
+  getProgressiveMilestone,
+  isProgressiveFeatureUnlocked,
+  PROGRESSIVE_FULL_UNLOCK_LEVEL,
+  PROGRESSIVE_MILESTONES,
+} from './progressiveDisclosure';
+export type {
+  ProgressiveFeatureId,
+  ProgressiveHudSummary,
+  ProgressiveMilestoneDef,
+} from './progressiveDisclosure';

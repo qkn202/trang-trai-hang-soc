@@ -1,0 +1,89 @@
+workshops_atlas.webp
+size: 512, 156
+format: RGBA8888
+filter: Linear, Linear
+repeat: none
+fx/aroma_smoke
+  rotate: false
+  xy: 4, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/beer_foam
+  rotate: false
+  xy: 80, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/hearth_flame
+  rotate: false
+  xy: 156, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/needle_l
+  rotate: false
+  xy: 232, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/needle_r
+  rotate: false
+  xy: 308, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/scarf_w
+  rotate: false
+  xy: 384, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/water_foam
+  rotate: false
+  xy: 4, 80
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+fx/emerald_star
+  rotate: false
+  xy: 80, 80
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+fx/golden_sparkle
+  rotate: false
+  xy: 148, 80
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+fx/honeybee
+  rotate: false
+  xy: 216, 80
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+fx/water_drop
+  rotate: false
+  xy: 284, 80
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+fx/windmill_pennant
+  rotate: false
+  xy: 352, 80
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1

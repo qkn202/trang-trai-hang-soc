@@ -108,12 +108,17 @@ describe('Bước A — Relaxed Cozy Pacing (5m -> 15m -> 1h -> 4h), Positive Se
     expect(sim.state.level).toBe(2);
     expect(sim.state.puzzleLevelWinsProgress).toBe(0);
 
-    // At Lv.8 (requires 8 wins), Farm Chests contribute up to 50% (4 wins) then cap cleanly
+    // At Lv.8 (requires 8 wins), Farm Chests advance 100% of the level-up bar (no 50% minigame wall!)
     sim.state.level = 8;
     sim.state.puzzleLevelWinsProgress = 0;
     sim.addXp(200 * 6);
     expect(sim.state.level).toBe(8);
-    expect(sim.state.puzzleLevelWinsProgress).toBe(4);
+    expect(sim.state.puzzleLevelWinsProgress).toBe(6);
+
+    // 2 more Farm Harvest Chests complete Lv.8 -> Lv.9 purely through gardening
+    sim.addXp(200 * 2);
+    expect(sim.state.level).toBe(9);
+    expect(sim.state.puzzleLevelWinsProgress).toBe(0);
 
     // Milestone Lv.1 copy matches actual star costs (1 🌟 & 2 🌟)
     expect(LEVELS[0].milestoneNote).toContain('(1 🌟)');

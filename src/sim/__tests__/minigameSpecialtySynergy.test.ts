@@ -48,9 +48,9 @@ describe('Bước B — Thưởng Đặc Chủng Riêng Từng Minigame (Minigam
     storageMap.clear();
   });
 
-  it('defines distinct farm specialty metadata for all 7 minigames', () => {
+  it('defines distinct farm specialty metadata for all 8 disciplines (6 minigames + farm + seedquiz)', () => {
     const keys = Object.keys(MINIGAME_FARM_SPECIALTIES);
-    expect(keys.sort()).toEqual(['blocks', 'caro', 'chess', 'jigsaw', 'match3', 'seedquiz', 'sudoku']);
+    expect(keys.sort()).toEqual(['blocks', 'caro', 'chess', 'farm', 'jigsaw', 'match3', 'seedquiz', 'sudoku']);
     for (const def of Object.values(MINIGAME_FARM_SPECIALTIES)) {
       expect(def.shortTagVi.length).toBeGreaterThan(3);
       expect(def.fullDescVi).not.toMatch(/0G\b/);

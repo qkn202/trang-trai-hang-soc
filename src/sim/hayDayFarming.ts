@@ -244,6 +244,9 @@ export function expandWorkshopQueueSlot(
   if (cost === null) {
     return { ok: false, msg: 'Xưởng này đã mở tối đa +3 khay hàng đợi thưởng rồi!' };
   }
+  if (!sim.state.sandboxMode && sim.exchangeInFlight && cost > 0) {
+    return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+  }
   if (!sim.state.sandboxMode && sim.state.galleons < cost) {
     return { ok: false, msg: `Cần ${cost} Sickle để mở thêm 1 khay hàng đợi trên ${item.name}!` };
   }
@@ -438,8 +441,10 @@ export function acceptFarmVisitorOffer(
   sim.addXp(vis.offerXp);
   sim.addHarvestFeastPoints(6);
   sim.recordQuestProgress('harvest_galleons', undefined, vis.offerSickle);
+  sim.recordQuestProgress('sell_farm_trade', undefined, 1);
   advanceHayDayHarvestDropMeter(sim, 1);
   sim.recordWeeklyDerbyProgress('visitor_sale', 1, nowMs);
+  sim.recordFarmScoreAction('visitor_sale', { nowMs });
 
   visitors[idx] = {
     ...vis,
@@ -535,7 +540,7 @@ function generateNewspaperEdition(
       kind: 'farm_item',
       itemId: cid,
       qty,
-      priceSickle: Math.max(4, Math.round(meta.sellValue * qty * 1.05)),
+      priceSickle: Math.max(4, Math.round(meta.sellValue * qty * 1.32)),
       sold: false,
     });
   }
@@ -553,7 +558,7 @@ function generateNewspaperEdition(
       kind: 'farm_item',
       itemId: gid,
       qty,
-      priceSickle: Math.max(12, Math.round(meta.sellValue * qty * 1.1)),
+      priceSickle: Math.max(12, Math.round(meta.sellValue * qty * 1.38)),
       sold: false,
     });
   }
@@ -659,6 +664,9 @@ export function buyNewspaperClassifiedAd(
   const ad = paper.ads.find((a) => a.id === adId);
   if (!ad) return { ok: false, msg: 'Tin rao này đã hết hạn!' };
   if (ad.sold) return { ok: false, msg: 'Món hàng này bạn đã mua trong số báo này rồi!' };
+  if (!sim.state.sandboxMode && sim.exchangeInFlight && ad.priceSickle > 0) {
+    return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+  }
   if (!sim.state.sandboxMode && sim.state.galleons < ad.priceSickle) {
     return { ok: false, msg: `Cần ${ad.priceSickle} Sickle để mua tin rao này!` };
   }

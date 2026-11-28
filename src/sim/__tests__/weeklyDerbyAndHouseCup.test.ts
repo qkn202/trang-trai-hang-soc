@@ -378,10 +378,10 @@ describe('Weekly House Derby & 7-Discipline House Cup Integration', () => {
       jigsaw: { Gryffindor: 50, Slytherin: 150, Ravenclaw: 250, Hufflepuff: 350 },
     };
 
-    it('keeps legacy 6-discipline payloads at exact length 6 while scoring 7-discipline payloads incl. derby in Medal Bracket & F2 Alliance Standings', () => {
+    it('keeps legacy 6-discipline payloads at exact length 6 while scoring 7-discipline payloads incl. farm (and legacy derby fallback) in Medal Bracket & F2 Alliance Standings', () => {
       expect(HOUSE_CUP_DISCIPLINE_ORDER).toHaveLength(6);
       expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(7);
-      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[6]).toBe('derby');
+      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[6]).toBe('farm');
 
       // Legacy 6-discipline server reply -> length 6
       applyHouseCup({
@@ -397,11 +397,11 @@ describe('Weekly House Derby & 7-Discipline House Cup Integration', () => {
       });
       const legacySummaries = houseCupDisciplineSummaries();
       expect(legacySummaries).toHaveLength(6);
-      expect(legacySummaries.some((s) => s.id === 'derby')).toBe(false);
+      expect(legacySummaries.some((s) => s.id === 'farm' || s.id === 'derby')).toBe(false);
       const legacyBracket = computeDisciplineBracketTotals(sixDisciplines);
       expect(legacyBracket.summaries).toHaveLength(6);
 
-      // 7-discipline server reply including derby
+      // 7-discipline server reply including legacy derby -> normalized cleanly into Môn #7 `farm`
       const sevenDisciplines = {
         ...sixDisciplines,
         derby: { Gryffindor: 180, Slytherin: 240, Ravenclaw: 320, Hufflepuff: 460 },
@@ -419,12 +419,12 @@ describe('Weekly House Derby & 7-Discipline House Cup Integration', () => {
       });
       const sevenSummaries = houseCupDisciplineSummaries();
       expect(sevenSummaries).toHaveLength(7);
-      const derbySummary = sevenSummaries.find((s) => s.id === 'derby')!;
-      expect(derbySummary.leaderHouse).toBe('Hufflepuff');
-      expect(derbySummary.byHouse.Hufflepuff.cupPoints).toBe(100);
-      expect(derbySummary.byHouse.Ravenclaw.cupPoints).toBe(75);
-      expect(derbySummary.byHouse.Slytherin.cupPoints).toBe(50);
-      expect(derbySummary.byHouse.Gryffindor.cupPoints).toBe(25);
+      const farmSummary = sevenSummaries.find((s) => s.id === 'farm')!;
+      expect(farmSummary.leaderHouse).toBe('Hufflepuff');
+      expect(farmSummary.byHouse.Hufflepuff.cupPoints).toBe(100);
+      expect(farmSummary.byHouse.Ravenclaw.cupPoints).toBe(75);
+      expect(farmSummary.byHouse.Slytherin.cupPoints).toBe(50);
+      expect(farmSummary.byHouse.Gryffindor.cupPoints).toBe(25);
 
       // F2 direct totals & alliance standings include Môn #7 cleanly
       const f2Totals = computeF2HouseTotals(sevenDisciplines);

@@ -138,7 +138,7 @@ const MILESTONE_NOTES: Record<number, string> = {
   76: 'Mở khóa Quảng Trường Lễ Hội Mùa Màng Hogsmeade!',
   82: 'Mở khóa Suối Nguồn Kỳ Lân Trắng Ánh Trăng!',
   89: 'Mở khóa Đài Phượng Hoàng Lửa Fawkes!',
-  96: 'Mở khóa Hang Rồng Đuôi Gai Hungary Huyền Thoại (577 🌟)!',
+  96: 'Mở khóa Hang Rồng Đuôi Gai Hungary Huyền Thoại (960 🌟)!',
   100: 'Đạt Cấp 100 Tối Thượng (3.435+ màn giải đố) — Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng)!',
 };
 

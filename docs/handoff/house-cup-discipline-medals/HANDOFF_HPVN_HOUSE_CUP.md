@@ -1,10 +1,10 @@
-# Handoff HPVN Backend — Cúp 4 Nhà: Tổng Điểm 7 Môn (6 Mini-Game + Môn #7 Derby Nông Trại) × Cân Bằng Quân Số Liên Minh (Phương Án F2)
+# Handoff HPVN Backend — Cúp 4 Nhà: Tổng Điểm 7 Môn (6 Mini-Game + Môn #7 Nông Trại) × Cân Bằng Quân Số Liên Minh (Phương Án F2)
 
-> **Cập nhật chính thức (28/11/2026 — Phương án F2 + Môn #7 Derby Nông Trại + Bộ 6 Cúp Liên Minh):**
-> - **Mục 11 (Phương án F2):** Thay thế bước nén huy chương `100/75/50/25` sang cộng tổng điểm đóng góp trực tiếp các bộ môn cho từng Nhà/Liên Minh và nhân **Hệ số Cân Bằng Quân Số khóa đầu tuần** theo trung bình trượt `3` tuần gần nhất, sàn `4` người/LM, trần `2.5×` *(giữ nguyên xoay vòng Liên Minh 3 cặp và xếp hạng Cách A `100/80/65/50/35/20`)*.
-> - **Mục 12 (Môn #7: Derby Nông Trại — `derby` / `farmDerby`):** Mở rộng Cúp Nhà lên **7 đấu trường** bằng **Đua Nông Trại Derby** (client tự gửi `farmDerby: { weekKey, points, tasksCompleted }` trong `op: 'save'`; server kẹp chống gian lận `0..2500 đ/tuần`, `0..8` nhiệm vụ, ngưỡng `>= 2` nhiệm vụ/tuần, xếp hạng theo `computeDerbyDisciplineHouseTotals`).
-> - **Mục 8 (Bộ 6 Cúp Liên Minh Mạng Floo):** **Bỏ hoàn toàn** khung/cúp `alliance-cup` cũ (không giữ fallback hay phát lại) và **thay thế hoàn toàn bằng bộ 6 Cúp Liên Minh riêng biệt** — chốt tuần `16:00 Thứ Sáu` giờ VN, Liên Minh Hạng 1 được trao đúng Cúp tương ứng cặp 2 Nhà của mình.
-> - Client (`src/hpvn/houseCup.ts`, `src/hpvn/bridge.ts`, `src/sim/weeklyDerbyEngine.ts`, `src/ui/hudQuestsAndSettings.ts`) đã triển khai đầy đủ `mode: 'f2'` + Môn #7 `derby` và vẫn **tương thích ngược 100%** với payload 6 môn / `mode: 'medals'` / `legacy` cũ trong lúc server chưa deploy patch Mục 11–12.
+> **Cập nhật chính thức (28/11/2026 — Thống nhất Môn #7 «Nông Trại» `farm` chuẩn 1:1 như 6 Mini-Game + Phương án F2 + Bộ 6 Cúp Liên Minh):**
+> - **Mục 11 (Phương án F2):** Cộng tổng điểm đóng góp trực tiếp **7 bộ môn** cho từng Nhà/Liên Minh và nhân **Hệ số Cân Bằng Quân Số khóa đầu tuần** theo trung bình trượt `3` tuần gần nhất, sàn `4` người/LM, trần `2.5×` *(giữ nguyên xoay vòng Liên Minh 3 cặp và xếp hạng Cách A `100/80/65/50/35/20`)*.
+> - **Mục 12 (Môn #7 Thống Nhất: Nông Trại Hang Sóc — `farm`, hợp nhất Derby Nông Trại):** Nâng cấp Môn #7 sang cơ chế **Mốc Vụ Mùa (`farm`)** vận hành **đồng nhất 100% như 6 mini-game** (`save.farmScore.clearedMilestones` + `req.farmProgress`, hệ số độ khó `20/25/30/35 đ/mốc`, ngưỡng `>= 5` mốc tuần ghi điểm Cúp Nhà `100/80/65/50/35/20`, có **BXH Tuần + Xếp Hạng Tổng Top 3** trên `op: 'board'`, và đủ điều kiện **chia quỹ 200.000 Galleons Liên Minh #1** khi đạt `>= 5` mốc tuần!). Nhiệm vụ Derby Nông Trại vẫn giữ nguyên để mở 5 Rương Móng Ngựa và cộng thưởng lớn XP trực tiếp vào Mốc Vụ Mùa (không tính đúp 2 môn).
+> - **Mục 8 (Bộ 6 Cúp Liên Minh Mạng Floo):** **Bỏ hoàn toàn** khung/cúp `alliance-cup` cũ và **thay thế hoàn toàn bằng bộ 6 Cúp Liên Minh riêng biệt** — chốt tuần `16:00 Thứ Sáu` giờ VN, Liên Minh Hạng 1 được trao đúng Cúp tương ứng cặp 2 Nhà của mình.
+> - Client (`src/sim/farmScoreEngine.ts`, `src/sim/minigameLeaderboard.ts`, `src/hpvn/houseCup.ts`, `src/hpvn/bridge.ts`, `src/hpvn/exchange.ts`, `src/ui/leaderboardModal.ts`, `src/ui/hudQuestsAndSettings.ts`) đã triển khai đầy đủ 7 môn gồm `farm` và **tương thích ngược 100%** với payload 6 môn hoặc payload cũ có key `derby` (tự gộp vào `farm`, không tính đúp).
 
 Tài liệu này mô tả thay đổi phía máy chủ HPVN (`functions/games/trang-trai-hang-soc-boards.js`) cho Cúp 4 Nhà — tương thích 100% ngược với client `trang-trai-hang-soc` tại `src/hpvn/houseCup.ts`, `src/hpvn/bridge.ts` & `src/ui/hudQuestsAndSettings.ts`.
 
@@ -370,19 +370,31 @@ function extractPlayedByDiscipline(saveObj) {
     chess: readPlay('chess'),
     blocks: readPlay('blocks'),
     jigsaw: readPlay('jigsaw'),
+    farm: readPlay('farm'),
   };
 }
 
 // Trong op === 'save':
+const ALL_CUP_DISCIPLINES = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm'];
 const sched = getAllianceWeeklyScheduleState(Date.now());
 const nextPlayed = extractPlayedByDiscipline(nextSaveObj);
-const prevPlayed = memberCup.lastPlayedByDiscipline || nextPlayed;
+// QUAN TRỌNG: khởi tạo các môn chưa từng ghi trong lastPlayedByDiscipline về 0 (KHÔNG fallback bằng nextPlayed để tránh nuốt ván/mốc đầu tiên!)
+const prevPlayed = {
+  match3: 0,
+  caro: 0,
+  sudoku: 0,
+  chess: 0,
+  blocks: 0,
+  jigsaw: 0,
+  farm: 0,
+  ...(memberCup.lastPlayedByDiscipline || {}),
+};
 if (sched.phase === 'active') {
   const weeklyPlays = memberCup.rewardCycleKey === sched.cycleKey
     ? { ...(memberCup.weeklyPlaysByDiscipline || {}) }
-    : { match3: 0, caro: 0, sudoku: 0, chess: 0, blocks: 0, jigsaw: 0 };
+    : { match3: 0, caro: 0, sudoku: 0, chess: 0, blocks: 0, jigsaw: 0, farm: 0 };
 
-  for (const disc of CUP_DISCIPLINES) {
+  for (const disc of ALL_CUP_DISCIPLINES) {
     const delta = Math.max(0, Math.min(10, (nextPlayed[disc] || 0) - (prevPlayed[disc] || 0)));
     weeklyPlays[disc] = (weeklyPlays[disc] || 0) + delta;
   }
@@ -624,8 +636,9 @@ async function grantWeeklyFlooFrames(db, { cycleKey, winningHouses, alliances, q
     });
   }
 
-  // 2. 6 Khung Top 1 cho người giữ Hạng 1 cuối tuần mỗi bộ môn
-  for (const disc of CUP_DISCIPLINES) {
+  // 2. 7 Khung Top 1 cho người giữ Hạng 1 cuối tuần mỗi bộ môn (6 mini-game + Môn #7 Nông Trại 'farm')
+  const ALL_FRAME_DISCIPLINES = [...CUP_DISCIPLINES, 'farm'];
+  for (const disc of ALL_FRAME_DISCIPLINES) {
     const champUid = top1ByDiscipline?.[disc];
     if (!champUid) continue;
     grants.push({
@@ -818,13 +831,13 @@ async function payoutCurrentRavGryAllianceNow(
     await batch.commit();
   }
 
-  // 5. (Tuỳ chọn) Cấp luôn khung Liên Minh tương ứng đúng cặp 2 Nhà (7 ngày = 168 giờ) cho danh sách qualifiedUids (§8.2)
+  // 5. (Tuỳ chọn) Cấp luôn khung Liên Minh tương ứng đúng cặp 2 Nhà (7 ngày = 168 giờ) cho danh sách qualifiedMembers (§8.2)
   if (alsoGrantAllianceFrame) {
     await grantWeeklyFlooFrames(db, {
       cycleKey,
       winningHouses: TARGET_HOUSES, // tự phân giải ra 'alliance-lua-va-tri'
-      qualifiedUids,
-      top1ByDiscipline: {}, // truyền map top1ByDiscipline thực tế nếu muốn phát luôn 6 khung Top 1 môn
+      qualifiedMembers: qualified.map((m) => ({ uid: m.uid, house: m.house })),
+      top1ByDiscipline: {}, // truyền map top1ByDiscipline thực tế nếu muốn phát luôn 7 khung Top 1 môn (gồm 'farm')
     });
   }
 
@@ -860,15 +873,16 @@ Nếu máy chủ HPVN vẫn còn danh sách 4 môn cũ từ bản ban đầu, **
 | Mã môn | Tên hiển thị | Field số màn trong `save` JSON | Field kỷ lục trong `save` JSON | Lưu ý bắt buộc |
 |---|---|---|---|---|
 | `match3` | Bùa Gặt Honeydukes | `save.match3.maxClearedLevel` | `save.minigameLeaderboard.records.match3` | Trần `7777` |
-| `caro` | Dò Mìn Phép Thuật | `save.puzzleArcade.caroCleared` | `save.minigameLeaderboard.records.caro` | Chỉ tính khi `save.puzzleArcade.arcadeDisciplineRev >= 2` |
-| `sudoku` | Số Học Huyền Bí | `save.puzzleArcade.sudokuCleared` | `save.minigameLeaderboard.records.sudoku` | Trần `777` |
-| `chess` | Bắn Cá Hồ Đen | `save.puzzleArcade.chessCleared` | `save.minigameLeaderboard.records.chess` | Chỉ tính khi `save.puzzleArcade.arcadeDisciplineRev >= 2` |
-| `blocks` | Sinh Vật Huyền Bí | **`save.puzzleArcade.blockCleared`** | `save.minigameLeaderboard.records.blocks` | Chú ý tên field số ít **`blockCleared`** (không phải `blocksCleared`) |
-| `jigsaw` | Tranh Ghép Phép Thuật | `save.puzzleArcade.jigsawCleared` | `save.minigameLeaderboard.records.jigsaw` | Trần `777` |
+| `caro` | Dò Mìn Phép Thuật | `save.puzzleArcade.caroCleared` | `save.minigameLeaderboard.records.caro` | Trần `7777`; chỉ tính khi `save.puzzleArcade.arcadeDisciplineRev >= 2` |
+| `sudoku` | Số Học Huyền Bí | `save.puzzleArcade.sudokuCleared` | `save.minigameLeaderboard.records.sudoku` | Trần `7777` |
+| `chess` | Bắn Cá Hồ Đen | `save.puzzleArcade.chessCleared` | `save.minigameLeaderboard.records.chess` | Trần `7777`; chỉ tính khi `save.puzzleArcade.arcadeDisciplineRev >= 2` |
+| `blocks` | Sinh Vật Huyền Bí | **`save.puzzleArcade.blockCleared`** | `save.minigameLeaderboard.records.blocks` | Trần `7777`; chú ý tên field số ít **`blockCleared`** (không phải `blocksCleared`) |
+| `jigsaw` | Tranh Ghép Phép Thuật | `save.puzzleArcade.jigsawCleared` | `save.minigameLeaderboard.records.jigsaw` | Trần `7777` |
+| `farm` | Nông Trại Hang Sóc (Mốc Vụ Mùa) | `save.farmScore.clearedMilestones` | `save.minigameLeaderboard.records.farm` | Trần `7777` (đồng nhất 7 môn với 6 mini-game) |
 
 ```js
-// Đảm bảo danh sách whitelist cho CẢ op: 'board' và op: 'save' / op: 'cup' đều có đủ 6 môn:
-const SCORED_BOARD_GAMES = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw'];
+// Đảm bảo danh sách whitelist cho CẢ op: 'board' và op: 'save' / op: 'cup' đều có đủ 7 môn (6 mini-game + Môn #7 Nông Trại 'farm'):
+const SCORED_BOARD_GAMES = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm'];
 ```
 
 ### 9.3. Fix bắt buộc phía Máy chủ cho lỗi «Bắn Cá / Dò Mìn chơi qua màn nhưng không ghi nhận trên bảng điểm Nhà»
@@ -1317,160 +1331,62 @@ function computeF2RankedAlliances(disciplines, alliances, lockedBalance) {
 
 ---
 
-## 12. Môn #7: Đua Nông Trại Derby (`derby` / `farmDerby`)
+## 12. Môn #7 Thống Nhất: Nông Trại Hang Sóc — Mốc Vụ Mùa (`farm` / `farmProgress`)
 
-Mở rộng Cúp 4 Nhà từ 6 bộ môn mini-game sang **7 đấu trường song hành** (`HOUSE_CUP_ALL_DISCIPLINE_ORDER = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'derby']`) để hoạt động làm nông nghiệp cốt lõi hằng ngày (thu hoạch ruộng, giao Đơn Cú, chế biến mẻ xưởng, đóng kiện Tàu Tốc Hành, đồng cỏ thú & combo nông trại) đóng góp trực tiếp vào Cúp Nhà cùng 6 mini-game.
+Mở rộng toàn bộ hệ thống tính điểm Cúp 4 Nhà, Bảng Xếp Hạng Cá Nhân (`op: 'board'`) và Quỹ Thưởng 200.000 Galleons từ 6 mini-game sang **7 bộ môn đồng nhất 100%** (`ALL_CUP_DISCIPLINES = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm']`, `SCORED_BOARD_GAMES = ALL_CUP_DISCIPLINES`):
 
-Phía Client đã hoàn tất và phát hành khớp 100% tại:
-- `src/sim/weeklyDerbyEngine.ts` (`MAX_WEEKLY_DERBY_TASKS = 7`, `MAX_WEEKLY_DERBY_BONUS_TASKS = 8`, `MAX_WEEKLY_DERBY_SCORE = 2500`, chu kỳ `weekKey` đồng bộ theo `getActiveHouseCupWeekKey()`).
-- `src/hpvn/bridge.ts` (`extractFarmDerbySyncPayload(save)` tự trích xuất & kẹp biên trường `farmDerby` trong mỗi lần `op: 'save'`).
-- `src/hpvn/houseCup.ts` (`HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500`, `HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS = 2`, `computeDerbyDisciplineHouseTotals(...)`, và `computeF2HouseTotals` / `computeDisciplineBracketTotals` tự duyệt đủ 7 môn `HOUSE_CUP_ALL_DISCIPLINE_ORDER`).
+- **Cơ chế Mốc Vụ Mùa (`clearedMilestones` = tương đương «Màn» của 6 mini-game):**
+  - Mọi hoạt động chơi nông trại tự do (thu hoạch ruộng/hoa, tưới nước, chăm & thu hoạch thú, ra lò xưởng, giao Đơn Cú, đóng kiện & xuất bến Tàu Sông, bán Khách Ghé Cổng & Sạp Đầu Ngõ, giao Giỏ Hội Chợ, hoàn tất Đa Nhiệm, khánh thành công trình mới, giúp vườn hàng xóm, và nộp Nhiệm Vụ Derby cộng hưởng lớn +35% điểm nhiệm vụ) đều tự động cộng **Điểm Mùa Vụ (`seasonXp`)**.
+  - Đủ ngưỡng XP của từng khung (`Mốc 1–15: 80 XP`, `Mốc 16–40: 110 XP`, `Mốc 41–80: 145 XP`, `Mốc 81+: 185 XP`) → tự động vượt **+1 Mốc Vụ Mùa** (`save.farmScore.clearedMilestones += 1`, trần `7777`).
+  - **Không tính đúp với Derby:** Derby Nông Trại vẫn mở 5 Rương Móng Ngựa và cộng thưởng lớn XP vào Mốc Vụ Mùa, nhưng trên Cúp 4 Nhà & BXH chỉ tính **1 đấu trường duy nhất là `farm`**.
 
-### 12.1. Field `farmDerby` Client tự gửi trong `op: 'save'`
+### 12.1. Đọc tiến độ `farm` từ Save JSON & Payload `farmProgress` (`op: 'save'`)
 
-Mỗi lần lưu nông trại (`flush()` trong `src/hpvn/bridge.ts`), khi save có trạng thái `weeklyDerby` hợp lệ, client tự đính kèm thêm trường **`farmDerby`** ở cấp cao nhất của payload `op: 'save'`:
-
-```json
-{
-  "op": "save",
-  "save": "<JSON string của nông trại>",
-  "cup": 2,
-  "farmDerby": {
-    "weekKey": "2026-W48",
-    "points": 845,
-    "tasksCompleted": 3
-  }
-}
-```
-
-| Trường | Kiểu | Miền giá trị hợp lệ | Nguồn trên Client |
-|---|---|---|---|
-| `farmDerby.weekKey` | `string` | Trùng `activeWeekKey` (`YYYY-Www`, tối đa 32 ký tự) | `save.weeklyDerby.weekKey` (`getActiveHouseCupWeekKey()`) |
-| `farmDerby.points` | `number` | Số nguyên `0..2500` | `save.weeklyDerby.points` (tổng điểm các nhiệm vụ Derby đã nộp trong tuần) |
-| `farmDerby.tasksCompleted` | `number` | Số nguyên `0..8` | `save.weeklyDerby.tasksCompleted` (`7` nhiệm vụ chuẩn + tối đa `1` lượt thưởng) |
-
-### 12.2. Hằng số & Kiểm duyệt Chống Gian Lận Phía Máy Chủ (`op: 'save'`)
-
-Máy chủ **tuyệt đối không tin số liệu thô từ client** mà luôn xác thực và kẹp biên trên Firestore (`farmMembers/{uid}.cup.derby`):
-
-- **`HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500`:** Kẹp cứng `points` vào đoạn `0..2500`.
-- **`HOUSE_CUP_DERBY_MAX_WEEKLY_TASKS = 8`:** Kẹp cứng `tasksCompleted` vào đoạn `0..8` (`7` nhiệm vụ cơ bản + `1` nhiệm vụ thưởng).
-- **`HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS = 2`:** Thành viên bắt buộc hoàn thành **`>= 2` nhiệm vụ Derby** (và có `points > 0`) trong đúng tuần `activeWeekKey` mới đủ điều kiện ghi điểm Nhà ở Môn #7.
-- **Đơn điệu không giảm theo từng `weekKey`:** Trong cùng `activeWeekKey`, điểm & số nhiệm vụ lưu trên server chỉ tăng hoặc giữ nguyên (`nextPoints >= prevPoints`, `nextTasks >= prevTasks`); khi sang `activeWeekKey` mới tự reset về `0`.
-- **Chặn nhảy cóc chống gian lận (anti-spike per save):** Điểm mỗi nhiệm vụ Derby trong `weeklyDerbyEngine.ts` dao động `140..320 đ`, nên kẹp mức tăng tối đa mỗi lần `op: 'save'` là **`HOUSE_CUP_DERBY_MAX_POINTS_DELTA_PER_SAVE = 640`** (tương đương tối đa 2 nhiệm vụ Hybrid cao nhất nộp liền nhau trong 1 cửa sổ debounce 5 giây) và **`HOUSE_CUP_DERBY_MAX_TASKS_DELTA_PER_SAVE = 2`** nhiệm vụ/lần lưu.
-- **Khóa theo chu kỳ Cúp Nhà:** Chỉ nhận cập nhật khi `sched.phase === 'active'` (`17:00 Thứ Sáu → 16:00 Thứ Sáu tuần kế tiếp`, ICT) và `farmDerby.weekKey === activeWeekKey`. Bỏ qua các gói có `weekKey` khác `activeWeekKey` (tránh bơm điểm từ tuần cũ).
+Client tự lưu `save.farmScore` trong JSON và đính kèm tóm tắt `farmProgress` ở cấp cao nhất của `op: 'save'` (vẫn giữ `farmDerby` để tương thích ngược trong lúc chuyển đổi):
 
 ```js
-const ALL_CUP_DISCIPLINES = [...CUP_DISCIPLINES, 'derby']; // 6 mini-game + Môn #7 Derby Nông Trại
-const HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500;
-const HOUSE_CUP_DERBY_MAX_WEEKLY_TASKS = 8; // 7 nhiệm vụ chuẩn + 1 lượt thưởng
-const HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS = 2;
-const HOUSE_CUP_DERBY_MAX_POINTS_DELTA_PER_SAVE = 640; // tối đa 2 nhiệm vụ 320đ/lần save
-const HOUSE_CUP_DERBY_MAX_TASKS_DELTA_PER_SAVE = 2;
+const ALL_CUP_DISCIPLINES = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm'];
+const SCORED_BOARD_GAMES = ALL_CUP_DISCIPLINES;
 
-/**
- * Gọi trong op === 'save' khi sched.phase === 'active'.
- * Ưu tiên đọc req.farmDerby (hoặc fallback sang saveObj.weeklyDerby nếu cần).
- */
-function applyFarmDerbySyncToMemberCup(memberCup, rawFarmDerby, activeWeekKey) {
-  if (!rawFarmDerby || typeof rawFarmDerby !== 'object') return false;
-  const incomingWeekKey = String(rawFarmDerby.weekKey || '').trim();
-  if (!incomingWeekKey || incomingWeekKey !== activeWeekKey) return false;
-
-  const incomingPoints = Math.max(
-    0,
-    Math.min(HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS, Math.floor(Number(rawFarmDerby.points) || 0))
-  );
-  const incomingTasks = Math.max(
-    0,
-    Math.min(HOUSE_CUP_DERBY_MAX_WEEKLY_TASKS, Math.floor(Number(rawFarmDerby.tasksCompleted) || 0))
-  );
-
-  const prev = memberCup.derby?.weekKey === activeWeekKey
-    ? memberCup.derby
-    : { weekKey: activeWeekKey, points: 0, tasksCompleted: 0 };
-
-  // Đơn điệu không giảm trong cùng tuần + chặn anti-spike mỗi lần lưu
-  const deltaPoints = Math.max(
-    0,
-    Math.min(HOUSE_CUP_DERBY_MAX_POINTS_DELTA_PER_SAVE, incomingPoints - (Number(prev.points) || 0))
-  );
-  const deltaTasks = Math.max(
-    0,
-    Math.min(HOUSE_CUP_DERBY_MAX_TASKS_DELTA_PER_SAVE, incomingTasks - (Number(prev.tasksCompleted) || 0))
-  );
-
-  const nextPoints = Math.min(HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS, (Number(prev.points) || 0) + deltaPoints);
-  const nextTasks = Math.min(HOUSE_CUP_DERBY_MAX_WEEKLY_TASKS, (Number(prev.tasksCompleted) || 0) + deltaTasks);
-
-  memberCup.derby = {
-    weekKey: activeWeekKey,
-    points: nextPoints,
-    tasksCompleted: nextTasks,
-    updatedAtMs: Date.now(),
+// Mở rộng extractClearedByDiscipline(saveObj) ở §2 thêm dòng `farm`:
+function extractClearedByDiscipline(saveObj) {
+  const m3 = saveObj?.match3 || {};
+  const pa = saveObj?.puzzleArcade || {};
+  const rev = Math.floor(Number(pa.arcadeDisciplineRev) || 0);
+  return {
+    match3: Math.max(0, Math.floor(Number(m3.maxClearedLevel) || 0)),
+    caro: rev >= 2 ? Math.max(0, Math.floor(Number(pa.caroCleared) || 0)) : 0,
+    sudoku: Math.max(0, Math.floor(Number(pa.sudokuCleared) || 0)),
+    chess: rev >= 2 ? Math.max(0, Math.floor(Number(pa.chessCleared) || 0)) : 0,
+    blocks: Math.max(0, Math.floor(Number(pa.blockCleared) || 0)),
+    jigsaw: Math.max(0, Math.floor(Number(pa.jigsawCleared) || 0)),
+    farm: Math.max(0, Math.min(7777, Math.floor(Number(saveObj?.farmScore?.clearedMilestones) || 0))),
   };
-  return deltaPoints > 0 || deltaTasks > 0;
 }
+
+// Mở rộng extractPlayedByDiscipline(saveObj) ở §7.2 thêm dòng `farm`:
+// farm: Math.max(cleared.farm, Math.max(0, Math.floor(Number(saveObj?.minigamePlays?.farm) || 0)))
 ```
 
-### 12.3. Công thức Xếp Hạng & Tính Điểm Nhà Môn #7 (`computeDerbyDisciplineHouseTotals`)
+### 12.2. Thống nhất 100% Luật Cách A, BXH (`op: 'board'`), F2 & Quỹ 200.000 Galleons
 
-Tổng hợp **`weekDoc.disciplines.derby`** cho cả 4 Nhà bằng đúng thuật toán của `computeDerbyDisciplineHouseTotals` & `rankAndScoreDisciplineFromWeeklyPlayers` trong `src/hpvn/houseCup.ts` (dùng chung bậc điểm hạng **`100 / 80 / 65 / 50 / 35 / 20`** ở §6.2, đồng hạng kiểu Olympic):
+Vì `farm` dùng chung cấu trúc mốc tăng dần (`clearedMilestones` từ `0..7777`) giống hệt 6 mini-game, phía máy chủ **tái sử dụng nguyên xi toàn bộ pipeline sẵn có** mà không cần viết công thức riêng:
 
-```js
-/**
- * Khớp 1:1 với computeDerbyDisciplineHouseTotals() trong src/hpvn/houseCup.ts.
- * - Chỉ tính thành viên thuộc 4 Nhà có weeklyDerbyTasks >= 2 và cappedScore > 0.
- * - Sắp xếp giảm dần theo cappedScore (0..2500), hòa xét weeklyDerbyTasks giảm dần.
- * - Đồng hạng Olympic trên cappedScore, cộng bậc hạng RANK_POINT_TIERS (100/80/65/50/35/20).
- */
-function computeDerbyDisciplineHouseTotals(
-  entries,
-  minTasks = HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS,
-  maxMemberScore = HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS,
-  tiers = RANK_POINT_TIERS
-) {
-  const safeMinTasks = Math.max(1, Math.floor(Number(minTasks) || HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS));
-  const safeMaxScore = Math.max(0, Math.floor(Number(maxMemberScore) || HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS));
+1. **Tính điểm tuần & chống gian lận (`op: 'save'`):**
+   - Dùng đúng `computeWeeklyStageDeltaScore(prevCleared.farm, nextCleared.farm, 10, STAGE_SCORE_BANDS)`:
+     - Mốc `1–15`: `20 đ/mốc`, `16–40`: `25 đ/mốc`, `41–80`: `30 đ/mốc`, `81+`: `35 đ/mốc`.
+     - Anti-spike: kẹp tối đa `delta <= 10` mốc/lần lưu; chỉ tính khi `sched.phase === 'active'` (`17:00 T6 → 16:00 T6`); khởi tạo `memberCup.lastClearedByDiscipline.farm = 0` (không lấy `nextCleared.farm` làm mốc ban đầu!).
+   - Cộng `weightedScore` vào `memberCup.todayPoints` và `memberCup.bank` (Cúp Đợt mỗi `300 đ`).
+2. **Xếp hạng Cúp Nhà (`weekDoc.disciplines.farm`):**
+   - Dùng đúng `scoreDisciplineFromWeeklyPlayers(entries)` ở §6.2: ngưỡng **`>= 5` mốc mới trong tuần**, đồng hạng Olympic, bậc điểm **`100 / 80 / 65 / 50 / 35 / 20 đ Nhà`**.
+   - Cộng thẳng `disciplines.farm` vào tổng điểm **F2** (`computeF2HouseTotals` duyệt `ALL_CUP_DISCIPLINES` 7 môn) và `allianceBalance`.
+3. **Bảng Xếp Hạng Cá Nhân (`op: 'board'`, `game: 'farm'`):**
+   - `handleWeeklyBoardOp(db, { game: 'farm' })`: trả BXH Tuần theo `weeklyWeightedScoreByDiscipline.farm` & `weeklyClearedByDiscipline.farm` (cùng định dạng như 6 mini-game).
+   - `handleAllTimeTop3BoardOp(db, { game: 'farm', limit: 3 })`: trả Top 3 mọi thời đại theo `lastClearedByDiscipline.farm` (fallback `save.farmScore.clearedMilestones`).
+4. **Điều kiện chia quỹ `200.000 Galleons` Liên Minh #1 (§7.3):**
+   - Duyệt đủ 7 môn `ALL_CUP_DISCIPLINES` khi tính `bestPlays = Math.max(0, ...ALL_CUP_DISCIPLINES.map(d => Number(plays[d]) || 0))`. Thành viên đạt **`>= 5` mốc Nông Trại tuần** (hoặc `>= 5` ván của 1 trong 6 mini-game) đều đủ điều kiện chia đều `200.000 Galleons` và nhận khung Cúp Liên Minh 7 ngày!
 
-  const eligible = entries
-    .map((e) => ({
-      house: e.house,
-      weeklyDerbyTasks: Math.max(0, Math.floor(Number(e.weeklyDerbyTasks) || 0)),
-      cappedScore: Math.min(safeMaxScore, Math.max(0, Math.floor(Number(e.weeklyDerbyScore) || 0))),
-    }))
-    .filter((e) => HOUSES.includes(e.house) && e.cappedScore > 0 && e.weeklyDerbyTasks >= safeMinTasks)
-    .sort((a, b) => (b.cappedScore - a.cappedScore) || (b.weeklyDerbyTasks - a.weeklyDerbyTasks));
-
-  const byHouse = { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 };
-  let activeRank = 0;
-  let prevScore = -1;
-
-  eligible.forEach((entry, idx) => {
-    if (entry.cappedScore !== prevScore) {
-      activeRank = idx + 1;
-      prevScore = entry.cappedScore;
-    }
-    let pts = 20;
-    for (const tier of tiers) {
-      if (tier.maxRank === null || activeRank <= tier.maxRank) {
-        pts = tier.points;
-        break;
-      }
-    }
-    if (pts > 0) byHouse[entry.house] += pts;
-  });
-
-  return byHouse;
-}
-```
-
-- **Ghi vào `weekDoc.disciplines.derby`:** Sau khi tổng hợp từ toàn bộ thành viên có `cup.derby.weekKey === activeWeekKey` (bỏ qua tài khoản `sandboxTainted`), ghi trực tiếp `{ Gryffindor, Slytherin, Ravenclaw, Hufflepuff }` vào `weekDoc.disciplines.derby`.
-- **Nối vào F2 (§11) & Chốt sổ 16:00 Thứ Sáu (§7.3):** Đổi vòng lặp trong `computeF2HouseTotals(disciplines)` (và `computeBracketHouses(disciplines)`) từ `CUP_DISCIPLINES` (6 môn) sang **`ALL_CUP_DISCIPLINES`** (`7` môn, gồm `'derby'`) để điểm Môn #7 cộng thẳng vào `houses` và `allianceBalance.byAlliance[*].rawPoints / scaledPoints`. *(Lưu ý: `SCORED_BOARD_GAMES` của BXH mini-game `op: 'board'` và 6 khung Quán Quân mini-game ở §8 vẫn giữ nguyên 6 mini-game; Derby đóng góp trực tiếp vào Cúp Nhà & Cúp Liên Minh.)*
-
-### 12.4. Shape Phản Hồi `op: 'cup' | 'load' | 'save'` & Tương Thích Ngược 100%
-
-Chỉ cần thêm trường `"derby"` vào trong object `disciplines` của payload `cup` (trả trong `op: 'cup'`, `op: 'load'` và tùy chọn trong `op: 'save'`):
+### 12.3. Shape Phản Hồi `op: 'cup'` & Tương Thích Ngược 100%
 
 ```json
 {
@@ -1490,18 +1406,18 @@ Chỉ cần thêm trường `"derby"` vào trong object `disciplines` của payl
     "chess":  { "Gryffindor": 110, "Slytherin": 95,  "Ravenclaw": 85,  "Hufflepuff": 55 },
     "blocks": { "Gryffindor": 95,  "Slytherin": 85,  "Ravenclaw": 75,  "Hufflepuff": 45 },
     "jigsaw": { "Gryffindor": 85,  "Slytherin": 70,  "Ravenclaw": 65,  "Hufflepuff": 45 },
-    "derby":  { "Gryffindor": 100, "Slytherin": 50,  "Ravenclaw": 65,  "Hufflepuff": 100 }
+    "farm":   { "Gryffindor": 100, "Slytherin": 50,  "Ravenclaw": 65,  "Hufflepuff": 100 }
   }
 }
 ```
 
-- **Tương thích ngược 100%:** Client hiện hành (`src/hpvn/houseCup.ts`) đã bật sẵn `'derby'` trong `VALID_DISCIPLINES` & `HOUSE_CUP_ALL_DISCIPLINE_ORDER`. Nếu backend **chưa** deploy Môn #7 và vẫn trả payload `disciplines` 6 môn cũ (không có key `"derby"`), client tự bỏ qua nhánh `"derby"` và vận hành bình thường không lỗi; ngay khi backend bắt đầu trả `"derby"`, UI Cúp 4 Nhà tự động hiển thị hàng **Môn #7: Derby Nông Trại** cùng tổng F2 mới.
+- **Tương thích ngược 100%:** Client (`src/hpvn/houseCup.ts`) ưu tiên đọc key `"farm"`; nếu máy chủ vẫn gửi key `"derby"` cũ (chưa có `"farm"`), client tự ánh xạ `"derby"` vào Môn #7 `"farm"` (và bỏ qua `"derby"` khi `"farm"` đã tồn tại để tuyệt đối không tính đúp 2 môn).
 
-### 12.5. Checklist Kiểm Chứng Backend (4 Mục Bắt Buộc)
+### 12.4. Checklist Kiểm Chứng Backend (4 Mục Bắt Buộc)
 
-1. **Xác thực `op: 'save'` + chống gian lận (`farmDerby`):** Gửi payload giả mạo `{ weekKey: activeWeekKey, points: 9999, tasksCompleted: 42 }` → server chỉ tăng tối đa `+640 đ` & `+2` nhiệm vụ mỗi lần lưu, không vượt trần `2500 đ` & `8` nhiệm vụ, giữ đơn điệu không giảm trong cùng `weekKey`, và bỏ qua gói có `weekKey !== activeWeekKey` hoặc gửi ngoài khung `sched.phase === 'active'`.
-2. **Ngưỡng đủ điều kiện & đồng hạng Olympic (`computeDerbyDisciplineHouseTotals`):** Thành viên có `tasksCompleted = 1` (dù `points = 2500`) hoặc `points = 0` (dù `tasksCompleted = 3`) nhận **`0 đ Nhà`**; hai thành viên cùng đạt trần `2500 đ` (và `>= 2` nhiệm vụ) đồng Hạng 1 (`+100 đ` mỗi Nhà), người kế tiếp xếp Hạng 3 (`+65 đ`).
-3. **Đồng bộ điểm tổng F2 & chốt thưởng `16:00 Thứ Sáu`:** Xác nhận `weekDoc.disciplines.derby` được trả về trong `op: 'cup'` / `op: 'load'` / `op: 'save'`, cộng đúng vào `houses` (tổng 7 môn), phản ánh vào `allianceBalance.byAlliance[*].rawPoints` & `scaledPoints`, và được dùng thống nhất trong `payoutHouseCupAllianceWeekly()` khi chọn Liên Minh Hạng 1.
-4. **Tương thích ngược 6 môn & chuyển tuần mới:** Xác nhận payload `disciplines` chưa có `"derby"` vẫn không lỗi client/server; khi bước sang `activeWeekKey` tuần mới (`17:00 Thứ Sáu`), `memberCup.derby` reset sạch về `0` điểm / `0` nhiệm vụ và không mang điểm Derby tuần cũ sang tuần mới.
+1. **`op: 'save'` đọc `save.farmScore.clearedMilestones` + anti-spike:** Khởi tạo `lastClearedByDiscipline.farm = 0`; tăng giả mạo `+50` mốc trong 1 save bị kẹp tối đa `+10` mốc, đơn điệu không giảm, không cộng ngoài khung `17:00 T6 → 16:00 T6`.
+2. **Ngưỡng `>= 5` mốc tuần & đồng hạng Olympic:** Thành viên vượt `4` mốc tuần nhận `0 đ Nhà`; đạt `>= 5` mốc tuần nhận `100/80/65/50/35/20 đ Nhà` theo `weeklyWeightedScoreByDiscipline.farm` (`20/25/30/35 đ/mốc`).
+3. **`op: 'board'` trả đủ cả `period: 'weekly'` và `period: 'all_time'` (Top 3) cho `game: 'farm'`.**
+4. **Chốt thưởng `16:00` Thứ Sáu (`payoutHouseCupAllianceWeekly`):** `disciplines.farm` cộng thẳng vào tổng F2 của 4 Nhà / 2 Liên Minh và thành viên đạt `>= 5` mốc Nông Trại tuần được tính vào danh sách `qualifiedUids` chia quỹ `200.000 Galleons`.
 
 

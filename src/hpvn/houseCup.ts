@@ -2,10 +2,18 @@
 // and stores nothing about the cup, in the save or on the device: this is a memory copy of the server's numbers.
 // The load and every save reply carry the member's own numbers; op 'cup' adds the week's totals per HPVN house
 // (supporting both legacy flat week totals and per-discipline Medal Bracket arenas without daily caps).
-import { flushFarmSave, request } from './bridge';
+import { flushFarmSave, request, setHouseCupSyncHandler } from './bridge';
 import type { HouseName } from '../types/game';
 
-export type HouseCupDisciplineId = 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'derby';
+export type HouseCupDisciplineId =
+  | 'match3'
+  | 'caro'
+  | 'sudoku'
+  | 'chess'
+  | 'blocks'
+  | 'jigsaw'
+  | 'farm'
+  | 'derby';
 
 export const HOUSE_CUP_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   'match3',
@@ -16,9 +24,10 @@ export const HOUSE_CUP_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   'jigsaw',
 ];
 
+/** 7 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 6 mini-game + Môn #7 Nông Trại (`farm`). */
 export const HOUSE_CUP_ALL_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   ...HOUSE_CUP_DISCIPLINE_ORDER,
-  'derby',
+  'farm',
 ];
 
 /** Giới hạn chống gian lận điểm Derby tuần của mỗi thành viên (Môn #7). */
@@ -395,6 +404,7 @@ export interface HouseCupAllianceRewardInfo {
 
 export interface HouseCupView {
   weekKey?: string;
+  endsAt?: number;
   mode?: 'f2' | 'medals' | 'legacy';
   unlimited?: boolean;
   medalPoints?: readonly [number, number, number, number];
@@ -416,7 +426,20 @@ export interface HouseCupView {
 
 const HOUSES: HouseName[] = ['Gryffindor', 'Slytherin', 'Ravenclaw', 'Hufflepuff'];
 const HOUSE_SET = new Set<string>(HOUSES);
-const VALID_DISCIPLINES = new Set<string>(HOUSE_CUP_ALL_DISCIPLINE_ORDER);
+const VALID_DISCIPLINES = new Set<string>([...HOUSE_CUP_ALL_DISCIPLINE_ORDER, 'derby']);
+
+/** Trả về danh sách các môn hợp lệ để duyệt trong `disciplines`, tự ánh xạ ngược `derby` -> `farm` khi payload cũ chưa đổi tên key. */
+function resolveDisciplineOrderForTotals(
+  disciplines: Partial<Record<HouseCupDisciplineId, Record<HouseName, number>>>
+): Array<{ id: HouseCupDisciplineId; rawMap: Record<HouseName, number> }> {
+  const out: Array<{ id: HouseCupDisciplineId; rawMap: Record<HouseName, number> }> = [];
+  for (const id of HOUSE_CUP_ALL_DISCIPLINE_ORDER) {
+    const rawMap = disciplines[id] ?? (id === 'farm' ? disciplines.derby : undefined);
+    if (!rawMap) continue;
+    out.push({ id, rawMap });
+  }
+  return out;
+}
 
 /**
  * 3 cặp Liên Minh độc nhất được ghép từ 4 Nhà Hogwarts, xoay vòng liên tục mỗi tuần
@@ -556,7 +579,15 @@ export function getHouseCupWeeklyCycle(nowMs = Date.now()): HouseCupWeeklyCycleI
  */
 export function getActiveHouseCupWeekKey(nowMs = Date.now()): string {
   const serverWeek = typeof view?.weekKey === 'string' ? view.weekKey.trim() : '';
-  if (serverWeek && serverWeek.toLowerCase() !== 'local') {
+  const serverEndsAt =
+    typeof view?.endsAt === 'number' && Number.isFinite(view.endsAt) && view.endsAt > 0
+      ? view.endsAt
+      : typeof view?.allianceReward?.nextPayoutAt === 'number' &&
+          Number.isFinite(view.allianceReward.nextPayoutAt) &&
+          view.allianceReward.nextPayoutAt > 0
+        ? view.allianceReward.nextPayoutAt
+        : 0;
+  if (serverWeek && serverWeek.toLowerCase() !== 'local' && (!serverEndsAt || nowMs < serverEndsAt)) {
     return serverWeek;
   }
   return getHouseCupWeeklyCycle(nowMs).weekKey;
@@ -702,9 +733,7 @@ export function computeDisciplineBracketTotals(
   };
   const summaries: HouseCupDisciplineSummary[] = [];
 
-  for (const id of HOUSE_CUP_ALL_DISCIPLINE_ORDER) {
-    const rawMap = disciplines[id];
-    if (!rawMap) continue;
+  for (const { id, rawMap } of resolveDisciplineOrderForTotals(disciplines)) {
     const sorted = HOUSES.map((house) => ({
       house,
       rawPoints: n(rawMap[house]),
@@ -826,9 +855,7 @@ export function computeF2HouseTotals(
   };
   const summaries: HouseCupDisciplineSummary[] = [];
 
-  for (const id of HOUSE_CUP_ALL_DISCIPLINE_ORDER) {
-    const rawMap = disciplines[id];
-    if (!rawMap) continue;
+  for (const { id, rawMap } of resolveDisciplineOrderForTotals(disciplines)) {
     const sorted = HOUSES.map((house) => ({
       house,
       rawPoints: n(rawMap[house]),
@@ -1188,8 +1215,14 @@ export function applyHouseCup(raw: unknown): void {
     let discCount = 0;
     for (const [k, v] of Object.entries(rawDisc)) {
       if (!VALID_DISCIPLINES.has(k) || !v || typeof v !== 'object') continue;
+      // Tương thích ngược: payload cũ chỉ gửi `derby` sẽ tự gộp thành Môn #7 `farm` (không tính đúp 2 môn nếu cả hai cùng có)
+      const targetKey: HouseCupDisciplineId =
+        k === 'derby' ? 'farm' : (k as HouseCupDisciplineId);
+      if (k === 'derby' && rawDisc.farm && typeof rawDisc.farm === 'object') {
+        continue;
+      }
       const hm = v as Record<string, unknown>;
-      parsedDisc[k as HouseCupDisciplineId] = Object.fromEntries(
+      parsedDisc[targetKey] = Object.fromEntries(
         HOUSES.map((h) => [h, n(hm[h])])
       ) as Record<HouseName, number>;
       discCount += 1;
@@ -1472,9 +1505,41 @@ export function applyHouseCup(raw: unknown): void {
     };
   }
 
+  const hasFreshAllianceBalance = Boolean(r.allianceBalance && typeof r.allianceBalance === 'object');
+  if (
+    nextAllianceBalance &&
+    !hasFreshAllianceBalance &&
+    resolvedHouses &&
+    (housesObj || nextDisciplines)
+  ) {
+    const activePair = nextAlliances ?? getWeeklyHouseAlliances(nextWeekKey);
+    const refreshedBy = { ...nextAllianceBalance.byAlliance };
+    for (const spec of activePair) {
+      const prevEntry = refreshedBy[spec.id];
+      if (!prevEntry) continue;
+      const rawPoints = (resolvedHouses[spec.houses[0]] ?? 0) + (resolvedHouses[spec.houses[1]] ?? 0);
+      const mult =
+        typeof prevEntry.multiplier === 'number' && Number.isFinite(prevEntry.multiplier) && prevEntry.multiplier >= 1
+          ? round2(prevEntry.multiplier)
+          : 1;
+      refreshedBy[spec.id] = {
+        ...prevEntry,
+        rawPoints,
+        scaledPoints: Math.round(rawPoints * mult),
+      };
+    }
+    nextAllianceBalance = { ...nextAllianceBalance, byAlliance: refreshedBy };
+  }
+
+  const nextEndsAt =
+    typeof r.endsAt === 'number' && Number.isFinite(r.endsAt) && r.endsAt > 0
+      ? r.endsAt
+      : nextAllianceReward?.nextPayoutAt ?? view?.endsAt;
+
   view = {
     ...view,
     ...(typeof r.weekKey === 'string' ? { weekKey: r.weekKey } : {}),
+    ...(nextEndsAt ? { endsAt: nextEndsAt } : {}),
     mode: nextMode,
     unlimited: nextUnlimited,
     medalPoints,
@@ -1533,4 +1598,13 @@ export function fetchHouseCup(): Promise<HouseCupView | null> {
       inFlight = null;
     });
   return inFlight;
+}
+
+// [P1-A6] Register House Cup sync hooks with bridge.ts without a circular runtime import
+if (typeof setHouseCupSyncHandler === 'function') {
+  setHouseCupSyncHandler({
+    applyHouseCup,
+    invalidateHouseCupCache,
+    getActiveHouseCupWeekKey,
+  });
 }

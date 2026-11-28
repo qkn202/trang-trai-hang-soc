@@ -1,9 +1,21 @@
 import type { ValleyVillagerId } from '../../types/game';
 import type { SkeletalEntityPose } from './spineAdapter';
 
-export const SPINE_SKEL_URL = '/game/trang-trai-hang-soc/paintings/spine/villagers.skel.json';
-export const SPINE_ATLAS_URL = '/game/trang-trai-hang-soc/paintings/spine/villagers.atlas';
-export const SPINE_WEBP_URL = '/game/trang-trai-hang-soc/paintings/spine/villagers_atlas.webp';
+function resolveSpineAssetBaseUrl(): string {
+  const envBase =
+    typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL;
+  if (envBase && envBase !== '/') {
+    return envBase.endsWith('/') ? envBase : `${envBase}/`;
+  }
+  return '/game/trang-trai-hang-soc/';
+}
+
+const SPINE_ASSET_BASE = resolveSpineAssetBaseUrl();
+
+export const SPINE_SKEL_URL = `${SPINE_ASSET_BASE}paintings/spine/villagers.skel.json`;
+export const SPINE_ATLAS_URL = `${SPINE_ASSET_BASE}paintings/spine/villagers.atlas`;
+export const SPINE_WEBP_URL = `${SPINE_ASSET_BASE}paintings/spine/villagers_atlas.webp`;
 
 /**
  * Stride (floats) per evaluated slot quad in `SpinePoseEvaluator.quads`:
@@ -51,6 +63,17 @@ export interface SpineSlotDef {
   attachment: string | null;
 }
 
+export interface SpineMeshAttachment {
+  slotName: string;
+  regionName: string;
+  region: SpineAtlasRegion | null;
+  uvs: Float32Array;        // [u0, v0, u1, v1, ...] normalized inside region
+  triangles: Uint16Array;   // triangle index triplets
+  vertices: Float32Array;   // local [x, y, ...] OR Spine weighted [boneCount, bIdx, vx, vy, w, ...]
+  weighted: boolean;
+  emissive: number;
+}
+
 export interface SpineSkinAttachment {
   slotName: string;
   regionName: string;
@@ -61,6 +84,7 @@ export interface SpineSkinAttachment {
   width: number;
   height: number;
   emissive: number;
+  mesh?: SpineMeshAttachment;
 }
 
 export interface SpineKeyTranslate {
@@ -217,24 +241,28 @@ interface RawSkeletonJson {
   skeleton?: { spine?: string };
   bones?: Array<{ name: string; parent?: string; x?: number; y?: number; rotation?: number }>;
   slots?: Array<{ name: string; bone: string; attachment?: string }>;
-  skins?: Array<{
-    name: string;
-    attachments?: Record<
-      string,
-      Record<
+    skins?: Array<{
+      name: string;
+      attachments?: Record<
         string,
-        {
-          name?: string;
-          x?: number;
-          y?: number;
-          rotation?: number;
-          width?: number;
-          height?: number;
-          emissive?: number;
-        }
-      >
-    >;
-  }>;
+        Record<
+          string,
+          {
+            type?: 'region' | 'mesh';
+            name?: string;
+            x?: number;
+            y?: number;
+            rotation?: number;
+            width?: number;
+            height?: number;
+            emissive?: number;
+            uvs?: number[];
+            triangles?: number[];
+            vertices?: number[];
+          }
+        >
+      >;
+    }>;
   skinBones?: Record<string, Record<string, [number, number, number]>>;
   skinSizes?: Record<string, [number, number]>;
   skinPhysics?: Record<string, { propStabilize?: number; greetScale?: number }>;
@@ -316,6 +344,26 @@ export function parseSpineSkeletonJson(
       const attVal = slotEntries[attKey];
       const regionName = attVal.name ?? attKey;
       const region = atlas.regions.get(regionName) ?? atlas.regions.get(attKey) ?? null;
+      let mesh: SpineMeshAttachment | undefined;
+      if (
+        attVal.type === 'mesh' &&
+        Array.isArray(attVal.uvs) &&
+        Array.isArray(attVal.triangles) &&
+        Array.isArray(attVal.vertices) &&
+        attVal.uvs.length >= 6 &&
+        attVal.triangles.length >= 3
+      ) {
+        mesh = {
+          slotName,
+          regionName,
+          region,
+          uvs: new Float32Array(attVal.uvs),
+          triangles: new Uint16Array(attVal.triangles),
+          vertices: new Float32Array(attVal.vertices),
+          weighted: attVal.vertices.length > attVal.uvs.length,
+          emissive: Number(attVal.emissive) || 0,
+        };
+      }
       slotMap.set(slotName, {
         slotName,
         regionName,
@@ -326,6 +374,7 @@ export function parseSpineSkeletonJson(
         width: Number(attVal.width) || region?.width || 0,
         height: Number(attVal.height) || region?.height || 0,
         emissive: Number(attVal.emissive) || 0,
+        mesh,
       });
     }
     skins.set(rSkin.name, slotMap);
@@ -508,9 +557,97 @@ function slotShadeFactor(slotName: string): number {
   return 1.0;
 }
 
+export const SPINE_CROSSFADE_DURATION_SEC = 0.22;
+
+interface CrossfadeTrackState {
+  walkMix: number;
+  tendMix: number;
+  lastTimeSec: number;
+}
+
 /**
- * Zero-allocation Forward Kinematics evaluator for multi-part villager skeletons.
- * All intermediate matrices and output slot quads live inside pre-allocated TypedArrays.
+ * Evaluates a Spine 4.1/4.2 region or bone-weighted mesh attachment into world-space
+ * interleaved vertices `[wx, wy, u, v, shade, emissive]` (6 floats/vertex).
+ * Supports both rigid local meshes (`vertices.length === uvs.length`) and multi-bone
+ * linear-blend skinning (`[boneCount, boneIdx, vx, vy, weight, ...]`).
+ */
+export function evaluateSpineWeightedMesh(
+  mesh: SpineMeshAttachment,
+  boneIndex: number,
+  wa: Float32Array,
+  wb: Float32Array,
+  wc: Float32Array,
+  wd: Float32Array,
+  wx: Float32Array,
+  wy: Float32Array,
+  poseWx: number,
+  poseWy: number,
+  dir: number,
+  scale: number,
+  shade: number,
+  outVerts: Float32Array,
+  outVertexOffset: number
+): number {
+  const reg = mesh.region;
+  if (!reg || mesh.uvs.length < 6) return 0;
+  const vertCount = mesh.uvs.length >> 1;
+  const uSpan = reg.u1 - reg.u0;
+  const vSpan = reg.v1 - reg.v0;
+
+  if (!mesh.weighted) {
+    const ma = wa[boneIndex] ?? 1;
+    const mb = wb[boneIndex] ?? 0;
+    const mc = wc[boneIndex] ?? 0;
+    const md = wd[boneIndex] ?? 1;
+    const mx = wx[boneIndex] ?? 0;
+    const my = wy[boneIndex] ?? 0;
+    for (let v = 0; v < vertCount; v++) {
+      const lx = mesh.vertices[v * 2] ?? 0;
+      const ly = mesh.vertices[v * 2 + 1] ?? 0;
+      const sx = ma * lx + mb * ly + mx;
+      const sy = mc * lx + md * ly + my;
+      const dst = (outVertexOffset + v) * 6;
+      outVerts[dst] = poseWx + dir * sx * scale;
+      outVerts[dst + 1] = poseWy - sy * scale;
+      outVerts[dst + 2] = reg.u0 + mesh.uvs[v * 2] * uSpan;
+      outVerts[dst + 3] = reg.v0 + mesh.uvs[v * 2 + 1] * vSpan;
+      outVerts[dst + 4] = shade;
+      outVerts[dst + 5] = mesh.emissive;
+    }
+    return vertCount;
+  }
+
+  let cursor = 0;
+  const raw = mesh.vertices;
+  for (let v = 0; v < vertCount && cursor < raw.length; v++) {
+    const boneCount = Math.max(0, Math.floor(raw[cursor++] ?? 0));
+    let sx = 0;
+    let sy = 0;
+    for (let k = 0; k < boneCount && cursor + 3 < raw.length; k++) {
+      const bi = Math.floor(raw[cursor++]);
+      const vx = raw[cursor++];
+      const vy = raw[cursor++];
+      const w = raw[cursor++];
+      if (bi >= 0 && bi < wa.length) {
+        sx += (wa[bi] * vx + wb[bi] * vy + wx[bi]) * w;
+        sy += (wc[bi] * vx + wd[bi] * vy + wy[bi]) * w;
+      }
+    }
+    const dst = (outVertexOffset + v) * 6;
+    outVerts[dst] = poseWx + dir * sx * scale;
+    outVerts[dst + 1] = poseWy - sy * scale;
+    outVerts[dst + 2] = reg.u0 + mesh.uvs[v * 2] * uSpan;
+    outVerts[dst + 3] = reg.v0 + mesh.uvs[v * 2 + 1] * vSpan;
+    outVerts[dst + 4] = shade;
+    outVerts[dst + 5] = mesh.emissive;
+  }
+  return vertCount;
+}
+
+/**
+ * Zero-allocation Forward Kinematics evaluator for multi-part Spine 4.1/4.2 skeletons.
+ * Supports smooth per-entity crossfade track blending (0.22s), rigid region quads,
+ * and bone-weighted mesh attachments inside pre-allocated TypedArrays.
  */
 export class SpinePoseEvaluator {
   public readonly quads = new Float32Array(MAX_SPINE_QUADS * SPINE_QUAD_STRIDE);
@@ -524,7 +661,16 @@ export class SpinePoseEvaluator {
   private readonly wx = new Float32Array(MAX_BONES);
   private readonly wy = new Float32Array(MAX_BONES);
   private readonly cumRot = new Float32Array(MAX_BONES);
+  private readonly crossfadeByEntity = new Map<string, CrossfadeTrackState>();
   private lastEvaluatedCount = 0;
+
+  public resetCrossfadeState(): void {
+    this.crossfadeByEntity.clear();
+  }
+
+  public getEntityWalkMix(entityKey: string): number {
+    return this.crossfadeByEntity.get(entityKey)?.walkMix ?? 0;
+  }
 
   public evaluate(
     skel: SpineSkeletonData,
@@ -532,24 +678,40 @@ export class SpinePoseEvaluator {
     timeSec: number
   ): number {
     this.quadCount = 0;
-    const cid: ValleyVillagerId = pose.villagerId;
-    const skin = skel.skins.get(cid);
+    const skinKey: string = pose.skinId ?? pose.villagerId;
+    const skin = skel.skins.get(skinKey);
     if (!skin) return 0;
 
-    const skinSize = skel.skinSizes.get(cid);
+    const skinSize = skel.skinSizes.get(skinKey);
     const refH = skinSize ? skinSize[1] : 188;
     const scale = refH > 0 ? pose.drawH / refH : 1;
     const dir = pose.facingLeft || pose.drawW < 0 ? -1 : 1;
 
-    const physics = skel.skinPhysics.get(cid);
+    const physics = skel.skinPhysics.get(skinKey);
     const propStabilize = physics ? physics.propStabilize : 0.5;
     const greetScale = physics ? physics.greetScale : 0.35;
 
     const bones = skel.bones;
     const boneCount = Math.min(bones.length, MAX_BONES);
-    const skinSetup = skel.skinBones.get(cid);
+    const skinSetup = skel.skinBones.get(skinKey);
 
-    const walkWeight = pose.isWalking ? 1 : 0;
+    // Pillar 3: Smooth 0.22s crossfade track blending (eliminates 1-frame snap between idle/walk/tend!)
+    const targetWalk = pose.isWalking ? 1 : 0;
+    const targetTend = !pose.isWalking && pose.tendingLean ? Math.max(0, Math.min(1, pose.tendingLean)) : 0;
+    const groupPrefix = pose.bundleGroup && pose.bundleGroup !== 'villagers' ? `${pose.bundleGroup}:` : '';
+    const entityKey = `${groupPrefix}${skinKey}:${Math.round((pose.phaseSeed ?? 0) * 100)}`;
+    let track = this.crossfadeByEntity.get(entityKey);
+    if (!track) {
+      track = { walkMix: targetWalk, tendMix: targetTend, lastTimeSec: timeSec };
+      this.crossfadeByEntity.set(entityKey, track);
+    } else {
+      const dt = Math.max(0, Math.min(0.25, timeSec - track.lastTimeSec));
+      track.lastTimeSec = timeSec;
+      const step = dt > 0 ? Math.min(1, dt / SPINE_CROSSFADE_DURATION_SEC) : 0;
+      track.walkMix += (targetWalk - track.walkMix) * step;
+      track.tendMix += (targetTend - track.tendMix) * step;
+    }
+    const walkWeight = track.walkMix;
     const idleWeight = 1 - walkWeight;
 
     const animIdle = skel.animations.get('idle') ?? null;
@@ -567,10 +729,7 @@ export class SpinePoseEvaluator {
     const greetWeight = greetRaw > 0.001 ? Math.sin(greetRaw * Math.PI * 0.5) : 0;
     const greetT = animGreet ? positiveMod((1 - greetRaw) * 0.68 + 0.22, animGreet.duration) : 0;
 
-    const tendWeight =
-      !pose.isWalking && pose.tendingLean
-        ? Math.max(0, Math.min(1, pose.tendingLean))
-        : 0;
+    const tendWeight = track.tendMix;
     const tendT = animTend ? positiveMod(timeSec * 0.9 + phaseSeed * 0.2, animTend.duration) : 0;
 
     const degToRad = Math.PI / 180;
@@ -771,7 +930,7 @@ export class SpinePoseEvaluator {
   ): { x: number; y: number; localX: number; localY: number } | null {
     const idx = skel.boneIndexByName.get(boneName);
     if (idx === undefined || idx >= this.lastEvaluatedCount) return null;
-    const skinSize = skel.skinSizes.get(pose.villagerId);
+    const skinSize = skel.skinSizes.get(pose.skinId ?? pose.villagerId);
     const refH = skinSize ? skinSize[1] : 188;
     const scale = refH > 0 ? pose.drawH / refH : 1;
     const dir = pose.facingLeft || pose.drawW < 0 ? -1 : 1;
@@ -786,14 +945,18 @@ export class SpinePoseEvaluator {
   }
 }
 
-let sharedBundle: SharedVillagerSpineBundle | null = null;
+export type SpineBundleGroup = 'villagers' | 'workshops' | 'beasts';
+
+const namedBundles = new Map<SpineBundleGroup, SharedVillagerSpineBundle>();
 
 /**
- * Lazy singleton loader for `/game/trang-trai-hang-soc/paintings/spine/villagers.*`.
- * Safe no-op in Node/Vitest environments lacking DOM/fetch.
+ * Multi-bundle lazy singleton loader for Spine 4.1/4.2 groups (`villagers`, `workshops`, `beasts`).
+ * Artist/Spine teams simply drop `<group>.skel.json`, `<group>.atlas`, and `<group>_atlas.webp`
+ * under `public/paintings/spine/` following `docs/AAA_GRAPHICS_PRODUCTION_SPEC.md`.
  */
-export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
-  if (sharedBundle) return sharedBundle;
+export function getNamedSpineBundle(group: SpineBundleGroup): SharedVillagerSpineBundle {
+  const existing = namedBundles.get(group);
+  if (existing) return existing;
 
   const bundle: SharedVillagerSpineBundle = {
     loading: false,
@@ -803,7 +966,7 @@ export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
     skeleton: null,
     atlasImage: null,
   };
-  sharedBundle = bundle;
+  namedBundles.set(group, bundle);
 
   if (
     typeof window === 'undefined' ||
@@ -812,6 +975,11 @@ export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
   ) {
     return bundle;
   }
+
+  const base = `${SPINE_ASSET_BASE}paintings/spine/`;
+  const atlasUrl = `${base}${group}.atlas`;
+  const skelUrl = `${base}${group}.skel.json`;
+  const webpUrl = `${base}${group}_atlas.webp`;
 
   bundle.loading = true;
   let dataDone = false;
@@ -824,11 +992,11 @@ export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
   };
 
   Promise.all([
-    fetch(SPINE_ATLAS_URL).then((r) => {
+    fetch(atlasUrl).then((r) => {
       if (!r.ok) throw new Error(`Spine atlas HTTP ${r.status}`);
       return r.text();
     }),
-    fetch(SPINE_SKEL_URL).then((r) => {
+    fetch(skelUrl).then((r) => {
       if (!r.ok) throw new Error(`Spine skeleton HTTP ${r.status}`);
       return r.json();
     }),
@@ -862,7 +1030,15 @@ export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
     bundle.failed = true;
     bundle.loading = false;
   };
-  img.src = SPINE_WEBP_URL;
+  img.src = webpUrl;
 
   return bundle;
+}
+
+/**
+ * Lazy singleton loader for `/game/trang-trai-hang-soc/paintings/spine/villagers.*`.
+ * Safe no-op in Node/Vitest environments lacking DOM/fetch.
+ */
+export function ensureSharedVillagerSpineRuntime(): SharedVillagerSpineBundle {
+  return getNamedSpineBundle('villagers');
 }

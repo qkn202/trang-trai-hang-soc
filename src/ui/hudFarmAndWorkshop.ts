@@ -1,6 +1,7 @@
 // Tách tự động từ src/ui/hud.ts (P0 — tách god file theo domain).
 // Pattern delegation: hàm nhận `hud` để giữ nguyên state, không đổi hành vi.
 
+import { iconHtml } from '../hpvn/emoji';
 import {
   CATALOG,
   FARM_CROPS,
@@ -104,6 +105,7 @@ import {
   QuizProficiencyTier,
   RawIngredientId,
   RibbonUnveilCelebration,
+  StarAlchemyRecipeId,
   SuitcaseExpeditionId,
   TimeOverride,
   WeatherOverride,
@@ -133,6 +135,12 @@ import {
   RoadsidePriceTier,
 } from '../sim/roadsideStandAndEvents';
 import { getVietnamCalendarKey } from '../sim/neighborSocial';
+import {
+  getCountyFairReadyBadgeCount,
+  handleCountyFairPanelClick,
+  renderRiverBoatForecastHtml,
+  updateCountyFairAndBoatLiveTimers,
+} from './countyFairPanel';
 import type { GameHUD } from './hud';
 
 export function farmUiOpenWorkshopDialog(hud: GameHUD, tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy'): void {
@@ -769,6 +777,17 @@ export function farmUiUpdateWorkshopLiveTimers(hud: GameHUD): void {
         farmUiRenderWorkshopDialog(hud);
         return;
       }
+      if (updateCountyFairAndBoatLiveTimers(box, hud, now)) {
+        farmUiRenderWorkshopDialog(hud);
+        return;
+      }
+    }
+
+    if (hud.activeWorkshopTab === 'market') {
+      if (updateCountyFairAndBoatLiveTimers(box, hud, now)) {
+        farmUiRenderWorkshopDialog(hud);
+        return;
+      }
     }
 
     if (hud.activeWorkshopTab === 'brew') {
@@ -854,6 +873,20 @@ function ensureWorkshopDelegatedEvents(box: HTMLElement, hud: GameHUD): void {
       } as ScrollIntoViewOptions);
       return;
     }
+    if (btn.dataset.openFeastTab) {
+      const targetTab = btn.dataset.openFeastTab === 'fair' ? 'fair' : 'feast';
+      (activeHud.root.querySelector('#workshopDialog') as HTMLDialogElement | null)?.close();
+      activeHud.openHarvestFeastDialog(targetTab);
+      return;
+    }
+    if (btn.dataset.starAlchemy) {
+      const recipeId = btn.dataset.starAlchemy as StarAlchemyRecipeId;
+      const res = activeHud.sim.transmuteMagicStars(recipeId);
+      activeHud.showToast(res.msg, res.ok ? '🌟' : '🔒');
+      farmUiRenderWorkshopDialog(activeHud);
+      activeHud.refreshHeader();
+      return;
+    }
     if (btn.dataset.sellSpotlight) {
       const kind = btn.dataset.sellSpotlight === 'good' ? 'good' : 'crop';
       const res = activeHud.sim.sellMarketSpotlightLot(kind);
@@ -873,6 +906,9 @@ function ensureWorkshopDelegatedEvents(box: HTMLElement, hud: GameHUD): void {
       const res = activeHud.sim.rerollMarketFairDeals();
       if (!res.ok) activeHud.showToast(res.msg, '🎪');
       farmUiRenderWorkshopDialog(activeHud);
+      return;
+    }
+    if (handleCountyFairPanelClick(btn, activeHud, () => farmUiRenderWorkshopDialog(activeHud))) {
       return;
     }
     if (btn.id === 'btnUpgradeFarmBarn') {
@@ -1036,6 +1072,7 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
   const st = hud.sim.state;
   const now = Date.now();
   const barn = hud.sim.ensureFarmBarn();
+  const barnCap = hud.sim.getEffectiveBarnCapacity();
   const barnUsed = hud.sim.getBarnTotalUsed();
   const fair = hud.sim.ensureMarketFairState();
   const compostCount = Math.max(0, Math.floor(st.herbalCompost ?? 0));
@@ -1060,19 +1097,19 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
     if (el && el.textContent !== val) el.textContent = val;
   };
 
-  setText('#wsTabBarn .nb-tab-badge', `${barnUsed}/${barn.capacity}`);
+  setText('#wsTabBarn .nb-tab-badge', `${barnUsed}/${barnCap}`);
   setText('#wsTabStand .nb-tab-badge', standSoldCount > 0 ? `${standSoldCount} xong` : `${standListedCount}/${stand.slots.length}`);
   setText('#wsTabMarket .nb-tab-badge', marketBadge > 0 ? `${marketBadge} sẵn` : `${spotlightLotsLeft}/3`);
   setText('#wsTabCargo .nb-tab-badge', `${cratesDone}/3`);
   setText('#wsTabSynergy .nb-tab-badge', `${activeSynCount}/12`);
 
   const wheatingProg = hud.sim.getHayDayWheatingProgress();
-  setText(
-    '[data-wheating-meter]',
-    `✨ Lộc Mùa Vàng: ${wheatingProg.current}/${wheatingProg.threshold} vụ → rơi 🔌/🌿/🧪/⏳ (đã nhặt ${wheatingProg.totalDrops})`
-  );
+  const wheatingEl = box.querySelector('[data-wheating-meter]') as HTMLElement | null;
+  if (wheatingEl) {
+    wheatingEl.innerHTML = `<span class="hs-glance-chip is-gold">🌾 Lộc Mùa Vàng ${wheatingProg.current}/${wheatingProg.threshold}</span><span class="hs-glance-chip">🎁 ${iconHtml('ui_icon_muggle_plug')}${iconHtml('res_herb')}${iconHtml('ui_icon_herb_elixir')}${iconHtml('res_time_sand')}</span><span class="hs-glance-chip is-ok">✓ ×${wheatingProg.totalDrops}</span>`;
+  }
 
-  const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barn.capacity)) * 100));
+  const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barnCap)) * 100));
   const upgInfo = hud.sim.getBarnUpgradeCostInfo();
   const upgBtnLabel = st.sandboxMode
     ? '+20 Ô (Miễn phí)'
@@ -1083,7 +1120,7 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
     ? `🔌 ×${upgInfo.plugsInBarn}`
     : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout} Sickle)`;
 
-  setText('[data-barn-cap-label]', `🏡 Kho Đỏ (${barnUsed}/${barn.capacity})`);
+  setText('[data-barn-cap-label]', `🏡 Kho Đỏ (${barnUsed}/${barnCap})`);
   setText('[data-barn-sub-meta]', `🦉 ${barn.ordersDelivered} · ${plugStatusLabel}`);
   const barFill = box.querySelector('[data-barn-cap-bar]') as HTMLElement | null;
   if (barFill) barFill.style.width = `${capPct}%`;
@@ -1115,12 +1152,39 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
     setText(`[data-pouch-id="${pid}"] [data-pouch-qty]`, qtyText);
   }
 
+  const alchemy = hud.sim.getStarAlchemySummary(now);
+  const alchemyRoot = box.querySelector('[data-star-alchemy-root]') as HTMLElement | null;
+  if (alchemyRoot) {
+    const prevUnlocked = alchemyRoot.dataset.alchemyUnlocked === '1';
+    if (prevUnlocked !== alchemy.unlocked) {
+      return false;
+    }
+    setText(
+      '[data-star-alchemy-stars]',
+      st.sandboxMode ? '∞' : alchemy.starsAvailable.toLocaleString('vi-VN')
+    );
+    if (alchemy.unlocked) {
+      for (const r of alchemy.recipes) {
+        const btn = alchemyRoot.querySelector<HTMLButtonElement>(`[data-star-alchemy="${r.def.id}"]`);
+        if (!btn) continue;
+        btn.disabled = !r.canTransmute;
+        btn.classList.toggle('is-ready', r.canTransmute);
+        const quotaEl = btn.querySelector('[data-alchemy-quota]');
+        if (quotaEl) {
+          quotaEl.textContent = r.atResourceCap
+            ? `Đầy ${r.currentResourceQty}/${r.resourceCap}`
+            : `${r.remainingToday}/${r.def.dailyLimit} lượt`;
+        }
+      }
+    }
+  }
+
   const helperStatusEl = box.querySelector('[data-helper-status]') as HTMLElement | null;
   if (helperStatusEl) {
     if (barn.farmHelperEndsAt && barn.farmHelperEndsAt > now) {
-      helperStatusEl.innerHTML = `<span style="color:#15803d;">Đang trực (${formatDurationCompactVi(Math.ceil((barn.farmHelperEndsAt - now) / 1000))})</span>`;
+      helperStatusEl.innerHTML = `<span class="hs-glance-chip is-ok">✓ Trực ${formatDurationCompactVi(Math.ceil((barn.farmHelperEndsAt - now) / 1000))}</span>`;
     } else {
-      helperStatusEl.textContent = 'Tự động tưới luống mới & gom thành phẩm xưởng vào Kho Đỏ';
+      helperStatusEl.innerHTML = `<span class="hs-glance-chip">💧 Tự tưới</span><span class="hs-glance-chip">🧺 Tự gom xưởng</span>`;
     }
   }
   const freeHelperBtn = box.querySelector('[data-activate-helper="free_daily"]') as HTMLButtonElement | null;
@@ -1128,15 +1192,15 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
     freeHelperBtn.remove();
   }
 
-  setText(
-    '[data-talisman-title]',
-    `🔥 Bùa Phượng Hoàng (${st.sandboxMode ? '∞' : `${talCount}/${MAX_PHOENIX_TALISMANS}`})`
-  );
+  const talTitleEl = box.querySelector('[data-talisman-title]') as HTMLElement | null;
+  if (talTitleEl) {
+    talTitleEl.innerHTML = `${iconHtml('beast_phoenix')} Bùa Phượng Hoàng (${st.sandboxMode ? '∞' : `${talCount}/${MAX_PHOENIX_TALISMANS}`})`;
+  }
   setText('[data-talisman-sub]', `Hôm nay: ${talDaily.usedCount}/${talDaily.maxDaily} môn`);
   const forgeBtn = box.querySelector('#btnCraftPhoenixTalisman') as HTMLButtonElement | null;
   if (forgeBtn) {
     forgeBtn.disabled = !canForgeTalisman;
-    forgeBtn.textContent = `🔥 Rèn +1 (${craftMeta ? `1 ${craftMeta.name}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)`;
+    forgeBtn.innerHTML = `${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)`;
   }
 
   box.querySelectorAll<HTMLElement>('[data-barn-card]').forEach((card) => {
@@ -1179,6 +1243,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     const cratesDone = st.supply.cargoCrates.filter((c) => c.fulfilled).length;
 
     const barn = hud.sim.ensureFarmBarn();
+    const barnCap = hud.sim.getEffectiveBarnCapacity();
     const barnUsed = hud.sim.getBarnTotalUsed();
     const fair = hud.sim.ensureMarketFairState();
     const compostCount = Math.max(0, Math.floor(st.herbalCompost ?? 0));
@@ -1199,7 +1264,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     const tabsHtml = `
       <div class="workshop-tabs" role="tablist" aria-label="Kho, Sạp Ngõ, Chợ Phiên &amp; Xưởng">
         <button type="button" role="tab" id="wsTabBarn" data-ws-tab="barn" data-active="${hud.activeWorkshopTab === 'barn'}" aria-selected="${hud.activeWorkshopTab === 'barn'}" class="brass-btn">
-          <span class="nb-tab-ico">🏡</span> Kho <span class="nb-tab-badge">${barnUsed}/${barn.capacity}</span>
+          <span class="nb-tab-ico">🏡</span> Kho <span class="nb-tab-badge">${barnUsed}/${barnCap}</span>
         </button>
         <button type="button" role="tab" id="wsTabStand" data-ws-tab="stand" data-active="${hud.activeWorkshopTab === 'stand'}" aria-selected="${hud.activeWorkshopTab === 'stand'}" class="brass-btn">
           <span class="nb-tab-ico">🧺</span> <span class="hs-long">Sạp Ngõ</span><span class="hs-short">Sạp</span> <span class="nb-tab-badge">${standSoldCount > 0 ? `${standSoldCount} xong` : `${standListedCount}/${stand.slots.length}`}</span>
@@ -1222,7 +1287,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     let bodyHtml = '';
 
     if (hud.activeWorkshopTab === 'barn') {
-      const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barn.capacity)) * 100));
+      const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barnCap)) * 100));
       const upgInfo = hud.sim.getBarnUpgradeCostInfo();
       const upgBtnLabel = st.sandboxMode
         ? '+20 Ô (Miễn phí)'
@@ -1273,48 +1338,54 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
       const dewCount = Math.max(0, Math.floor(st.morningDewPhials ?? 0));
       const sandCount = Math.max(0, Math.floor(st.timeSand ?? 0));
       const friendTokens = Math.max(0, Math.floor(hud.sim.ensureNeighborSocial().friendshipTokens ?? 0));
-      const utilityPouchChips: Array<{ id: string; icon: string; label: string; qty: string; hint: string }> = [
+      const utilityPouchChips: Array<{ id: string; icon: string; iconMarkup: string; label: string; qty: string; hint: string }> = [
         {
           id: 'dew',
-          icon: '🧪',
+          icon: '💧',
+          iconMarkup: iconHtml('ui_icon_herb_elixir'),
           label: 'Sương Mai',
           qty: st.sandboxMode ? '∞' : `×${dewCount}`,
-          hint: '🧪 Bình Sương Mai rút ngắn 15 phút giờ chờ xây dựng, ruộng & đồng cỏ — kiếm từ Hộp Mười Vụ, Hộp Quà Đồi Sương, Quà Dân Làng, Mốc Lễ Hội & Bách Khoa!',
+          hint: 'Bình Sương Mai rút ngắn 15 phút giờ chờ xây dựng, ruộng & đồng cỏ — kiếm từ Hộp Mười Vụ, Hộp Quà Đồi Sương, Quà Dân Làng, Mốc Lễ Hội & Bách Khoa!',
         },
         {
           id: 'compost',
           icon: '🌿',
+          iconMarkup: iconHtml('res_herb'),
           label: 'Phân Ủ',
           qty: st.sandboxMode ? '∞' : `×${compostCount}`,
-          hint: '🌿 Phân Ủ Thảo Dược tăng +2 sản lượng thu hoạch & phục hồi đất/cây táo — kiếm từ Sạp Tiêu Điểm, Đơn Cú Tiêu Điểm, Hộp Mười Vụ & Kiện Hàng Chung!',
+          hint: 'Phân Ủ Thảo Dược tăng +2 sản lượng thu hoạch & phục hồi đất/cây táo — kiếm từ Sạp Tiêu Điểm, Đơn Cú Tiêu Điểm, Hộp Mười Vụ & Kiện Hàng Chung!',
         },
         {
           id: 'sand',
           icon: '⏳',
+          iconMarkup: iconHtml('res_time_sand'),
           label: 'Cát',
           qty: st.sandboxMode ? '∞' : `×${sandCount}`,
-          hint: '⏳ Cát Xoay Thời Gian rút ngắn giờ chờ chế biến tại xưởng — kiếm từ Đại Tiệc, Chợ Phiên, Thành Tựu & Kiện Hàng Chung!',
+          hint: 'Cát Xoay Thời Gian rút ngắn giờ chờ chế biến tại xưởng — kiếm từ Đại Tiệc, Chợ Phiên, Thành Tựu & Kiện Hàng Chung!',
         },
         {
           id: 'plug',
           icon: '🔌',
+          iconMarkup: iconHtml('ui_icon_muggle_plug'),
           label: 'Phích Cắm',
           qty: st.sandboxMode ? '∞' : `×${upgInfo.plugsInBarn}`,
-          hint: '🔌 Phích Cắm Muggle mở rộng sức chứa Kho Đỏ — kiếm từ Đơn Cú, Kỷ Vật Ông Arthur & Thương Vụ Chợ Phiên!',
+          hint: 'Phích Cắm Muggle mở rộng sức chứa Kho Đỏ — kiếm từ Đơn Cú, Kỷ Vật Ông Arthur & Thương Vụ Chợ Phiên!',
         },
         {
           id: 'talisman',
-          icon: '🔥',
+          icon: '🌟',
+          iconMarkup: iconHtml('beast_phoenix'),
           label: 'Bùa',
           qty: st.sandboxMode ? '∞' : `${talCount}/${MAX_PHOENIX_TALISMANS}`,
-          hint: '🔥 Bùa Phượng Hoàng vượt nhanh 1 màn khảo thí — rèn ngay tại Kho Đỏ, nhận từ Đơn Cú, Rương Tình Bạn & Điểm Danh 7 Ngày!',
+          hint: 'Bùa Phượng Hoàng vượt nhanh 1 màn khảo thí — rèn ngay tại Kho Đỏ, nhận từ Đơn Cú, Rương Tình Bạn & Điểm Danh 7 Ngày!',
         },
         {
           id: 'tokens',
           icon: '🍀',
+          iconMarkup: iconHtml('res_clover_luck'),
           label: 'Tình Bạn',
           qty: `×${friendTokens}`,
-          hint: '🍀 Huy Hiệu Tình Bạn (gom 10 cái mở Rương Tình Bạn) — kiếm từ Thăm Bạn Cổng Floo, Thả Tim, Kiện Hàng Chung & Bưu Thiếp!',
+          hint: 'Huy Hiệu Tình Bạn (gom 10 cái mở Rương Tình Bạn) — kiếm từ Thăm Bạn Cổng Floo, Thả Tim, Kiện Hàng Chung & Bưu Thiếp!',
         },
       ];
 
@@ -1322,7 +1393,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
         <div class="barn-header-card" data-barn-root="1">
           <div class="barn-head-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div class="barn-head-text">
-              <div class="hs-card-title" data-barn-cap-label>🏡 Kho Đỏ (${barnUsed}/${barn.capacity})</div>
+              <div class="hs-card-title" data-barn-cap-label>🏡 Kho Đỏ (${barnUsed}/${barnCap})</div>
               <div data-barn-sub-meta style="font-size:12px;font-weight:700;opacity:0.86;">
                 🦉 ${barn.ordersDelivered} · ${plugStatusLabel}
               </div>
@@ -1342,14 +1413,14 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
           </div>
           ${(() => {
             const wp = hud.sim.getHayDayWheatingProgress();
-            return `<div data-wheating-meter style="margin-top:6px;font-size:12px;font-weight:700;color:var(--brand-strong);">✨ Lộc Mùa Vàng: ${wp.current}/${wp.threshold} vụ → rơi 🔌/🌿/🧪/⏳ (đã nhặt ${wp.totalDrops})</div>`;
+            return `<div class="hs-glance-strip" data-wheating-meter style="margin-top:6px;" title="Mỗi ${wp.threshold} lần thu hoạch ruộng rơi ngẫu nhiên Phích Cắm, Phân Ủ, Sương Mai hoặc Cát Thời Gian"><span class="hs-glance-chip is-gold">🌾 Lộc Mùa Vàng ${wp.current}/${wp.threshold}</span><span class="hs-glance-chip">🎁 ${iconHtml('ui_icon_muggle_plug')}${iconHtml('res_herb')}${iconHtml('ui_icon_herb_elixir')}${iconHtml('res_time_sand')}</span><span class="hs-glance-chip is-ok">✓ ×${wp.totalDrops}</span></div>`;
           })()}
         </div>
 
         <div class="hs-utility-pouch" role="group" aria-label="Túi Vật Tư Phép Thuật — bấm từng món xem cách kiếm">
           <div class="hs-utility-pouch-head">
-            <span>✨ Túi Vật Tư Phép Thuật</span>
-            <span class="hs-utility-pouch-sub">Chạm từng món xem cách kiếm</span>
+            <span>${iconHtml('ui_icon_suitcase')} Túi Vật Tư Phép Thuật</span>
+            <span class="hs-glance-chip" title="Chạm từng vật tư để xem nguồn kiếm nhanh">💡 Chạm xem nguồn</span>
           </div>
           <div class="hs-utility-pouch-grid">
             ${utilityPouchChips
@@ -1363,7 +1434,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
                   data-pouch-icon="${chip.icon}"
                   title="${escapeHtml(chip.hint)}"
                 >
-                  <span class="hs-pouch-ico" aria-hidden="true">${chip.icon}</span>
+                  <span class="hs-pouch-ico" aria-hidden="true">${chip.iconMarkup}</span>
                   <span class="hs-pouch-name">${chip.label}</span>
                   <strong class="hs-pouch-qty" data-pouch-qty>${chip.qty}</strong>
                 </button>`
@@ -1371,6 +1442,68 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
               .join('')}
           </div>
         </div>
+
+        ${(() => {
+          const alchemy = hud.sim.getStarAlchemySummary(now);
+          const starsText = st.sandboxMode ? '∞' : alchemy.starsAvailable.toLocaleString('vi-VN');
+          if (!alchemy.unlocked) {
+            return `
+              <section class="hs-star-alchemy-card is-locked" data-star-alchemy-root="1" data-alchemy-unlocked="0" aria-label="Đài Tinh Luyện Sao">
+                <div class="hs-star-alchemy-head">
+                  <span class="hs-star-alchemy-title">${iconHtml('m3_icon_star')} Đài Tinh Luyện Sao</span>
+                  <span class="hs-star-alchemy-stars">${iconHtml('ui_lock')} Chưa mở</span>
+                </div>
+                <div class="hs-star-alchemy-lock-note hs-glance-strip" title="Mở khoá khi đạt 1 trong 3 điều kiện: Cấp 50, mở đủ 10 vùng đất, hoặc vượt Màn 777 ở bất kỳ môn nào">
+                  <span class="hs-glance-chip">⭐ Lv.${alchemy.progress.level}/50</span>
+                  <span class="hs-glance-chip">🗺️ ${alchemy.progress.zonesUnlocked}/10 vùng</span>
+                  <span class="hs-glance-chip">👑 ${alchemy.progress.maxClearedStage}/777 màn</span>
+                </div>
+              </section>
+            `;
+          }
+          const recipesHtml = alchemy.recipes
+            .map((r) => {
+              const quotaLabel = r.atResourceCap
+                ? `Đầy ${r.currentResourceQty}/${r.resourceCap}`
+                : `${r.remainingToday}/${r.def.dailyLimit} lượt`;
+              const tip = r.atResourceCap
+                ? `${r.def.nameVi} đã đạt giới hạn tối đa (${r.resourceCap})`
+                : r.atDailyCap
+                  ? `Đã hết lượt tinh luyện ${r.def.nameVi} hôm nay`
+                  : `Đổi ${r.def.starCost} Sao Phép Thuật lấy ${r.def.rewardLabelVi}`;
+              return `
+                <button
+                  type="button"
+                  class="hs-star-alchemy-btn ${r.canTransmute ? 'is-ready' : ''}"
+                  data-star-alchemy="${r.def.id}"
+                  ${r.canTransmute ? '' : 'disabled'}
+                  title="${escapeHtml(tip)}"
+                >
+                  <span class="hs-star-alchemy-btn-top">
+                    <span class="hs-star-alchemy-ico" aria-hidden="true">${iconHtml(r.def.spriteKey)}</span>
+                    <span class="hs-star-alchemy-rew">${escapeHtml(r.def.rewardLabelVi)}</span>
+                  </span>
+                  <span class="hs-star-alchemy-btn-meta">
+                    <span class="hs-star-alchemy-cost">${iconHtml('m3_icon_star')} ${r.def.starCost}</span>
+                    <span class="hs-star-alchemy-quota" data-alchemy-quota>${quotaLabel}</span>
+                  </span>
+                </button>
+              `;
+            })
+            .join('');
+          return `
+            <section class="hs-star-alchemy-card" data-star-alchemy-root="1" data-alchemy-unlocked="1" aria-label="Đài Tinh Luyện Sao">
+              <div class="hs-star-alchemy-head">
+                <span class="hs-star-alchemy-title">${iconHtml('m3_icon_star')} Đài Tinh Luyện Sao</span>
+                <span class="hs-star-alchemy-stars hs-glance-strip">
+                  <span class="hs-glance-chip is-gold">${iconHtml('m3_icon_star')} <strong data-star-alchemy-stars>${starsText}</strong></span>
+                  <span class="hs-glance-chip" title="Giới hạn lượt tinh luyện làm mới mỗi ngày theo giờ Việt Nam">📅 Theo ngày</span>
+                </span>
+              </div>
+              <div class="hs-star-alchemy-grid">${recipesHtml}</div>
+            </section>
+          `;
+        })()}
 
         <div class="quest-card-mini" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div style="flex:1 1 200px;min-width:0;font-size:12px;font-weight:700;white-space:normal;overflow-wrap:break-word;">
@@ -1381,13 +1514,14 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
           </button>
         </div>
 
-        <div class="quest-card-mini" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div class="quest-card-mini" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;" title="Tự động tưới luống mới và gom thành phẩm xưởng vào Kho Đỏ">
           <div style="flex:1 1 200px;min-width:0;font-size:12px;font-weight:700;">
-            <div>🧙 <strong>Phụ Tá Gia Tinh Bà Molly:</strong> <span data-helper-status>${
+            <div>🧙 <strong>Phụ Tá Gia Tinh</strong></div>
+            <div class="hs-glance-strip" data-helper-status style="margin-top:4px;">${
               barn.farmHelperEndsAt && barn.farmHelperEndsAt > now
-                ? `<span style="color:#15803d;">Đang trực (${formatDurationCompactVi(Math.ceil((barn.farmHelperEndsAt - now) / 1000))})</span>`
-                : 'Tự động tưới luống mới &amp; gom thành phẩm xưởng vào Kho Đỏ'
-            }</span></div>
+                ? `<span class="hs-glance-chip is-ok">✓ Trực ${formatDurationCompactVi(Math.ceil((barn.farmHelperEndsAt - now) / 1000))}</span>`
+                : '<span class="hs-glance-chip">💧 Tự tưới</span><span class="hs-glance-chip">🧺 Tự gom xưởng</span>'
+            }</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${
@@ -1403,7 +1537,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
         <div class="barn-talisman-forge">
           <div class="barn-talisman-forge-meta">
             <h3 class="barn-talisman-forge-title" data-talisman-title>
-              🔥 Bùa Phượng Hoàng (${st.sandboxMode ? '∞' : `${talCount}/${MAX_PHOENIX_TALISMANS}`})
+              ${iconHtml('beast_phoenix')} Bùa Phượng Hoàng (${st.sandboxMode ? '∞' : `${talCount}/${MAX_PHOENIX_TALISMANS}`})
             </h3>
             <div class="barn-talisman-forge-sub" data-talisman-sub style="margin-top:2px;">
               Hôm nay: ${talDaily.usedCount}/${talDaily.maxDaily} môn
@@ -1416,7 +1550,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
             ${!canForgeTalisman ? 'disabled' : ''}
             style="padding:8px 12px;font-size:12px;"
           >
-            🔥 Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)
+            ${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)
           </button>
         </div>
 
@@ -1461,9 +1595,12 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
 
       bodyHtml = `
         <div class="quest-card-mini">
-          <div class="hs-card-title">🧺 Sạp Hàng Đầu Ngõ Hang Sóc (${stand.slots.length} Ô · Tối đa ×10/ô)</div>
-          <div style="font-size:12px;color:var(--ink-soft);margin:4px 0 8px;">
-            Bày nông sản dư lấy Sickle — bấm <strong>📰 Đăng báo</strong> miễn phí mỗi 3 phút để khách mua nhanh gấp 3 lần!
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <div class="hs-card-title">🧺 Sạp Đầu Ngõ</div>
+            <div class="hs-glance-strip" title="Bày nông sản dư lấy Sickle — bấm Đăng báo miễn phí mỗi 3 phút để khách mua nhanh gấp 3 lần">
+              <span class="hs-glance-chip">📦 ${stand.slots.length} ô · ≤×10</span>
+              <span class="hs-glance-chip ${adCooldownLeftSec > 0 ? '' : 'is-ok'}">📰 ${adCooldownLeftSec > 0 ? formatDurationCompactVi(adCooldownLeftSec) : '×3 miễn phí'}</span>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <select id="selStandItem" aria-label="Chọn nông sản bày sạp" style="flex:1;min-width:160px;min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--hs-brass);background:#fffdf7;color:var(--ink);font-weight:700;">
@@ -1560,7 +1697,10 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
             .join('')}
         </div>
 
-        <h3 class="hs-section-title" style="margin:14px 0 6px;">🦉 Khách Dạo Cổng Hang Sóc (Mua giá cao +18% đến +32%)</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:14px 0 6px;">
+          <h3 class="hs-section-title" style="margin:0;">🦉 Khách Dạo Cổng</h3>
+          <span class="hs-glance-chip is-gold" title="Khách ghé cổng trả giá cao hơn giá gốc từ 18% đến 32%">🪙 +18%~+32%</span>
+        </div>
         <div class="market-deal-grid">
           ${visitors
             .map((vis) => {
@@ -1652,7 +1792,37 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
       const canSellSpGood = spotlightLotsLeft > 0 && (st.sandboxMode || haveSpGood >= 1);
       const rerollsLeft = Math.max(0, 1 - fair.rerollsUsed);
 
+      const cfState = hud.sim.ensureCountyFair(now);
+      const cfReadyCount = getCountyFairReadyBadgeCount(hud, now);
+      const fairRedirectBannerHtml = `
+        <div class="hs-market-fair-hub-banner" data-market-fair-hub-banner="1">
+          <div class="hs-market-fair-hub-copy">
+            <div class="hs-market-fair-hub-title" title="Hội Chợ Mùa Gặt &amp; Bảng Đa Nhiệm đã quy tụ về Lễ Hội">
+              ${iconHtml('prop_ribbon_unveil')} Hội Chợ &amp; Đa Nhiệm
+            </div>
+            <div class="hs-market-fair-hub-meta">
+              <span class="hs-stat-pill">🎀 ${cfState.dailyRibbons}/300</span>
+              <span class="hs-stat-pill">📅 ${cfState.calendarStamps}/7 ngày</span>
+              ${
+                cfReadyCount > 0
+                  ? `<span class="hs-stat-pill is-active">🎁 ${cfReadyCount} sẵn</span>`
+                  : ''
+              }
+            </div>
+          </div>
+          <button
+            id="btnOpenCountyFairFromMarket"
+            type="button"
+            class="brass-btn gold-cta hs-market-fair-hub-btn"
+            data-open-feast-tab="fair"
+          >
+            Mở Hội Chợ →
+          </button>
+        </div>
+      `;
       bodyHtml = `
+        ${fairRedirectBannerHtml}
+
         <div class="market-spotlight-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
@@ -1799,12 +1969,14 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
           </button>
         </div>
 
-        <div class="quest-card-mini" style="font-size:12px;line-height:1.45;">
-          <div style="font-size:13px;font-weight:700;color:var(--brand-strong);">
-            🔥 Nhiệt Vạc · ${cycleStageLabel}
-          </div>
-          <div style="font-weight:700;color:var(--ink-soft);margin-top:2px;">
-            Chu kỳ 1h → 2h → 4h → 6h.${hasWorkshopBrewery ? ' ✓ −45% Xưởng.' : ' Dựng Xưởng −45%.'}${hasHerbSynergy ? ' ✓ −22% Combo.' : ''}
+        <div class="quest-card-mini" title="Thời gian nấu tăng theo chu kỳ 1h → 2h → 4h → 6h; dựng Xưởng giảm 45%, kích Combo giảm thêm 22%">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:13px;font-weight:700;color:var(--brand-strong);">🔥 Nhiệt Vạc · ${cycleStageLabel}</span>
+            <div class="hs-glance-strip">
+              <span class="hs-glance-chip">⏱️ 1→2→4→6h</span>
+              <span class="hs-glance-chip ${hasWorkshopBrewery ? 'is-ok' : ''}">${hasWorkshopBrewery ? '✓' : '🏗️'} −45% Xưởng</span>
+              ${hasHerbSynergy ? '<span class="hs-glance-chip is-ok">✓ −22% Combo</span>' : ''}
+            </div>
           </div>
         </div>
 
@@ -1894,14 +2066,20 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
       const anyHelpUsedOnTrain = st.supply.cargoCrates.some((c) =>
         Boolean(c.helpRequestedAt || c.helpedByNeighborName)
       );
+      const { earlyBirdBannerHtml, forecastSectionHtml } = renderRiverBoatForecastHtml(hud, now);
       bodyHtml = `
         <div class="quest-card-mini">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div class="hs-card-title">
               🚂 Tàu #${st.supply.cargoTrainIndex}
             </div>
-            <span style="font-size:12px;font-weight:700;">+${bonusG.toLocaleString('vi-VN')} Sickle · +${bonusXp} ⭐ · +2 ⏳</span>
+            <div class="hs-glance-strip" title="Thưởng hoàn tất cả 3 kiện hàng chuyến tàu hiện tại">
+              <span class="hs-glance-chip is-gold">🪙 +${bonusG.toLocaleString('vi-VN')}</span>
+              <span class="hs-glance-chip">⭐ +${bonusXp}</span>
+              <span class="hs-glance-chip is-gold">⏳ +2</span>
+            </div>
           </div>
+          ${earlyBirdBannerHtml}
         </div>
 
         <div class="crate-grid">
@@ -1960,6 +2138,8 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
             })
             .join('')}
         </div>
+
+        ${forecastSectionHtml}
       `;
     } else {
       bodyHtml = `

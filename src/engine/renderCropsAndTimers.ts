@@ -137,20 +137,10 @@ export function cropsDrawFarmlandSeedlings(self: IsometricRenderer,
     const pts = cropsGetPlotFurrowGrid(self, drawW, drawH);
     const u = drawW * 0.0088;
     const shootScale = 0.55 + (growRatio / 0.25) * 0.45;
+    void watered; // Moist loam & cyan water-dew sheen rendered uniformly by hayDayWorldOverlay.ts
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-
-    if (watered) {
-      ctx.fillStyle = 'rgba(28, 16, 8, 0.24)';
-      ctx.beginPath();
-      ctx.moveTo(0, -drawH * 0.86);
-      ctx.lineTo(drawW * 0.36, -drawH * 0.54);
-      ctx.lineTo(0, -drawH * 0.22);
-      ctx.lineTo(-drawW * 0.36, -drawH * 0.54);
-      ctx.closePath();
-      ctx.fill();
-    }
 
     for (const p of pts) {
       // Rich dark soil mound
@@ -245,18 +235,8 @@ export function cropsDrawFarmlandCropRows(self: IsometricRenderer,
         ? 0.28
         : 0.75;
 
+    void watered; // Moist loam & cyan water-dew sheen rendered uniformly by hayDayWorldOverlay.ts
     ctx.save();
-
-    if (watered) {
-      ctx.fillStyle = 'rgba(24, 14, 7, 0.22)';
-      ctx.beginPath();
-      ctx.moveTo(0, -drawH * 0.86);
-      ctx.lineTo(drawW * 0.36, -drawH * 0.54);
-      ctx.lineTo(0, -drawH * 0.22);
-      ctx.lineTo(-drawW * 0.36, -drawH * 0.54);
-      ctx.closePath();
-      ctx.fill();
-    }
 
     // Pass 1: Warm dark-loam ambient occlusion shadows under all 9 roots (never overdrawing front leaves)
     const baseClW = drawW * baseScaleMult * stageScale;
@@ -1241,6 +1221,46 @@ export function cropsDrawGhostPlacement(self: IsometricRenderer,
     ctx.restore();
 }
 
+/**
+ * Keeps on-screen locked-zone signpost plaques clear of the fixed top HUD bars
+ * (top-left resource bar, top-center event pill, top-right Barn/Level/Menu cluster)
+ * and screen edges so labels are never occluded or clipped.
+ */
+export function computeSafeZonePlaquePosition(
+  sx: number,
+  sy: number,
+  w: number,
+  h: number,
+  viewW: number,
+  viewH: number
+): { sx: number; sy: number } {
+  const halfW = w * 0.5;
+  const halfH = h * 0.5;
+  if (sx + halfW < 0 || sx - halfW > viewW || sy + halfH < 0 || sy - halfH > viewH) {
+    return { sx, sy };
+  }
+  const margin = 12;
+  const minX = margin + halfW;
+  const maxX = Math.max(minX, viewW - margin - halfW);
+  let outX = Math.max(minX, Math.min(maxX, sx));
+  let outY = sy;
+
+  const topHudBottom = viewW < 640 ? 74 : 80;
+  const topLeftHudRight = viewW < 640 ? 225 : 340;
+  const topRightHudLeft = viewW - (viewW < 640 ? 190 : 236);
+  const topCenterHalf = viewW < 640 ? 120 : 175;
+  const hitsTopHud =
+    outY - halfH < topHudBottom &&
+    (outX - halfW < topLeftHudRight ||
+      outX + halfW > topRightHudLeft ||
+      Math.abs(outX - viewW * 0.5) < topCenterHalf + halfW);
+
+  if (hitsTopHud) {
+    outY = Math.max(outY, topHudBottom + halfH + 6);
+  }
+  return { sx: outX, sy: outY };
+}
+
 export function cropsDrawLockedZonePlaque(self: IsometricRenderer, 
     sim: ParkSimulation,
     z: ZoneDef,
@@ -1251,8 +1271,8 @@ export function cropsDrawLockedZonePlaque(self: IsometricRenderer,
     if (sim.isVisitingNeighbor) return;
     const cx = (z.x1 + z.x2 + 1) * 0.5;
     const cy = (z.y1 + z.y2 + 1) * 0.5;
-    const pt = gridToScreen(cx, cy, cam, viewW, viewH, 14);
-    if (pt.sx < -140 || pt.sx > viewW + 140 || pt.sy < -100 || pt.sy > viewH + 100) return;
+    const rawPt = gridToScreen(cx, cy, cam, viewW, viewH, 14);
+    if (rawPt.sx < -140 || rawPt.sx > viewW + 140 || rawPt.sy < -100 || rawPt.sy > viewH + 100) return;
 
     const canUnlock = sim.state.level >= z.unlockLevel;
     const isNight = sim.getRealTimePeriod() === 'night' || sim.getRealTimePeriod() === 'dusk';
@@ -1271,6 +1291,7 @@ export function cropsDrawLockedZonePlaque(self: IsometricRenderer,
     const subW = ctx.measureText(sub).width;
     const w = Math.max(186, Math.ceil(Math.max(titleW, subW)) + 28);
     const h = 56;
+    const pt = computeSafeZonePlaquePosition(rawPt.sx, rawPt.sy, w, h, viewW, viewH);
 
     self.hotspots.push({
       kind: 'zone_plaque',

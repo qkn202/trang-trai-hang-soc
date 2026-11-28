@@ -1,7 +1,7 @@
 // Tách tự động từ src/ui/hud.ts (P0 — tách god file theo domain).
 // Pattern delegation: hàm nhận `hud` để giữ nguyên state, không đổi hành vi.
 
-import { avatarGlyph } from '../hpvn/emoji';
+import { avatarGlyph, iconHtml } from '../hpvn/emoji';
 import {
   fetchHouseCup,
   formatAllianceMultiplierVi,
@@ -146,6 +146,7 @@ import {
   SuitcaseExpeditionId,
   TimeOverride,
   WeatherOverride,
+  YuleCollectionId,
   ZoneId,
 } from '../types/game';
 import { LeaderboardModalController } from './leaderboardModal';
@@ -174,9 +175,17 @@ import {
   bindWeeklyDerbyTabEvents,
   renderWeeklyDerbyTabHtml,
 } from './weeklyDerbyPanel';
+import {
+  bindCountyFairAndMultitaskListeners,
+  getCountyFairReadyBadgeCount,
+  renderCountyFairAndMultitaskHtml,
+} from './countyFairPanel';
 import type { GameHUD } from './hud';
 
-export function questsUiOpenHarvestFeastDialog(hud: GameHUD): void {
+export function questsUiOpenHarvestFeastDialog(hud: GameHUD, tab?: 'feast' | 'fair'): void {
+    if (tab) {
+      hud.activeFeastTab = tab;
+    }
     hud.closeHudPopovers();
     questsUiRenderHarvestFeastDialog(hud);
     const dlg = hud.root.querySelector('#harvestFeastDialog') as HTMLDialogElement | null;
@@ -186,7 +195,9 @@ export function questsUiOpenHarvestFeastDialog(hud: GameHUD): void {
 }
 
 export function questsUiRefreshHarvestFeastBadges(hud: GameHUD): void {
-    const claimable = hud.sim.getClaimableHarvestFeastCount();
+    const endlessReady = hud.sim.getHarvestFeastActivePerks().endlessChestsAvailable;
+    const fairReady = getCountyFairReadyBadgeCount(hud);
+    const claimable = hud.sim.getClaimableHarvestFeastCount() + endlessReady + fairReady;
     const cornerBadge = hud.root.querySelector('#badgeFeastCount') as HTMLElement | null;
     if (cornerBadge) {
       if (claimable > 0) {
@@ -230,19 +241,161 @@ export function questsUiShowRibbonUnveilBanner(hud: GameHUD, info: RibbonUnveilC
     }, 5200);
 }
 
+const FEAST_EMOJI_SPRITE_FALLBACK: Record<string, string> = {
+  '🔥': 'beast_phoenix',
+  '🎀': 'prop_ribbon_unveil',
+  '🎄': 'yule_blue_spruce_starlight',
+  '💰': 'ui_icon_golden_sickle',
+  '🐸': 'ui_icon_frog_choc',
+  '👑': 'ui_trophy_cup',
+  '🧪': 'ui_icon_herb_elixir',
+};
+
+function feastIconHtml(icon: string): string {
+  const spriteKey = FEAST_EMOJI_SPRITE_FALLBACK[icon];
+  return spriteKey ? iconHtml(spriteKey) : escapeHtml(icon);
+}
+
+const OWL_SENDER_PORTRAIT_FALLBACK: Record<string, string> = {
+  luna: 'crest-ravenclaw',
+  dumbledore: 'staff_wizard',
+};
+
 export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
     const box = hud.root.querySelector('#harvestFeastDialogContent') as HTMLElement | null;
     if (!box) return;
+    const prevTab = box.dataset.activeFeastTab ?? '';
     const scrollSnap = captureModalScrollSnapshot(box);
+    const nowMs = Date.now();
+    const activeTab: 'feast' | 'fair' = hud.activeFeastTab === 'fair' ? 'fair' : 'feast';
 
     const feast = hud.sim.ensureHarvestFeast();
+    const perks = hud.sim.getHarvestFeastActivePerks();
     const claimedSet = new Set(feast.claimedTiers);
     const maxPts = HARVEST_FEAST_TIERS[HARVEST_FEAST_TIERS.length - 1]?.pointsRequired ?? 3000;
     const pct = Math.min(100, Math.round((feast.points / Math.max(1, maxPts)) * 100));
     const claimableCount = hud.sim.getClaimableHarvestFeastCount();
+    const feastReadyTotal = claimableCount + perks.endlessChestsAvailable;
+    const cf = hud.sim.ensureCountyFair(nowMs);
+    const fairReadyTotal = getCountyFairReadyBadgeCount(hud, nowMs);
+
+    const feastTabsHtml = `
+      <div class="workshop-tabs hs-feast-tabs" role="tablist" aria-label="Lễ Hội Mùa Gặt &amp; Hội Chợ Đa Nhiệm">
+        <button
+          type="button"
+          role="tab"
+          id="feastTabPass"
+          data-feast-tab="feast"
+          data-active="${activeTab === 'feast'}"
+          aria-selected="${activeTab === 'feast'}"
+          class="brass-btn"
+        >
+          <span class="nb-tab-ico">${iconHtml('res_festival_leaf')}</span>
+          <span>Đại Tiệc Mùa Gặt</span>
+          <span class="nb-tab-badge">${feastReadyTotal > 0 ? `${feastReadyTotal} sẵn` : `${feast.points}/${maxPts}`}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="feastTabFair"
+          data-feast-tab="fair"
+          data-active="${activeTab === 'fair'}"
+          aria-selected="${activeTab === 'fair'}"
+          class="brass-btn"
+        >
+          <span class="nb-tab-ico">${iconHtml('prop_ribbon_unveil')}</span>
+          <span>Hội Chợ &amp; Đa Nhiệm</span>
+          <span class="nb-tab-badge">${fairReadyTotal > 0 ? `${fairReadyTotal} sẵn` : `${cf.dailyRibbons}/300`}</span>
+        </button>
+      </div>
+    `;
+
+    const bindFeastTabSwitchers = () => {
+      box.querySelectorAll<HTMLButtonElement>('[data-feast-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          const nextTab = tabBtn.dataset.feastTab === 'fair' ? 'fair' : 'feast';
+          if (hud.activeFeastTab === nextTab) return;
+          hud.activeFeastTab = nextTab;
+          questsUiRenderHarvestFeastDialog(hud);
+        });
+      });
+    };
+
+    if (activeTab === 'fair') {
+      box.innerHTML = `${feastTabsHtml}${renderCountyFairAndMultitaskHtml(hud, nowMs)}`;
+      box.dataset.activeFeastTab = 'fair';
+      restoreModalScrollSnapshot(box, scrollSnap, Boolean(prevTab && prevTab !== 'fair'));
+      bindFeastTabSwitchers();
+      bindCountyFairAndMultitaskListeners(box, hud, () => questsUiRenderHarvestFeastDialog(hud));
+      return;
+    }
+
     const allClaimed = HARVEST_FEAST_TIERS.every((t) => claimedSet.has(t.tier));
     const nextLocked = HARVEST_FEAST_TIERS.find((t) => feast.points < t.pointsRequired);
     const nextUnclaimed = nextLocked ?? HARVEST_FEAST_TIERS.find((t) => !claimedSet.has(t.tier));
+    const feastPerksHtml = `
+      <section class="hs-feast-perks-card" aria-label="Đặc quyền Đại Tiệc Mùa Gặt">
+        <div class="hs-feast-perks-head">
+          <strong>⭐ 3 Đặc Quyền Mùa Tiệc</strong>
+          <span class="hs-glance-chip" title="Mở tự động khi nhận thưởng các bậc 10, 20 và 30">🔓 Bậc 10 · 20 · 30</span>
+        </div>
+        <div class="hs-feast-perks-grid">
+          ${perks.perks
+            .map(
+              (p) => `
+              <div class="hs-feast-perk-pill ${p.active ? 'is-active' : 'is-locked'}" title="${escapeHtml(p.descVi)}">
+                <div class="hs-feast-perk-top">
+                  <span class="hs-feast-perk-tier">${p.tierRequired === 20 ? iconHtml('molly_apple_bakery') : feastIconHtml(p.icon)} Bậc ${p.tierRequired}</span>
+                  <span class="hs-feast-perk-state">${p.active ? '✓ Đang bật' : '🔒 Chưa mở'}</span>
+                </div>
+                <div class="hs-feast-perk-desc">${escapeHtml(p.descVi)}</div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </section>
+    `;
+    const endlessChestPct = Math.min(
+      100,
+      Math.round((perks.endlessPoints / Math.max(1, perks.endlessChestCost)) * 100)
+    );
+    const canClaimEndless =
+      perks.endlessUnlocked &&
+      (perks.endlessChestsAvailable > 0 || Boolean(hud.sim.state.sandboxMode));
+    const endlessChestHtml = perks.endlessUnlocked
+      ? `
+        <section class="hs-feast-endless-card" aria-label="Rương Mùa Gặt Vô Tận">
+          <div class="hs-feast-endless-top">
+            <div>
+              <div class="hs-feast-endless-title">🎁 Rương Mùa Gặt Vô Tận</div>
+              <div class="hs-feast-endless-sub hs-glance-strip" title="Mỗi ${perks.endlessChestCost} điểm Đại Tiệc dư mở 1 rương: +65 Sickle, +1 Phân Ủ, +1 Bình Sương Mai, +1 Cát Thời Gian">
+                <span class="hs-glance-chip">🍁 ${perks.endlessChestCost}/rương</span>
+                <span class="hs-glance-chip is-gold">🪙 +65</span>
+                <span class="hs-glance-chip">🌿 +1</span>
+                <span class="hs-glance-chip">${iconHtml('ui_icon_herb_elixir')} +1</span>
+                <span class="hs-glance-chip">⏳ +1</span>
+                <span class="hs-glance-chip is-ok">✓ ×${perks.endlessChestsClaimed}</span>
+              </div>
+            </div>
+            <button
+              id="btnClaimEndlessFeastChest"
+              type="button"
+              class="brass-btn ${canClaimEndless ? 'gold-cta' : ''}"
+              ${canClaimEndless ? '' : 'disabled'}
+            >
+              🎁 Mở Rương${perks.endlessChestsAvailable > 1 ? ` (×${perks.endlessChestsAvailable})` : ''}
+            </button>
+          </div>
+          <div class="hs-feast-endless-meter-row">
+            <div class="quest-bar" style="flex:1;margin:0;">
+              <div class="quest-bar-fill" style="width:${endlessChestPct}%"></div>
+            </div>
+            <strong class="hs-feast-endless-pts">${perks.endlessPoints.toLocaleString('vi-VN')} / ${perks.endlessChestCost} 🍁</strong>
+          </div>
+        </section>
+      `
+      : '';
 
     const tiersHtml = HARVEST_FEAST_TIERS.map((tierDef) => {
       const isClaimed = claimedSet.has(tierDef.tier);
@@ -263,7 +416,7 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
           </div>
           <div class="feast-tier-main">
             <div class="feast-tier-title">
-              <span>${escapeHtml(tierDef.icon)} ${escapeHtml(tierDef.titleVi)}</span>
+              <span>${feastIconHtml(tierDef.icon)} ${escapeHtml(tierDef.titleVi)}</span>
               ${isGrand ? '<span class="feast-grand-pill">Mốc lớn</span>' : ''}
             </div>
             <div class="feast-tier-reward">${escapeHtml(rewardLabel)}</div>
@@ -282,19 +435,20 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
     }).join('');
 
     box.innerHTML = `
+      ${feastTabsHtml}
       <div class="feast-hero-banner">
         <div class="feast-hero-top">
           <div>
             <div class="feast-hero-kicker">🍲 MÙA ${feast.seasonCycle}</div>
             <div class="feast-hero-points">🍁 ${feast.points.toLocaleString('vi-VN')} / ${maxPts.toLocaleString('vi-VN')}</div>
-            <div class="feast-hero-sub">
+            <div class="feast-hero-sub hs-glance-strip">
               ${
                 allClaimed
-                  ? '🎉 30/30!'
+                  ? '<span class="hs-glance-chip is-ok">🎉 30/30 Bậc</span>'
                   : nextLocked
-                    ? `Kế tiếp: #${nextLocked.tier} (🍁 ${nextLocked.pointsRequired.toLocaleString('vi-VN')})`
+                    ? `<span class="hs-glance-chip is-gold">🎯 #${nextLocked.tier} · 🍁 ${nextLocked.pointsRequired.toLocaleString('vi-VN')}</span>`
                     : nextUnclaimed
-                      ? `Sẵn sàng nhận thưởng #${nextUnclaimed.tier}!`
+                      ? `<span class="hs-glance-chip is-ok">🎁 Sẵn nhận #${nextUnclaimed.tier}</span>`
                       : ''
               }
             </div>
@@ -313,15 +467,18 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
           </div>
         </div>
         <progress class="ts-build-progress feast-progress-bar" max="100" value="${pct}" aria-label="Tiến độ Đại Tiệc Mùa Gặt"></progress>
-        <div class="feast-earn-guide">
-          <span>🌾 +5~7🍁</span>
-          <span>🥧 +10🍁</span>
-          <span>🪄 +12🍁</span>
-          <span>🦉 +22🍁</span>
-          <span>🎀 +25🍁</span>
-          <span>🧩 +28~40🍁</span>
+        <div class="feast-earn-guide hs-glance-strip" aria-label="Điểm Đại Tiệc theo hoạt động">
+          <span class="hs-glance-chip" title="Thu hoạch ruộng &amp; đồng cỏ: +5 đến +7 điểm">🌾 +5~7🍁</span>
+          <span class="hs-glance-chip" title="Thu hoạch mẻ bánh &amp; đặc sản xưởng: +10 điểm">🥧 +10🍁</span>
+          <span class="hs-glance-chip" title="Trả lời đúng tại Học Viện Thần Chú: +12 điểm">🪄 +12🍁</span>
+          <span class="hs-glance-chip" title="Giao Đơn Hàng Cú: +22 điểm">🦉 +22🍁</span>
+          <span class="hs-glance-chip" title="Lễ Cắt Băng Khánh Thành công trình mới: +25 điểm">${iconHtml('prop_ribbon_unveil')} +25🍁</span>
+          <span class="hs-glance-chip" title="Thắng ván Bùa Gặt hoặc Khảo Thí: +28 đến +40 điểm">🧩 +28~40🍁</span>
         </div>
       </div>
+
+      ${feastPerksHtml}
+      ${endlessChestHtml}
 
       ${(() => {
         const activeFestDef =
@@ -335,7 +492,7 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
             ['lunar_tet', '🏮 Tết Việt'],
             ['mid_autumn', '🥮 Trung Thu'],
             ['halloween', '🎃 Halloween'],
-            ['christmas', '🎄 Giáng Sinh'],
+            ['christmas', `${iconHtml('yule_blue_spruce_starlight')} Giáng Sinh`],
           ] as const
         )
           .map(([fid, label]) => {
@@ -349,11 +506,15 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
             const cur = hud.sim.getSeasonalFestivalTaskProgress(t.id);
             const canClaim = !done && (hud.sim.state.sandboxMode || cur >= t.target);
             return `
-              <div class="quest-card-mini" style="margin-top:6px;">
+              <div class="quest-card-mini" style="margin-top:6px;" title="${escapeHtml(t.descVi)}">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                   <div>
-                    <div style="font-size:13px;font-weight:700;">${activeFestDef.icon} ${escapeHtml(t.titleVi)} (${Math.min(cur, t.target)}/${t.target})</div>
-                    <div style="font-size:12px;color:var(--ink-soft);">${escapeHtml(t.descVi)} · +${t.rewardSickle} Sickle${t.rewardStars ? ` · +${t.rewardStars} 🌟` : ''}</div>
+                    <div style="font-size:13px;font-weight:700;">${feastIconHtml(activeFestDef.icon)} ${escapeHtml(t.titleVi)}</div>
+                    <div class="hs-glance-strip" style="margin-top:3px;">
+                      <span class="hs-glance-chip ${cur >= t.target ? 'is-ok' : ''}">${Math.min(cur, t.target)}/${t.target}</span>
+                      <span class="hs-glance-chip is-gold">🪙 +${t.rewardSickle}</span>
+                      ${t.rewardStars ? `<span class="hs-glance-chip is-gold">🌟 +${t.rewardStars}</span>` : ''}
+                    </div>
                   </div>
                   ${
                     done
@@ -388,7 +549,9 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
         ${tiersHtml}
       </div>
     `;
-    restoreModalScrollSnapshot(box, scrollSnap);
+    box.dataset.activeFeastTab = 'feast';
+    restoreModalScrollSnapshot(box, scrollSnap, Boolean(prevTab && prevTab !== 'feast'));
+    bindFeastTabSwitchers();
 
     box.querySelector('#btnFeastClaimAll')?.addEventListener('click', () => {
       const res = hud.sim.claimAllHarvestFeastTiers();
@@ -399,6 +562,12 @@ export function questsUiRenderHarvestFeastDialog(hud: GameHUD): void {
     box.querySelector('#btnFeastNextSeason')?.addEventListener('click', () => {
       const res = hud.sim.startNextHarvestFeastCycle();
       hud.showToast(res.msg, res.ok ? '✨' : '🍁');
+      hud.refreshAll();
+    });
+
+    box.querySelector('#btnClaimEndlessFeastChest')?.addEventListener('click', () => {
+      const res = hud.sim.claimEndlessHarvestFeastChest();
+      if (!res.ok) hud.showToast(res.msg, '🍁');
       hud.refreshAll();
     });
 
@@ -495,12 +664,19 @@ const CUP_DISCIPLINE_META: Record<HouseCupDisciplineId, { nameVi: string; sprite
   chess: { nameVi: 'Bắn Cá', spriteIcon: '/game/trang-trai-hang-soc/paintings/plimpy_icon.webp?v=sea2' },
   blocks: { nameVi: 'Sinh Vật', spriteIcon: '/game/trang-trai-hang-soc/sprites/beast_niffler.webp' },
   jigsaw: { nameVi: 'Tranh Ghép', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_jigsaw.webp' },
-  derby: { nameVi: 'Derby Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
+  farm: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
+  derby: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
 };
 
 function openHouseCupDiscipline(hud: GameHUD, discId: HouseCupDisciplineId): void {
   if (discId === 'match3') {
     hud.openMatch3Dialog();
+  } else if (discId === 'farm') {
+    const fs = hud.sim.getFarmScoreSummary();
+    hud.showToast(
+      `🌾 Nông Trại · Mốc #${fs.currentMilestone} (${fs.milestoneXp}/${fs.milestoneXpRequired} XP) · Mốc tuần ${fs.weeklyMilestonesCleared}/${fs.minMilestonesForHouseCup}!`,
+      '🌾'
+    );
   } else if (discId === 'derby') {
     hud.activeQuestTab = 'derby';
     questsUiRenderQuestDialog(hud);
@@ -526,9 +702,10 @@ function buildHouseCupDisciplinesHtml(
     .map((disc) => {
       const meta = CUP_DISCIPLINE_META[disc.id];
       const isDerby = disc.id === 'derby';
+      const isFarm = disc.id === 'farm';
       const minRequired = isDerby ? HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS : minStages;
-      const unitWeekVi = isDerby ? 'việc tuần' : 'màn tuần';
-      const unitShortVi = isDerby ? 'việc' : 'màn';
+      const unitWeekVi = isDerby ? 'việc tuần' : isFarm ? 'mốc tuần' : 'màn tuần';
+      const unitShortVi = isDerby ? 'việc' : isFarm ? 'mốc' : 'màn';
       const myRow = disc.byHouse[playerHouse];
       const myWeeklyCleared = Math.max(0, Math.floor(weeklyClearedByDisc?.[disc.id] ?? 0));
       const isLeading = !noHouse && disc.leaderHouse !== null && myRow?.rank === 1 && myRow.rawPoints > 0;
@@ -586,8 +763,9 @@ function buildHouseCupDisciplinesHtml(
 
   return `
     <div class="hs-cup-disciplines">
-      <div class="hs-cup-disc-title-row">
-        <span class="hs-cup-kicker">Đấu trường từng môn (chạm để đua ngay)</span>
+      <div class="hs-cup-disc-title-row hs-glance-strip">
+        <span class="hs-cup-kicker">⚔️ ${summaries.length} môn Cúp Nhà</span>
+        <span class="hs-glance-chip" title="Chạm vào từng môn để vào thi đấu ghi điểm cho Nhà">👆 Chạm để đua</span>
       </div>
       <div class="hs-cup-disc-grid">${cardsHtml}</div>
     </div>`;
@@ -646,7 +824,7 @@ function buildHouseCupAlliancesHtml(
 
   const leadPct = Math.max(12, Math.min(88, first.sharePercent));
   const footHtml = myAlliance?.allyHouse
-    ? `<div class="hs-cup-ally-foot">Đồng minh tuần này: Nhà ${myAlliance.allyHouse}</div>`
+    ? `<div class="hs-cup-ally-foot hs-glance-strip"><span class="hs-glance-chip is-ok">🤝 Đồng minh tuần này: Nhà ${myAlliance.allyHouse}</span></div>`
     : '';
 
   return `
@@ -673,18 +851,22 @@ function extractLocalWeeklyClearedByDiscipline(
       ? R
       : never
     : never,
-  weeklyDerby?: GameState['weeklyDerby']
+  weeklyDerby?: GameState['weeklyDerby'],
+  farmScore?: GameState['farmScore']
 ): Partial<Record<HouseCupDisciplineId, number>> {
   const out: Partial<Record<HouseCupDisciplineId, number>> = {};
   const activeWeek = getActiveHouseCupWeekKey();
   if (records) {
-    const ids = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw'] as const;
+    const ids = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm'] as const;
     for (const id of ids) {
       const w = records[id]?.weekly;
       if (w && w.weekKey === activeWeek && w.stagesCleared > 0) {
         out[id] = Math.floor(w.stagesCleared);
       }
     }
+  }
+  if (farmScore && farmScore.weeklyWeekKey === activeWeek && farmScore.weeklyMilestonesCleared > 0) {
+    out.farm = Math.max(out.farm ?? 0, Math.floor(farmScore.weeklyMilestonesCleared));
   }
   if (weeklyDerby && weeklyDerby.weekKey === activeWeek && weeklyDerby.tasksCompleted > 0) {
     out.derby = Math.floor(weeklyDerby.tasksCompleted);
@@ -781,13 +963,17 @@ export function questsUiRenderHouseCupIntroDialog(hud: GameHUD): void {
       playerHouse,
       cup,
       hud.sim.state.minigamePlays,
-      extractLocalWeeklyClearedByDiscipline(hud.sim.state.minigameLeaderboard?.records, hud.sim.state.weeklyDerby)
+      extractLocalWeeklyClearedByDiscipline(
+        hud.sim.state.minigameLeaderboard?.records,
+        hud.sim.state.weeklyDerby,
+        hud.sim.state.farmScore
+      )
     );
   const tierNum = cup?.memberTier ?? 1;
   const dailyCap = cup?.memberDailyCap ?? 0;
   const todayPts = cup?.memberTodayPoints ?? 0;
   const summaries = houseCupDisciplineSummaries();
-  const hasDerbyInGrid = summaries.some((s) => s.id === 'derby');
+  const hasFarmInGrid = summaries.some((s) => s.id === 'farm' || s.id === 'derby');
   const crestSrc = noHouse
     ? '/game/trang-trai-hang-soc/sprites/ui_trophy_cup.webp'
     : `/game/trang-trai-hang-soc/sprites/crest-${playerHouse.toLowerCase()}.webp`;
@@ -819,7 +1005,7 @@ export function questsUiRenderHouseCupIntroDialog(hud: GameHUD): void {
 
       <div class="hs-dlg-actions">
         <button id="btnCupIntroPlay" type="button" class="brass-btn">Thi đấu ngay</button>
-        ${hasDerbyInGrid ? '' : '<button type="button" data-cup-play="derby" class="brass-btn">🏆 Derby</button>'}
+        ${hasFarmInGrid ? '' : '<button type="button" data-cup-play="derby" class="brass-btn">🏆 Derby</button>'}
         <button id="btnCupIntroClose" type="button" class="brass-btn gold-cta">Vào trang trại</button>
       </div>
     </div>
@@ -882,7 +1068,11 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
     const claimableLoginCount = DAY_1_TO_7_REWARDS.filter(
       (d) => d.day <= maxLoginDay && !ret.claimedLoginDays.includes(d.day)
     ).length;
-    const totalProfileBadge = claimableAchCount + claimableLoginCount;
+    const almanacSummary = hud.sim.evaluateCollectionAlmanac();
+    const decoBookSets = hud.sim.getDecoCollectionBookSets();
+    const claimableDecoSetCount = decoBookSets.filter((s) => s.canClaim).length;
+    const almanacTotalBadge = almanacSummary.claimableCount + claimableDecoSetCount;
+    const totalProfileBadge = claimableAchCount + claimableLoginCount + almanacTotalBadge;
 
     // HPVN: unified Hồ Sơ, Cúp Nhà & Bảng Xếp Hạng hub (Đợt 8).
     const tab = (id: GameHUD['activeAlbumTab'], label: string, badge = 0) =>
@@ -906,7 +1096,7 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
           playerHouse,
           cup,
           st.minigamePlays,
-          extractLocalWeeklyClearedByDiscipline(st.minigameLeaderboard?.records, st.weeklyDerby)
+          extractLocalWeeklyClearedByDiscipline(st.minigameLeaderboard?.records, st.weeklyDerby, st.farmScore)
         );
       const pts = (v: number) => `${v.toLocaleString('vi-VN')} đ`;
       const row = (lead: string, name: string, value: string, pct: number | null, house = '', mine = false) => `
@@ -925,8 +1115,10 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
 
       bodyHtml = `
         <div class="hs-cup">
-          <div class="hs-cup-kicker hs-cup-kicker-row">
-            <span>${cup?.weekKey ? `Tuần ${cup.weekKey}` : 'Đang tải…'}</span>
+          <div class="hs-cup-kicker hs-cup-kicker-row hs-glance-strip">
+            <span class="hs-glance-chip">📅 ${cup?.weekKey ? `Tuần ${escapeHtml(cup.weekKey)}` : 'Đang tải…'}</span>
+            ${!noHouse && cup ? `<span class="hs-glance-chip is-gold">🔥 ${pts(cup.memberTodayPoints)} hôm nay</span>` : ''}
+            ${!noHouse && cup ? `<span class="hs-glance-chip">🏆 Đợt ${cup.memberTier}: ${bank}/${perTier}</span>` : ''}
           </div>
           ${alliancesHtml}
           ${prizeBannerHtml}
@@ -1110,7 +1302,7 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
           </div>
         `;
       } else if (hud.activeProfileSubTab === 'almanac') {
-        const alm = hud.sim.evaluateCollectionAlmanac();
+        const alm = almanacSummary;
         const chaptersHtml = alm.chapters
           .map((ch) => {
             const pct = Math.min(100, Math.round((ch.discoveredCount / Math.max(1, ch.totalCount)) * 100));
@@ -1140,11 +1332,15 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
           })
           .join('');
         const grandHtml = `
-          <div class="quest-card-mini" style="margin-bottom:8px;">
+          <div class="quest-card-mini" style="margin-bottom:8px;" title="Hoàn thành cả 4 Chương Bách Khoa để nhận danh hiệu Đại Học Giả vĩnh viễn">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div>
-                <div style="font-size:13px;font-weight:700;">🏆 Đại Học Giả Bách Khoa Hang Sóc</div>
-                <div style="font-size:12px;color:var(--ink-soft);">Hoàn thành cả 4 Chương Bách Khoa · Thưởng +190 Sickle &amp; +2 🌟</div>
+                <div style="font-size:13px;font-weight:700;">🏆 Đại Học Giả Bách Khoa</div>
+                <div class="hs-glance-strip" style="margin-top:3px;">
+                  <span class="hs-glance-chip">📚 4/4 chương</span>
+                  <span class="hs-glance-chip is-gold">🪙 +190</span>
+                  <span class="hs-glance-chip is-gold">🌟 +2</span>
+                </div>
               </div>
               ${
                 alm.grandTrophyClaimed
@@ -1154,7 +1350,45 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
             </div>
           </div>
         `;
-        subBodyHtml = grandHtml + chaptersHtml;
+        const claimedDecoCount = decoBookSets.filter((s) => s.claimed).length;
+        const decoBookHtml = `
+          <section class="hs-deco-book-section" aria-label="Sổ Bộ Sưu Tập Trang Trí">
+            <div class="hs-deco-book-head">
+              <h3 class="hs-section-title" style="margin:0;">🏆 Bộ Sưu Tập Trang Trí (${claimedDecoCount}/${decoBookSets.length})</h3>
+              <span class="hs-glance-chip" title="Sở hữu đủ mốc trang trí của từng bộ để mở thưởng">🎁 Đủ mốc → Nhận thưởng</span>
+            </div>
+            <div class="hs-deco-book-grid">
+              ${decoBookSets
+                .map((s) => {
+                  const setPct = Math.min(100, Math.round((s.owned / Math.max(1, s.milestoneTarget)) * 100));
+                  const stateCls = s.claimed ? 'is-claimed' : s.canClaim ? 'is-ready' : '';
+                  return `
+                    <article class="hs-deco-book-card ${stateCls}">
+                      <div class="hs-deco-book-top">
+                        <strong class="hs-deco-book-name">${s.emoji} ${escapeHtml(s.titleVi)}</strong>
+                        <span class="hs-deco-book-count">${s.owned}/${s.total}</span>
+                      </div>
+                      <div class="quest-bar" style="height:6px;margin:4px 0;">
+                        <div class="quest-bar-fill" style="width:${setPct}%"></div>
+                      </div>
+                      <div class="hs-deco-book-foot">
+                        <span class="hs-deco-book-rew">${escapeHtml(s.rewardLabelVi)}</span>
+                        ${
+                          s.claimed
+                            ? `<span class="hs-deco-status is-claimed">✓ Đã nhận</span>`
+                            : s.canClaim
+                              ? `<button type="button" class="brass-btn gold-cta hs-deco-claim-btn" data-claim-deco-set="${escapeHtml(s.id)}">🎁 Nhận Thưởng Bộ</button>`
+                              : `<span class="hs-deco-status is-locked">${s.owned}/${s.milestoneTarget} món</span>`
+                        }
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+            </div>
+          </section>
+        `;
+        subBodyHtml = grandHtml + chaptersHtml + decoBookHtml;
       } else {
         subBodyHtml = `
           <div class="quest-card-mini">
@@ -1209,7 +1443,12 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
               <strong class="hs-profile-name">${escapeHtml(st.parkName)}</strong>
               <span class="hs-profile-house">${escapeHtml(houseTag)}</span>
             </div>
-            <div class="hs-profile-meta">Cấp ${st.level} · ${escapeHtml(getPlayerTitle(st.level))} · 🌟 ${(st.match3?.stars ?? 0).toLocaleString('vi-VN')} · Thành tựu ${codex.unlocked}/${codex.total}</div>
+            <div class="hs-profile-meta hs-glance-strip">
+              <span class="hs-glance-chip">⭐ Lv.${st.level}</span>
+              <span class="hs-glance-chip">${escapeHtml(getPlayerTitle(st.level))}</span>
+              <span class="hs-glance-chip is-gold">🌟 ${(st.match3?.stars ?? 0).toLocaleString('vi-VN')}</span>
+              <span class="hs-glance-chip">🏆 ${codex.unlocked}/${codex.total}</span>
+            </div>
           </div>
         </div>
         <div class="hs-robe-bar" role="group" aria-label="Trang phục đi dạo Hang Sóc">
@@ -1217,7 +1456,7 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
           <div class="hs-robe-pills">${robePillsHtml}</div>
         </div>
         <div class="lb-scope-pills hs-profile-subtabs" role="tablist" aria-label="Chi tiết hồ sơ">
-          ${psubBtn('login7', 'Điểm danh', claimableLoginCount)}${psubBtn('achievements', 'Thành tựu', claimableAchCount)}${psubBtn('friendship', 'Dân làng')}${psubBtn('almanac', 'Bách khoa', hud.sim.evaluateCollectionAlmanac().claimableCount)}
+          ${psubBtn('login7', 'Điểm danh', claimableLoginCount)}${psubBtn('achievements', 'Thành tựu', claimableAchCount)}${psubBtn('friendship', 'Dân làng')}${psubBtn('almanac', 'Bách khoa', almanacTotalBadge)}
         </div>
         ${subBodyHtml}
       `;
@@ -1387,6 +1626,17 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
       });
     });
 
+    box.querySelectorAll<HTMLButtonElement>('[data-claim-deco-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const setId = btn.dataset.claimDecoSet as YuleCollectionId | undefined;
+        if (!setId) return;
+        const res = hud.sim.claimDecoCollectionSetReward(setId);
+        if (!res.ok) hud.showToast(res.msg, '🔒');
+        questsUiRenderAlbumDialog(hud);
+        hud.refreshHeader();
+      });
+    });
+
     box.querySelectorAll<HTMLButtonElement>('[data-claim-login]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const res = hud.sim.claimLoginDayReward(Number(btn.dataset.claimLogin));
@@ -1402,10 +1652,11 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
     const barn = hud.sim.ensureFarmBarn();
     const story = hud.sim.getActiveStoryQuest();
     const autoAct = hud.sim.getStoryAutoActionPreview();
+    const gardenSummary = hud.sim.getGardenQuestSummary();
     const readyOwlCount = hud.sim.getReadyOwlOrdersCount();
     const readyQuestCount =
       (story?.completed ? 1 : 0) +
-      hud.sim.state.owlQuests.filter((q) => q.completed && !q.claimed).length +
+      gardenSummary.readyCount +
       hud.sim.state.dailyQuests.filter((q) => q.completed && !q.claimed).length;
     const derbySummary = hud.sim.getWeeklyDerbySummary();
     const readyDerbyCount =
@@ -1473,9 +1724,13 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
           const trashLeftSec = isTrashed
             ? Math.max(1, Math.ceil((order.trashedUntilAt! - nowMs) / 1000))
             : 0;
+          const resolvedPortraitKey =
+            order.portraitSprite ||
+            OWL_SENDER_PORTRAIT_FALLBACK[order.senderId] ||
+            (order.senderName.includes('Luna') ? 'crest-ravenclaw' : undefined);
           const safePortraitKey =
-            order.portraitSprite && /^[a-z0-9_]+$/i.test(order.portraitSprite)
-              ? order.portraitSprite
+            resolvedPortraitKey && /^[a-z0-9_-]+$/i.test(resolvedPortraitKey)
+              ? resolvedPortraitKey
               : null;
           const avatarHtml = safePortraitKey
             ? `<img src="/game/trang-trai-hang-soc/sprites/${safePortraitKey}.webp" alt="${escapeHtml(order.senderName)}" class="owl-note-portrait" />`
@@ -1521,14 +1776,15 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
             <div class="owl-detail-sheet">
               <div class="owl-detail-head">
                 <div>
-                  <div class="owl-detail-title">Ô Đơn Đang Làm Mới</div>
-                  <div class="owl-detail-sub">🦉 Cú đưa thư đang mang đơn mới tới sau ${formatDurationCountdownVi(leftSec)}</div>
+                  <div class="owl-detail-title">🦉 Đơn Đang Làm Mới</div>
+                  <div class="owl-detail-sub hs-glance-strip" title="Xé đơn khó miễn phí không giới hạn lượt — đơn mới tự về sau 5 phút hoặc gọi ngay bằng 1 Cát Thời Gian">
+                    <span class="hs-glance-chip">⏳ ${formatDurationCountdownVi(leftSec)}</span>
+                    <span class="hs-glance-chip is-ok">🧹 Miễn phí</span>
+                    <span class="hs-glance-chip is-gold">⚡ 1 ⏳ gọi gấp</span>
+                  </div>
                 </div>
               </div>
-              <div class="quest-card-mini" style="margin:12px 0;font-size:13px;line-height:1.45;">
-                Đã xé đơn khó không giới hạn lượt! Chờ 5 phút để tự động nhận đơn mới miễn phí, hoặc gọi Cú bay gấp bằng 1 ⏳ Cát Thời Gian.
-              </div>
-              <button type="button" id="btnRestoreTrashedOwlOrder" class="brass-btn gold-cta" style="width:100%;padding:8px 12px;">
+              <button type="button" id="btnRestoreTrashedOwlOrder" class="brass-btn gold-cta" style="width:100%;margin-top:10px;padding:8px 12px;">
                 ⏳ Gọi đơn mới ngay (1 Cát)
               </button>
             </div>
@@ -1540,7 +1796,10 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
             <div class="owl-detail-head">
               <div>
                 <div class="owl-detail-title">${escapeHtml(order.senderName)}</div>
-                <div class="owl-detail-sub">🦉 ${escapeHtml(order.owlName)} · 🔥 Chuỗi ${streakMod}/3 (+20% 🪙 &amp; +1🌿)</div>
+                <div class="owl-detail-sub hs-glance-strip">
+                  <span class="hs-glance-chip">🦉 ${escapeHtml(order.owlName)}</span>
+                  <span class="hs-glance-chip is-gold" title="Giao liên tiếp 3 đơn nhận thưởng chuỗi +20% Sickle và +1 Phân Ủ Thảo Dược">🔥 ${streakMod}/3 · +20%🪙 +1🌿</span>
+                </div>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
                 <button type="button" id="btnTrashOwlOrder" class="brass-btn" style="padding:4px 9px;font-size:12px;" title="Xé đơn miễn phí không giới hạn lượt (nhận đơn mới sau 5 phút)">
@@ -1595,7 +1854,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
                 <span class="owl-rew-pill xp">⭐ +${order.rewardXp + (selSpBonus?.bonusXp ?? 0)}</span>
                 ${
                   selSpBonus?.hasSpotlight
-                    ? `<span class="owl-rew-pill plug">🎪 +${selSpBonus.bonusCompost}🌿</span>`
+                    ? `<span class="owl-rew-pill plug">${iconHtml('prop_ribbon_unveil')} +${selSpBonus.bonusCompost}🌿</span>`
                     : ''
                 }
                 ${
@@ -1606,7 +1865,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
                 ${
                   (order.isFeastMarquee || (barn.ordersDelivered + 1) % 3 === 0) &&
                   hud.sim.getPhoenixTalismanCount() < MAX_PHOENIX_TALISMANS
-                    ? `<span class="owl-rew-pill plug">🔥 +1</span>`
+                    ? `<span class="owl-rew-pill plug">${iconHtml('beast_phoenix')} +1</span>`
                     : ''
                 }
               </div>
@@ -1745,19 +2004,39 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
       return;
     }
 
-    const renderCard = (q: NonNullable<typeof story>, tag: string, isStory = false) => {
+    const nowRenderMs = Date.now();
+    const renderCard = (q: NonNullable<typeof story>, tag: string, isStory = false, isGarden = false) => {
       const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.targetAmount)) * 100));
+      const dialogueHtml =
+        isStory && q.dialogue
+          ? q.dialogue.length > 72
+            ? `<details class="hs-glance-details"><summary>${iconHtml('m3_piece_scroll')} Lời nhắn cốt truyện</summary><p>${escapeHtml(q.dialogue)}</p></details>`
+            : `<div style="font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.35;">${escapeHtml(q.dialogue)}</div>`
+          : '';
+      const rerollLeftSec =
+        isGarden && !q.completed && !q.claimed && q.rerollCooldownUntil && q.rerollCooldownUntil > nowRenderMs
+          ? Math.ceil((q.rerollCooldownUntil - nowRenderMs) / 1000)
+          : 0;
+      const gardenRerollBtn =
+        isGarden && !q.completed && !q.claimed
+          ? `<button type="button" data-garden-reroll="${escapeHtml(q.id)}" class="brass-btn" ${rerollLeftSec > 0 ? 'disabled' : ''} style="padding:4px 9px;font-size:11px;min-height:30px;margin-top:6px;" title="Đổi sang một nhiệm vụ làm vườn khác (hồi chiêu 2 phút)">${rerollLeftSec > 0 ? `⏳ ${formatDurationCompactVi(rerollLeftSec)}` : '↻ Đổi việc'}</button>`
+          : '';
       return `
         <div class="quest-card-mini" style="color:var(--ink);">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <span class="hs-card-title" style="color:var(--ink);">${escapeHtml(q.giverEmoji)} ${escapeHtml(q.title)}</span>
-            <span style="font-size:12px;font-weight:700;color:var(--brand-strong);white-space:nowrap;flex-shrink:0;">${escapeHtml(tag)}</span>
+            <span class="hs-glance-chip">${escapeHtml(tag)}</span>
           </div>
-          ${isStory && q.dialogue ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.35;">${escapeHtml(q.dialogue)}</div>` : ''}
+          ${dialogueHtml}
           <div class="quest-bar"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink);">
-            <span>${Math.min(q.progress, q.targetAmount)}/${q.targetAmount}</span>
-            <span>🪙${q.rewardSickle} · ⭐${q.rewardXp} ${q.rewardTimeSand > 0 ? `· ⏳${q.rewardTimeSand}` : ''}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+            <span class="hs-glance-chip ${q.completed ? 'is-ok' : ''}">${Math.min(q.progress, q.targetAmount)}/${q.targetAmount}</span>
+            <div class="hs-glance-strip">
+              <span class="hs-glance-chip is-gold">🪙 +${q.rewardSickle}</span>
+              <span class="hs-glance-chip">⭐ +${q.rewardXp}</span>
+              ${q.rewardFarmXp && q.rewardFarmXp > 0 ? `<span class="hs-glance-chip is-ok">🌾 +${q.rewardFarmXp}</span>` : ''}
+              ${q.rewardTimeSand > 0 ? `<span class="hs-glance-chip is-gold">⏳ +${q.rewardTimeSand}</span>` : ''}
+            </div>
           </div>
           ${
             q.claimed
@@ -1766,7 +2045,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
                 ? `<button type="button" data-modal-claim="${escapeHtml(q.id)}" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">🎁 Nhận</button>`
                 : isStory
                   ? `<button id="btnModalStarStory" type="button" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">${escapeHtml(autoAct.shortLabel)}</button>`
-                  : ''
+                  : gardenRerollBtn
           }
         </div>
       `;
@@ -1807,25 +2086,46 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
       const sideDone = sideProg >= task.amount;
       return `<div class="quest-card-mini" style="padding:9px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:12px;font-weight:700;">${escapeHtml(task.titleVi)} <span style="color:var(--ink-soft);">(${Math.min(sideProg, task.amount)}/${task.amount} • +${task.rewardSickles.toLocaleString('vi-VN')} 🪙)</span></span>${claimed ? '<span style="color:#15803d;font-weight:800;">✓</span>' : `<button type="button" class="brass-btn ${sideDone ? 'gold-cta' : ''}" data-yule-side="${escapeHtml(task.id)}" style="padding:4px 8px;font-size:11px;${sideDone ? '' : 'opacity:0.62;'}">Nhận</button>`}</div>`;
     }).join('') ?? '';
-    const yuleHtml = yule.active && yuleMain ? `<div class="quest-card-mini" style="padding:12px;border:1px solid #d97706;background:linear-gradient(135deg,rgba(254,243,199,.9),rgba(219,234,254,.8));"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong>🎄 Yule • Ngày ${yule.day}/36</strong><span style="font-size:11px;color:var(--ink-soft);">${escapeHtml(yule.dayDef?.titleVi ?? '')}</span></div><div style="font-size:13px;font-weight:800;margin-top:7px;">${escapeHtml(yuleMain.titleVi)}</div><div class="quest-bar"><div class="quest-bar-fill" style="width:${yuleMainPct}%"></div></div><div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">${Math.min(yuleMainProgress, yuleMain.amount)}/${yuleMain.amount}</div>${yuleMainClaimed ? '<div style="margin-top:7px;color:#15803d;font-weight:800;">✓ Đã nhận phần thưởng ngày</div>' : `<button type="button" data-yule-main="${yule.day}" class="brass-btn gold-cta" style="width:100%;margin-top:8px;${yuleMainDone ? '' : 'opacity:0.65;'}">🎁 Nhận phần thưởng ngày</button>`}<div style="margin-top:9px;font-size:12px;font-weight:800;">Nhiệm vụ phụ (mỗi nhiệm vụ tối đa 5.000 Sickle)</div>${yuleSideHtml}</div>` : '';
+    const yuleHtml = yule.active && yuleMain ? `<div class="quest-card-mini" style="padding:12px;border:1px solid #d97706;background:linear-gradient(135deg,rgba(254,243,199,.9),rgba(219,234,254,.8));"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong>${iconHtml('yule_blue_spruce_starlight')} Yule • Ngày ${yule.day}/36</strong><span class="hs-glance-chip">${escapeHtml(yule.dayDef?.titleVi ?? '')}</span></div><div style="font-size:13px;font-weight:800;margin-top:7px;">${escapeHtml(yuleMain.titleVi)}</div><div class="quest-bar"><div class="quest-bar-fill" style="width:${yuleMainPct}%"></div></div><div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">${Math.min(yuleMainProgress, yuleMain.amount)}/${yuleMain.amount}</div>${yuleMainClaimed ? '<div style="margin-top:7px;color:#15803d;font-weight:800;">✓ Đã nhận phần thưởng ngày</div>' : `<button type="button" data-yule-main="${yule.day}" class="brass-btn gold-cta" style="width:100%;margin-top:8px;${yuleMainDone ? '' : 'opacity:0.65;'}">🎁 Nhận phần thưởng ngày</button>`}<div class="hs-glance-strip" style="margin-top:9px;"><span class="hs-glance-chip">🎄 NV phụ</span><span class="hs-glance-chip is-gold" title="Mỗi nhiệm vụ phụ thưởng tối đa 5.000 Sickle">🪙 ≤5.000/việc</span></div>${yuleSideHtml}</div>` : '';
+
+    const claimAllBarHtml =
+      readyQuestCount > 0
+        ? `<button type="button" id="btnClaimAllReadyQuests" class="brass-btn gold-cta" style="width:100%;margin-bottom:10px;padding:10px 14px;font-size:14px;">🎁 Nhận Tất Cả (${readyQuestCount})</button>`
+        : '';
 
     box.innerHTML = `
-      ${yuleHtml}
       ${tabsSwitchHtml}
+      ${claimAllBarHtml}
+      ${yuleHtml}
       ${trialBannerHtml}
-      <h3 class="hs-section-title">📖 Cốt Truyện</h3>
-      ${story ? renderCard(story, storyChapterTag, true) : `<div class="quest-card-mini">🎉 Đã hoàn thành!</div>`}
-
-      <h3 class="hs-section-title" style="margin-top:14px;">🦉 Xoay Vòng</h3>
-      <div class="grid-2col">
-        ${hud.sim.state.owlQuests.map((q) => renderCard(q, 'Xoay vòng')).join('')}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;margin-bottom:6px;">
+        <h3 class="hs-section-title" style="margin:0;">🌾 Làm Vườn Liên Hoàn</h3>
+        <div class="hs-glance-strip">
+          <span class="hs-glance-chip is-ok">🌱 4 ô tự đổi mới</span>
+          <span class="hs-glance-chip is-gold" title="Cứ hoàn thành 5 Nhiệm Vụ Làm Vườn nhận ngay +2 Sao Phép Thuật, Sương Mai, Phân Ủ &amp; Cát Thời Gian">🎁 Rương ${gardenSummary.streakToChest}/${gardenSummary.milestoneEvery} · +2🌟</span>
+          ${gardenSummary.completedTotal > 0 ? `<span class="hs-glance-chip">✓ ${gardenSummary.completedTotal}</span>` : ''}
+        </div>
+      </div>
+      <div class="grid-2col" data-garden-quests-grid="1">
+        ${gardenSummary.quests.map((q) => renderCard(q, 'Làm vườn', false, true)).join('')}
       </div>
 
-      <h3 class="hs-section-title" style="margin-top:14px;">📰 Hàng Ngày</h3>
+      <h3 class="hs-section-title" style="margin-top:14px;">📖 Cốt Truyện</h3>
+      ${story ? renderCard(story, storyChapterTag, true) : `<div class="quest-card-mini">🎉 Đã hoàn thành!</div>`}
+
+      <h3 class="hs-section-title" style="margin-top:14px;">📰 Hàng Ngày (${hud.sim.state.dailyQuests.length} việc)</h3>
       <div class="grid-2col">
         ${hud.sim.state.dailyQuests.map((q) => renderCard(q, `⏳ ${formatDurationCountdownVi(secondsToVietnamMidnight())}`)).join('')}
       </div>
     `;
+
+    box.querySelector('#btnClaimAllReadyQuests')?.addEventListener('click', () => {
+      const res = hud.sim.claimAllReadyQuests();
+      if (res.claimedCount > 0) {
+        questsUiRenderQuestDialog(hud);
+        hud.refreshHeader();
+      }
+    });
 
     box.querySelectorAll<HTMLButtonElement>('[data-qtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1859,6 +2159,14 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
     box.querySelectorAll<HTMLButtonElement>('[data-modal-claim]').forEach((btn) => {
       btn.addEventListener('click', () => {
         hud.sim.claimQuest(btn.dataset.modalClaim!);
+        questsUiRenderQuestDialog(hud);
+        hud.refreshHeader();
+      });
+    });
+    box.querySelectorAll<HTMLButtonElement>('[data-garden-reroll]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = hud.sim.rerollGardenQuest(btn.dataset.gardenReroll!);
+        hud.showToast(res.msg, res.ok ? '🌱' : '⏳');
         questsUiRenderQuestDialog(hud);
       });
     });
@@ -2131,24 +2439,15 @@ export function questsUiRenderSettingsDialog(hud: GameHUD): void {
     box.querySelector('#swBgm')?.addEventListener('change', (e) => {
       st.settings.bgmEnabled = (e.currentTarget as HTMLInputElement).checked;
       hud.sim.audio.bgmEnabled = st.settings.bgmEnabled;
+      hud.puzzleArcadeModal?.syncBonusArcadeAudio(st.settings.soundEnabled);
       hud.sim.saveToStorage();
     });
 
     box.querySelector('#swSfx')?.addEventListener('change', (e) => {
       st.settings.soundEnabled = (e.currentTarget as HTMLInputElement).checked;
       hud.sim.audio.enabled = st.settings.soundEnabled;
+      hud.puzzleArcadeModal?.syncBonusArcadeAudio(st.settings.soundEnabled);
       hud.sim.saveToStorage();
-    });
-
-    box.querySelector('#swCutaway')?.addEventListener('change', (e) => {
-      st.settings.cutawayMode = (e.currentTarget as HTMLInputElement).checked;
-      hud.refreshAll();
-    });
-
-    box.querySelector('#swGrid')?.addEventListener('change', (e) => {
-      st.settings.showGrid = (e.currentTarget as HTMLInputElement).checked;
-      hud.sim.saveToStorage(); // HPVN: kept in the save
-      hud.refreshAll();
     });
 
     box.querySelector('#swSandbox')?.addEventListener('change', (e) => {

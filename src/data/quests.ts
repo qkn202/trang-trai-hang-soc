@@ -1,4 +1,4 @@
-import { HarvestFeastTierDef, QuestDef, TutorialStepDef } from '../types/game';
+import { HarvestFeastTierDef, QuestDef, QuestObjectiveType, TutorialStepDef } from '../types/game';
 
 export const STORY_CHAPTER_TITLES_VI: Record<number, string> = {
   1: 'Chương 1 • Khai Hoang Tổ Ấm Hang Sóc',
@@ -1086,6 +1086,330 @@ export const HARVEST_FEAST_TIERS: HarvestFeastTierDef[] = [
   { tier: 30, pointsRequired: 5300, titleVi: 'Đại Lễ Tiệc Sickle & Bùa Fawkes', icon: '🔥', rewardPhoenixTalisman: 1, rewardMugglePlug: 3, rewardSickle: 240 },
 ];
 
+export const GARDEN_QUEST_SLOTS = 4;
+export const GARDEN_QUEST_MILESTONE_EVERY = 5;
+export const GARDEN_QUEST_REROLL_COOLDOWN_MS = 120_000;
+
+export interface GardenQuestContextOptions {
+  excludeObjectives?: QuestObjectiveType[];
+  hasWorkshop?: boolean;
+  hasPasture?: boolean;
+  hasRiverBoat?: boolean;
+}
+
+interface GardenQuestTemplate {
+  objectiveType: QuestObjectiveType;
+  giverName: string;
+  giverTitle: string;
+  giverEmoji: string;
+  requires?: 'workshop' | 'pasture' | 'boat';
+  build: (level: number) => {
+    title: string;
+    dialogue: string;
+    targetAmount: number;
+    sickleMult: number;
+    xpMult: number;
+    timeSand: number;
+    farmXp: number;
+  };
+}
+
+const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
+  {
+    objectiveType: 'plant_crops',
+    giverName: 'Giáo Sư Sprout',
+    giverTitle: 'Nhà Kính Thảo Dược Hogwarts',
+    giverEmoji: '🌱',
+    build: (lv) => {
+      const amt = Math.max(3, Math.min(12, 3 + Math.floor(lv / 8)));
+      return {
+        title: `Gieo ${amt} luống hạt nông sản hoặc hoa cảnh`,
+        dialogue: 'Gieo hạt đều tay để thửa đất luôn xanh mướt và kích hoạt Luân Canh Vàng!',
+        targetAmount: amt,
+        sickleMult: 0.95,
+        xpMult: 1.0,
+        timeSand: 0,
+        farmXp: 10,
+      };
+    },
+  },
+  {
+    objectiveType: 'water_crops',
+    giverName: 'Neville Longbottom',
+    giverTitle: 'Trợ Giảng Thảo Dược Học',
+    giverEmoji: '💧',
+    build: (lv) => {
+      const amt = Math.max(3, Math.min(10, 3 + Math.floor(lv / 10)));
+      return {
+        title: `Tưới nước Aguamenti cho ${amt} thửa cây trồng`,
+        dialogue: 'Nước suối mát giúp cây rút ngắn 30% giờ chín và tỏa hương thơm ngát khắp vườn!',
+        targetAmount: amt,
+        sickleMult: 0.9,
+        xpMult: 1.0,
+        timeSand: 0,
+        farmXp: 10,
+      };
+    },
+  },
+  {
+    objectiveType: 'harvest_crops',
+    giverName: 'Molly Weasley',
+    giverTitle: 'Bà Chủ Gian Bếp Hang Sóc',
+    giverEmoji: '🌾',
+    build: (lv) => {
+      const amt = Math.max(3, Math.min(14, 3 + Math.floor(lv / 7)));
+      return {
+        title: `Thu hoạch ${amt} thửa nông sản & hoa chín`,
+        dialogue: 'Lướt Liềm Vàng gặt mẻ lúa, bí ngô và hoa đồng nội vừa chín rộ cất vào Kho Đỏ nhé!',
+        targetAmount: amt,
+        sickleMult: 1.05,
+        xpMult: 1.05,
+        timeSand: 1,
+        farmXp: 12,
+      };
+    },
+  },
+  {
+    objectiveType: 'harvest_pastures',
+    giverName: 'Ginny Weasley',
+    giverTitle: 'Đồng Cỏ Chăn Thả Hang Sóc',
+    giverEmoji: '🥚',
+    requires: 'pasture',
+    build: (lv) => {
+      const amt = Math.max(2, Math.min(8, 2 + Math.floor(lv / 12)));
+      return {
+        title: `Thu hoạch ${amt} mẻ trứng, sữa hoặc len đồng cỏ`,
+        dialogue: 'Đàn gà mái nâu và cừu lông xù vừa cho lứa sản vật tươi ngon lắm rồi đó!',
+        targetAmount: amt,
+        sickleMult: 1.15,
+        xpMult: 1.15,
+        timeSand: 1,
+        farmXp: 12,
+      };
+    },
+  },
+  {
+    objectiveType: 'feed_creatures',
+    giverName: 'Rubeus Hagrid',
+    giverTitle: 'Người Chăm Sóc Sinh Vật Huyền Bí',
+    giverEmoji: '🐾',
+    requires: 'pasture',
+    build: (lv) => {
+      const amt = Math.max(2, Math.min(6, 2 + Math.floor(lv / 18)));
+      return {
+        title: `Cho thú đồng cỏ & sinh vật phép ăn ${amt} lần`,
+        dialogue: 'Bồi bổ khẩu phần tươi cho đàn thú để chúng lớn nhanh hơn và vui vẻ khắp thung lũng!',
+        targetAmount: amt,
+        sickleMult: 1.0,
+        xpMult: 1.05,
+        timeSand: 0,
+        farmXp: 10,
+      };
+    },
+  },
+  {
+    objectiveType: 'craft_workshop',
+    giverName: 'Molly Weasley',
+    giverTitle: 'Lò Bánh & Xưởng Nghề Hang Sóc',
+    giverEmoji: '🥧',
+    requires: 'workshop',
+    build: (lv) => {
+      const amt = Math.max(2, Math.min(7, 2 + Math.floor(lv / 14)));
+      return {
+        title: `Chế biến ${amt} mẻ bánh, đặc sản hoặc dược thảo`,
+        dialogue: 'Lên khay nướng bánh táo, đan áo len hoặc ủ thuốc trong Vạc Phép cho gian bếp thơm lừng!',
+        targetAmount: amt,
+        sickleMult: 1.2,
+        xpMult: 1.2,
+        timeSand: 1,
+        farmXp: 14,
+      };
+    },
+  },
+  {
+    objectiveType: 'fulfill_owl_order',
+    giverName: 'Cú Tuyết Hedwig',
+    giverTitle: 'Bưu Cục Cú Đưa Thư Hang Sóc',
+    giverEmoji: '🦉',
+    build: (lv) => {
+      const amt = Math.max(1, Math.min(5, 1 + Math.floor(lv / 16)));
+      return {
+        title: `Giao thành công ${amt} Đơn Hàng Cú Đưa Thư`,
+        dialogue: 'Bạn bè quanh thung lũng đang mong từng gói bánh ấm và bó hoa tươi từ vườn nhà mình!',
+        targetAmount: amt,
+        sickleMult: 1.25,
+        xpMult: 1.25,
+        timeSand: 1,
+        farmXp: 14,
+      };
+    },
+  },
+  {
+    objectiveType: 'sell_farm_trade',
+    giverName: 'Luna Lovegood',
+    giverTitle: 'Phiên Chợ Sạp Đầu Ngõ',
+    giverEmoji: '🧺',
+    build: (lv) => {
+      const amt = Math.max(2, Math.min(6, 2 + Math.floor(lv / 15)));
+      return {
+        title: `Hoàn thành ${amt} lượt bán Sạp Ngõ, Khách Vườn hoặc Chợ Phiên`,
+        dialogue: 'Bày nông sản tươi ra Sạp Đầu Ngõ (từ 15 Sickle/lô) hoặc tiếp Khách Ghé Cổng để xoay vòng Kho Đỏ!',
+        targetAmount: amt,
+        sickleMult: 1.1,
+        xpMult: 1.1,
+        timeSand: 0,
+        farmXp: 12,
+      };
+    },
+  },
+  {
+    objectiveType: 'load_river_boat',
+    giverName: 'Arthur Weasley',
+    giverTitle: 'Bến Tàu Sông & Hội Chợ Mùa Gặt',
+    giverEmoji: '🚂',
+    requires: 'boat',
+    build: (lv) => {
+      const amt = Math.max(2, Math.min(6, 2 + Math.floor(lv / 18)));
+      return {
+        title: `Đóng ${amt} kiện Tàu Sông hoặc Giỏ Hội Chợ`,
+        dialogue: 'Chất nông sản lên kiện tàu hoặc giỏ ruy-băng để kịp chuyến xuất bến sớm nhận thưởng thêm!',
+        targetAmount: amt,
+        sickleMult: 1.25,
+        xpMult: 1.25,
+        timeSand: 1,
+        farmXp: 14,
+      };
+    },
+  },
+  {
+    objectiveType: 'harvest_galleons',
+    giverName: 'Bà Rosmerta',
+    giverTitle: 'Thương Hội Làng Hogsmeade',
+    giverEmoji: '🪙',
+    build: (lv) => {
+      const scale = Math.max(1, Math.floor(1 + lv * 0.45));
+      const amt = Math.max(18, Math.round((75 + scale * 32) / 4));
+      return {
+        title: `Thu gom ${amt} Sickle từ mùa màng & giao thương`,
+        dialogue: 'Thu hoạch ruộng, bán Sạp Đầu Ngõ và giao Đơn Cú để ngân quỹ trang trại thêm rủng rỉnh!',
+        targetAmount: amt,
+        sickleMult: 1.0,
+        xpMult: 1.05,
+        timeSand: 0,
+        farmXp: 10,
+      };
+    },
+  },
+  {
+    objectiveType: 'plant_crops',
+    giverName: 'Ginny Weasley',
+    giverTitle: 'Vườn Hoa Đồng Nội Hang Sóc',
+    giverEmoji: '🌹',
+    build: (lv) => {
+      const amt = Math.max(4, Math.min(14, 4 + Math.floor(lv / 7)));
+      return {
+        title: `Phủ xanh ${amt} luống hoa & nông sản mùa mới`,
+        dialogue: 'Mỗi thửa đất mới gieo hạt đều làm cả thung lũng Hang Sóc thêm rực rỡ sắc màu!',
+        targetAmount: amt,
+        sickleMult: 1.05,
+        xpMult: 1.1,
+        timeSand: 1,
+        farmXp: 12,
+      };
+    },
+  },
+  {
+    objectiveType: 'harvest_crops',
+    giverName: 'Ron Weasley',
+    giverTitle: 'Mùa Gặt Đồi Ottery',
+    giverEmoji: '🎃',
+    build: (lv) => {
+      const amt = Math.max(5, Math.min(16, 5 + Math.floor(lv / 6)));
+      return {
+        title: `Gặt trọn ${amt} mẻ nông sản cho Kho Đỏ`,
+        dialogue: 'Kho Đỏ đầy ắp lúa mì, bí ngô và dâu tây thì đơn Cú nào tới cũng giao trong chớp mắt!',
+        targetAmount: amt,
+        sickleMult: 1.15,
+        xpMult: 1.15,
+        timeSand: 1,
+        farmXp: 14,
+      };
+    },
+  },
+  {
+    objectiveType: 'place_paths',
+    giverName: 'Arthur Weasley',
+    giverTitle: 'Lối Dạo Đá Cuội Hang Sóc',
+    giverEmoji: '🪨',
+    build: () => ({
+      title: 'Lát thêm 3 ô đường dạo quanh sân vườn',
+      dialogue: 'Lát thêm vài phiến đá nhỏ nối các thửa ruộng để dạo vườn sáng sớm thật êm chân!',
+      targetAmount: 3,
+      sickleMult: 0.85,
+      xpMult: 0.9,
+      timeSand: 0,
+      farmXp: 8,
+    }),
+  },
+];
+
+export function createGardenQuest(
+  level: number,
+  seedIdx: number,
+  options?: GardenQuestContextOptions
+): QuestDef {
+  const safeSeed = Math.max(0, Math.floor(seedIdx));
+  const exclude = new Set<QuestObjectiveType>(options?.excludeObjectives ?? []);
+  const eligible = GARDEN_QUEST_TEMPLATES.filter((t) => {
+    if (t.requires === 'workshop' && options?.hasWorkshop === false) return false;
+    if (t.requires === 'pasture' && options?.hasPasture === false) return false;
+    if (t.requires === 'boat' && options?.hasRiverBoat === false) return false;
+    return true;
+  });
+  const preferred = eligible.filter((t) => !exclude.has(t.objectiveType));
+  const pool = preferred.length > 0 ? preferred : eligible.length > 0 ? eligible : GARDEN_QUEST_TEMPLATES;
+  const tpl = pool[safeSeed % pool.length];
+  const spec = tpl.build(Math.max(1, level));
+  const baseSickle = Math.max(8, Math.round((45 + level * 16 + Math.pow(level, 1.25) * 3) / 5));
+  const baseXp = Math.round(24 + level * 12 + Math.pow(level, 1.3) * 2.6);
+  return {
+    id: `garden_${Date.now()}_${safeSeed}`,
+    kind: 'garden',
+    giverName: tpl.giverName,
+    giverTitle: tpl.giverTitle,
+    giverEmoji: tpl.giverEmoji,
+    title: spec.title,
+    dialogue: spec.dialogue,
+    objectiveType: tpl.objectiveType,
+    targetAmount: spec.targetAmount,
+    progress: 0,
+    rewardSickle: Math.max(6, Math.round(baseSickle * spec.sickleMult)),
+    rewardXp: Math.max(15, Math.round(baseXp * spec.xpMult)),
+    rewardTimeSand: spec.timeSand,
+    rewardFarmXp: spec.farmXp,
+    completed: false,
+    claimed: false,
+  };
+}
+
+export function createInitialGardenQuests(
+  level: number,
+  options?: Omit<GardenQuestContextOptions, 'excludeObjectives'>,
+  startSeed = 0
+): QuestDef[] {
+  const out: QuestDef[] = [];
+  const used: QuestObjectiveType[] = [];
+  for (let i = 0; i < GARDEN_QUEST_SLOTS; i++) {
+    const q = createGardenQuest(level, startSeed + i, {
+      ...options,
+      excludeObjectives: used,
+    });
+    out.push(q);
+    used.push(q.objectiveType);
+  }
+  return out;
+}
+
 const OWL_GIVERS = [
   { name: 'Hedwig Đưa Thư', title: 'Đơn Hàng Cú Tuyết', emoji: '🦉' },
   { name: 'Hermione Granger', title: 'Thư Từ Thư Viện Hogsmeade', emoji: '📚' },
@@ -1104,9 +1428,9 @@ export function createOwlOrderQuest(
   const rewardG = Math.round(45 + level * 22 + Math.pow(level, 1.35) * 4);
   const farmRewardG = Math.max(1, Math.round(rewardG / 5));
   const rewardXp = Math.round(28 + level * 15 + Math.pow(level, 1.38) * 3.5);
-  const templateIdx = seedIdx % 5;
+  const templateIdx = seedIdx % 10;
 
-  if (templateIdx === 4) {
+  if (templateIdx === 4 || templateIdx === 9) {
     const pick = [
       {
         targetId: 'caro',
@@ -1147,6 +1471,90 @@ export function createOwlOrderQuest(
       progress: 0,
       rewardSickle: Math.round(rewardG * 1.3),
       rewardXp: Math.round(rewardXp * 1.35),
+      rewardTimeSand: 1,
+      completed: false,
+      claimed: false,
+    };
+  }
+
+  if (templateIdx === 5) {
+    const amt = Math.max(3, Math.min(12, 3 + Math.floor(level / 8)));
+    return {
+      id: `owl_${Date.now()}_${seedIdx}`,
+      kind: 'owl_order',
+      giverName: 'Giáo Sư Sprout',
+      giverTitle: 'Nhà Kính Thảo Dược',
+      giverEmoji: '🌾',
+      title: `Thu hoạch ${amt} thửa nông sản & hoa chín`,
+      dialogue: 'Gặt những luống cây chín vàng trên đồi Hang Sóc để dự trữ đầy Kho Đỏ nhé!',
+      objectiveType: 'harvest_crops',
+      targetAmount: amt,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(farmRewardG * 1.1)),
+      rewardXp,
+      rewardTimeSand: 1,
+      completed: false,
+      claimed: false,
+    };
+  }
+
+  if (templateIdx === 6) {
+    const amt = Math.max(3, Math.min(10, 3 + Math.floor(level / 9)));
+    return {
+      id: `owl_${Date.now()}_${seedIdx}`,
+      kind: 'owl_order',
+      giverName: 'Neville Longbottom',
+      giverTitle: 'Sổ Tay Gieo Trồng',
+      giverEmoji: '🌱',
+      title: `Gieo hạt & chăm ${amt} thửa đất mới`,
+      dialogue: 'Giữ cho từng ô ruộng quanh sân lúc nào cũng đâm chồi nảy lộc nha!',
+      objectiveType: 'plant_crops',
+      targetAmount: amt,
+      progress: 0,
+      rewardSickle: farmRewardG,
+      rewardXp,
+      rewardTimeSand: 0,
+      completed: false,
+      claimed: false,
+    };
+  }
+
+  if (templateIdx === 7) {
+    const amt = Math.max(1, Math.min(4, 1 + Math.floor(level / 16)));
+    return {
+      id: `owl_${Date.now()}_${seedIdx}`,
+      kind: 'owl_order',
+      giverName: giver.name,
+      giverTitle: giver.title,
+      giverEmoji: '🦉',
+      title: `Giao ${amt} Đơn Hàng Cú Đưa Thư`,
+      dialogue: 'Các cú đưa thư đang chờ nhận gói nông sản tươi để bay khắp thung lũng!',
+      objectiveType: 'fulfill_owl_order',
+      targetAmount: amt,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(farmRewardG * 1.2)),
+      rewardXp: Math.round(rewardXp * 1.15),
+      rewardTimeSand: 1,
+      completed: false,
+      claimed: false,
+    };
+  }
+
+  if (templateIdx === 8) {
+    const amt = Math.max(2, Math.min(6, 2 + Math.floor(level / 12)));
+    return {
+      id: `owl_${Date.now()}_${seedIdx}`,
+      kind: 'owl_order',
+      giverName: 'Ginny Weasley',
+      giverTitle: 'Đồng Cỏ & Sạp Đầu Ngõ',
+      giverEmoji: '🧺',
+      title: `Bán ${amt} lượt nông sản qua Sạp Ngõ hoặc Khách Vườn`,
+      dialogue: 'Khách ghé cổng và hàng xóm rất mê nông sản mới hái từ vườn Hang Sóc!',
+      objectiveType: 'sell_farm_trade',
+      targetAmount: amt,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(farmRewardG * 1.1)),
+      rewardXp,
       rewardTimeSand: 1,
       completed: false,
       claimed: false,
@@ -1257,6 +1665,10 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
   const baseG = Math.max(1, Math.round(minigameBaseG / 5));
   const baseXp = Math.round(65 + level * 28);
   const harvestTarget = Math.max(10, Math.round((150 + level * 45) / 5));
+  const cropHarvestTarget = Math.max(4, Math.min(16, 4 + Math.floor(level / 6)));
+  const cropPlantTarget = Math.max(4, Math.min(14, 4 + Math.floor(level / 7)));
+  const pastureTarget = Math.max(2, Math.min(8, 2 + Math.floor(level / 12)));
+  const owlOrderTarget = Math.max(2, Math.min(6, 2 + Math.floor(level / 15)));
   return [
     {
       id: `daily_${dateKey}_1`,
@@ -1323,6 +1735,78 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
       rewardSickle: Math.round(minigameBaseG * 1.25),
       rewardXp: Math.round(baseXp * 1.25),
       rewardTimeSand: 2,
+      completed: false,
+      claimed: false,
+    },
+    {
+      id: `daily_${dateKey}_5`,
+      kind: 'daily',
+      giverName: 'Giáo Sư Sprout',
+      giverTitle: 'Mùa Gặt Hang Sóc (Làm mới 00:00)',
+      giverEmoji: '🌾',
+      title: `Thu hoạch ${cropHarvestTarget} luống nông sản & hoa chín`,
+      dialogue: 'Gặt nông sản đúng vụ vừa đầy Kho Đỏ vừa tích thêm điểm Mùa Vụ Nông Trại!',
+      objectiveType: 'harvest_crops',
+      targetAmount: cropHarvestTarget,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(baseG * 1.05)),
+      rewardXp: Math.round(baseXp * 1.05),
+      rewardTimeSand: 1,
+      rewardFarmXp: 12,
+      completed: false,
+      claimed: false,
+    },
+    {
+      id: `daily_${dateKey}_6`,
+      kind: 'daily',
+      giverName: 'Neville Longbottom',
+      giverTitle: 'Sổ Tay Gieo Trồng (Làm mới 00:00)',
+      giverEmoji: '🌱',
+      title: `Gieo hạt lên ${cropPlantTarget} thửa đất vườn`,
+      dialogue: 'Gieo đều các thửa đất trống để ruộng vườn Hang Sóc luôn xanh tươi suốt cả ngày!',
+      objectiveType: 'plant_crops',
+      targetAmount: cropPlantTarget,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(baseG * 0.95)),
+      rewardXp: Math.round(baseXp * 1.0),
+      rewardTimeSand: 1,
+      rewardFarmXp: 10,
+      completed: false,
+      claimed: false,
+    },
+    {
+      id: `daily_${dateKey}_7`,
+      kind: 'daily',
+      giverName: 'Ginny Weasley',
+      giverTitle: 'Đồng Cỏ Chăn Thả (Làm mới 00:00)',
+      giverEmoji: '🥚',
+      title: `Thu hoạch ${pastureTarget} mẻ sản vật đồng cỏ`,
+      dialogue: 'Gom trứng tươi, sữa kem và lông cừu từ đồng cỏ để chuẩn bị cho Lò Bánh Bà Molly!',
+      objectiveType: 'harvest_pastures',
+      targetAmount: pastureTarget,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(baseG * 1.1)),
+      rewardXp: Math.round(baseXp * 1.1),
+      rewardTimeSand: 1,
+      rewardFarmXp: 12,
+      completed: false,
+      claimed: false,
+    },
+    {
+      id: `daily_${dateKey}_8`,
+      kind: 'daily',
+      giverName: 'Bưu Cục Cú Hang Sóc',
+      giverTitle: 'Đơn Hàng Nông Trại (Làm mới 00:00)',
+      giverEmoji: '🦉',
+      title: `Giao ${owlOrderTarget} Đơn Hàng Cú Đưa Thư`,
+      dialogue: 'Hoàn thành các chuyến thư nông sản giúp nâng chuỗi giao hàng và rinh thêm Phân Ủ!',
+      objectiveType: 'fulfill_owl_order',
+      targetAmount: owlOrderTarget,
+      progress: 0,
+      rewardSickle: Math.max(1, Math.round(baseG * 1.2)),
+      rewardXp: Math.round(baseXp * 1.2),
+      rewardTimeSand: 2,
+      rewardFarmXp: 14,
       completed: false,
       claimed: false,
     },

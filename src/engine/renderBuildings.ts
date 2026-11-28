@@ -41,6 +41,14 @@ import {
   TILE_W,
 } from './isometric';
 import { resolveCatalogPropSpriteKey, SpriteRegistry } from './spriteLoader';
+import {
+  createBeastLocomotionPose,
+  evaluateBeastLocomotion,
+  getBeastAnimationSet,
+  resolveSanctuaryBeastBaseKey,
+} from './beastLocomotion';
+
+const BEAST_POSE_SCRATCH = createBeastLocomotionPose();
 import { computeWaterShoreLoops, WaterLoop } from './waterOutlines';
 import { JuiceFX } from './juiceFx';
 import { getHarmonizedSpriteScale } from '../render/spriteLightingProfile';
@@ -523,9 +531,38 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
         );
       }
 
-      const wsKin = computeWorkshopKineticState(item, b, now, self.reducedMotion);
-      const craftBreathX = wsKin.scaleX;
-      const craftBreathY = wsKin.scaleY;
+      const hasSupplyBrew = Boolean(
+        sim.state.supply?.activeBrew && sim.state.supply.activeBrew.endsAt > now
+      );
+      const wsKin = computeWorkshopKineticState(item, b, now, self.reducedMotion, hasSupplyBrew);
+      // Richer Hay Day puff-synced chug for active crafting workshops (~3.0-3.8%, strictly 0 under reducedMotion)
+      let craftBreathX = wsKin.scaleX;
+      let craftBreathY = wsKin.scaleY;
+      if (wsKin.isActive && !self.reducedMotion) {
+        const chugPhase = wsKin.pulsePhase;
+        const chugWave = Math.sin(chugPhase) * 0.032 + Math.sin(chugPhase * 2.0 + 0.45) * 0.0055;
+        craftBreathX = 1 + chugWave;
+        craftBreathY = 1 / (1 + chugWave * 1.04);
+      }
+
+      // Ready-to-Collect Breathing Pulse (~1.6% gentle stretch at 2.6 rad/s, phase-staggered by grid coords)
+      let readyBreathX = 1;
+      let readyBreathY = 1;
+      if (!b.awaitingUnveil && !b.isBrokenDown && !self.reducedMotion) {
+        const isReadyToCollect =
+          (b.readyBubbles ?? 0) > 0 ||
+          Boolean(b.readyFarmGoods && b.readyFarmGoods.length > 0) ||
+          Boolean(item.isFarmlandPlot && b.cropId && b.cropReadyAt && now >= b.cropReadyAt) ||
+          Boolean(item.isAnimalPasturePlot && b.pastureAnimalId && b.pastureReadyAt && now >= b.pastureReadyAt);
+        if (isReadyToCollect) {
+          const readyPhase = now * 0.0026 + b.gx * 1.93 + b.gy * 2.71;
+          const readyAmp = wsKin.isActive ? 0.008 : 0.016;
+          const readyWave = Math.sin(readyPhase) * readyAmp;
+          readyBreathX = 1 - readyWave * 0.88;
+          readyBreathY = 1 + readyWave;
+        }
+      }
+
       const isFoliageProp =
         Boolean(item.spriteKey?.startsWith('env_')) && item.spriteKey !== 'env_mossy_rock';
       const foliageShear =
@@ -542,8 +579,8 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
         ctx.transform(1, 0, foliageShear, 1, 0, 0);
       }
       ctx.scale(
-        (flipSprite ? -1 : 1) * squash.sx * completion.scale * craftBreathX,
-        squash.sy * completion.scale * craftBreathY
+        (flipSprite ? -1 : 1) * squash.sx * completion.scale * craftBreathX * readyBreathX,
+        squash.sy * completion.scale * craftBreathY * readyBreathY
       );
       ctx.drawImage(sprite, -drawW * 0.5, -drawH, drawW, drawH);
 
@@ -637,28 +674,6 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
           8 * cam.zoom,
           'rgba(253, 224, 71, 0.7)'
         );
-      }
-
-      // Warm chimney hearth smoke / cauldron steam puffs when workshop is actively baking/brewing
-      if (!self.reducedMotion && !fadeInCutaway && wsKin.smokeIntensity > 0) {
-        const smokeT = now * 0.00055 + b.gx * 0.7 + b.gy * 0.4;
-        ctx.save();
-        for (let p = 0; p < 3; p++) {
-          const life = (smokeT + p / 3) % 1;
-          const sxSmoke =
-            centerX + drawW * 0.14 + Math.sin(now * 0.0018 + p * 2.1 + b.gx) * (4 + life * 9) * cam.zoom;
-          const sySmoke = bottomY - drawH * 0.80 - life * 32 * cam.zoom;
-          const rad = (4 + life * 7) * cam.zoom;
-          const alpha = Math.sin(life * Math.PI) * 0.36 * wsKin.smokeIntensity;
-          if (alpha > 0.02) {
-            ctx.globalAlpha = alpha;
-            ctx.fillStyle = '#fff5e4';
-            ctx.beginPath();
-            ctx.arc(sxSmoke, sySmoke, rad, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        ctx.restore();
       }
 
       const hasFloatingBubble =
@@ -1045,41 +1060,56 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
       }
     }
 
-    // 0d. Active Workshop Warm Hearth Glow & Fragrant Steam + Cozy Cottage Chimney Puffs + Floo Emerald Fire!
+    // 0d. Unified Single Canvas2D Smoke Pass (scaled by queue depth) + Cozy Cottage Chimney Puffs + Floo Fire!
     const hasCottageChimney =
       itemId === 'burrow_house_canon' ||
       itemId === 'molly_apple_bakery' ||
+      itemId === 'burrow_broomsticks_canon' ||
+      itemId === 'burrow_honeydukes_canon' ||
       itemId === 'three_broomsticks' ||
-      itemId === 'hagrid_pumpkin_hut';
-    if (b.workshopQueue && b.workshopQueue.length > 0 && !b.isBrokenDown) {
-      const pulse = self.reducedMotion ? 1 : 0.85 + Math.sin(self.tick * 0.12 + b.gx) * 0.15;
+      itemId === 'hagrid_pumpkin_hut' ||
+      itemId === 'hagrid_bowtruckle' ||
+      itemId === 'owlery_elf_hut';
+    const activeQueueDepth =
+      b.workshopQueue && b.workshopQueue.length > 0 && b.workshopQueue[0].endsAt > nowMs
+        ? Math.min(5, b.workshopQueue.length)
+        : 0;
+    if ((activeQueueDepth > 0 || wsKin.smokeIntensity > 0) && !b.isBrokenDown) {
+      const qDepth = Math.max(1, activeQueueDepth);
+      const pulse = self.reducedMotion ? 1 : 0.85 + Math.sin(self.tick * (0.1 + qDepth * 0.015) + b.gx) * 0.15;
       self.drawRadialGlow(
         cx,
-        bottomY - drawH * 0.26,
-        Math.max(20, drawW * 0.32) * pulse,
-        `rgba(251, 146, 60, ${0.42 * pulse})`
+        bottomY - drawH * 0.28,
+        Math.max(20, drawW * (0.30 + qDepth * 0.03)) * pulse,
+        `rgba(251, 146, 60, ${((0.32 + qDepth * 0.05) * pulse).toFixed(3)})`
       );
       if (!self.reducedMotion) {
-        for (let s = 0; s < 4; s++) {
-          const sp = ((self.tick * 0.022 + s * 0.25 + b.gy * 0.17) % 1);
-          const sx = cx + sp * 10 * zoom + Math.sin(sp * Math.PI * 2 + s) * 6 * zoom;
-          const sy = bottomY - drawH * (0.72 + sp * 0.30);
-          ctx.fillStyle = `rgba(254, 243, 199, ${Math.sin(sp * Math.PI) * 0.72})`;
+        const puffCount = Math.min(7, Math.max(4, 3 + qDepth));
+        const riseRate = 0.016 + qDepth * 0.004;
+        const riseH = (0.24 + qDepth * 0.045) * drawH;
+        const chX = itemId === 'burrow_house_canon' ? cx - drawW * 0.04 : cx + drawW * 0.14;
+        const chY = bottomY - drawH * 0.80;
+        for (let s = 0; s < puffCount; s++) {
+          const sp = ((self.tick * riseRate + s / puffCount + b.gy * 0.17) % 1);
+          const sx = chX + sp * (9 + qDepth * 1.4) * zoom + Math.sin(sp * Math.PI * 2 + s) * 5.5 * zoom;
+          const sy = chY - sp * riseH;
+          const alpha = Math.sin(sp * Math.PI) * (0.42 + qDepth * 0.055);
+          ctx.fillStyle = `rgba(254, 243, 199, ${alpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, (2.8 + sp * 4.8) * zoom, 0, Math.PI * 2);
+          ctx.arc(sx, sy, (2.8 + sp * (4.6 + qDepth * 0.6)) * zoom, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     } else if (hasCottageChimney && !self.reducedMotion && !b.isBrokenDown) {
       // Cozy gentle woodsmoke curls from The Burrow, Bakery, Three Broomsticks & Hagrid's Hut
-      const chX = itemId === 'burrow_house_canon' ? cx + drawW * 0.08 : cx - drawW * 0.12;
-      const chY = bottomY - drawH * (itemId === 'burrow_house_canon' ? 0.90 : 0.80);
+      const chX = itemId === 'burrow_house_canon' ? cx - drawW * 0.04 : cx + drawW * 0.14;
+      const chY = bottomY - drawH * (itemId === 'burrow_house_canon' ? 0.92 : 0.82);
       for (let s = 0; s < 3; s++) {
         const sp = ((self.tick * 0.014 + s * 0.33 + b.gx * 0.13) % 1);
-        const sx = chX + sp * 13 * zoom + Math.sin(sp * Math.PI * 2 + s) * 4 * zoom;
+        const sx = chX + sp * 12 * zoom + Math.sin(sp * Math.PI * 2 + s) * 4 * zoom;
         const sy = chY - sp * 22 * zoom;
-        const alpha = Math.sin(sp * Math.PI) * (isNight ? 0.34 : 0.48);
-        ctx.fillStyle = isNight ? `rgba(226, 232, 240, ${alpha})` : `rgba(255, 250, 240, ${alpha})`;
+        const alpha = Math.sin(sp * Math.PI) * (isNight ? 0.32 : 0.44);
+        ctx.fillStyle = isNight ? `rgba(226, 232, 240, ${alpha.toFixed(3)})` : `rgba(255, 250, 240, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, (2.2 + sp * 4.4) * zoom, 0, Math.PI * 2);
         ctx.fill();
@@ -1185,73 +1215,91 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
       }
     }
 
-    // 0. Roaming Livestock & Magical Beasts inside Connectable Animal Pastures (`burrow_animal_pasture`)!
+    // 0. Roaming 4-Frame Walking Livestock & Magical Beasts inside Connectable Animal Pastures (`burrow_animal_pasture`)!
+    const beastPoseScratch = BEAST_POSE_SCRATCH;
     if (item.isAnimalPasturePlot && b.pastureAnimalId) {
       const animalMeta = PASTURE_ANIMALS[b.pastureAnimalId];
       if (animalMeta) {
         const mergedHoriz = (plotConnMask & ((1 << 2) | (1 << 3) | (1 << 6) | (1 << 7))) !== 0;
         const mergedVert = (plotConnMask & ((1 << 0) | (1 << 1) | (1 << 4) | (1 << 5))) !== 0;
-        const spanX = drawW * (mergedHoriz ? 0.30 : 0.20);
+        const spanX = drawW * (mergedHoriz ? 0.30 : 0.21);
         const spanY = drawH * (mergedVert ? 0.14 : 0.09);
         const baseScale =
           b.pastureAnimalId === 'daisy_cow' ||
           b.pastureAnimalId === 'silver_hippogriff' ||
           b.pastureAnimalId === 'shadow_thestral' ||
-          b.pastureAnimalId === 'moon_unicorn'
+          b.pastureAnimalId === 'moon_unicorn' ||
+          b.pastureAnimalId === 'vn_noel_brocade_calf'
             ? 44
-            : b.pastureAnimalId === 'ottery_sheep'
+            : b.pastureAnimalId === 'ottery_sheep' ||
+                b.pastureAnimalId === 'yule_holly_unicorn' ||
+                b.pastureAnimalId === 'vn_noel_bac_ha_dog'
               ? 40
-              : 34;
+              : 36;
 
         const pastureRipe = Boolean(b.pastureReadyAt && nowMs >= b.pastureReadyAt);
         const isNightDoze = isNight && !pastureRipe;
-        const roamSpeedMult = isNightDoze ? 0.25 : 1.0;
+        const baseKey = animalMeta.spritePair[0];
+        const animSet = getBeastAnimationSet(baseKey);
 
         for (let idx = 0; idx < 2; idx++) {
-          const useAction =
-            !self.reducedMotion &&
-            !isNightDoze &&
-            Math.floor((self.tick + b.gx * 11 + b.gy * 17 + idx * 29) / 42) % 2 === 1;
-          const spKey = animalMeta.spritePair[useAction ? 1 : 0];
-          const beastSp = self.sprites.get(spKey) ?? self.sprites.get(animalMeta.spritePair[0]);
+          const seed = b.gx * 19.3 + b.gy * 31.7 + idx * 53.1;
+          const pose = evaluateBeastLocomotion(
+            baseKey,
+            nowMs,
+            seed,
+            spanX / Math.max(0.25, zoom),
+            spanY / Math.max(0.25, zoom),
+            isNightDoze,
+            self.reducedMotion,
+            beastPoseScratch
+          );
+          const primarySp = self.sprites.get(pose.spriteKey);
+          const beastSp = primarySp ?? self.sprites.get(baseKey);
           if (!beastSp) continue;
 
-          const phase =
-            self.tick * (idx === 0 ? 0.024 : 0.019) * roamSpeedMult +
-            b.gx * 1.9 +
-            b.gy * 1.3 +
-            idx * 2.6;
-          const ax = cx + Math.sin(phase) * spanX + (idx === 0 ? -drawW * 0.06 : drawW * 0.09);
-          const hop =
-            self.reducedMotion || isNightDoze
-              ? 0
-              : Math.abs(Math.sin(self.tick * 0.11 + idx * 1.7 + b.gx)) * 2.4 * zoom;
-          const dozeBreath =
-            !self.reducedMotion && isNightDoze
-              ? Math.sin(nowMs * 0.0016 + b.gx * 1.3 + idx * 2.1) * 0.022
-              : 0;
-          const ay =
-            bottomY -
-            drawH * (idx === 0 ? 0.44 : 0.32) +
-            Math.cos(phase * 0.85) * spanY -
-            hop;
-          const szScale = idx === 0 ? 1.0 : 0.8;
-          const bwPx = baseScale * szScale * zoom * (1 - dozeBreath * 0.7);
-          const bhPx = baseScale * szScale * zoom * (beastSp.height / beastSp.width) * (1 + dozeBreath);
+          const effFlipX = primarySp
+            ? pose.flipX
+            : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+          const ax = cx + (idx === 0 ? -drawW * 0.05 : drawW * 0.07) + pose.offsetX * zoom;
+          const groundY =
+            bottomY - drawH * (idx === 0 ? 0.43 : 0.31) + pose.offsetY * zoom;
+          const liftPx = pose.liftY * zoom;
+          const ay = groundY - liftPx;
+          const szScale = idx === 0 ? 1.0 : 0.82;
+          const bwPx = baseScale * szScale * zoom * pose.scaleX;
+          const bhPx =
+            baseScale * szScale * zoom * (beastSp.height / beastSp.width) * pose.scaleY;
 
-          if (b.pastureAnimalId === 'moon_unicorn') {
+          if (b.pastureAnimalId === 'moon_unicorn' || b.pastureAnimalId === 'yule_star_phoenix') {
             self.drawRadialGlow(ax, ay - bhPx * 0.45, 18 * zoom, 'rgba(224, 242, 254, 0.5)');
           }
 
           ctx.save();
-          // Warm ground AO contact shadow beneath paws/hooves
+          // Warm ground AO contact shadow beneath paws/hooves (scales dynamically with stride/flight lift)
+          const shRatio = pose.shadowScale / 0.72;
           ctx.fillStyle = isNight ? 'rgba(12, 18, 30, 0.34)' : 'rgba(34, 62, 24, 0.28)';
           ctx.beginPath();
-          ctx.ellipse(ax, ay + hop * 0.6, bwPx * 0.34, bwPx * 0.15, 0, 0, Math.PI * 2);
+          ctx.ellipse(ax, groundY, bwPx * 0.34 * shRatio, bwPx * 0.15 * shRatio, 0, 0, Math.PI * 2);
           ctx.fill();
 
+          // Subtle footstep grass dust mote on grounded stride contact
+          if (pose.isWalking && liftPx < 0.9 * zoom && !self.reducedMotion) {
+            ctx.fillStyle = 'rgba(217, 249, 157, 0.48)';
+            ctx.beginPath();
+            ctx.arc(
+              ax + (pose.facingLeft ? 4 : -4) * zoom,
+              groundY - 1.2 * zoom,
+              2.1 * zoom,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+
           ctx.translate(ax, ay);
-          if (Math.cos(phase) < 0) ctx.scale(-1, 1);
+          if (pose.rotRad !== 0) ctx.rotate(pose.rotRad);
+          if (effFlipX) ctx.scale(-1, 1);
           ctx.drawImage(beastSp, -bwPx * 0.5, -bhPx, bwPx, bhPx);
           ctx.restore();
         }
@@ -1271,22 +1319,67 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
       }
     }
 
-    // 1. Roaming Magical Beasts inside every Creature Habitat (2-Frame Articulated Action Poses!)
+    // 0b. Roaming 4-Frame Walking Hens inside `burrow_chicken_coop` & Quái Lùng Nhùng + Niffler inside `burrow_puffskein_pasture`!
+    if (itemId === 'burrow_chicken_coop' || itemId === 'burrow_puffskein_pasture') {
+      const ruralBeasts: ReadonlyArray<{
+        baseKey: string;
+        scale: number;
+        offXFrac: number;
+        offYFrac: number;
+      }> =
+        itemId === 'burrow_chicken_coop'
+          ? [{ baseKey: 'beast_hen', scale: 34, offXFrac: 0.02, offYFrac: 0.34 }]
+          : [
+              { baseKey: 'beast_puffskein', scale: 33, offXFrac: -0.07, offYFrac: 0.42 },
+              { baseKey: 'beast_niffler', scale: 34, offXFrac: 0.08, offYFrac: 0.30 },
+            ];
+      const spanXWorld = (drawW * (itemId === 'burrow_puffskein_pasture' ? 0.22 : 0.18)) / Math.max(0.25, zoom);
+      const spanYWorld = (drawH * 0.09) / Math.max(0.25, zoom);
+
+      for (let rIdx = 0; rIdx < ruralBeasts.length; rIdx++) {
+        const rb = ruralBeasts[rIdx];
+        const animSet = getBeastAnimationSet(rb.baseKey);
+        const seed = b.gx * 29.7 + b.gy * 17.3 + rIdx * 47.9;
+        const pose = evaluateBeastLocomotion(
+          rb.baseKey,
+          nowMs,
+          seed,
+          spanXWorld,
+          spanYWorld,
+          isNight,
+          self.reducedMotion,
+          beastPoseScratch
+        );
+        const primarySp = self.sprites.get(pose.spriteKey);
+        const beastSp = primarySp ?? self.sprites.get(rb.baseKey);
+        if (!beastSp) continue;
+
+        const effFlipX = primarySp
+          ? pose.flipX
+          : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+        const ax = cx + drawW * rb.offXFrac + pose.offsetX * zoom;
+        const groundY = bottomY - drawH * rb.offYFrac + pose.offsetY * zoom;
+        const ay = groundY - pose.liftY * zoom;
+        const bwPx = rb.scale * zoom * pose.scaleX;
+        const bhPx = rb.scale * zoom * (beastSp.height / beastSp.width) * pose.scaleY;
+
+        ctx.save();
+        const shRatio = pose.shadowScale / 0.72;
+        ctx.fillStyle = isNight ? 'rgba(12, 18, 30, 0.34)' : 'rgba(34, 62, 24, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(ax, groundY, bwPx * 0.34 * shRatio, bwPx * 0.15 * shRatio, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.translate(ax, ay);
+        if (pose.rotRad !== 0) ctx.rotate(pose.rotRad);
+        if (effFlipX) ctx.scale(-1, 1);
+        ctx.drawImage(beastSp, -bwPx * 0.5, -bhPx, bwPx, bhPx);
+        ctx.restore();
+      }
+    }
+
+    // 1. Roaming 4-Frame Walking/Flying Magical Beasts inside every Creature Habitat!
     if (item.isCreatureHabitat && !item.isRuralFarmstead && !b.isEscaped) {
-      const beastPair: [string, string] | null =
-        itemId === 'hippogriff_glade'
-          ? ['beast_hippogriff', 'beast_hippogriff_bow']
-          : itemId === 'thestral_grove'
-            ? ['beast_thestral', 'beast_thestral_wings']
-            : itemId === 'unicorn_glade'
-              ? ['beast_unicorn', 'beast_unicorn_prance']
-              : itemId === 'phoenix_perch'
-                ? ['beast_phoenix', 'beast_phoenix_soar']
-                : itemId === 'dragon_lair'
-                  ? ['beast_dragon', 'beast_dragon_roar']
-                  : itemId === 'hagrid_bowtruckle'
-                    ? null
-                    : ['beast_niffler', 'beast_niffler_play'];
+      const baseKey = resolveSanctuaryBeastBaseKey(itemId);
       if (itemId === 'hagrid_bowtruckle') {
         const auraColor =
           b.creatureMorph === 'radiant'
@@ -1296,47 +1389,84 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
               : 'rgba(74, 222, 128, 0.35)';
         self.drawRadialGlow(cx, bottomY - drawH * 0.45, 22 * zoom, auraColor);
       }
-      const usePoseFrame =
-        !self.reducedMotion && Math.floor((self.tick + b.gx * 13 + b.gy * 7) / 48) % 2 === 1;
-      const activeBeastKey = beastPair ? beastPair[usePoseFrame ? 1 : 0] : null;
-      const beastSp = activeBeastKey
-        ? self.sprites.get(activeBeastKey) ?? self.sprites.get(beastPair![0])
-        : undefined;
-      if (beastSp) {
-        const stageScale =
-          b.creatureStage === 'baby' ? 0.58 : b.creatureStage === 'legendary' ? 1.05 : 0.84;
-        const phase = self.tick * 0.032 + b.gx * 2.1 + b.gy;
-        const roamX = cx + Math.sin(phase) * drawW * 0.22;
-        const hopY = Math.abs(Math.sin(self.tick * 0.12 + b.gx)) * 3.5 * zoom;
-        const roamY = bottomY - drawH * 0.22 - hopY;
-        const bwPx = 38 * stageScale * zoom;
-        const bhPx = bwPx * (beastSp.height / beastSp.width);
+      if (baseKey) {
+        const animSet = getBeastAnimationSet(baseKey);
+        const spanXWorld = (drawW * 0.24) / Math.max(0.25, zoom);
+        const spanYWorld = (drawH * 0.10) / Math.max(0.25, zoom);
+        const parentSeed = b.gx * 23.1 + b.gy * 17.9 + 5.0;
+        const pose = evaluateBeastLocomotion(
+          baseKey,
+          nowMs,
+          parentSeed,
+          spanXWorld,
+          spanYWorld,
+          false,
+          self.reducedMotion,
+          beastPoseScratch
+        );
+        const primarySp = self.sprites.get(pose.spriteKey);
+        const beastSp = primarySp ?? self.sprites.get(baseKey);
+        if (beastSp) {
+          const stageScale =
+            b.creatureStage === 'baby' ? 0.60 : b.creatureStage === 'legendary' ? 1.08 : 0.88;
+          const effFlipX = primarySp
+            ? pose.flipX
+            : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+          const roamX = cx + pose.offsetX * zoom;
+          const groundY = bottomY - drawH * 0.22 + pose.offsetY * zoom;
+          const roamY = groundY - pose.liftY * zoom;
+          const bwPx = 42 * stageScale * zoom * pose.scaleX;
+          const bhPx = 42 * stageScale * zoom * (beastSp.height / beastSp.width) * pose.scaleY;
 
-        if (b.creatureMorph === 'radiant') {
-          self.drawRadialGlow(roamX, roamY - bhPx * 0.45, 26 * zoom, 'rgba(250, 204, 21, 0.72)');
-        } else if (b.creatureMorph === 'mystic') {
-          self.drawRadialGlow(roamX, roamY - bhPx * 0.45, 24 * zoom, 'rgba(56, 189, 248, 0.62)');
-        } else if (b.creatureStage === 'legendary') {
-          self.drawRadialGlow(roamX, roamY - bhPx * 0.4, 22 * zoom, 'rgba(253, 224, 71, 0.55)');
-        }
+          if (b.creatureMorph === 'radiant') {
+            self.drawRadialGlow(roamX, roamY - bhPx * 0.45, 26 * zoom, 'rgba(250, 204, 21, 0.72)');
+          } else if (b.creatureMorph === 'mystic') {
+            self.drawRadialGlow(roamX, roamY - bhPx * 0.45, 24 * zoom, 'rgba(56, 189, 248, 0.62)');
+          } else if (b.creatureStage === 'legendary') {
+            self.drawRadialGlow(roamX, roamY - bhPx * 0.4, 22 * zoom, 'rgba(253, 224, 71, 0.55)');
+          }
 
-        ctx.save();
-        ctx.translate(roamX, roamY);
-        if (Math.cos(phase) < 0) ctx.scale(-1, 1);
-        ctx.drawImage(beastSp, -bwPx * 0.5, -bhPx, bwPx, bhPx);
-        ctx.restore();
-
-        // Zoo Tycoon Breeding Offspring: adorable Baby Beast following parent!
-        if (b.hasBabyOffspring) {
-          const babyX = cx + Math.sin(phase - 0.9) * drawW * 0.2;
-          const babyY = bottomY - drawH * 0.16 - Math.abs(Math.cos(self.tick * 0.16)) * 3 * zoom;
-          const babyW = 22 * zoom;
-          const babyH = babyW * (beastSp.height / beastSp.width);
           ctx.save();
-          ctx.translate(babyX, babyY);
-          if (Math.cos(phase - 0.9) < 0) ctx.scale(-1, 1);
-          ctx.drawImage(beastSp, -babyW * 0.5, -babyH, babyW, babyH);
+          const shRatio = pose.shadowScale / 0.72;
+          ctx.fillStyle = isNight ? 'rgba(12, 18, 30, 0.34)' : 'rgba(34, 62, 24, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(roamX, groundY, bwPx * 0.34 * shRatio, bwPx * 0.15 * shRatio, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.translate(roamX, roamY);
+          if (pose.rotRad !== 0) ctx.rotate(pose.rotRad);
+          if (effFlipX) ctx.scale(-1, 1);
+          ctx.drawImage(beastSp, -bwPx * 0.5, -bhPx, bwPx, bhPx);
           ctx.restore();
+
+          // Zoo Tycoon Breeding Offspring: adorable Baby Beast walking right behind parent!
+          if (b.hasBabyOffspring) {
+            const babyPose = evaluateBeastLocomotion(
+              baseKey,
+              Math.max(0, nowMs - 650),
+              parentSeed,
+              spanXWorld * 0.92,
+              spanYWorld * 0.92,
+              false,
+              self.reducedMotion,
+              beastPoseScratch
+            );
+            const babyPrimary = self.sprites.get(babyPose.spriteKey);
+            const babySp = babyPrimary ?? beastSp;
+            const babyFlipX = babyPrimary
+              ? babyPose.flipX
+              : babyPose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+            const babyX = cx + babyPose.offsetX * zoom;
+            const babyGroundY = bottomY - drawH * 0.16 + babyPose.offsetY * zoom;
+            const babyY = babyGroundY - babyPose.liftY * zoom;
+            const babyW = 24 * zoom * babyPose.scaleX;
+            const babyH = 24 * zoom * (babySp.height / babySp.width) * babyPose.scaleY;
+            ctx.save();
+            ctx.translate(babyX, babyY);
+            if (babyPose.rotRad !== 0) ctx.rotate(babyPose.rotRad);
+            if (babyFlipX) ctx.scale(-1, 1);
+            ctx.drawImage(babySp, -babyW * 0.5, -babyH, babyW, babyH);
+            ctx.restore();
+          }
         }
       }
     }
@@ -1368,40 +1498,8 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
       );
     }
 
-    // 3. Cozy Burrow & Hogsmeade Chimney Smoke Puffs & Magical Shopfront Sparkles!
+    // 3. Cozy Burrow & Hogsmeade Shopfront Sparkles & Animated Props (single unified chimney smoke runs in 0d above)
     if (!self.reducedMotion && !b.isBrokenDown) {
-      if (
-        itemId === 'burrow_house_canon' ||
-        itemId === 'molly_apple_bakery' ||
-        itemId === 'burrow_broomsticks_canon' ||
-        itemId === 'burrow_honeydukes_canon' ||
-        itemId === 'hagrid_pumpkin_hut' ||
-        itemId === 'hagrid_bowtruckle' ||
-        itemId === 'owlery_elf_hut'
-      ) {
-        const smokeOffX =
-          itemId === 'burrow_house_canon'
-            ? -drawW * 0.04
-            : itemId === 'molly_apple_bakery'
-              ? drawW * 0.16
-              : drawW * 0.14;
-        const smokeOffY =
-          itemId === 'burrow_house_canon'
-            ? drawH * 0.96
-            : itemId === 'molly_apple_bakery'
-              ? drawH * 0.88
-              : drawH * 0.86;
-        for (let i = 0; i < 3; i++) {
-          const phase = ((self.tick * 0.42 + i * 24 + b.gx * 9) % 72) / 72;
-          const sx = cx + smokeOffX + Math.sin(phase * Math.PI * 2 + i) * 5 * zoom;
-          const sy = bottomY - smokeOffY - phase * 24 * zoom;
-          ctx.fillStyle = `rgba(255, 251, 240, ${(1 - phase) * 0.62})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, (3.2 + phase * 7.0) * zoom, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
       // Enchanted Floating Maroon 'W' Sweater on Knitting Needles beside Molly's Bakery!
       if (itemId === 'molly_apple_bakery') {
         const swSp = self.sprites.get('ui_icon_sweater_ready');
@@ -1455,17 +1553,6 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
             ctx.fill();
           }
         }
-      }
-
-      // Active Workshop Baking / Crafting Warm Oven Glow!
-      if (b.workshopQueue && b.workshopQueue.length > 0) {
-        const pulse = 0.48 + 0.22 * Math.sin(self.tick * 0.1);
-        self.drawRadialGlow(
-          cx,
-          bottomY - drawH * 0.34,
-          drawW * 0.38,
-          `rgba(251, 146, 60, ${pulse})`
-        );
       }
 
       if (

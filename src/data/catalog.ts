@@ -38,6 +38,7 @@ export interface PastureAnimalMeta {
   goodId: FarmGoodId;
   yieldQty: number;
   spritePair: [string, string];
+  walkFrames?: readonly [string, string, string, string];
   iconKey: string;
   loreVi: string;
 }
@@ -62,6 +63,8 @@ export interface FarmWorkshopRecipe {
   craftSec: number;
   unlockLevel: number;
   inputs: FarmOrderRequirement[];
+  /** Chuỗi sản xuất nghệ nhân đa tầng (Bậc 2: +25% Sickle/XP; Bậc 3: +40% Sickle/XP & +2 mẻ Thông Thạo) */
+  chainTier?: 2 | 3;
 }
 
 export const FARM_CROPS: Record<FarmCropId, FarmCropMeta> = {
@@ -899,6 +902,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'farm_egg_wool',
     yieldQty: 1,
     spritePair: ['beast_hen', 'beast_hen_peck'],
+    walkFrames: ['beast_hen_walk1', 'beast_hen_walk2', 'beast_hen_walk3', 'beast_hen_walk4'],
     iconKey: 'ui_icon_egg_basket',
     loreVi: 'Gà mái nâu dẫn gà con lông vàng lon ton mổ thóc trên thảm cỏ xanh.',
   },
@@ -914,6 +918,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'creamy_dairy_milk',
     yieldQty: 1,
     spritePair: ['beast_sheep', 'beast_sheep_graze'],
+    walkFrames: ['beast_sheep_walk1', 'beast_sheep_walk2', 'beast_sheep_walk3', 'beast_sheep_walk4'],
     iconKey: 'ui_icon_milk_wool',
     loreVi: 'Đàn cừu lông kem bông xốp hiền lành gặm cỏ ba lá bên máng nước gỗ.',
   },
@@ -929,6 +934,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'creamy_dairy_milk',
     yieldQty: 1,
     spritePair: ['beast_cow', 'beast_cow_graze'],
+    walkFrames: ['beast_cow_walk1', 'beast_cow_walk2', 'beast_cow_walk3', 'beast_cow_walk4'],
     iconKey: 'ui_icon_milk_wool',
     loreVi: 'Cô bò sữa đốm caramel đeo chuông đồng leng keng cho những bình sữa kem béo ngậy.',
   },
@@ -944,6 +950,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'farm_egg_wool',
     yieldQty: 1,
     spritePair: ['beast_puffskein', 'beast_puffskein_bounce'],
+    walkFrames: ['beast_puffskein_walk1', 'beast_puffskein_walk2', 'beast_puffskein_walk3', 'beast_puffskein_walk4'],
     iconKey: 'ui_icon_sweater_ready',
     loreVi: 'Quả cầu lông vàng óng của Ginny nhảy tưng tưng và ngân nga tiếng rừ rừ êm tai.',
   },
@@ -959,6 +966,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'blossom_honey_jar',
     yieldQty: 1,
     spritePair: ['beast_niffler', 'beast_niffler_play'],
+    walkFrames: ['beast_niffler_walk1', 'beast_niffler_walk2', 'beast_niffler_walk3', 'beast_niffler_walk4'],
     iconKey: 'ui_icon_honey_jar',
     loreVi: 'Chú chuột mỏ vịt tinh nghịch lăn lộn trên đồng cỏ tìm đồng xu sáng và sáp mật rừng.',
   },
@@ -974,6 +982,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'floral_bouquet_gift',
     yieldQty: 1,
     spritePair: ['beast_hippogriff', 'beast_hippogriff_bow'],
+    walkFrames: ['beast_hippogriff_walk1', 'beast_hippogriff_walk2', 'beast_hippogriff_walk3', 'beast_hippogriff_walk4'],
     iconKey: 'ui_icon_rose_bouquet',
     loreVi: 'Sinh vật kiêu hãnh cúi chào lịch thiệp giữa đồng cỏ rộng thênh thang khi được vỗ về.',
   },
@@ -989,6 +998,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'sprout_growth_elixir',
     yieldQty: 1,
     spritePair: ['beast_thestral', 'beast_thestral_wings'],
+    walkFrames: ['beast_thestral_walk1', 'beast_thestral_walk2', 'beast_thestral_walk3', 'beast_thestral_walk4'],
     iconKey: 'ui_icon_herb_elixir',
     loreVi: 'Tuấn mã có cánh trung thành sải bước điềm tĩnh trên thảm cỏ sương mờ.',
   },
@@ -1004,6 +1014,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'floral_bouquet_gift',
     yieldQty: 2,
     spritePair: ['beast_unicorn', 'beast_unicorn_prance'],
+    walkFrames: ['beast_unicorn_walk1', 'beast_unicorn_walk2', 'beast_unicorn_walk3', 'beast_unicorn_walk4'],
     iconKey: 'ui_icon_magic_blossom',
     loreVi: 'Kỳ lân bờm bạc thuần khiết dạo bước làm bừng nở từng cụm hoa trên đồng cỏ.',
   },
@@ -1019,6 +1030,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'yule_flaming_pudding',
     yieldQty: 1,
     spritePair: ['beast_yule_phoenix', 'beast_yule_phoenix_soar'],
+    walkFrames: ['beast_yule_phoenix_walk1', 'beast_yule_phoenix_walk2', 'beast_yule_phoenix_walk3', 'beast_yule_phoenix_walk4'],
     iconKey: 'ui_icon_yule_flaming_pudding',
     loreVi: 'Chú phượng hoàng rực rỡ mang ngôi sao Giáng Sinh vàng óng và cành nhựa ruồi sưởi ấm cả đồng cỏ.',
   },
@@ -1034,6 +1046,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'creamy_dairy_milk',
     yieldQty: 2,
     spritePair: ['beast_yule_unicorn', 'beast_yule_unicorn_prance'],
+    walkFrames: ['beast_yule_unicorn_walk1', 'beast_yule_unicorn_walk2', 'beast_yule_unicorn_walk3', 'beast_yule_unicorn_walk4'],
     iconKey: 'ui_icon_milk_wool',
     loreVi: 'Chú kỳ lân nhỏ lông trắng ngọc trai đeo vòng lá thông và cặp chuông đồng ngân vang trong tuyết.',
   },
@@ -1049,6 +1062,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'yule_roast_turkey_feast',
     yieldQty: 1,
     spritePair: ['beast_yule_dragon', 'beast_yule_dragon_puff'],
+    walkFrames: ['beast_yule_dragon_walk1', 'beast_yule_dragon_walk2', 'beast_yule_dragon_walk3', 'beast_yule_dragon_walk4'],
     iconKey: 'ui_icon_yule_roast_turkey',
     loreVi: 'Bé rồng quàng khăn len đỏ tinh nghịch thổi tia lửa vàng thắp sáng những cây nến bay mùa lễ hội.',
   },
@@ -1064,6 +1078,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'vn_grilled_corn_sweetpotato',
     yieldQty: 1,
     spritePair: ['beast_vn_bac_ha_dog', 'beast_vn_bac_ha_dog_wag'],
+    walkFrames: ['beast_vn_bac_ha_dog_walk1', 'beast_vn_bac_ha_dog_walk2', 'beast_vn_bac_ha_dog_walk3', 'beast_vn_bac_ha_dog_walk4'],
     iconKey: 'ui_icon_vn_grilled_corn_potato',
     loreVi: 'Chú chó Bắc Hà lông vàng xù trung thành quàng khăn len đỏ-lục và chuông đồng giữ ấm sân vườn.',
   },
@@ -1079,6 +1094,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'vn_egg_coffee_cookies',
     yieldQty: 1,
     spritePair: ['beast_vn_tabby_cat', 'beast_vn_tabby_cat_play'],
+    walkFrames: ['beast_vn_tabby_cat_walk1', 'beast_vn_tabby_cat_walk2', 'beast_vn_tabby_cat_walk3', 'beast_vn_tabby_cat_walk4'],
     iconKey: 'ui_icon_vn_egg_coffee',
     loreVi: 'Chú mèo mướp mũm mĩm đội nón Noel nằm tít mắt bên giỏ mây đan và cuộn len đỏ rực rỡ.',
   },
@@ -1094,6 +1110,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'creamy_dairy_milk',
     yieldQty: 1,
     spritePair: ['beast_vn_brocade_calf', 'beast_vn_brocade_calf_graze'],
+    walkFrames: ['beast_vn_brocade_calf_walk1', 'beast_vn_brocade_calf_walk2', 'beast_vn_brocade_calf_walk3', 'beast_vn_brocade_calf_walk4'],
     iconKey: 'ui_icon_milk_wool',
     loreVi: 'Chú nghé con hiền lành khoác tấm đắp thổ cẩm rực rỡ và vòng thông chuông đồng ấm áp.',
   },
@@ -1109,6 +1126,7 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
     goodId: 'farm_egg_wool',
     yieldQty: 2,
     spritePair: ['beast_vn_scarf_hen', 'beast_vn_scarf_hen_peck'],
+    walkFrames: ['beast_vn_scarf_hen_walk1', 'beast_vn_scarf_hen_walk2', 'beast_vn_scarf_hen_walk3', 'beast_vn_scarf_hen_walk4'],
     iconKey: 'ui_icon_egg_basket',
     loreVi: 'Mẹ gà mái hoa mơ dẫn ba chú gà con quàng khăn len đỏ tí hon quanh giỏ trứng tươi thắt nơ.',
   },
@@ -1471,6 +1489,63 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     inputs: [
       { itemId: 'yule_ginger_anise', qty: 1 },
       { itemId: 'vn_winter_sweet_potato', qty: 1 },
+    ],
+  },
+  // 10. Chuỗi Sản Xuất Nghệ Nhân Đa Tầng (Bậc 2 & Bậc 3 — kết hợp thành phẩm xưởng & nông sản tinh tuyển)
+  {
+    id: 'rcp_chain_royal_apple_pie',
+    name: 'Bánh Táo Bơ Mật Hoàng Gia',
+    goodId: 'cinnamon_apple_pie',
+    workshopGroupId: 'molly_kitchen',
+    craftSec: 1800,
+    unlockLevel: 5,
+    chainTier: 3,
+    inputs: [
+      { itemId: 'fine_wheat_flour', qty: 1 },
+      { itemId: 'creamy_dairy_milk', qty: 1 },
+      { itemId: 'blossom_honey_jar', qty: 1 },
+    ],
+  },
+  {
+    id: 'rcp_chain_velvet_chowder',
+    name: 'Súp Kem Bí Ngô Bột Mịn',
+    goodId: 'cream_mushroom_soup',
+    workshopGroupId: 'molly_kitchen',
+    craftSec: 1800,
+    unlockLevel: 4,
+    chainTier: 2,
+    inputs: [
+      { itemId: 'fine_wheat_flour', qty: 1 },
+      { itemId: 'creamy_dairy_milk', qty: 1 },
+      { itemId: 'garden_pumpkin', qty: 1 },
+    ],
+  },
+  {
+    id: 'rcp_chain_honey_truffle',
+    name: 'Kẹo Truffle Mật Ong Hoàng Kim',
+    goodId: 'choc_frog_sweet',
+    workshopGroupId: 'honeydukes',
+    craftSec: 1800,
+    unlockLevel: 8,
+    chainTier: 3,
+    inputs: [
+      { itemId: 'fine_wheat_flour', qty: 1 },
+      { itemId: 'blossom_honey_jar', qty: 1 },
+      { itemId: 'ruby_strawberry', qty: 1 },
+    ],
+  },
+  {
+    id: 'rcp_chain_cream_butterbeer',
+    name: 'Bia Bơ Kem Sữa Thượng Hạng',
+    goodId: 'frothy_butterbeer',
+    workshopGroupId: 'broomsticks',
+    craftSec: 1800,
+    unlockLevel: 8,
+    chainTier: 3,
+    inputs: [
+      { itemId: 'blossom_honey_jar', qty: 1 },
+      { itemId: 'creamy_dairy_milk', qty: 1 },
+      { itemId: 'ottery_wheat', qty: 1 },
     ],
   },
 ];

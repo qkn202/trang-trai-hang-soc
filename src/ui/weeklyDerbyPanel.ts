@@ -418,6 +418,7 @@ function renderBoardTaskCardHtml(
 export function renderWeeklyDerbyTabHtml(hud: GameHUD, nowMs = Date.now()): string {
   const derby = ensureWeeklyDerbyState(hud.sim, nowMs);
   const summary = getWeeklyDerbySummary(hud.sim, nowMs);
+  const farmSummary = hud.sim.getFarmScoreSummary(nowMs);
   const playerHouse = hud.sim.getPlayerHouse();
   const cup = houseCup();
   const noHouse = cup?.house === null;
@@ -452,7 +453,7 @@ export function renderWeeklyDerbyTabHtml(hud: GameHUD, nowMs = Date.now()): stri
           <div class="hs-derby-hero-copy">
             <h2 class="hs-derby-hero-title">🏆 Derby Nông Trại 4 Nhà · Tuần ${escapeHtml(summary.weekKey)}</h2>
             <div class="hs-derby-hero-note">
-              Môn #7 đồng hành Cúp 4 Nhà (Thứ Sáu 17:00 → 16:00)
+              Nộp việc mở 5 Rương Móng Ngựa &amp; thưởng lớn XP cho Môn #7 Nông Trại (Mốc #${farmSummary.currentMilestone} · ${farmSummary.weeklyMilestonesCleared}/${farmSummary.minMilestonesForHouseCup} mốc tuần)
             </div>
           </div>
         </div>
@@ -474,12 +475,15 @@ export function renderWeeklyDerbyTabHtml(hud: GameHUD, nowMs = Date.now()): stri
         </div>
 
         ${
-          summary.tasksCompleted < 2
-            ? `<div class="hs-derby-qualify-note">Hoàn thành tối thiểu 2 nhiệm vụ trong tuần để ghi điểm Nhà cho Môn #7.</div>`
-            : `<div class="hs-derby-qualify-note is-ok">✓ Đã đạt điều kiện ghi điểm Nhà cho Môn #7 tuần này!</div>`
+          farmSummary.qualifiedForHouseCup
+            ? `<div class="hs-derby-qualify-note is-ok">✓ Đã đạt ${farmSummary.weeklyMilestonesCleared} mốc Nông Trại tuần (${farmSummary.weeklyWeightedScore.toLocaleString('vi-VN')} đ) — đủ điều kiện ghi điểm Nhà &amp; quỹ Liên Minh!</div>`
+            : `<div class="hs-derby-qualify-note">Chơi nông trại hoặc nộp việc Derby để vượt ${farmSummary.minMilestonesForHouseCup} Mốc Vụ Mùa/tuần ghi điểm Cúp Nhà (hiện ${farmSummary.weeklyMilestonesCleared}/${farmSummary.minMilestonesForHouseCup} mốc).</div>`
         }
 
         <div class="hs-derby-hero-actions">
+          <button type="button" id="btnDerbyOpenFarmLb" class="hs-derby-btn hs-derby-btn-paper">
+            🌾 BXH Nông Trại
+          </button>
           <button type="button" id="btnDerbyOpenHouseCup" class="hs-derby-btn hs-derby-btn-paper">
             🏆 Bảng Cúp 4 Nhà
           </button>
@@ -593,6 +597,11 @@ export function bindWeeklyDerbyTabEvents(
   hud: GameHUD,
   rerender: () => void
 ): void {
+  box.querySelector<HTMLButtonElement>('#btnDerbyOpenFarmLb')?.addEventListener('click', () => {
+    (hud.root.querySelector('#questDialog') as HTMLDialogElement | null)?.close();
+    hud.openLeaderboardDialog('farm', 'valley');
+  });
+
   box.querySelector<HTMLButtonElement>('#btnDerbyOpenHouseCup')?.addEventListener('click', () => {
     (hud.root.querySelector('#questDialog') as HTMLDialogElement | null)?.close();
     hud.openHouseCupIntroDialog();

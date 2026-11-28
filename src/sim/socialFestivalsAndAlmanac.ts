@@ -1,12 +1,14 @@
-import { FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta, PASTURE_ANIMALS } from '../data/catalog';
+import { CATALOG, FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta, PASTURE_ANIMALS } from '../data/catalog';
 import { WIZARD_CARDS } from '../data/cards';
 import { CRAFT_RECIPES } from '../data/synergiesAndSupply';
+import { getVietnamIsoWeekKey } from '../hpvn/houseCup';
 import {
   getCachedNeighborCoopContributions,
   getLocalCalendarResetKey as getLocalDateKey,
 } from './neighborSocial';
 import { ensureRetentionState } from './retentionAndNarrative';
 import { VILLAGER_AFFECTION_GIFT_META } from './villagerGiftsPetAndStroll';
+import { yuleCollectionProgress } from './yuleEvent';
 import type { ParkSimulation } from './simulation';
 import type {
   AlmanacChapterId,
@@ -21,6 +23,7 @@ import type {
   PostcardFrameThemeId,
   SeasonalFestivalProgressState,
   ValleyVillagerId,
+  YuleCollectionId,
 } from '../types/game';
 
 export interface CoopCrateMilestoneDef {
@@ -262,12 +265,7 @@ export interface AlmanacChapterSummary {
 }
 
 export function computeIsoWeekKey(nowMs = Date.now()): string {
-  const d = new Date(nowMs);
-  const year = d.getFullYear();
-  const startOfYear = new Date(year, 0, 1);
-  const dayOfYear = Math.floor((d.getTime() - startOfYear.getTime()) / 86_400_000) + 1;
-  const week = Math.max(1, Math.ceil(dayOfYear / 7));
-  return `${year}-W${String(week).padStart(2, '0')}`;
+  return getVietnamIsoWeekKey(nowMs);
 }
 
 export function ensureCoopSupplyCrate(state: GameState, nowMs = Date.now()): CoopSupplyCrateState {
@@ -333,7 +331,7 @@ export function contributeToCoopSupplyCrate(
   const meta = getFarmItemMeta(itemId);
   const unitPts = Math.max(10, Math.min(45, Math.round(meta.sellValue * 0.65)));
   const friendEchoPts = 8;
-  const addedPoints = unitPts * cleanQty + friendEchoPts;
+  const addedPoints = Math.min(120, unitPts * cleanQty + friendEchoPts);
   crate.contributedPoints += addedPoints;
   crate.playerContributedToday += 1;
   social.friendshipTokens += 1;
@@ -1056,4 +1054,229 @@ export function claimAlmanacChapterReward(
     ok: true,
     msg: `📚 Đã hoàn thành "${ch.titleVi}": ${ch.rewardLabelVi}!`,
   };
+}
+
+// ============================================================================
+// DECO COLLECTION BOOK SET REWARDS (12 YULE/THEMATIC SETS IN CATALOG)
+// ============================================================================
+
+export const DECO_COLLECTION_BOOK_MILESTONE = 3;
+
+export interface DecoCollectionBookMetaEntry {
+  id: YuleCollectionId;
+  titleVi: string;
+  emoji: string;
+  rewardSickle: number;
+  rewardCompost?: number;
+  rewardMorningDew?: number;
+  rewardTimeSand?: number;
+  rewardMugglePlug?: number;
+  rewardLabelVi: string;
+}
+
+export const DECO_COLLECTION_BOOK_META: readonly DecoCollectionBookMetaEntry[] = [
+  {
+    id: 'burrow',
+    titleVi: 'Ấm Áp Hang Sóc',
+    emoji: '🏡',
+    rewardSickle: 95,
+    rewardCompost: 2,
+    rewardLabelVi: '+95 Sickle · +2 🌿 Phân Ủ',
+  },
+  {
+    id: 'hogwarts',
+    titleVi: 'Đại Sảnh Hogwarts',
+    emoji: '🏰',
+    rewardSickle: 110,
+    rewardMorningDew: 1,
+    rewardLabelVi: '+110 Sickle · +1 🧪 Sương Mai',
+  },
+  {
+    id: 'hogsmeade',
+    titleVi: 'Phố Tuyết Hogsmeade',
+    emoji: '🍬',
+    rewardSickle: 100,
+    rewardTimeSand: 1,
+    rewardLabelVi: '+100 Sickle · +1 ⏳ Cát',
+  },
+  {
+    id: 'express',
+    titleVi: 'Tàu Tốc Hành Sân Ga',
+    emoji: '🚂',
+    rewardSickle: 105,
+    rewardMugglePlug: 1,
+    rewardLabelVi: '+105 Sickle · +1 🔌 Phích Cắm',
+  },
+  {
+    id: 'creatures',
+    titleVi: 'Sinh Vật Huyền Bí',
+    emoji: '🐾',
+    rewardSickle: 105,
+    rewardCompost: 2,
+    rewardLabelVi: '+105 Sickle · +2 🌿 Phân Ủ',
+  },
+  {
+    id: 'modular',
+    titleVi: 'Đường Viền & Cổng Vòm',
+    emoji: '🪨',
+    rewardSickle: 90,
+    rewardMorningDew: 1,
+    rewardLabelVi: '+90 Sickle · +1 🧪 Sương Mai',
+  },
+  {
+    id: 'landmarks',
+    titleVi: 'Kỳ Quan Thung Lũng',
+    emoji: '🏆',
+    rewardSickle: 125,
+    rewardTimeSand: 2,
+    rewardLabelVi: '+125 Sickle · +2 ⏳ Cát',
+  },
+  {
+    id: 'book_lore',
+    titleVi: 'Cổ Vật Nguyên Tác',
+    emoji: '📜',
+    rewardSickle: 115,
+    rewardMorningDew: 1,
+    rewardCompost: 1,
+    rewardLabelVi: '+115 Sickle · +1 🧪 · +1 🌿',
+  },
+  {
+    id: 'yule_trees',
+    titleVi: 'Rừng Thông Lễ Hội',
+    emoji: '🌲',
+    rewardSickle: 100,
+    rewardCompost: 2,
+    rewardLabelVi: '+100 Sickle · +2 🌿 Phân Ủ',
+  },
+  {
+    id: 'yule_flowers',
+    titleVi: 'Vườn Hoa Mùa Đông',
+    emoji: '🌸',
+    rewardSickle: 100,
+    rewardMorningDew: 2,
+    rewardLabelVi: '+100 Sickle · +2 🧪 Sương Mai',
+  },
+  {
+    id: 'hogwarts_crests',
+    titleVi: 'Tứ Đại Linh Vật 4 Nhà',
+    emoji: '🦁',
+    rewardSickle: 135,
+    rewardMugglePlug: 1,
+    rewardTimeSand: 1,
+    rewardLabelVi: '+135 Sickle · +1 🔌 · +1 ⏳',
+  },
+  {
+    id: 'vietnam_noel',
+    titleVi: 'Phố Giáng Sinh Việt Nam',
+    emoji: '🏮',
+    rewardSickle: 120,
+    rewardCompost: 1,
+    rewardMorningDew: 1,
+    rewardTimeSand: 1,
+    rewardLabelVi: '+120 Sickle · +1 🌿 · +1 🧪 · +1 ⏳',
+  },
+];
+
+export interface DecoCollectionBookSetSummary {
+  id: YuleCollectionId;
+  titleVi: string;
+  emoji: string;
+  owned: number;
+  total: number;
+  milestoneTarget: number;
+  claimed: boolean;
+  canClaim: boolean;
+  rewardSickle: number;
+  rewardCompost?: number;
+  rewardMorningDew?: number;
+  rewardTimeSand?: number;
+  rewardMugglePlug?: number;
+  rewardLabelVi: string;
+}
+
+export function getDecoCollectionBookSets(sim: ParkSimulation): DecoCollectionBookSetSummary[] {
+  const st = sim.homeStateWhileVisiting ?? sim.state;
+  const alm = ensureCollectionAlmanacState(st);
+  const claimedSet = new Set(Array.isArray(alm.claimedDecoSets) ? alm.claimedDecoSets : []);
+
+  return DECO_COLLECTION_BOOK_META.map((meta) => {
+    const prog = yuleCollectionProgress(st, meta.id);
+    const catalogTotal = prog.total > 0
+      ? prog.total
+      : CATALOG.filter((it) => it.yuleCollection === meta.id).length;
+    const target = Math.min(DECO_COLLECTION_BOOK_MILESTONE, Math.max(1, catalogTotal));
+    const claimed = claimedSet.has(meta.id);
+    const canClaim = !claimed && (Boolean(st.sandboxMode) || prog.owned >= target);
+    return {
+      id: meta.id,
+      titleVi: meta.titleVi,
+      emoji: meta.emoji,
+      owned: prog.owned,
+      total: catalogTotal,
+      milestoneTarget: target,
+      claimed,
+      canClaim,
+      rewardSickle: meta.rewardSickle,
+      rewardCompost: meta.rewardCompost,
+      rewardMorningDew: meta.rewardMorningDew,
+      rewardTimeSand: meta.rewardTimeSand,
+      rewardMugglePlug: meta.rewardMugglePlug,
+      rewardLabelVi: meta.rewardLabelVi,
+    };
+  });
+}
+
+export function claimDecoCollectionSetReward(
+  sim: ParkSimulation,
+  collectionId: YuleCollectionId
+): { ok: boolean; msg: string } {
+  if (sim.isHeadmasterPreview || sim.isVisitingHonorTour) {
+    return { ok: false, msg: 'Hãy về Trang Trại Hang Sóc để nhận thưởng Sổ Bộ Sưu Tập Trang Trí!' };
+  }
+  const st = sim.homeStateWhileVisiting ?? sim.state;
+  const alm = ensureCollectionAlmanacState(st);
+  if (!Array.isArray(alm.claimedDecoSets)) {
+    alm.claimedDecoSets = [];
+  }
+  const sets = getDecoCollectionBookSets(sim);
+  const targetSet = sets.find((s) => s.id === collectionId);
+  if (!targetSet) {
+    return { ok: false, msg: 'Bộ sưu tập trang trí không hợp lệ!' };
+  }
+  if (targetSet.claimed) {
+    return { ok: false, msg: `Bạn đã nhận thưởng bộ "${targetSet.titleVi}" rồi!` };
+  }
+  if (!targetSet.canClaim) {
+    return {
+      ok: false,
+      msg: `Cần sở hữu tối thiểu ${targetSet.milestoneTarget} món thuộc bộ "${targetSet.titleVi}" (hiện có ${targetSet.owned}/${targetSet.milestoneTarget})!`,
+    };
+  }
+
+  alm.claimedDecoSets.push(collectionId);
+  st.galleons += targetSet.rewardSickle;
+  st.finance.harvestRevenue += targetSet.rewardSickle;
+  if (targetSet.rewardCompost) {
+    st.herbalCompost = Math.min(99999, Math.max(0, Math.floor(st.herbalCompost ?? 0)) + targetSet.rewardCompost);
+  }
+  if (targetSet.rewardMorningDew) {
+    st.morningDewPhials = Math.min(99, Math.max(0, Math.floor(st.morningDewPhials ?? 0)) + targetSet.rewardMorningDew);
+  }
+  if (targetSet.rewardTimeSand) {
+    st.timeSand += targetSet.rewardTimeSand;
+    sim.onRewardFly?.('sand', targetSet.rewardTimeSand);
+  }
+  if (targetSet.rewardMugglePlug) {
+    const barn = sim.ensureFarmBarn();
+    barn.goods.muggle_plug_kit = (barn.goods.muggle_plug_kit ?? 0) + targetSet.rewardMugglePlug;
+  }
+  sim.syncClaimedHomePrimitivesToVisitState();
+  sim.addHarvestFeastPoints(18);
+  sim.onRewardFly?.('galleons', targetSet.rewardSickle);
+  sim.audio.playLevelUp();
+  const msg = `🎁 Đã hoàn tất bộ "${targetSet.titleVi}": ${targetSet.rewardLabelVi}!`;
+  sim.onToast?.(msg, targetSet.emoji);
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return { ok: true, msg };
 }

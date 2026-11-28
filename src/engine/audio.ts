@@ -120,16 +120,43 @@ const FALLBACK_PROFILES: Record<BgmMood, FallbackProfile> = {
   },
 };
 
+function resolveAudioAssetBaseUrl(): string {
+  const envBase =
+    typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL;
+  if (envBase && envBase !== '/') {
+    return envBase.endsWith('/') ? envBase : `${envBase}/`;
+  }
+  return '/game/trang-trai-hang-soc/';
+}
+
+const AUDIO_ASSET_BASE = resolveAudioAssetBaseUrl();
+const FEMALE_VOICES: ReadonlySet<string> = new Set(['molly', 'hermione', 'luna', 'ginny']);
+
+const PENTATONIC_HARVEST_SCALE_HZ = [
+  523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51,
+] as const;
+
+/**
+ * Maps a harvest streak index (0..7) to its C-major pentatonic pitch (C5 -> E6),
+ * clamping safely for out-of-range or non-finite inputs.
+ */
+export function getPentatonicHarvestFreq(streakIndex: number): number {
+  const raw = Number.isFinite(streakIndex) ? Math.floor(streakIndex) : 0;
+  const clamped = Math.max(0, Math.min(PENTATONIC_HARVEST_SCALE_HZ.length - 1, raw));
+  return PENTATONIC_HARVEST_SCALE_HZ[clamped];
+}
+
 /**
  * Rendered background music tracks (public/audio/*.mp3). These are real instrument
  * recordings rendered offline by tools/make-bgm.py across 5 adaptive moods.
  */
 export const BGM_TRACKS: Record<BgmMood, string> = {
-  day: '/game/trang-trai-hang-soc/audio/bgm_day.mp3',
-  night: '/game/trang-trai-hang-soc/audio/bgm_night.mp3',
-  festival: '/game/trang-trai-hang-soc/audio/bgm_festival.mp3',
-  storm: '/game/trang-trai-hang-soc/audio/bgm_storm.mp3',
-  rain: '/game/trang-trai-hang-soc/audio/bgm_rain.mp3',
+  day: `${AUDIO_ASSET_BASE}audio/bgm_day.mp3`,
+  night: `${AUDIO_ASSET_BASE}audio/bgm_night.mp3`,
+  festival: `${AUDIO_ASSET_BASE}audio/bgm_festival.mp3`,
+  storm: `${AUDIO_ASSET_BASE}audio/bgm_storm.mp3`,
+  rain: `${AUDIO_ASSET_BASE}audio/bgm_rain.mp3`,
 };
 
 export type SfxAtlasCueId =
@@ -158,7 +185,7 @@ export type SfxAtlasCueId =
 
 export type FootstepSurface = 'grass' | 'stone' | 'wood';
 
-export const SFX_ATLAS_URL = '/game/trang-trai-hang-soc/audio/sfx_atlas.mp3';
+export const SFX_ATLAS_URL = `${AUDIO_ASSET_BASE}audio/sfx_atlas.mp3`;
 
 export const SFX_ATLAS_CUES: Record<SfxAtlasCueId, { offset: number; duration: number }> = {
   click: { offset: 0.0, duration: 0.35 },
@@ -248,6 +275,39 @@ interface BgmSlot {
   targetGain: number; // Normalized target gain [0.0 .. 1.0]
 }
 
+const ORGANIC_FOLEY_CUES: ReadonlySet<SfxAtlasCueId> = new Set([
+  'harvest',
+  'water',
+  'place',
+  'click',
+  'coin_chime',
+  'crate_crack',
+  'chess_clack',
+  'pet_chirp',
+  'hearth_crackle',
+  'orchard_birds',
+]);
+
+/**
+ * Pillar 5: Organic Foley Micro-Variation (prevents robotic machine-gun repetition on rapid farm actions).
+ * Applies natural subtle pitch variance (+-4.5%) and warm acoustic shelf timbre shift (+-1.6 dB)
+ * while keeping musical fanfares & pitched chimes strictly in tune.
+ */
+export function computeFoleyPlaybackVariation(
+  cue: SfxAtlasCueId,
+  consecutiveHits: number,
+  rand01: number
+): { rateMult: number; shelfGainDb: number } {
+  if (!ORGANIC_FOLEY_CUES.has(cue)) {
+    return { rateMult: 1.0, shelfGainDb: 0 };
+  }
+  const centered = Math.max(-1, Math.min(1, rand01 * 2 - 1));
+  const stepNudge = consecutiveHits > 0 ? ((consecutiveHits % 3) - 1) * 0.018 : 0;
+  const rateMult = Math.max(0.93, Math.min(1.07, 1.0 + centered * 0.042 + stepNudge));
+  const shelfGainDb = Number((centered * 1.6).toFixed(2));
+  return { rateMult, shelfGainDb };
+}
+
 export class MagicalAudio {
   private ctx: AudioContext | null = null;
   public enabled = true; // SFX enabled
@@ -255,8 +315,9 @@ export class MagicalAudio {
   public externalBgmActive = false; // True when streaming direct YouTube BGM (0 server bandwidth)
   public readonly ceiling = new AudioCeilingController();
   private unlocked = false;
-  private streakCount = 0;
-  private lastStreakTime = 0;
+  private harvestStreakCount = 0;
+  private lastHarvestChimeAt = 0;
+  private lastHudArrivalClinkAt = 0;
 
   private bgmStep = 0;
   private bgmAcc = 0;
@@ -276,14 +337,48 @@ export class MagicalAudio {
   private rainSource: AudioBufferSourceNode | null = null;
   private rainGain: GainNode | null = null;
   private lastRainLevel = -1;
+  private pendingRainLevel: number | null = null;
   private riverSource: AudioBufferSourceNode | null = null;
   private riverGain: GainNode | null = null;
   private lastRiverLevel = -1;
+  private pendingRiverLevel: number | null = null;
   private sfxAtlasBuffer: AudioBuffer | null = null;
   private sfxAtlasLoading = false;
+  private readonly lastFoleyCueStamp = new Map<SfxAtlasCueId, { atMs: number; hits: number }>();
   private masterFilter: BiquadFilterNode | null = null;
   private modalMuffled = false;
   private sfxVoiceTimestamps: number[] = [];
+  private unlockListenersRemoved = false;
+
+  private flushPendingAmbience(): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.modalMuffled) {
+      this.setModalMuffle(true);
+    }
+    if (this.pendingRainLevel !== null) {
+      const target = this.pendingRainLevel;
+      this.pendingRainLevel = null;
+      this.setRainIntensity(target);
+    }
+    if (this.pendingRiverLevel !== null) {
+      const target = this.pendingRiverLevel;
+      this.pendingRiverLevel = null;
+      this.setRiverAmbienceIntensity(target);
+    }
+  }
+
+  private resumeCtxSafely(ctx: AudioContext): void {
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.flushPendingAmbience();
+        }).catch(() => {});
+      }
+    } catch {
+      // Ignore resume errors on restricted platforms
+    }
+  }
 
   /** Polyphony cap (max 5 non-essential SFX / 120ms) chống méo tiếng khi vuốt thu hoạch hàng loạt kiểu Hay Day. */
   public canPlaySfxVoice(nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now(), highPriority = false): boolean {
@@ -310,7 +405,8 @@ export class MagicalAudio {
     try {
       const src = ctx.createMediaElementSource(slot.audio);
       const gain = ctx.createGain();
-      gain.gain.value = 0;
+      const musicBus = this.ceiling.getEffectiveBusGain('music');
+      gain.gain.value = Math.max(0, Math.min(1, slot.gain * this.bgmMasterVolume * musicBus));
       src.connect(gain);
       gain.connect(this.getMasterOutput(ctx));
       slot.mediaSource = src;
@@ -327,21 +423,35 @@ export class MagicalAudio {
     this.slotB = this.initBgmSlot('B');
 
     if (typeof window === 'undefined') return;
+    const removeUnlockListeners = () => {
+      if (this.unlockListenersRemoved || typeof window === 'undefined') return;
+      this.unlockListenersRemoved = true;
+      window.removeEventListener?.('pointerdown', unlockHandler);
+      window.removeEventListener?.('touchend', unlockHandler);
+      window.removeEventListener?.('click', unlockHandler);
+      window.removeEventListener?.('keydown', unlockHandler);
+    };
     const unlockHandler = () => {
       this.unlocked = true;
       const ctx = this.ensureCtx();
       if (ctx && (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted')) {
-        ctx.resume().catch(() => {});
+        this.resumeCtxSafely(ctx);
+      } else if (ctx && ctx.state === 'running') {
+        this.flushPendingAmbience();
       }
       this.ensureSfxAtlasLoaded();
-      // If BGM should be active, trigger play on the currently targeted slot
+      // If BGM should be active, attach Web Audio gain route BEFORE play() so iOS Safari never blasts 100% volume
       if (this.bgmEnabled && !this.externalBgmActive) {
         const active = this.activeSlotId === 'A' ? this.slotA : this.slotB;
         if (active.audio && active.audio.paused && active.targetGain > 0) {
+          this.ensureBgmWebAudioRoute(active);
           active.audio.play().then(() => {
             this.bgmFileAvailable = true;
           }).catch(() => {});
         }
+      }
+      if (ctx && ctx.state === 'running') {
+        removeUnlockListeners();
       }
     };
     window.addEventListener('pointerdown', unlockHandler, { passive: true });
@@ -427,16 +537,32 @@ export class MagicalAudio {
     if (!ctx || ctx.state !== 'running') return false;
     const def = SFX_ATLAS_CUES[cue];
     const now = ctx.currentTime;
+    const nowMs = Date.now();
+    const prev = this.lastFoleyCueStamp.get(cue);
+    const consecutiveHits = prev && nowMs - prev.atMs < 950 ? prev.hits + 1 : 0;
+    this.lastFoleyCueStamp.set(cue, { atMs: nowMs, hits: consecutiveHits });
+    const foleyVar = computeFoleyPlaybackVariation(cue, consecutiveHits, Math.random());
+    const finalRate = Math.max(0.5, Math.min(2.4, playbackRate * foleyVar.rateMult));
+
     const src = ctx.createBufferSource();
     src.buffer = this.sfxAtlasBuffer;
-    src.playbackRate.setValueAtTime(Math.max(0.5, Math.min(2.4, playbackRate)), now);
+    src.playbackRate.setValueAtTime(finalRate, now);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(Math.max(0.001, gainVal), now);
     gain.gain.exponentialRampToValueAtTime(
       0.0001,
-      now + Math.max(0.06, def.duration / Math.max(0.6, playbackRate))
+      now + Math.max(0.06, def.duration / Math.max(0.6, finalRate))
     );
-    src.connect(gain);
+    if (Math.abs(foleyVar.shelfGainDb) > 0.15 && typeof ctx.createBiquadFilter === 'function') {
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.setValueAtTime(2400, now);
+      shelf.gain.setValueAtTime(foleyVar.shelfGainDb, now);
+      src.connect(shelf);
+      shelf.connect(gain);
+    } else {
+      src.connect(gain);
+    }
     this.connectWithOptionalPan(ctx, gain, pan);
     src.start(now, def.offset, def.duration);
     return true;
@@ -484,7 +610,7 @@ export class MagicalAudio {
       (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') &&
       this.unlocked
     ) {
-      this.ctx.resume().catch(() => {});
+      this.resumeCtxSafely(this.ctx);
     }
     return this.ctx;
   }
@@ -513,10 +639,11 @@ export class MagicalAudio {
         incoming.audio.src = trackSrc;
         incoming.audio.currentTime = 0;
       }
-      if (incoming.gain <= 0) {
+      if (incoming.gain <= 0 && !incoming.gainNode) {
         incoming.audio.volume = 0;
       }
       if (this.unlocked && this.bgmEnabled) {
+        this.ensureBgmWebAudioRoute(incoming);
         incoming.audio
           .play()
           .then(() => {
@@ -632,20 +759,18 @@ export class MagicalAudio {
 
   public setRainIntensity(intensity: number): void {
     const level = this.enabled && this.unlocked ? Math.max(0, Math.min(1, intensity)) : 0;
-    if (Math.abs(level - this.lastRainLevel) < 0.01) return;
-    this.lastRainLevel = level;
-
-    const ctx = this.ensureCtx(level > 0);
-    if (!ctx) return;
-
     if (level <= 0) {
+      this.pendingRainLevel = null;
+      if (Math.abs(level - this.lastRainLevel) < 0.01 && !this.rainSource) return;
+      this.lastRainLevel = 0;
+      const ctx = this.ensureCtx(false);
       if (this.rainSource && this.rainGain) {
         const srcToStop = this.rainSource;
         const gainToStop = this.rainGain;
         this.rainSource = null;
         this.rainGain = null;
         try {
-          if (ctx.state === 'running') {
+          if (ctx && ctx.state === 'running') {
             gainToStop.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.18);
           }
         } catch {
@@ -666,7 +791,15 @@ export class MagicalAudio {
       return;
     }
 
-    if (level > 0 && ctx.state === 'running' && !this.rainSource) {
+    if (Math.abs(level - this.lastRainLevel) < 0.01 && this.rainSource) return;
+    const ctx = this.ensureCtx(true);
+    if (!ctx || ctx.state !== 'running') {
+      // Defer until AudioContext resumes so rain never gets stuck silent on iOS Safari
+      this.pendingRainLevel = level;
+      return;
+    }
+
+    if (!this.rainSource) {
       const src = ctx.createBufferSource();
       src.buffer = this.getNoiseBuffer(ctx);
       src.loop = true;
@@ -692,28 +825,29 @@ export class MagicalAudio {
       this.rainGain = gain;
     }
 
-    if (this.rainGain && ctx.state === 'running') {
-      const targetGain = Math.max(0.0001, level * 0.036);
+    this.lastRainLevel = level;
+    this.pendingRainLevel = null;
+    if (this.rainGain) {
+      const ambBus = this.ceiling.getEffectiveBusGain('ambience');
+      const targetGain = Math.max(0.0001, level * 0.036 * ambBus);
       this.rainGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.35);
     }
   }
 
   public setRiverAmbienceIntensity(intensity: number): void {
     const level = this.enabled && this.unlocked ? Math.max(0, Math.min(1, intensity)) : 0;
-    if (Math.abs(level - this.lastRiverLevel) < 0.01) return;
-    this.lastRiverLevel = level;
-
-    const ctx = this.ensureCtx(level > 0.002);
-    if (!ctx) return;
-
     if (level <= 0.001) {
+      this.pendingRiverLevel = null;
+      if (Math.abs(level - this.lastRiverLevel) < 0.01 && !this.riverSource) return;
+      this.lastRiverLevel = 0;
+      const ctx = this.ensureCtx(false);
       if (this.riverSource && this.riverGain) {
         const srcToStop = this.riverSource;
         const gainToStop = this.riverGain;
         this.riverSource = null;
         this.riverGain = null;
         try {
-          if (ctx.state === 'running') {
+          if (ctx && ctx.state === 'running') {
             gainToStop.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.22);
           }
         } catch {
@@ -734,7 +868,15 @@ export class MagicalAudio {
       return;
     }
 
-    if (level > 0.002 && ctx.state === 'running' && !this.riverSource) {
+    if (Math.abs(level - this.lastRiverLevel) < 0.01 && this.riverSource) return;
+    const ctx = this.ensureCtx(level > 0.002);
+    if (!ctx || ctx.state !== 'running') {
+      // Defer until AudioContext resumes so river ambience never gets stuck silent on iOS Safari
+      this.pendingRiverLevel = level;
+      return;
+    }
+
+    if (level > 0.002 && !this.riverSource) {
       const src = ctx.createBufferSource();
       src.buffer = this.getNoiseBuffer(ctx);
       src.loop = true;
@@ -756,7 +898,9 @@ export class MagicalAudio {
       this.riverGain = gain;
     }
 
-    if (this.riverGain && ctx.state === 'running') {
+    this.lastRiverLevel = level;
+    this.pendingRiverLevel = null;
+    if (this.riverGain) {
       const targetGain = Math.max(0.0001, level * 0.028);
       this.riverGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.35);
     }
@@ -764,6 +908,8 @@ export class MagicalAudio {
 
   public playThunder(intensity = 0.75, delaySec = 0.35): void {
     if (!this.enabled || !this.unlocked) return;
+    const ambGain = this.ceiling.getEffectiveBusGain('ambience');
+    if (ambGain <= 0.001) return;
     const ctx = this.ensureCtx();
     if (!ctx || ctx.state !== 'running') return;
 
@@ -780,21 +926,23 @@ export class MagicalAudio {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.085 * intensity), start + 0.09);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.085 * intensity * ambGain), start + 0.09);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
     src.connect(lp);
     lp.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getMasterOutput(ctx));
     src.start(start);
     src.stop(start + dur + 0.05);
   }
 
   public playFlyTick(step = 0): void {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canPlaySfxVoice()) return;
+    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return;
     const notes = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
     const freq = notes[step % notes.length];
-    this.playTone(freq, 0.14, 'sine', 0.048, 0);
+    this.playTone(freq, 0.14, 'sine', 0.048 * sfxGain, 0);
   }
 
   /**
@@ -838,11 +986,12 @@ export class MagicalAudio {
    */
   public playComboChime(step = 0, pan = 0): void {
     this.ceiling.triggerIntensityPulse(0.14);
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canPlaySfxVoice()) return;
+    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return;
     const pentatonicRatios = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2];
     const ratio = pentatonicRatios[Math.min(pentatonicRatios.length - 1, Math.max(0, step))];
     const freq = 523.25 * ratio;
-    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
     if (this.playAtlasCue('harvest', 0.32 * sfxGain, Math.min(2.2, ratio), pan)) return;
     this.playTone(freq, 0.2, 'sine', 0.068 * sfxGain, 0, pan);
     this.playTone(freq * 1.5, 0.24, 'triangle', 0.034 * sfxGain, 0.035, pan);
@@ -871,8 +1020,9 @@ export class MagicalAudio {
   }
 
   public playCoinChime(pan = 0): void {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canPlaySfxVoice()) return;
     const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return;
     if (this.playAtlasCue('coin_chime', 0.34 * sfxGain, 0.98 + Math.random() * 0.05, pan)) return;
     this.playTone(2093.0, 0.12, 'sine', 0.045 * sfxGain, 0, pan);
     this.playTone(2637.02, 0.16, 'sine', 0.042 * sfxGain, 0.06, pan);
@@ -884,8 +1034,8 @@ export class MagicalAudio {
   public playVillagerVoiceBark(villagerId: string, pan = 0): void {
     const voiceGain = this.ceiling.getEffectiveBusGain('voice');
     if (!this.enabled || voiceGain <= 0.01) return;
-    const warmIds = new Set(['molly', 'hermione', 'luna', 'ginny']);
-    const cue: SfxAtlasCueId = warmIds.has(villagerId)
+    const isWarmVoice = FEMALE_VOICES.has(villagerId);
+    const cue: SfxAtlasCueId = isWarmVoice
       ? 'villager_hello_warm'
       : 'villager_hello_jolly';
     let idHash = 0;
@@ -894,7 +1044,7 @@ export class MagicalAudio {
     }
     const pitchShift = 0.94 + (idHash % 13) * 0.01;
     if (this.playAtlasCue(cue, 0.36 * voiceGain, pitchShift, pan)) return;
-    const base = warmIds.has(villagerId) ? 440 : 246.94;
+    const base = isWarmVoice ? 440 : 246.94;
     this.playTone(base * pitchShift, 0.13, 'sine', 0.042 * voiceGain, 0, pan);
     this.playTone(base * 1.25 * pitchShift, 0.18, 'triangle', 0.036 * voiceGain, 0.11, pan);
   }
@@ -917,6 +1067,9 @@ export class MagicalAudio {
   ): void {
     this.ceiling.tick(dt);
     if (!this.unlocked) return;
+    if (this.enabled && !this.sfxAtlasBuffer && !this.sfxAtlasLoading) {
+      this.ensureSfxAtlasLoaded();
+    }
 
     const rainTarget =
       weatherKind === 'storm'
@@ -941,27 +1094,28 @@ export class MagicalAudio {
 
       // Fallback procedural synthesis: used whenever rendered audio files cannot be decoded/played
       if (!this.bgmFileAvailable) {
+        const musicGain = this.ceiling.getEffectiveBusGain('music');
         const profile = FALLBACK_PROFILES[mood];
         this.bgmAcc += dt;
         if (this.bgmAcc >= profile.beatSec) {
           this.bgmAcc = 0;
           const ctx = this.ensureCtx();
-          if (ctx && ctx.state === 'running') {
+          if (ctx && ctx.state === 'running' && musicGain > 0.001) {
             const note = profile.melody[this.bgmStep % profile.melody.length];
-            this.playTone(note, profile.beatSec * 1.45, profile.melodyType, profile.melodyGain, 0);
+            this.playTone(note, profile.beatSec * 1.45, profile.melodyType, profile.melodyGain * musicGain, 0);
             if (profile.shimmerGain > 0) {
               this.playTone(
                 note * 2,
                 profile.beatSec * 0.75,
                 profile.shimmerType,
-                profile.shimmerGain,
+                profile.shimmerGain * musicGain,
                 0.01
               );
             }
             if (this.bgmStep % profile.bassInterval === 0) {
               const bNote =
                 profile.bass[Math.floor(this.bgmStep / profile.bassInterval) % profile.bass.length];
-              this.playTone(bNote, profile.beatSec * 2.4, profile.bassType, profile.bassGain, 0);
+              this.playTone(bNote, profile.beatSec * 2.4, profile.bassType, profile.bassGain * musicGain, 0);
             }
             this.bgmStep++;
           }
@@ -1245,20 +1399,153 @@ export class MagicalAudio {
     if (!this.enabled || !this.canPlaySfxVoice()) return;
     const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
     if (sfxGain <= 0.001) return;
-    const nowMs = performance.now();
-    if (nowMs - this.lastStreakTime < 900) {
-      this.streakCount = Math.min(10, this.streakCount + 1);
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this.lastHarvestChimeAt > 0 && nowMs - this.lastHarvestChimeAt <= 1650) {
+      this.harvestStreakCount = Math.min(
+        PENTATONIC_HARVEST_SCALE_HZ.length - 1,
+        this.harvestStreakCount + 1
+      );
     } else {
-      this.streakCount = 0;
+      this.harvestStreakCount = 0;
     }
-    this.lastStreakTime = nowMs;
-    const scaleNotes = [
-      523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98, 1760, 2093,
-    ];
-    const base = scaleNotes[this.streakCount];
-    if (this.playAtlasCue('harvest', 0.34 * sfxGain, Math.min(2.0, base / 523.25))) return;
-    this.playTone(base, 0.22, 'sine', 0.075 * sfxGain, 0);
-    this.playTone(base * 1.5, 0.28, 'triangle', 0.04 * sfxGain, 0.045);
+    this.lastHarvestChimeAt = nowMs;
+
+    const freq = getPentatonicHarvestFreq(this.harvestStreakCount);
+    const atlasRate = Math.min(2.0, freq / PENTATONIC_HARVEST_SCALE_HZ[0]);
+    const playedAtlas = this.playAtlasCue('harvest', 0.30 * sfxGain, atlasRate);
+
+    // Layer a soft warm triangle + sine pentatonic harmonic bell at the streak pitch
+    // alongside the crisp harvest pop (always routed through getMasterOutput(ctx)).
+    const layerMul = playedAtlas ? 0.62 : 1.0;
+    this.playTone(freq, 0.21, 'triangle', 0.056 * layerMul * sfxGain, 0);
+    this.playTone(freq * 1.5, 0.25, 'sine', 0.036 * layerMul * sfxGain, 0.022);
+    if (!playedAtlas) {
+      this.playTone(freq * 2.0, 0.14, 'sine', 0.018 * sfxGain, 0.04);
+    }
+  }
+
+  /**
+   * Soft crystalline porcelain/coin micro-tink played when flying rewards or harvested crops
+   * land inside their destination HUD pill (throttled >= 75ms, routed through getMasterOutput).
+   */
+  public playHudArrivalClink(
+    kind: 'galleons' | 'stars' | 'sand' | 'xp' | 'barn' = 'galleons',
+    arrivalIndex = 0
+  ): void {
+    if (!this.enabled) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this.lastHudArrivalClinkAt > 0 && nowMs - this.lastHudArrivalClinkAt < 75) return;
+    if (!this.canPlaySfxVoice(nowMs)) return;
+    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return;
+    this.lastHudArrivalClinkAt = nowMs;
+
+    const ctx = this.ensureCtx();
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
+      return;
+    }
+
+    const idx = Math.abs(Math.floor(Number.isFinite(arrivalIndex) ? arrivalIndex : 0));
+    const palette =
+      kind === 'stars'
+        ? [1046.5, 1318.51, 1567.98, 2093.0]
+        : kind === 'sand'
+          ? [1174.66, 1479.98, 1760.0, 2349.32]
+          : kind === 'xp'
+            ? [987.77, 1174.66, 1318.51, 1567.98]
+            : kind === 'barn'
+              ? [880.0, 1046.5, 1174.66, 1318.51]
+              : [1318.51, 1567.98, 1760.0, 2093.0];
+    const baseFreq = palette[idx % palette.length];
+    const now = ctx.currentTime;
+
+    // Primary crystalline clink
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = kind === 'barn' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.045);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.044 * sfxGain), now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+
+    osc.connect(gain);
+    gain.connect(this.getMasterOutput(ctx));
+    osc.start(now);
+    osc.stop(now + 0.13);
+
+    // Delicate porcelain/coin overtone shimmer
+    const over = ctx.createOscillator();
+    const overGain = ctx.createGain();
+    over.type = 'sine';
+    over.frequency.setValueAtTime(baseFreq * (kind === 'galleons' ? 1.98 : 1.5), now + 0.008);
+
+    overGain.gain.setValueAtTime(0.0001, now + 0.008);
+    overGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.018 * sfxGain), now + 0.015);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+    over.connect(overGain);
+    overGain.connect(this.getMasterOutput(ctx));
+    over.start(now + 0.008);
+    over.stop(now + 0.1);
+  }
+
+  /**
+   * Warm muted wooden knock (~180Hz -> 110Hz pitch drop over 45ms, routed through getMasterOutput)
+   * played when tapping buildings or farmland plots on the valley.
+   */
+  public playTactileWoodTap(): void {
+    if (!this.enabled || !this.canPlaySfxVoice()) return;
+    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return;
+    const ctx = this.ensureCtx();
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
+      return;
+    }
+
+    const now = ctx.currentTime;
+    const jitter = 0.96 + Math.random() * 0.08;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(180 * jitter, now);
+    osc.frequency.exponentialRampToValueAtTime(110 * jitter, now + 0.045);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.072 * sfxGain), now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
+
+    osc.connect(gain);
+    gain.connect(this.getMasterOutput(ctx));
+    osc.start(now);
+    osc.stop(now + 0.08);
+
+    // Subtle soft wood-grain overtone click
+    const over = ctx.createOscillator();
+    const overGain = ctx.createGain();
+    over.type = 'sine';
+    over.frequency.setValueAtTime(420 * jitter, now);
+    over.frequency.exponentialRampToValueAtTime(240 * jitter, now + 0.028);
+
+    overGain.gain.setValueAtTime(0.0001, now);
+    overGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.02 * sfxGain), now + 0.004);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+
+    over.connect(overGain);
+    overGain.connect(this.getMasterOutput(ctx));
+    over.start(now);
+    over.stop(now + 0.045);
   }
 
   /** Âm thanh pha lê ngân vang đặc trưng khi nổ Lộc Mùa Vàng (Hay Day Wheating Bonus Drop). */
@@ -1482,11 +1769,12 @@ export class MagicalAudio {
       (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') &&
       this.unlocked
     ) {
-      this.ctx.resume().catch(() => {});
+      this.resumeCtxSafely(this.ctx);
     }
     if (this.bgmEnabled && this.unlocked && !this.externalBgmActive) {
       const active = this.activeSlotId === 'A' ? this.slotA : this.slotB;
       if (active.audio && active.audio.paused && (active.gain > 0 || active.targetGain > 0)) {
+        this.ensureBgmWebAudioRoute(active);
         active.audio.play().catch(() => {});
       }
     }

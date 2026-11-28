@@ -61,14 +61,15 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
 
   it('contains zero NPCs by default across all 6 scored mini-games (Match-3, Caro/Mines, Sudoku, Chess/Fish, Blocks, Jigsaw)', () => {
     const sim = new ParkSimulation(new MagicalAudio());
-    expect(SCORED_LEADERBOARD_GAMES).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw']);
-    expect(ALL_LEADERBOARD_GAMES).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw']);
+    expect(SCORED_LEADERBOARD_GAMES).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm']);
+    expect(ALL_LEADERBOARD_GAMES).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm']);
     expect(isScoredLeaderboardGame('match3')).toBe(true);
     expect(isScoredLeaderboardGame('caro')).toBe(true);
     expect(isScoredLeaderboardGame('sudoku')).toBe(true);
     expect(isScoredLeaderboardGame('chess')).toBe(true);
     expect(isScoredLeaderboardGame('blocks')).toBe(true);
     expect(isScoredLeaderboardGame('jigsaw')).toBe(true);
+    expect(isScoredLeaderboardGame('farm')).toBe(true);
     expect(isScoredLeaderboardGame('seedquiz')).toBe(false);
 
     for (const gid of ALL_LEADERBOARD_GAMES) {
@@ -248,9 +249,9 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(valleySynced.entries.filter((e) => e.friendCode === 'HS-VKRM-88').length).toBe(1);
 
     const summaries = sim.getAllPersonalLeaderboardSummaries();
-    expect(summaries).toHaveLength(6);
+    expect(summaries).toHaveLength(7);
     const ids = summaries.map((s) => s.gameId);
-    expect(ids).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw']);
+    expect(ids).toEqual(['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm']);
 
     // Verify cloud merge deduplicates player's own friendCode while adding external cloud players
     const ownCode = sim.ensureNeighborSocial().playerFriendCode;

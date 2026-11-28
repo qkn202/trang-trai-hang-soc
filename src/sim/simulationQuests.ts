@@ -3,7 +3,6 @@
 
 import {
   computeEconomicCycleSeconds,
-  computeRealTimeBuildSeconds,
   FARM_CROPS,
   FARM_GOODS,
   FARM_WORKSHOP_RECIPES,
@@ -11,220 +10,69 @@ import {
   formatDurationCompactVi,
   getCatalogItem,
   getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
-  getWorkshopMaxQueueSlots,
   getWorkshopStarSpeedMultiplier,
-  PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
+import { getLevelInfo, getWinsRequiredForNextLevel, MAX_LEVEL } from '../data/levels';
 import {
   advanceHayDayHarvestDropMeter,
   getEffectiveWorkshopQueueCapacity,
   getWorkshopMasteryInfo,
 } from './hayDayFarming';
 import {
-  createDailyQuests,
+  computeApiaryPollinationInfo,
+  getHarvestFeastActivePerks,
+  getSeasonWorkshopSpeedMult,
+  recordMultitaskProgress,
+  RIVER_BOAT_EARLY_BIRD_WINDOW_SEC,
+} from './hayDay2026Depth';
+import {
+  createGardenQuest,
+  createInitialGardenQuests,
   createOwlOrderQuest,
+  GARDEN_QUEST_MILESTONE_EVERY,
+  GARDEN_QUEST_REROLL_COOLDOWN_MS,
+  GARDEN_QUEST_SLOTS,
+  GardenQuestContextOptions,
   HARVEST_FEAST_TIERS,
   STORY_QUESTS,
-  TUTORIAL_STEPS,
 } from '../data/quests';
 import {
-  ActiveSynergyResult,
   CRAFT_RECIPES,
   CRAFTED_TO_BARN_EQUIV,
   CraftRecipeDef,
   createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
   RAW_INGREDIENTS_INFO,
 } from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { getZonePuzzleStarCost, MATCH3_BOOSTERS, MAX_MATCH3_HEARTS } from '../data/match3Levels';
+import { getZoneAt, getZoneById } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
-  BuildReductionResult,
   CatalogItem,
   CraftedGoodId,
-  CreatureMorphVariant,
-  EscapedCreatureEntity,
   ExpressCargoCrate,
-  FarmBarnState,
   FarmCropId,
   FarmGoodId,
   FarmItemId,
   FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
   GameState,
   HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
-  HouseName,
-  IsoDirection,
-  LanguageQuizState,
-  LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
   Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
-  MinigameRescueContext,
-  PastureAnimalId,
-  MinigameTrialKind,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
   NeighborSocialState,
-  OfflineReport,
   PlacedBuilding,
-  PuzzleArcadeMode,
   QuestDef,
   QuestObjectiveType,
   RibbonUnveilCelebration,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
   ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
-import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getVietnamCalendarKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
+import { getVietnamCalendarKey } from './neighborSocial';
 import {
   FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
   createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
   createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
   formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
 } from './simulationData';
 import { farmGetOwlOrderSpotlightBonus } from './simulationFarm';
 import type { ParkSimulation } from './simulation';
-
-export function questsTryDropWizardCard(sim: ParkSimulation, _gx: number, _gy: number, _baseChance = 0.08): void {
-    // Chocolate Frog Wizard Card collection removed per design update.
-}
 
 export function questsGrantBuildingIngredientDrop(sim: ParkSimulation, 
     b: PlacedBuilding,
@@ -361,6 +209,12 @@ export function questsHarvestBuildingBubble(sim: ParkSimulation, uid: string): b
     if (g > 0) {
       questsRecordQuestProgress(sim, 'harvest_galleons', undefined, g);
     }
+    if (fruitCounts.size > 0) {
+      questsRecordQuestProgress(sim, 'harvest_crops', undefined, 1);
+    }
+    if (counts.size > 0) {
+      questsRecordQuestProgress(sim, 'craft_workshop', undefined, counts.size);
+    }
     if (item?.grantsButterbeer) {
       sim.state.stats.butterbeerServed++;
       questsRecordQuestProgress(sim, 'serve_butterbeer', undefined, 1);
@@ -379,14 +233,6 @@ export function questsHarvestBuildingBubble(sim: ParkSimulation, uid: string): b
     if (g > 0) {
       sim.onRewardFly?.('galleons', g, cx, cy);
     }
-    questsTryDropWizardCard(
-      sim,
-      cx,
-      cy,
-      sim.state.settings.weatherOverride === 'auto' && sim.getCurrentWeather().kind === 'fog'
-        ? 0.12
-        : 0.09
-    );
     sim.saveToStorage();
     sim.onUiChange?.();
     return true;
@@ -413,15 +259,13 @@ export function questsAddXp(sim: ParkSimulation, amount: number): void {
         if (bMeta) boosterGiftTag = ` +1 ${bMeta.emoji} ${bMeta.shortLabel}`;
       }
 
-      // Dual-Track Progression: mỗi Rương Mùa Gặt Nông Trại đóng góp tiến độ lên cấp
-      // (tối đa 50% thanh cấp độ ở cấp >= 4, hoặc giúp thăng cấp mượt ngay ở Lv 1–3)
+      // Dual-Track Progression (100% Pure-Gardening Path): mỗi Rương Mùa Gặt Nông Trại đóng góp +1 tiến độ lên cấp
+      // xuyên suốt tới Cấp 100 (mini-game vẫn lên cấp nhanh hơn, nhưng người chơi thuần làm vườn không bị chặn tường cấp độ).
       let levelProgAdded = 0;
       let leveledUp = false;
       for (let i = 0; i < chestsEarned && sim.state.level < MAX_LEVEL; i++) {
         const reqWins = getWinsRequiredForNextLevel(sim.state.level);
-        const farmCap = reqWins <= 1 ? 1 : Math.floor(reqWins * 0.5);
         const curProg = Math.max(0, Math.round(sim.state.puzzleLevelWinsProgress ?? 0));
-        if (curProg >= farmCap) break;
         const nextProg = curProg + 1;
         levelProgAdded++;
         if (nextProg >= reqWins) {
@@ -499,6 +343,97 @@ export function questsComputeObjectiveSnapshot(sim: ParkSimulation,
     return 0;
 }
 
+export function questsGetGardenContext(sim: ParkSimulation): Omit<GardenQuestContextOptions, 'excludeObjectives'> {
+    const now = Date.now();
+    let hasWorkshop = false;
+    let hasPasture = false;
+    for (const b of sim.state.buildings) {
+      if (now < b.constructEndsAt) continue;
+      const it = getCatalogItem(b.itemId);
+      if (!it) continue;
+      if (it.isAnimalPasturePlot || it.isCreatureHabitat) hasPasture = true;
+      if (questsGetWorkshopRecipesForBuilding(sim, it).length > 0) hasWorkshop = true;
+    }
+    const hasRiverBoat = Boolean(sim.state.supply?.cargoCrates?.length);
+    return { hasWorkshop, hasPasture, hasRiverBoat };
+}
+
+export function questsEnsureGardenQuests(sim: ParkSimulation): QuestDef[] {
+    const ctx = questsGetGardenContext(sim);
+    if (!Array.isArray(sim.state.gardenQuests) || sim.state.gardenQuests.length === 0) {
+      const startSeed = Math.max(0, Math.floor(sim.state.gardenQuestSeed ?? 0));
+      sim.state.gardenQuests = createInitialGardenQuests(sim.state.level, ctx, startSeed);
+      sim.state.gardenQuestSeed = startSeed + GARDEN_QUEST_SLOTS;
+      return sim.state.gardenQuests;
+    }
+    while (sim.state.gardenQuests.length < GARDEN_QUEST_SLOTS) {
+      const nextSeed = Math.max(0, Math.floor(sim.state.gardenQuestSeed ?? sim.state.gardenQuests.length));
+      sim.state.gardenQuestSeed = nextSeed + 1;
+      const activeObjectives = sim.state.gardenQuests.map((q) => q.objectiveType);
+      sim.state.gardenQuests.push(
+        createGardenQuest(sim.state.level, nextSeed, {
+          ...ctx,
+          excludeObjectives: activeObjectives,
+        })
+      );
+    }
+    return sim.state.gardenQuests;
+}
+
+export function questsGetGardenQuestSummary(sim: ParkSimulation): {
+    quests: QuestDef[];
+    completedTotal: number;
+    milestoneEvery: number;
+    streakToChest: number;
+    readyCount: number;
+} {
+    const quests = questsEnsureGardenQuests(sim);
+    const completedTotal = Math.max(0, Math.floor(sim.state.gardenQuestsCompleted ?? 0));
+    const streakToChest = completedTotal % GARDEN_QUEST_MILESTONE_EVERY;
+    const readyCount = quests.filter((q) => q.completed && !q.claimed).length;
+    return {
+      quests,
+      completedTotal,
+      milestoneEvery: GARDEN_QUEST_MILESTONE_EVERY,
+      streakToChest,
+      readyCount,
+    };
+}
+
+export function questsRerollGardenQuest(
+    sim: ParkSimulation,
+    questId: string,
+    nowMs = Date.now()
+): { ok: boolean; msg: string } {
+    if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
+      return { ok: false, msg: 'Chỉ có thể đổi Nhiệm Vụ Làm Vườn tại trang trại của bạn!' };
+    }
+    const list = questsEnsureGardenQuests(sim);
+    const idx = list.findIndex((q) => q.id === questId);
+    if (idx === -1) return { ok: false, msg: 'Không tìm thấy nhiệm vụ làm vườn này!' };
+    const cur = list[idx];
+    if (cur.completed) {
+      return { ok: false, msg: 'Nhiệm vụ này đã xong — hãy bấm Nhận thưởng để tự mở nhiệm vụ mới nhé!' };
+    }
+    if (!sim.state.sandboxMode && cur.rerollCooldownUntil && cur.rerollCooldownUntil > nowMs) {
+      const waitSec = Math.max(1, Math.ceil((cur.rerollCooldownUntil - nowMs) / 1000));
+      return { ok: false, msg: `Vui lòng chờ ${formatDurationCompactVi(waitSec)} trước khi đổi lại ô này!` };
+    }
+    const nextSeed = Math.max(0, Math.floor(sim.state.gardenQuestSeed ?? list.length)) + 1;
+    sim.state.gardenQuestSeed = nextSeed;
+    const exclude = list.map((q) => q.objectiveType);
+    const replacement = createGardenQuest(sim.state.level, nextSeed, {
+      ...questsGetGardenContext(sim),
+      excludeObjectives: exclude,
+    });
+    replacement.rerollCooldownUntil = nowMs + GARDEN_QUEST_REROLL_COOLDOWN_MS;
+    list[idx] = replacement;
+    sim.audio.playClick();
+    sim.saveToStorage();
+    sim.onUiChange?.();
+    return { ok: true, msg: `↻ Đã đổi sang nhiệm vụ mới: ${replacement.title}!` };
+}
+
 export function questsRecordQuestProgress(sim: ParkSimulation, type: QuestObjectiveType, targetId: string | undefined, delta: number): void {
     const storyRaw = STORY_QUESTS[sim.state.storyQuestIndex];
     if (storyRaw && storyRaw.objectiveType === type) {
@@ -508,7 +443,8 @@ export function questsRecordQuestProgress(sim: ParkSimulation, type: QuestObject
       }
     }
 
-    for (const q of [...sim.state.owlQuests, ...sim.state.dailyQuests]) {
+    const gardenList = questsEnsureGardenQuests(sim);
+    for (const q of [...gardenList, ...sim.state.owlQuests, ...sim.state.dailyQuests]) {
       if (q.claimed) continue;
       if (q.objectiveType === type && (!q.targetId || q.targetId === targetId)) {
         q.progress = Math.min(q.targetAmount, q.progress + delta);
@@ -520,6 +456,65 @@ export function questsRecordQuestProgress(sim: ParkSimulation, type: QuestObject
 }
 
 export function questsClaimQuest(sim: ParkSimulation, questId: string): boolean {
+    const gardenList = questsEnsureGardenQuests(sim);
+    const gardenIdx = gardenList.findIndex((q) => q.id === questId && q.completed && !q.claimed);
+    if (gardenIdx !== -1) {
+      const q = gardenList[gardenIdx];
+      q.claimed = true;
+      sim.state.galleons += q.rewardSickle;
+      sim.state.finance.harvestRevenue += q.rewardSickle;
+      sim.state.timeSand += q.rewardTimeSand;
+      questsAddXp(sim, q.rewardXp);
+      questsAddHarvestFeastPoints(sim, 8);
+      const farmXp = Math.max(8, Math.round(q.rewardFarmXp ?? 10));
+      sim.recordFarmScoreAction('garden_quest', {
+        pointsOverride: farmXp,
+        labelOverrideVi: `Làm Vườn: ${q.title}`,
+      });
+
+      const nextTotal = Math.max(0, Math.floor(sim.state.gardenQuestsCompleted ?? 0)) + 1;
+      sim.state.gardenQuestsCompleted = nextTotal;
+      let chestTag = '';
+      if (nextTotal % GARDEN_QUEST_MILESTONE_EVERY === 0) {
+        const chestSickle = Math.max(12, Math.round(14 + sim.state.level * 2.4));
+        const chestStars = 2;
+        sim.state.galleons += chestSickle;
+        sim.state.finance.harvestRevenue += chestSickle;
+        sim.state.timeSand += 1;
+        if (sim.state.match3) {
+          sim.state.match3.stars = Math.max(0, Math.floor(sim.state.match3.stars ?? 0)) + chestStars;
+        }
+        sim.state.morningDewPhials = Math.min(99, Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1);
+        sim.state.herbalCompost = Math.min(99999, Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 2);
+        sim.onRewardFly?.('sand', 1);
+        sim.onRewardFly?.('stars', chestStars);
+        chestTag = ` • 🎁 Rương Chuỗi ${nextTotal}: +${chestSickle} Sickle, +${chestStars} 🌟, +1 🧪 Sương Mai, +2 🌿 Phân Ủ & +1 ⏳ Cát!`;
+      }
+
+      const nextSeed = Math.max(0, Math.floor(sim.state.gardenQuestSeed ?? gardenList.length)) + 1;
+      sim.state.gardenQuestSeed = nextSeed;
+      const otherObjectives = gardenList
+        .filter((_, i) => i !== gardenIdx)
+        .map((x) => x.objectiveType);
+      otherObjectives.push(q.objectiveType);
+      gardenList[gardenIdx] = createGardenQuest(sim.state.level, nextSeed, {
+        ...questsGetGardenContext(sim),
+        excludeObjectives: otherObjectives,
+      });
+
+      sim.audio.playHarvestBubble();
+      if (chestTag) sim.audio.playLevelUp();
+      sim.onRewardFly?.('galleons', q.rewardSickle);
+      if (q.rewardTimeSand > 0) sim.onRewardFly?.('sand', q.rewardTimeSand);
+      sim.onToast?.(
+        `🌾 Hoàn thành nhiệm vụ làm vườn! +${q.rewardSickle} Sickle, +${q.rewardXp} XP & +${farmXp} Điểm Mùa Vụ${chestTag}`,
+        '🌾'
+      );
+      sim.saveToStorage();
+      sim.onUiChange?.();
+      return true;
+    }
+
     const story = questsGetActiveStoryQuest(sim);
     if (story && story.id === questId && story.completed) {
       sim.state.galleons += story.rewardSickle;
@@ -573,6 +568,12 @@ export function questsClaimQuest(sim: ParkSimulation, questId: string): boolean 
       sim.state.galleons += daily.rewardSickle;
       sim.state.timeSand += daily.rewardTimeSand;
       questsAddXp(sim, daily.rewardXp);
+      if (daily.rewardFarmXp && daily.rewardFarmXp > 0) {
+        sim.recordFarmScoreAction('garden_quest', {
+          pointsOverride: daily.rewardFarmXp,
+          labelOverrideVi: 'Nhiệm Vụ Làm Vườn Hàng Ngày',
+        });
+      }
       sim.audio.playSpell();
       sim.onRewardFly?.('galleons', daily.rewardSickle);
       if (daily.rewardTimeSand > 0) sim.onRewardFly?.('sand', daily.rewardTimeSand);
@@ -583,6 +584,169 @@ export function questsClaimQuest(sim: ParkSimulation, questId: string): boolean 
     }
 
     return false;
+}
+
+export interface ClaimAllReadyQuestsResult {
+  claimedCount: number;
+  totalSickle: number;
+  totalXp: number;
+  totalSand: number;
+  totalStars: number;
+  totalFarmXp: number;
+  gardenChestsEarned: number;
+}
+
+export function questsClaimAllReadyQuests(sim: ParkSimulation): ClaimAllReadyQuestsResult {
+  const empty: ClaimAllReadyQuestsResult = {
+    claimedCount: 0,
+    totalSickle: 0,
+    totalXp: 0,
+    totalSand: 0,
+    totalStars: 0,
+    totalFarmXp: 0,
+    gardenChestsEarned: 0,
+  };
+  if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) return empty;
+
+  let claimedCount = 0;
+  let totalSickle = 0;
+  let totalXp = 0;
+  let totalSand = 0;
+  let totalStars = 0;
+  let totalFarmXp = 0;
+  let gardenChestsEarned = 0;
+
+  // 1) Toàn bộ Nhiệm Vụ Làm Vườn Liên Hoàn đã xong -> nhận thưởng & tự làm mới ngay
+  const gardenList = questsEnsureGardenQuests(sim);
+  for (let idx = 0; idx < gardenList.length; idx++) {
+    const q = gardenList[idx];
+    if (!q.completed || q.claimed) continue;
+    q.claimed = true;
+    claimedCount++;
+    sim.state.galleons += q.rewardSickle;
+    sim.state.finance.harvestRevenue += q.rewardSickle;
+    sim.state.timeSand += q.rewardTimeSand;
+    totalSickle += q.rewardSickle;
+    totalSand += q.rewardTimeSand;
+    totalXp += q.rewardXp;
+    questsAddHarvestFeastPoints(sim, 8);
+
+    const farmXp = Math.max(8, Math.round(q.rewardFarmXp ?? 10));
+    const farmOutcome = sim.recordFarmScoreAction('garden_quest', {
+      pointsOverride: farmXp,
+      labelOverrideVi: `Làm Vườn: ${q.title}`,
+      silentToast: true,
+    });
+    totalFarmXp += farmXp;
+    if (farmOutcome.milestonesClearedDelta > 0) {
+      totalSickle += farmOutcome.rewardSickle;
+      totalSand += farmOutcome.rewardSand;
+      totalStars += farmOutcome.rewardStars;
+    }
+
+    const nextTotal = Math.max(0, Math.floor(sim.state.gardenQuestsCompleted ?? 0)) + 1;
+    sim.state.gardenQuestsCompleted = nextTotal;
+    if (nextTotal % GARDEN_QUEST_MILESTONE_EVERY === 0) {
+      const chestSickle = Math.max(12, Math.round(14 + sim.state.level * 2.4));
+      const chestStars = 2;
+      sim.state.galleons += chestSickle;
+      sim.state.finance.harvestRevenue += chestSickle;
+      sim.state.timeSand += 1;
+      if (sim.state.match3) {
+        sim.state.match3.stars = Math.max(0, Math.floor(sim.state.match3.stars ?? 0)) + chestStars;
+      }
+      sim.state.morningDewPhials = Math.min(99, Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1);
+      sim.state.herbalCompost = Math.min(99999, Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 2);
+      totalSickle += chestSickle;
+      totalSand += 1;
+      totalStars += chestStars;
+      gardenChestsEarned++;
+    }
+
+    const nextSeed = Math.max(0, Math.floor(sim.state.gardenQuestSeed ?? gardenList.length)) + 1;
+    sim.state.gardenQuestSeed = nextSeed;
+    const otherObjectives = gardenList
+      .filter((_, i) => i !== idx)
+      .map((x) => x.objectiveType);
+    otherObjectives.push(q.objectiveType);
+    gardenList[idx] = createGardenQuest(sim.state.level, nextSeed, {
+      ...questsGetGardenContext(sim),
+      excludeObjectives: otherObjectives,
+    });
+  }
+
+  // 2) Nhiệm Vụ Cốt Truyện đang hiển thị (nếu đã hoàn thành)
+  const story = questsGetActiveStoryQuest(sim);
+  if (story && story.completed) {
+    claimedCount++;
+    sim.state.galleons += story.rewardSickle;
+    sim.state.timeSand += story.rewardTimeSand;
+    sim.state.storyClaimedIds.push(story.id);
+    sim.state.storyQuestIndex += 1;
+    totalSickle += story.rewardSickle;
+    totalSand += story.rewardTimeSand;
+    totalXp += story.rewardXp;
+  }
+
+  // 3) Toàn bộ Nhiệm Vụ Hàng Ngày đã xong
+  for (const daily of sim.state.dailyQuests) {
+    if (!daily.completed || daily.claimed) continue;
+    daily.claimed = true;
+    claimedCount++;
+    sim.state.galleons += daily.rewardSickle;
+    sim.state.timeSand += daily.rewardTimeSand;
+    totalSickle += daily.rewardSickle;
+    totalSand += daily.rewardTimeSand;
+    totalXp += daily.rewardXp;
+    if (daily.rewardFarmXp && daily.rewardFarmXp > 0) {
+      const farmOutcome = sim.recordFarmScoreAction('garden_quest', {
+        pointsOverride: daily.rewardFarmXp,
+        labelOverrideVi: 'Nhiệm Vụ Làm Vườn Hàng Ngày',
+        silentToast: true,
+      });
+      totalFarmXp += daily.rewardFarmXp;
+      if (farmOutcome.milestonesClearedDelta > 0) {
+        totalSickle += farmOutcome.rewardSickle;
+        totalSand += farmOutcome.rewardSand;
+        totalStars += farmOutcome.rewardStars;
+      }
+    }
+  }
+
+  if (claimedCount === 0) return empty;
+
+  if (totalXp > 0) {
+    questsAddXp(sim, totalXp);
+  }
+  if (claimedCount >= 2 || gardenChestsEarned > 0 || totalStars > 0) {
+    sim.audio.playLevelUp();
+  } else {
+    sim.audio.playHarvestBubble();
+  }
+  if (totalSickle > 0) sim.onRewardFly?.('galleons', totalSickle);
+  if (totalStars > 0) sim.onRewardFly?.('stars', totalStars);
+  if (totalSand > 0) sim.onRewardFly?.('sand', totalSand);
+
+  const parts: string[] = [];
+  if (totalSickle > 0) parts.push(`+${totalSickle} Sickle`);
+  if (totalXp > 0) parts.push(`+${totalXp} XP`);
+  if (totalStars > 0) parts.push(`+${totalStars} 🌟`);
+  if (totalSand > 0) parts.push(`+${totalSand} ⏳`);
+  if (totalFarmXp > 0) parts.push(`+${totalFarmXp} 🌾 Mùa vụ`);
+  if (gardenChestsEarned > 0) parts.push(`🎁 ${gardenChestsEarned} Rương Chuỗi`);
+  sim.onToast?.(`🎁 Nhận trọn ${claimedCount} nhiệm vụ: ${parts.join(' · ')}!`, '🎁');
+
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return {
+    claimedCount,
+    totalSickle,
+    totalXp,
+    totalSand,
+    totalStars,
+    totalFarmXp,
+    gardenChestsEarned,
+  };
 }
 
 export function questsGetStoryAutoActionPreview(sim: ParkSimulation): {
@@ -994,16 +1158,37 @@ export function questsEnqueueWorkshopRecipe(sim: ParkSimulation, uid: string, re
     const now = Date.now();
     const starSpeed = getWorkshopStarSpeedMultiplier(b.stars);
     const masteryInfo = getWorkshopMasteryInfo(sim.state.workshopMastery?.[item.workshopGroupId] ?? 0);
+    const stormSpeedMult = sim.getCurrentWeather(now).kind === 'storm' ? 0.85 : 1.0;
+    const apiarySpeedMult =
+      item.workshopGroupId === 'cider_apiary'
+        ? computeApiaryPollinationInfo(sim, b.uid).speedMult
+        : 1.0;
+    const seasonWorkshopMult = getSeasonWorkshopSpeedMult(sim, item.workshopGroupId);
+    const feastWorkshopMult = getHarvestFeastActivePerks(sim).workshopSpeedMult;
     const slotOrder = (b.harvestCycleCount ?? 0) + (b.readyFarmGoods?.length ?? 0) + curQueue.length;
     const baseCraftSec = computeEconomicCycleSeconds(slotOrder, recipe.craftSec);
     const durMs = sim.state.sandboxMode
       ? 3000
-      : Math.max(5000, Math.round(baseCraftSec * starSpeed * masteryInfo.speedMult * 1000));
+      : Math.max(
+          5000,
+          Math.round(
+            baseCraftSec *
+              starSpeed *
+              masteryInfo.speedMult *
+              stormSpeedMult *
+              apiarySpeedMult *
+              seasonWorkshopMult *
+              feastWorkshopMult *
+              1000
+          )
+        );
     const startAt = curQueue.length > 0 ? Math.max(now, curQueue[curQueue.length - 1].endsAt) : now;
     const nextSlot = {
       goodId: recipe.goodId,
       startedAt: startAt,
       endsAt: startAt + durMs,
+      recipeId: recipe.id,
+      ...(recipe.chainTier ? { chainTier: recipe.chainTier } : {}),
     };
     b.workshopQueue = [...curQueue, nextSlot];
 
@@ -1012,6 +1197,7 @@ export function questsEnqueueWorkshopRecipe(sim: ParkSimulation, uid: string, re
     const durLabel = formatDurationCompactVi(Math.ceil(durMs / 1000));
     sim.audio.playPlace();
     sim.onBuildingTactile?.(b.uid);
+    questsRecordQuestProgress(sim, 'craft_workshop', recipe.goodId, 1);
     sim.spawnFloatingText(
       b.gx + item.width * 0.5,
       b.gy + item.height * 0.5,
@@ -1112,11 +1298,13 @@ export function questsFulfillFarmOwlOrder(sim: ParkSimulation, orderId: string):
     );
 
     const spotlightBonus = farmGetOwlOrderSpotlightBonus(sim, order);
+    const feastSickleMult = getHarvestFeastActivePerks(sim).harvestOrderSickleMult;
+    const baseOrderSickle = Math.round(order.rewardSickle * feastSickleMult);
     const nextStreak = (barn.deliveryStreak ?? 0) + 1;
     barn.deliveryStreak = nextStreak;
     const hitDeliveryStreak = nextStreak % 3 === 0;
-    const streakBonusSickle = hitDeliveryStreak ? Math.max(4, Math.round(order.rewardSickle * 0.2)) : 0;
-    const totalOrderSickle = order.rewardSickle + streakBonusSickle;
+    const streakBonusSickle = hitDeliveryStreak ? Math.max(4, Math.round(baseOrderSickle * 0.2)) : 0;
+    const totalOrderSickle = baseOrderSickle + streakBonusSickle;
 
     sim.state.galleons += totalOrderSickle;
     sim.state.finance.shopRevenue += totalOrderSickle;
@@ -1163,7 +1351,13 @@ export function questsFulfillFarmOwlOrder(sim: ParkSimulation, orderId: string):
     );
     questsRecordQuestProgress(sim, 'serve_butterbeer', undefined, 1);
     questsRecordQuestProgress(sim, 'harvest_galleons', undefined, order.rewardSickle);
+    questsRecordQuestProgress(sim, 'fulfill_owl_order', undefined, 1);
     sim.recordWeeklyDerbyProgress('owl_order', 1);
+    recordMultitaskProgress(sim, 'owl_order', 1);
+    sim.recordFarmScoreAction('owl_order', {
+      pointsOverride: order.isFeastMarquee ? 36 : 26,
+      labelOverrideVi: order.isFeastMarquee ? 'Đơn Cú Đại Tiệc' : 'Giao Đơn Hàng Cú',
+    });
 
     sim.owlSeedCounter += 1;
     barn.owlOrders[idx] = createCanonFarmOwlOrder(
@@ -1312,9 +1506,11 @@ export function questsGetBrewDurationSec(sim: ParkSimulation, recipe: CraftRecip
       (b) => getCatalogItem(b.itemId)?.isWorkshopBrewery && Date.now() >= b.constructEndsAt
     );
     const hasSynergy = !sim.isVisitingNeighbor && sim.activeSynergies.activeIds.has('combo_herb_brewery');
+    const isStorm = sim.getCurrentWeather().kind === 'storm';
     let sec = computeEconomicCycleSeconds(sim.state.supply?.brewCompletedCount ?? 0, recipe.brewSec);
     if (hasWorkshop) sec *= 0.55;
     if (hasSynergy) sec *= 0.78;
+    if (isStorm) sec *= 0.85;
     return Math.max(4, Math.round(sec));
 }
 
@@ -1390,6 +1586,7 @@ export function questsStartBrewing(sim: ParkSimulation, goodId: CraftedGoodId): 
       endsAt: Date.now() + durSec * 1000,
     };
     sim.audio.playSpell();
+    questsRecordQuestProgress(sim, 'craft_workshop', goodId, 1);
     sim.saveToStorage();
     sim.onUiChange?.();
     return { ok: true, msg: `🧪 Bắt đầu ủ ${recipe.name} (${formatDurationCompactVi(durSec)})!` };
@@ -1487,20 +1684,37 @@ export function questsCheckAndDepartCargoTrain(sim: ParkSimulation): {
 } {
   const allDone = sim.state.supply.cargoCrates.every((c) => c.fulfilled);
   if (!allDone) return { departed: false };
-  const bonusG = Math.max(1, Math.round((240 + sim.state.level * 40) / 5));
+  const now = Date.now();
+  const baseBonusG = Math.max(1, Math.round((240 + sim.state.level * 40) / 5));
+  const arrivedAt =
+    typeof sim.state.supply.boatArrivedAt === 'number' && sim.state.supply.boatArrivedAt > 0
+      ? sim.state.supply.boatArrivedAt
+      : now;
+  const isEarlyBird = now - arrivedAt <= RIVER_BOAT_EARLY_BIRD_WINDOW_SEC * 1000;
+  const earlyBirdSickle = isEarlyBird ? Math.max(1, Math.round(baseBonusG * 0.3)) : 0;
+  const bonusG = baseBonusG + earlyBirdSickle;
   const bonusXp = Math.round(160 + sim.state.level * 25);
   sim.state.galleons += bonusG;
   sim.state.timeSand += 2;
+  if (isEarlyBird) {
+    sim.state.herbalCompost = Math.min(
+      99999,
+      Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
+    );
+  }
   questsAddXp(sim, bonusXp);
   sim.state.stats.cargoTrainsSent = (sim.state.stats.cargoTrainsSent ?? 0) + 1;
+  sim.recordFarmScoreAction('cargo_depart', { nowMs: now });
   sim.state.supply.cargoTrainIndex += 1;
+  sim.state.supply.boatArrivedAt = now;
   sim.state.supply.cargoCrates = createCargoCrates(
     sim.state.level,
     sim.state.supply.cargoTrainIndex
   );
   sim.audio.playTrainWhistle();
   sim.launchFireworksShow(6);
-  const msg = `🚂 Tuuu!! Tàu Hàng Tốc Hành xuất bến! Thưởng trọn chuyến +${bonusG} Sickle, +${bonusXp} XP & +2⏳ Cát Thời Gian!`;
+  const earlyTag = isEarlyBird ? ` (Xuất bến sớm +${earlyBirdSickle} Sickle & +1 🌿 Phân Ủ!)` : '';
+  const msg = `🚂 Tuuu!! Tàu Hàng Tốc Hành xuất bến! Thưởng trọn chuyến +${bonusG} Sickle, +${bonusXp} XP & +2⏳ Cát Thời Gian!${earlyTag}`;
   sim.onToast?.(msg, '🚂');
   return { departed: true, msg };
 }
@@ -1534,7 +1748,9 @@ export function questsFulfillCargoCrate(sim: ParkSimulation, crateId: string): {
     sim.state.timeSand += crate.rewardTimeSand;
     questsAddXp(sim, crate.rewardXp);
     questsRecordQuestProgress(sim, 'harvest_galleons', undefined, crate.rewardSickle);
+    questsRecordQuestProgress(sim, 'load_river_boat', undefined, 1);
     sim.recordWeeklyDerbyProgress('cargo_crate', 1);
+    sim.recordFarmScoreAction('cargo_crate');
     sim.audio.playHarvestBubble();
 
     const departure = questsCheckAndDepartCargoTrain(sim);
@@ -1585,6 +1801,9 @@ export function questsUnveilBuilding(sim: ParkSimulation, uid: string): RibbonUn
       feast.unveilsCompleted = (feast.unveilsCompleted ?? 0) + 1;
       questsAddHarvestFeastPoints(sim, feastPoints);
       questsRecordQuestProgress(sim, 'harvest_galleons', undefined, bonusSickle);
+      sim.recordFarmScoreAction('building_unveil', {
+        labelOverrideVi: `Khánh thành ${item.name}`,
+      });
     }
 
     const targetZoneId = getZoneAt(target.gx, target.gy).id;
@@ -1664,11 +1883,19 @@ export function questsAddHarvestFeastPoints(sim: ParkSimulation, pts: number): {
     }
     const feast = questsEnsureHarvestFeast(sim);
     const maxPts = HARVEST_FEAST_TIERS[HARVEST_FEAST_TIERS.length - 1]?.pointsRequired ?? 5300;
+    const rawPts = Math.round(pts);
     const before = feast.points;
-    const after = Math.min(maxPts, before + Math.round(pts));
+    const after = Math.min(maxPts, before + rawPts);
     const added = Math.max(0, after - before);
+    const overflow = Math.max(0, before + rawPts - maxPts);
     feast.points = after;
-    feast.totalPointsAllTime = (feast.totalPointsAllTime ?? 0) + Math.round(pts);
+    feast.totalPointsAllTime = (feast.totalPointsAllTime ?? 0) + rawPts;
+    if (
+      overflow > 0 &&
+      (feast.claimedTiers.length >= HARVEST_FEAST_TIERS.length || after >= maxPts)
+    ) {
+      feast.endlessPoints = Math.min(999_999, Math.max(0, Math.floor(feast.endlessPoints ?? 0)) + overflow);
+    }
 
     const newlyUnlockedTiers: number[] = [];
     for (const def of HARVEST_FEAST_TIERS) {
@@ -1796,6 +2023,7 @@ export function questsStartNextHarvestFeastCycle(sim: ParkSimulation): { ok: boo
     feast.seasonCycle += 1;
     feast.points = 0;
     feast.claimedTiers = [];
+    feast.endlessPoints = 0;
     sim.audio.playLevelUp();
     sim.launchFireworksShow(12);
     const msg = `🎉 Khai hội Đại Tiệc Mùa Gặt Chu Kỳ #${feast.seasonCycle}! Mọi hoạt động nông trại & giải đố tiếp tục tích điểm nhận 30 mốc quà mới!`;

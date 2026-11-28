@@ -1,0 +1,1511 @@
+/* Extracted from src/styles/main.css (Đợt 6–8, Bottom Dock, Inspector, AAA Motion & 9-Slice Storybook Frame) */
+/* #tutorialCoachCard: 1 single Paper frame, readable 14px/400 instructional copy, zero nested boxes */
+#tutorialCoachCard.tutorial-coach-card {
+  gap: var(--hs-space-3);
+}
+#tutorialCoachCard .tutorial-body-col {
+  gap: var(--hs-space-1);
+}
+#tutorialCoachCard .tutorial-speaker-pill {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+}
+#tutorialCoachCard .tutorial-coach-title {
+  margin: 0;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-16);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.25;
+}
+#tutorialCoachCard :is(.tutorial-hint-strip, .tutorial-coach-dialogue) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.5;
+}
+#tutorialCoachCard .tutorial-footer-row {
+  margin-block-start: var(--hs-space-1);
+  gap: var(--hs-space-2);
+}
+#tutorialCoachCard .tutorial-reward-pill {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hs-ok);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-body);
+}
+#tutorialCoachCard .tutorial-ghost-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 40px;
+  min-inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 40px;
+  padding: 0;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: transparent;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-label);
+  box-shadow: none;
+}
+#tutorialCoachCard .tutorial-primary-cta {
+  min-block-size: 40px;
+  padding: 0 var(--hs-space-3);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-label);
+  animation: none;
+}
+#tutorialCoachCard [data-tutorial-focus] {
+  animation: none;
+  outline: none;
+}
+
+/* #inspectorPanel & #seedBrushTray / #pastureBrushTray: compact 1-frame Paper sheets, zero nested boxes */
+:is(#inspectorPanel, #seedBrushTray, #pastureBrushTray) {
+  border: var(--hs-line-shell) solid var(--hs-brass);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-paper);
+  color: var(--hs-ink);
+  box-shadow: var(--hs-shadow-float);
+}
+#inspectorPanel.inspector-panel {
+  padding: var(--hs-space-3);
+}
+#inspectorPanel .hs-insp-title {
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.2;
+}
+#inspectorPanel .hs-insp-stars {
+  color: var(--hs-gold-deep);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.1;
+}
+#inspectorPanel .hs-insp-meta {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.25;
+}
+#inspectorPanel .hs-insp-icon-btn {
+  inline-size: 40px;
+  min-inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 40px;
+  padding: 0;
+  border-width: var(--hs-line);
+  box-shadow: none;
+}
+#inspectorPanel :is(.quest-card-mini, .ws-inspector-board) {
+  margin: 0;
+  padding: var(--hs-space-2) 0;
+  border: 0;
+  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Minigame mode tabs: ≥40×40px touch target across all orientations (including short label «Cờ») */
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
+  min-inline-size: 40px;
+  min-block-size: 40px;
+}
+
+/* Portrait Sudoku: unified 1-row 1..9 numpad aspect ratio (496×561) with zero canvas distortion */
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-canvas-shell[data-pa-board-mode='sudoku'] {
+  aspect-ratio: 496 / 561;
+  width: min(100cqw, calc(100cqh * 496 / 561));
+}
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-canvas-shell[data-pa-board-mode='sudoku'] #paBoardCanvas {
+  aspect-ratio: 496 / 561;
+}
+
+/* Phone landscape (≤450px tall): companion joins tool row & Bánh Táo folds into «…» so side dock never clips */
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-controls-bar > .aaa-synergy-dock:empty {
+  display: none;
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) > .aaa-synergy-dock {
+    display: contents;
+  }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) .aaa-synergy-dock :is(.aaa-lbl-full, .aaa-comp-name, .aaa-comp-meter) {
+    display: none;
+  }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) :is(.aaa-synergy-dock > button, .pa-more-btn) {
+    justify-content: center;
+    gap: var(--hs-space-1);
+    min-inline-size: 0;
+    min-block-size: 40px;
+    padding: 0 var(--hs-space-2);
+    white-space: nowrap;
+  }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar .pa-more-btn .pa-more-lbl {
+    display: none;
+  }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar .pa-more-btn .pa-ico {
+    margin: 0;
+  }
+}
+
+/* Top-Layer toast stack: stays above #tutorialCoachCard[popover] and any open <dialog> */
+.owl-toast-stack[popover] {
+  inset: auto auto calc(98px + var(--hpvn-bottom)) 50%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.owl-toast-stack[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+dialog > .owl-toast-stack[popover] {
+  inset: 12px auto auto 50%;
+}
+#seedQuizDialog[open] > .owl-toast-stack[popover] {
+  inset: auto auto calc(16px + var(--hpvn-bottom)) 50%;
+}
+body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack[popover] {
+  inset: auto auto calc(96px + max(12px, var(--hpvn-bottom))) 50%;
+}
+body:has(#bottomDockWrap.ts-dock-open) .owl-toast-stack[popover],
+body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popover] {
+  inset: calc(max(10px, env(safe-area-inset-top)) + 64px) auto auto 50%;
+}
+
+/* Match-3 Rainbow Blast meter (upstream 0640abb): 40px touch floor, 11/700 token scale & portrait Floo clearance */
+#match3Dialog .m3-rainbow-meter,
+#match3Dialog[data-mg-layout='portrait'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
+  min-block-size: 40px;
+  padding: 4px 10px;
+  gap: var(--hs-space-2);
+  border-width: var(--hs-line);
+  box-shadow: none;
+}
+#match3Dialog :is(.m3-rainbow-lbl, .m3-rainbow-pct, .m3-rainbow-super-badge) {
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+}
+#match3Dialog[data-mg-layout='portrait'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
+  flex: 1 1 calc(100% - 20px);
+  margin-inline-end: 20px;
+}
+@media (max-width: 979px) and (orientation: landscape) {
+  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
+    gap: var(--hs-space-1);
+    padding: 4px var(--hs-space-2);
+  }
+  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-lbl {
+    display: none;
+  }
+  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-track {
+    min-inline-size: 28px;
+  }
+}
+
+/* Học Viện Thần Chú (#seedQuizDialog): unified single-stage layout + compact crop reward select + Floo tuck clearance */
+#seedQuizDialog .sq-root {
+  padding-inline: 2px;
+}
+#seedQuizDialog[open] :where(.sq-lang-tabs, .sq-view-switch) > * {
+  min-inline-size: 44px;
+  min-block-size: 42px;
+  padding-inline: var(--hs-space-3);
+}
+@media (max-width: 520px) {
+  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab {
+    flex: 1 1 0%;
+    min-inline-size: 44px;
+    padding-inline: var(--hs-space-2);
+  }
+  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab small {
+    display: none;
+  }
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-choice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-btn {
+  min-block-size: 42px;
+  padding: 5px var(--hs-space-2);
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll::-webkit-scrollbar {
+  display: none;
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll > .sq-format-chip {
+  flex: none;
+  white-space: nowrap;
+}
+#seedQuizDialog .sq-options-layout,
+#seedQuizDialog[data-mg-layout] .sq-options-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+#seedQuizDialog .sq-top-strip-head {
+  margin-block-end: 0;
+  gap: var(--hs-space-2);
+}
+#seedQuizDialog .sq-target-crop-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+#seedQuizDialog .sq-crop-select {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 320px;
+  min-block-size: 40px;
+}
+#seedQuizDialog .sq-sow-cta {
+  flex: none;
+  min-block-size: 40px;
+  padding: 0 var(--hs-space-3);
+  white-space: nowrap;
+}
+
+/* Bottom Brush Sheets (#seedBrushTray, #pastureBrushTray) & Plot Seed/Animal Pickers:
+   2-row compact header (1-row on Pasture), 1-piece segmented filter, single gold CTA, minimal-copy Paper cards */
+:is(#seedBrushTray, #pastureBrushTray) {
+  box-sizing: border-box;
+  max-inline-size: calc(100vw - 16px);
+  overflow-x: hidden;
+  padding: var(--hs-space-3);
+}
+:is(#seedBrushTray, #pastureBrushTray) .seed-tray-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-end: var(--hs-space-2);
+}
+:is(#seedBrushTray, #pastureBrushTray) .hs-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+:is(#seedBrushTray, #pastureBrushTray) .hs-tray-heading {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+}
+:is(#seedBrushTray, #pastureBrushTray) .seed-tray-title {
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(#seedBrushTray, #pastureBrushTray) .seed-tray-sub {
+  flex: none;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:is(#seedBrushTray, #pastureBrushTray) .hs-tray-close {
+  flex: none;
+  inline-size: 40px;
+  min-inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 40px;
+  padding: 0;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  box-shadow: none;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .sq-tray-quiz-cta {
+  flex: none;
+  min-block-size: 40px;
+  block-size: 40px;
+  padding: 0 10px;
+  border-width: var(--hs-line);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--hs-gold-deep);
+}
+:is(#seedBrushTray, #pastureBrushTray) :is(#btnSeedTrayBuyPlot, #btnSeedTrayBuyFlowerGarden, #btnPastureTrayBuyPlot) {
+  flex: none;
+  min-block-size: 40px;
+  block-size: 40px;
+  padding: 0 7px;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  white-space: nowrap;
+  box-shadow: none;
+}
+#seedBrushTray .hs-tray-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 1px;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-paper-2);
+  box-shadow: none;
+}
+#inspectorPanel .seed-filter-bar {
+  display: flex;
+  inline-size: 100%;
+}
+:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar > .seed-filter-pill {
+  flex: 1 1 auto;
+  min-inline-size: 40px;
+  min-block-size: 40px;
+  margin: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar > .seed-filter-pill:is(.active, [aria-pressed='true']) {
+  background: var(--hs-gold);
+  color: var(--hs-ink);
+  box-shadow: none;
+}
+#seedBrushTray .seed-tray-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-start: 0;
+}
+#seedBrushTray .seed-tray-actions::-webkit-scrollbar {
+  display: none;
+}
+#seedBrushTray .seed-tray-actions > .brass-btn {
+  flex: 0 0 auto;
+  min-block-size: 40px;
+  block-size: 40px;
+  padding: 0 8px;
+  font-size: var(--hs-text-12);
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  #seedBrushTray .seed-tray-actions {
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  #seedBrushTray .seed-tray-header {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--hs-space-2);
+    flex-wrap: wrap;
+  }
+  #seedBrushTray .hs-tray-head,
+  #seedBrushTray .hs-tray-toolbar {
+    display: contents;
+  }
+  #seedBrushTray .hs-tray-heading {
+    order: 1;
+  }
+  #seedBrushTray .seed-filter-bar {
+    order: 2;
+  }
+  #seedBrushTray .seed-tray-actions {
+    order: 3;
+    margin-inline-start: 0;
+  }
+  #seedBrushTray #btnSeedTrayOpenQuiz {
+    order: 4;
+    min-block-size: 44px;
+    block-size: 44px;
+  }
+  #seedBrushTray .hs-tray-close {
+    order: 5;
+    inline-size: 44px;
+    min-inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
+    bottom: calc(68px + var(--hpvn-bottom));
+    max-block-size: calc(100dvh - var(--hpvn-bottom) - 76px);
+  }
+  :is(#seedBrushTray, #pastureBrushTray) {
+    padding: var(--hs-space-2) var(--hs-space-3);
+  }
+}
+@media (max-width: 399px) {
+  :is(#seedBrushTray, #pastureBrushTray) {
+    padding-inline: 10px;
+  }
+  #seedBrushTray .seed-filter-bar > .seed-filter-pill {
+    padding: 0 5px;
+  }
+  #seedBrushTray :is(#btnSeedTrayBuyPlot, #btnSeedTrayBuyFlowerGarden) {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 349px) {
+  #seedBrushTray .hs-tray-toolbar > .seed-filter-bar,
+  #seedBrushTray .hs-tray-toolbar > .seed-tray-actions {
+    flex: 1 1 100%;
+  }
+  #seedBrushTray .hs-tray-toolbar > .seed-tray-actions > .brass-btn {
+    flex: 1 1 0;
+  }
+}
+:is(#seedBrushTray, #pastureBrushTray) .seed-tray-scroll {
+  gap: var(--hs-space-2);
+  padding: 2px 0;
+  scrollbar-width: none;
+  -webkit-mask: none;
+  mask: none;
+  animation: none;
+}
+:is(#seedBrushTray, #pastureBrushTray) .seed-tray-scroll::-webkit-scrollbar {
+  display: none;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot {
+  position: relative;
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  overflow: hidden;
+  box-shadow: none;
+}
+#inspectorPanel .seed-picker-grid > .seed-card-slot {
+  flex: initial;
+  min-inline-size: 0;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.out-of-seeds:not(.locked),
+#inspectorPanel .seed-picker-grid > .seed-card.out-of-seeds:not(.locked) {
+  border-style: dashed;
+  border-color: rgba(122, 86, 56, 0.55);
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.selected,
+#inspectorPanel .seed-picker-grid > .seed-card.selected {
+  border-color: var(--hs-gold-deep);
+  background: #fdf0ca;
+  box-shadow: inset 0 0 0 1px var(--hs-gold-deep);
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.locked {
+  opacity: 0.58;
+  filter: grayscale(0.45);
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot > .seed-tray-card {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 6px 7px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+#inspectorPanel .seed-picker-grid > .seed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 6px 8px;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  box-shadow: none;
+  transform: none;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge {
+  align-self: flex-end;
+  margin: 0 0 -3px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 999px;
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge.has-seed {
+  background: rgba(240, 178, 50, 0.24);
+  color: var(--hs-ink);
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge:is(.no-seed, .is-locked) {
+  background: rgba(122, 86, 56, 0.1);
+  color: var(--hs-ink-soft);
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-img {
+  inline-size: 40px;
+  block-size: 40px;
+  object-fit: contain;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: calc(2 * 1.25em);
+  padding-inline: 2px;
+  box-sizing: border-box;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.25;
+  text-align: center;
+}
+:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-meta {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn {
+  position: relative;
+  inset: auto;
+  transform: none;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.2);
+  border-radius: 0;
+  background: var(--hs-paper-2);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+:is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn::before {
+  content: none;
+}
+@media (hover: hover) {
+  :is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn:hover {
+    filter: none;
+    background: var(--hs-cream);
+  }
+  :is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot:not(.locked):hover {
+    border-color: var(--hs-gold-deep);
+  }
+}
+/* ===== /HPVN UI refresh — đợt 6 ===== */
+
+/* ===== HPVN UI refresh — đợt 7: Webapp frame/menu rules (Khu Vườn Hagrid parity), Bottom Dock + Play CTA, & Đơn Cú ===== */
+/* 1. Safe-area & frame grid (khu-vuon-hagrid/mobile-game.mjs + icon-hud.css):
+   GameEmbedShell already clears top/left/right safe-area insets; bridge.ts zeroes --host-inset-* inside HPVN so iOS
+   Home-Screen Web Apps never double-pad the status bar. All outer HUD edges share one 8px grid matching GameNavMenu. */
+:root {
+  --host-inset-top: env(safe-area-inset-top, 0px);
+  --host-inset-right: env(safe-area-inset-right, 0px);
+  --host-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --host-inset-left: env(safe-area-inset-left, 0px);
+  --hpvn-bottom: max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+}
+@media (max-width: 480px) {
+  :root {
+    --hpvn-bottom: calc(max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 66px);
+  }
+}
+
+.hud-shell-root .hud-frame-top {
+  top: max(8px, var(--host-inset-top, 0px));
+  right: max(8px, var(--host-inset-right, 0px));
+  left: max(8px, var(--host-inset-left, 0px));
+  padding: 0;
+}
+
+.hud-shell-root .ts-top-hud.hg-top-hud {
+  padding: 0 0 4px;
+}
+
+#btnHudRoundOrb.hud-round-orb-btn {
+  top: max(8px, var(--host-inset-top, 0px));
+  right: max(8px, var(--host-inset-right, 0px));
+}
+
+:root :is(#puzzleArcadeDialog, #match3Dialog, #seedQuizDialog)[open]:not([data-mg-rotate='90'], [data-mg-rotate='270']) :is(.pa-modal-inner, .m3-modal-inner, .sq-modal-inner) {
+  padding-top: max(4px, var(--host-inset-top, 0px));
+  padding-right: max(4px, var(--host-inset-right, 0px));
+  padding-bottom: max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+  padding-left: max(4px, var(--host-inset-left, 0px));
+}
+
+body:has(#bottomDockWrap.ts-dock-open) .owl-toast-stack[popover],
+body:has(:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel):not(.hidden)) .owl-toast-stack[popover],
+body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popover] {
+  inset: calc(max(8px, var(--host-inset-top, 0px)) + 60px) auto auto 50%;
+}
+
+/* 2. Menu Khu Vườn (#managePopoverMenu): matches Webapp + Khu Vườn Hagrid frame bounds across portrait, landscape & 58vw split-pane */
+.hud-floating-popover {
+  animation: none;
+}
+.hud-floating-popover.hg-garden-menu {
+  width: min(352px, calc(100dvw - max(8px, var(--host-inset-left, 0px)) - max(8px, var(--host-inset-right, 0px))));
+  max-height: calc(
+    100dvh
+    - max(8px, var(--host-inset-top, 0px))
+    - max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+    - 60px
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
+  display: none;
+}
+@media (max-width: 820px), (max-height: 620px) {
+  body:has(#managePopoverMenu:not(.hidden)) :is(.ts-corner-left, .ts-corner-right) {
+    display: none;
+  }
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
+    translate: none;
+  }
+}
+
+/* 3. Bottom Frame (#tsCornerLeft.hg-farm-dock + #tsCornerRight.hg-play-corner) & Badges (Hình 2):
+   Solid Rừng tray (no backdrop-filter), clean Paper dock cards, flat Gold CTA play card on one shared height & 8px baseline */
+.hud-shell-root .ts-corner-left.hg-farm-dock {
+  left: max(8px, var(--host-inset-left, 0px));
+  bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+  gap: 6px;
+  padding: 4px;
+  border: var(--hs-line-shell) solid var(--hs-brass);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-forest);
+  box-shadow: var(--hs-shadow-float);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
+  width: 82px;
+  min-width: 0;
+  height: 82px;
+  padding: 6px 4px 5px;
+  border: 1.5px solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-paper);
+  box-shadow: 0 2px 0 var(--hs-shade);
+  filter: none;
+}
+
+.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card[data-active='true'] {
+  border-color: var(--hs-gold-deep);
+  background: var(--hs-paper-2);
+  outline: 2px solid var(--hs-gold);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:hover {
+    transform: none;
+    filter: none;
+    background: var(--hs-paper-2);
+    border-color: var(--hs-gold-deep);
+  }
+}
+
+.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--hs-shade);
+}
+
+.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
+  width: 42px;
+  height: 42px;
+  filter: none;
+}
+
+.hud-shell-root .ts-corner-right.hg-play-corner {
+  right: max(8px, var(--host-inset-right, 0px));
+  bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+}
+
+.hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
+  width: 108px;
+  min-width: 92px;
+  height: 94px;
+  min-height: 94px;
+  padding: 11px 8px 6px;
+  border: var(--hs-line-shell) solid var(--hs-gold-deep);
+  border-radius: var(--hs-radius-l);
+  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
+  box-shadow: 0 3px 0 var(--hs-gold-deep);
+  justify-content: center;
+  gap: 2px;
+  filter: none;
+}
+
+@media (hover: hover) {
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn:hover {
+    transform: none;
+    filter: none;
+    background: linear-gradient(180deg, var(--speed-active-top) 0%, var(--hs-brass-bright) 100%);
+  }
+}
+
+.hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--hs-shade);
+}
+
+.hg-play-triangle {
+  display: none;
+}
+
+.hg-play-game-tag {
+  top: -10px;
+  padding: 1px 8px;
+  border: 1.5px solid var(--hs-brass-bright);
+  border-radius: 999px;
+  background: var(--hs-forest);
+  color: var(--hs-cream);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.hg-play-emblem {
+  width: 42px;
+  height: 40px;
+}
+
+.hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
+  width: 40px;
+  height: 40px;
+  filter: none;
+}
+
+.hud-shell-root .ts-corner-right.hg-play-corner .hg-play-sub {
+  color: rgba(74, 44, 22, 0.82);
+}
+
+/* Flat count & status badges across dock cards (replaces glossy 3px-white-rimmed green/red bubbles) */
+.ts-red-badge,
+.hud-shell-root .ts-red-badge {
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1.5px solid var(--hs-cream);
+  border-radius: 999px;
+  background: var(--hs-bad);
+  color: var(--hs-cream);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.ts-red-badge.is-ready-green,
+.hud-shell-root .ts-red-badge.is-ready-green {
+  background: var(--hs-ok);
+  box-shadow: none;
+}
+
+.ts-red-badge.ts-bonus-x2-badge,
+.hud-shell-root .ts-red-badge.ts-bonus-x2-badge {
+  height: 20px;
+  padding: 0 6px;
+  border-color: var(--hs-brass-bright);
+  background: var(--hs-wood);
+  color: var(--hs-brass-bright);
+  font-size: var(--hs-text-11);
+  letter-spacing: 0;
+  box-shadow: none;
+}
+
+/* Webapp split-pane (600px–820px iframe beside 42vw Floo): compact balanced dock + play card */
+@media (max-width: 820px) and (min-width: 600px) {
+  .hud-shell-root .ts-corner-left.hg-farm-dock {
+    gap: 4px;
+    padding: 4px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
+    width: 70px;
+    height: 76px;
+    padding: 5px 3px 4px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
+    width: 36px;
+    height: 36px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
+    width: 98px;
+    height: 88px;
+    min-height: 88px;
+    padding: 10px 6px 5px;
+  }
+  .hg-play-emblem {
+    width: 36px;
+    height: 34px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* Phones (≤599px): both bottom frames share exact 78px height & 8px screen margin */
+@media (max-width: 599px) {
+  .hud-shell-root .ts-corner-left.hg-farm-dock {
+    left: max(8px, var(--host-inset-left, 0px));
+    bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+    gap: 3px;
+    padding: 3px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
+    width: min(64px, calc((100dvw - 138px) / 4));
+    height: 68px;
+    padding: 4px 2px 3px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
+    width: 32px;
+    height: 32px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner {
+    right: max(8px, var(--host-inset-right, 0px));
+    bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
+    width: 92px;
+    min-width: 92px;
+    height: 78px;
+    min-height: 78px;
+    padding: 9px 6px 4px;
+    gap: 1px;
+  }
+  .hg-play-emblem {
+    width: 32px;
+    height: 30px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (max-width: 430px) {
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
+    width: 88px;
+    min-width: 88px;
+  }
+}
+
+/* Phone landscape (≤450px tall): slim 68px dock & play CTA so the farm stays wide open */
+@media (max-height: 450px) and (orientation: landscape) {
+  .hud-shell-root .ts-corner-left.hg-farm-dock {
+    gap: 4px;
+    padding: 3px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
+    width: 64px;
+    height: 58px;
+    padding: 3px 2px;
+  }
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
+    width: 28px;
+    height: 28px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
+    width: 92px;
+    height: 68px;
+    min-height: 68px;
+    padding: 7px 6px 3px;
+    gap: 0;
+  }
+  .hg-play-emblem {
+    width: 26px;
+    height: 24px;
+  }
+  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* 4. Đơn Cú (#questDialog) & .owl-green-send-btn cleanup (Hình 1):
+   Primary Gold CTA (no candy green, no 3px white border, zero bottom clipping), flat 1px reward chips & note cards */
+.owl-green-send-btn,
+:is(#questDialog, #workshopDialog, #inspectorPanel) .owl-green-send-btn {
+  min-inline-size: 180px;
+  min-block-size: 44px;
+  padding: 10px 24px;
+  border: var(--hs-line-shell) solid var(--hs-gold-deep);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-label);
+  text-shadow: none;
+  box-shadow: 0 3px 0 var(--hs-gold-deep);
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.owl-green-send-btn.not-ready,
+:is(#questDialog, #workshopDialog, #inspectorPanel) .owl-green-send-btn.not-ready {
+  border-color: var(--hs-brass);
+  background: var(--hs-paper);
+  color: var(--hs-ink);
+  text-shadow: none;
+  box-shadow: var(--hs-shadow-block);
+}
+
+@media (hover: hover) {
+  .owl-green-send-btn:hover:not(:disabled) {
+    transform: none;
+    filter: none;
+    background: linear-gradient(180deg, var(--speed-active-top) 0%, var(--hs-brass-bright) 100%);
+  }
+  .owl-green-send-btn.not-ready:hover:not(:disabled) {
+    background: var(--hs-paper-2);
+  }
+}
+
+.owl-green-send-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--hs-shade);
+}
+
+#questDialog .owl-pinboard-shell {
+  gap: var(--hs-space-3);
+  padding-block-end: 4px;
+}
+
+#questDialog .owl-cta-bar {
+  padding-block: 4px 6px;
+}
+
+#questDialog .owl-reward-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hs-space-2);
+}
+
+#questDialog .owl-rew-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  inline-size: auto;
+  max-inline-size: max-content;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-paper-2);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-13);
+  font-weight: var(--hs-weight-label);
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+
+#questDialog .owl-red-pin,
+#questDialog .owl-pin-note.selected::after {
+  display: none;
+}
+
+#questDialog .owl-pin-note {
+  padding: 8px 10px;
+  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  box-shadow: none;
+  transform: none;
+}
+
+#questDialog .owl-pin-note.selected {
+  border: var(--hs-line-shell) solid var(--hs-gold-deep);
+  background: var(--hs-paper-2);
+  box-shadow: none;
+  transform: none;
+}
+
+#questDialog .owl-ready-tick,
+#questDialog .owl-req-row.ok .owl-req-status {
+  background: var(--hs-ok);
+  color: var(--hs-cream);
+  box-shadow: none;
+}
+
+#questDialog .owl-detail-quote {
+  padding: 2px 0 2px 10px;
+  border: 0;
+  border-inline-start: 2px solid var(--hs-brass);
+  border-radius: 0;
+  background: none;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-13);
+}
+/* ===== /HPVN UI refresh — đợt 7 ===== */
+
+/* ===== HPVN UI refresh — đợt 8: Bottom-docked compact Inspector & Unified Hồ Sơ / Cúp / BXH (#seedQuizDialog moved to puzzleArcadeBonus.css) ===== */
+
+/* 2. Bottom-docked compact Building Inspector (#inspectorPanel) & visible top HUD */
+.hud-shell-root.hud-building-focus .hud-frame-top {
+  bottom: auto;
+}
+.hud-shell-root.hud-building-focus .ts-top-hud {
+  position: relative;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  transform: none;
+}
+#inspectorPanel.inspector-panel {
+  position: fixed;
+  inset: auto max(8px, var(--host-inset-right, 0px)) max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) max(8px, var(--host-inset-left, 0px));
+  z-index: 26;
+  box-sizing: border-box;
+  inline-size: auto;
+  max-inline-size: 400px;
+  max-block-size: min(56dvh, 360px);
+  margin-inline: auto;
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#inspectorPanel.inspector-panel.inspector-wide-ws {
+  max-inline-size: 480px;
+  max-block-size: min(64dvh, 420px);
+}
+#inspectorPanel.inspector-panel.hidden {
+  display: none;
+}
+@keyframes hsInspSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+#inspectorPanel.inspector-panel:not(.hidden) {
+  animation: hsInspSlideUp 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  #inspectorPanel.inspector-panel:not(.hidden) {
+    animation: none;
+  }
+}
+#inspectorPanel .inspector-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 6px;
+}
+#inspectorPanel .hs-insp-head-main {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#inspectorPanel .hs-insp-head-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+#inspectorPanel .inspector-thumb {
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 2px;
+  border-radius: 8px;
+}
+#inspectorPanel .hs-insp-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#inspectorPanel .hs-insp-stars-inline {
+  color: var(--hs-gold-deep);
+  font-weight: var(--hs-weight-label);
+}
+#inspectorPanel .hs-insp-warn {
+  color: var(--hs-bad);
+  font-weight: var(--hs-weight-label);
+}
+#inspectorPanel .hs-insp-drop-meta {
+  margin-block-end: 6px;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+}
+#inspectorPanel .hs-insp-build-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block-start: 6px;
+  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
+}
+#inspectorPanel .hs-insp-build-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  font-variant-numeric: tabular-nums;
+}
+#inspectorPanel .ts-build-progress {
+  inline-size: 100%;
+  block-size: 6px;
+  margin: 0 0 4px;
+}
+#inspectorPanel .hs-insp-prod-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 6px;
+  padding-block-start: 6px;
+  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
+  font-size: var(--hs-text-12);
+}
+#inspectorPanel .hs-insp-prod-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--hs-ink);
+}
+#inspectorPanel .hs-insp-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+#inspectorPanel .hs-insp-actions-row > .brass-btn {
+  min-block-size: 40px;
+  block-size: 40px;
+  padding: 0 10px;
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  white-space: nowrap;
+}
+#inspectorPanel .hs-insp-speed-btn,
+#inspectorPanel .hs-insp-upg-btn {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#inspectorPanel .hs-insp-move-btn {
+  flex: 0 0 auto;
+  padding-inline: 12px;
+}
+#inspectorPanel .hs-insp-max-stars {
+  flex: 1 1 auto;
+  color: var(--hs-ok);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+}
+@media (max-width: 430px) {
+  #inspectorPanel .hs-insp-actions-row > .brass-btn {
+    padding-inline: 7px;
+  }
+}
+
+/* 3. Unified Hồ Sơ, Cúp Nhà & Bảng Xếp Hạng (#albumDialog) */
+#albumDialog .hs-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 10px;
+  padding: 10px 12px;
+  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+}
+#albumDialog .hs-profile-crest {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  object-fit: contain;
+}
+#albumDialog .hs-profile-info {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#albumDialog .hs-profile-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+#albumDialog .hs-profile-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-16);
+  font-weight: var(--hs-weight-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#albumDialog .hs-profile-house {
+  flex: none;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+}
+#albumDialog .hs-profile-meta {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.3;
+}
+#albumDialog .hs-profile-subtabs {
+  margin-block-end: 10px;
+}
+@media (max-width: 480px) {
+  #albumDialog[open] .hs-profile-subtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    overflow-x: visible;
+  }
+  #albumDialog[open] .hs-profile-subtabs > .lb-scope-pill {
+    min-inline-size: 0;
+    padding: 0 6px;
+  }
+}
+/* ===== /HPVN UI refresh — đợt 8 ===== */
+/* Cúp 4 Nhà (#houseCupIntroDialog, Liên Minh 2v2 & Đấu trường từng môn) moved to src/styles/puzzleArcadeBonus.css */
+
+/* QA Responsive & Modal Polish */
+#questTrackerBody .quest-card-mini button.brass-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.floating-action-banner {
+  box-sizing: border-box;
+  max-inline-size: calc(100vw - 16px);
+}
+
+#confirmDialogText {
+  margin-block-end: var(--hs-space-4);
+}
+
+#confirmDialog > .modal-inner > div:last-child {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+/* ============================================================
+   AAA Lever 3 — Top-Layer Dialog Spring, Tactile 3D Physics,
+   HUD Arrival Pop, Progressive Disclosure & Glance Chips
+   ============================================================ */
+/* 1. Native <dialog> Top-Layer Entry/Exit (animate-to-from-top-layer) */
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 180ms, 220ms, 220ms, 220ms;
+  transition-timing-function: ease-out, cubic-bezier(0.22, 1.12, 0.36, 1), ease-out, ease-out;
+  transition-behavior: allow-discrete;
+}
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { opacity: 1; }
+@starting-style {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { opacity: 0; }
+}
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)::backdrop {
+  background-color: rgba(58, 36, 23, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0.6); }
+@starting-style {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0); }
+}
+
+/* 2. HUD Arrival Pop Keyframe (volume-preserving elastic scale) */
+@keyframes hsHudArrivalPop {
+  0% { transform: scale(1); }
+  32% { transform: scale(1.14, 1.08); }
+  60% { transform: scale(0.96, 0.99); }
+  82% { transform: scale(1.03, 1.01); }
+  100% { transform: scale(1); }
+}
+
+/* 3. Motion Opt-In: Dialog Spring Scale, Tactile 3D Button Compress & Arrival Pop */
+@media (prefers-reduced-motion: no-preference) {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) { transform: translateY(8px) scale(0.94); }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { transform: translateY(0) scale(1); }
+  @starting-style {
+    :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { transform: translateY(8px) scale(0.94); }
+  }
+  .hs-hud-arrival-pop { animation: hsHudArrivalPop 280ms cubic-bezier(0.22, 1.12, 0.36, 1); will-change: transform; }
+  :is(.brass-btn, .ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn),
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card,
+  .hud-shell-root .ts-corner-right.hg-play-corner #btnCornerPlayPuzzle { transition: transform 110ms cubic-bezier(0.22, 1.12, 0.36, 1), box-shadow 110ms ease, filter 120ms ease; }
+  :is(.brass-btn, .ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn):active:not(:disabled),
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:active:not(:disabled),
+  .hud-shell-root .ts-corner-right.hg-play-corner #btnCornerPlayPuzzle:active:not(:disabled) { transform: translateY(1.5px) scale(0.97); box-shadow: 0 1px 0 var(--hs-shade); }
+  :is(.brass-btn.gold-cta, #btnCornerPlayPuzzle):active:not(:disabled) { box-shadow: 0 1px 0 var(--hs-gold-deep); }
+}
+@media (hover: hover) {
+  :is(.ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn):hover:not(:disabled),
+  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:hover:not(:disabled),
+  .hud-shell-root .ts-corner-right.hg-play-corner #btnCornerPlayPuzzle:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog),
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)::backdrop { transition-duration: 0.1s; transition-timing-function: ease-out; }
+  :is(.brass-btn, .ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn, .hg-dock-card, #btnCornerPlayPuzzle):is(:hover, :active) { transform: none; }
+}
+
+/* 4. Progressive Disclosure Menu (#managePopoverMenu) */
+.hg-garden-menu :is(.hg-menu-tile, .hg-menu-node, .hg-game-pill, .brass-btn).is-tier-preview { position: relative; opacity: 0.82; border: 1.5px dashed rgba(244, 198, 104, 0.55); }
+.hg-garden-menu :is(.hg-menu-tile, .hg-menu-node, .hg-game-pill, .brass-btn).is-tier-preview > :is(.badge-dot, .hg-tier-lock-pill) { display: none; }
+.hg-garden-menu :is(.hg-game-pill, .brass-btn).is-tier-preview { padding-top: 17px; padding-bottom: 5px; min-block-size: 46px; }
+.hg-garden-menu :is(.hg-menu-tile, .hg-menu-node, .hg-game-pill, .brass-btn).is-tier-preview[data-unlock-badge]::after {
+  content: attr(data-unlock-badge); position: absolute; inset: 3px 3px auto auto; padding: 1px 5px;
+  border-radius: var(--radius-pill); border: var(--hs-line) solid var(--hs-brass); background: var(--hs-paper); color: var(--hs-ink);
+  font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: 1.15; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+#hgMenuNextUnlock {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--hs-space-2); padding: 5px 10px;
+  border: var(--hs-line) solid var(--hs-brass); border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--hs-cream) 0%, var(--hs-paper-2) 100%); color: var(--hs-ink);
+  font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-label); font-variant-numeric: tabular-nums;
+}
+#hgMenuNextUnlock.hidden { display: none; }
+
+/* 5. Hay Day Concise Icon+Number Glance Utility */
+.hs-glance-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.hs-glance-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: var(--radius-pill);
+  border: var(--hs-line) solid var(--border-brass-soft); background: var(--hs-cream); color: var(--hs-ink);
+  font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.hs-glance-chip.is-gold { border-color: var(--hs-brass); background: var(--gold-soft); color: var(--brand-strong); }
+.hs-glance-chip.is-ok { border-color: var(--farm-green-soft-border); background: var(--hs-ok-bg); color: var(--hs-ok); }
+.hs-glance-details { margin-top: 4px; font-size: var(--hs-text-12); color: var(--hs-ink-soft); }
+.hs-glance-details > summary { cursor: pointer; font-weight: var(--hs-weight-label); color: var(--brand-strong); list-style: none; }
+.hs-glance-details > summary::-webkit-details-marker { display: none; }
+.hs-glance-details > p { margin: 4px 0 0; line-height: var(--hs-leading-body); }
+@media (forced-colors: active) {
+  #hgMenuNextUnlock, .hs-glance-chip { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+}
+
+/* 6. Pillar 5 — Diegetic Carved Oak & Brass 9-Slice Storybook Frame + Warm Parchment Grain */
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+  border: 13px solid transparent;
+  border-image: url('/game/trang-trai-hang-soc/paintings/ui/dialog_oak_frame_9s.webp') 62 fill / 18px / 0px stretch;
+  background-color: transparent;
+  background-image: url('/game/trang-trai-hang-soc/paintings/ui/parchment_grain.webp');
+  background-size: 192px 192px;
+  background-clip: padding-box;
+  border-radius: 18px;
+  box-shadow: 0 14px 34px rgba(38, 22, 10, 0.42);
+}
+html[data-high-contrast='true'] :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+  border-image: none; background-image: none; background-color: var(--hs-paper); border: var(--ring-outline) solid var(--hs-brass);
+}
+@media (forced-colors: active) {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+    border-image: none; background-image: none; background: Canvas; color: CanvasText; border: 2px solid CanvasText;
+  }
+}
+
+/* Sub-980px Landscape Minigame Side Dock, AAA Multi-Viewport Polish, & Bonus Arcade Embedded Minigames moved to src/styles/puzzleArcadeBonus.css */

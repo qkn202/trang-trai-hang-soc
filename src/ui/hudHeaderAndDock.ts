@@ -73,6 +73,12 @@ import {
   ParkSimulation,
   PHOENIX_FORGE_GOLD_COST,
 } from '../sim/simulation';
+import {
+  getProgressiveHudSummary,
+  getProgressiveMilestone,
+  isProgressiveFeatureUnlocked,
+  type ProgressiveFeatureId,
+} from '../sim/progressiveDisclosure';
 import { worldGetStashedDecorCount } from '../sim/simulationWorld';
 import {
   FRIENDSHIP_CHEST_TOKEN_COST,
@@ -339,15 +345,94 @@ export function headerHideOpenFloatingTrays(hud: GameHUD): void {
     hud.activePastureAnimalId = null;
 }
 
-export function headerPositionFloatingPopover(hud: GameHUD, triggerEl: HTMLElement | null, popoverEl: HTMLElement | null): void {
-    if (!triggerEl || !popoverEl) return;
-    const rect = triggerEl.getBoundingClientRect();
-    const cs = getComputedStyle(document.documentElement);
-    const pxVar = (name: string) => parseFloat(cs.getPropertyValue(name)) || 0;
-    const insetTop = Math.max(8, pxVar('--host-inset-top'));
-    const insetRight = Math.max(8, pxVar('--host-inset-right'));
-    const insetLeft = Math.max(8, pxVar('--host-inset-left'));
-    const insetBottom = Math.max(8, pxVar('--host-inset-bottom'), pxVar('--hpvn-safe-bottom'), pxVar('--hpvn-dock'));
+let safeInsetProbeEl: HTMLDivElement | null = null;
+
+function measureResolvedSafeInsets(): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
+  const csRoot =
+    typeof getComputedStyle === 'function' && typeof document !== 'undefined'
+      ? getComputedStyle(document.documentElement)
+      : null;
+  const pxVar = (name: string): number => {
+    if (!csRoot) return 0;
+    const raw = csRoot.getPropertyValue(name).trim();
+    if (!raw || raw.includes('env(') || raw.includes('var(') || raw.includes('calc(') || raw.includes('max(')) {
+      return 0;
+    }
+    const n = Number.parseFloat(raw);
+    return Number.isFinite(n) ? n : 0;
+  };
+  let top = pxVar('--host-inset-top');
+  let right = pxVar('--host-inset-right');
+  let bottom = Math.max(
+    pxVar('--host-inset-bottom'),
+    pxVar('--hpvn-safe-bottom'),
+    pxVar('--hpvn-dock')
+  );
+  let left = pxVar('--host-inset-left');
+
+  if (typeof document !== 'undefined' && document.body && typeof getComputedStyle === 'function') {
+    if (!safeInsetProbeEl || !safeInsetProbeEl.isConnected) {
+      safeInsetProbeEl = document.createElement('div');
+      safeInsetProbeEl.setAttribute('aria-hidden', 'true');
+      safeInsetProbeEl.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'width:0',
+        'height:0',
+        'visibility:hidden',
+        'pointer-events:none',
+        'box-sizing:content-box',
+        'padding-top:max(0px, var(--host-inset-top, 0px))',
+        'padding-right:max(0px, var(--host-inset-right, 0px))',
+        'padding-bottom:max(0px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))',
+        'padding-left:max(0px, var(--host-inset-left, 0px))',
+      ].join(';');
+      document.body.appendChild(safeInsetProbeEl);
+    }
+    const pcs = getComputedStyle(safeInsetProbeEl);
+    const pTop = Number.parseFloat(pcs.paddingTop);
+    const pRight = Number.parseFloat(pcs.paddingRight);
+    const pBottom = Number.parseFloat(pcs.paddingBottom);
+    const pLeft = Number.parseFloat(pcs.paddingLeft);
+    if (Number.isFinite(pTop)) top = Math.max(top, pTop);
+    if (Number.isFinite(pRight)) right = Math.max(right, pRight);
+    if (Number.isFinite(pBottom)) bottom = Math.max(bottom, pBottom);
+    if (Number.isFinite(pLeft)) left = Math.max(left, pLeft);
+  }
+
+  return {
+    top: Math.max(8, top),
+    right: Math.max(8, right),
+    bottom: Math.max(8, bottom),
+    left: Math.max(8, left),
+  };
+}
+
+export function headerPositionFloatingPopover(
+    hud: GameHUD,
+    triggerEl: HTMLElement | null,
+    popoverEl: HTMLElement | null,
+    preCapturedRect?: DOMRect | null
+): void {
+    if ((!triggerEl && !preCapturedRect) || !popoverEl) return;
+    const rawRect = preCapturedRect ?? triggerEl?.getBoundingClientRect();
+    const fallbackAnchor =
+      hud.root.querySelector('#btnToggleManageMenu') ??
+      hud.root.querySelector('#btnManageMenu');
+    const hasValidRect = Boolean(rawRect && (rawRect.width > 0 || rawRect.height > 0 || rawRect.right > 0 || rawRect.bottom > 0));
+    const rect = hasValidRect
+      ? rawRect!
+      : (fallbackAnchor as HTMLElement | null)?.getBoundingClientRect() ?? rawRect!;
+    const insets = measureResolvedSafeInsets();
+    const insetTop = insets.top;
+    const insetRight = insets.right;
+    const insetLeft = insets.left;
+    const insetBottom = insets.bottom;
     const popW = Math.min(window.innerWidth - insetLeft - insetRight, Math.max(248, popoverEl.offsetWidth || 336));
     const popH = Math.min(popoverEl.offsetHeight || 420, window.innerHeight - insetTop - insetBottom);
     const preferredLeft = rect.left < window.innerWidth * 0.5 ? rect.left : rect.right - popW;
@@ -375,6 +460,7 @@ export function headerToggleManagePopover(hud: GameHUD, force?: boolean): void {
     const pop = hud.root.querySelector('#managePopoverMenu') as HTMLElement | null;
     const btn = hud.root.querySelector('#btnToggleManageMenu') as HTMLElement | null;
     if (pop && btn) {
+      headerSyncProgressiveHudVisibility(hud);
       pop.classList.remove('hidden');
       btn.setAttribute('aria-expanded', 'true');
       btn.setAttribute('data-active', 'true');
@@ -385,16 +471,22 @@ export function headerToggleManagePopover(hud: GameHUD, force?: boolean): void {
 
 export function headerToggleWeatherPopover(hud: GameHUD, force?: boolean): void {
     const next = typeof force === 'boolean' ? force : !hud.weatherPopoverOpen;
+    const pop = hud.root.querySelector('#weatherPopoverMenu') as HTMLElement | null;
+    const btn = hud.root.querySelector('#lblClock') as HTMLElement | null;
+    const manageBtn = (hud.root.querySelector('#btnToggleManageMenu') ??
+      hud.root.querySelector('#btnManageMenu')) as HTMLElement | null;
+    // Capture anchor BEFORE headerCloseHudPopovers hides #managePopoverMenu (which contains #lblClock)
+    const isInsideManageMenu = Boolean(btn?.closest('#managePopoverMenu'));
+    const anchorEl = isInsideManageMenu && manageBtn ? manageBtn : btn ?? manageBtn;
+    const capturedRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
     headerCloseHudPopovers(hud);
     if (!next) return;
     hud.weatherPopoverOpen = true;
-    const pop = hud.root.querySelector('#weatherPopoverMenu') as HTMLElement | null;
-    const btn = hud.root.querySelector('#lblClock') as HTMLElement | null;
-    if (pop && btn) {
+    if (pop && anchorEl) {
       headerRenderWeatherPopover(hud);
       pop.classList.remove('hidden');
-      btn.setAttribute('aria-expanded', 'true');
-      headerPositionFloatingPopover(hud, btn, pop);
+      btn?.setAttribute('aria-expanded', 'true');
+      headerPositionFloatingPopover(hud, anchorEl, pop, capturedRect);
     }
     hud.renderTutorialCoach();
 }
@@ -1029,6 +1121,7 @@ export function headerRefreshAll(hud: GameHUD): void {
       .querySelector('#btnOpenHarvestFeast')
       ?.classList.toggle('hidden', isVisiting);
     hud.refreshHarvestFeastBadges();
+    headerSyncProgressiveHudVisibility(hud);
     const feastDlg = hud.root.querySelector('#harvestFeastDialog') as HTMLDialogElement | null;
     if (feastDlg?.open) {
       hud.renderHarvestFeastDialog();
@@ -1218,7 +1311,11 @@ export function headerRefreshHeader(hud: GameHUD): void {
 
     // Update Bottom-Right Hero Play CTA -> Always reflects lastPlayedMinigame (never forces Chess)
     const m3Info = hud.sim.getDisciplineStageInfo('match3');
-    const lastGame = hud.sim.getLastPlayedMinigame();
+    const rawLastGame = hud.sim.getLastPlayedMinigame();
+    const lastGame =
+      rawLastGame === 'farm'
+        ? (reqTrial?.kind ?? 'match3')
+        : rawLastGame;
     let playTag = '🍬 Bùa Gặt';
     let playIcon = '/game/trang-trai-hang-soc/sprites/m3_farm_pinwheel.webp';
     let playStageText = m3Info.isMaxed ? `👑 ${m3Info.maxStage}` : `Màn ${m3Info.currentStage}`;
@@ -1353,9 +1450,10 @@ export function headerRefreshHeader(hud: GameHUD): void {
 
     const story = hud.sim.getActiveStoryQuest();
     const readyOwlCount = hud.sim.getReadyOwlOrdersCount();
+    const gardenSummary = hud.sim.getGardenQuestSummary();
     const readyQuestCount =
       (story?.completed ? 1 : 0) +
-      st.owlQuests.filter((q) => q.completed && !q.claimed).length +
+      gardenSummary.readyCount +
       st.dailyQuests.filter((q) => q.completed && !q.claimed).length;
     const totalReady = readyOwlCount + readyQuestCount;
     const shownQuestCount = totalReady > 0 ? totalReady : barn.owlOrders.length;
@@ -1402,17 +1500,24 @@ export function headerRefreshHeader(hud: GameHUD): void {
     }
 
     hud.refreshSuitcaseBadge();
+    const progSummary = getProgressiveHudSummary(st, hud.sim.isHeadmasterPreview);
+    const eventsAndSocialUnlocked = progSummary.eventsAndSocial;
     const suitcaseBadgeEl = hud.root.querySelector('#badgeSuitcaseCount') as HTMLElement | null;
     const suitcaseReadyCount =
-      suitcaseBadgeEl && !suitcaseBadgeEl.classList.contains('hidden')
+      eventsAndSocialUnlocked &&
+      suitcaseBadgeEl &&
+      !suitcaseBadgeEl.classList.contains('hidden')
         ? Math.max(0, Number.parseInt(suitcaseBadgeEl.textContent || '0', 10) || 0)
         : 0;
-    const feastClaimableCount = hud.sim.getClaimableHarvestFeastCount();
+    const feastClaimableCount = eventsAndSocialUnlocked
+      ? hud.sim.getClaimableHarvestFeastCount()
+      : 0;
 
     const manageDot = hud.root.querySelector('#badgeManageMenuDot') as HTMLElement | null;
     if (manageDot) {
+      const manageCrateCount = eventsAndSocialUnlocked ? crateReadyCount : 0;
       const manageCount =
-        crateReadyCount + albumReadyCount + feastClaimableCount + suitcaseReadyCount;
+        manageCrateCount + albumReadyCount + feastClaimableCount + suitcaseReadyCount;
       if (manageCount > 0) {
         manageDot.textContent = String(manageCount);
         manageDot.classList.remove('hidden');
@@ -1438,8 +1543,7 @@ export function headerRefreshHeader(hud: GameHUD): void {
 
 export function headerSyncProgressiveHudVisibility(hud: GameHUD): void {
     const st = hud.sim.state;
-    const isEarlyOnboarding = st.level < 3 && !st.sandboxMode && !hud.sim.isHeadmasterPreview;
-    const ownsHabitat = st.buildings.some((b) => Boolean(getCatalogItem(b.itemId)?.isCreatureHabitat));
+    const summary = getProgressiveHudSummary(st, hud.sim.isHeadmasterPreview);
     const heartsFull = (st.match3?.hearts ?? MAX_MATCH3_HEARTS) >= MAX_MATCH3_HEARTS && !st.sandboxMode;
     const hasActiveBuilds = hud.sim.getActiveConstructions(Date.now()).length > 0;
 
@@ -1448,9 +1552,59 @@ export function headerSyncProgressiveHudVisibility(hud: GameHUD): void {
     void hasActiveBuilds;
     hud.root.querySelector('#btnOpenPuzzleArcade')?.classList.remove('hidden');
 
-    hud.root
-      .querySelector('#btnOpenSuitcase')
-      ?.classList.toggle('hidden', isEarlyOnboarding && !ownsHabitat);
+    // Always keep Vali Thú clickable inside #managePopoverMenu (marked with Cấp 3 preview pill below Lv.3)
+    hud.root.querySelector('#btnOpenSuitcase')?.classList.remove('hidden');
+
+    // Sync sleek 1-line next-unlock strip at top of #managePopoverMenu (auto-hidden once Lv.5 / sandbox / preview)
+    const nextUnlockBar = hud.root.querySelector('#hgMenuNextUnlock') as HTMLElement | null;
+    const nextUnlockText = hud.root.querySelector('#hgMenuNextUnlockText') as HTMLElement | null;
+    if (nextUnlockBar) {
+      if (summary.nextUnlock) {
+        const msg = `✨ Cấp ${summary.nextUnlock.unlockLevel} mở khóa: ${summary.nextUnlock.titleVi}`;
+        if (nextUnlockText) {
+          nextUnlockText.textContent = msg;
+        } else {
+          nextUnlockBar.textContent = msg;
+        }
+        nextUnlockBar.classList.remove('hidden');
+      } else {
+        nextUnlockBar.classList.add('hidden');
+      }
+    }
+
+    // Mark upcoming Tier 2/3 buttons cleanly with .is-tier-preview + Cấp N pill without ever blocking clicks
+    const tieredNodes = hud.root.querySelectorAll<HTMLElement>('[data-unlock-feature]');
+    tieredNodes?.forEach((el) => {
+      const featureId = el.dataset.unlockFeature as ProgressiveFeatureId | undefined;
+      if (!featureId) return;
+      const unlocked = isProgressiveFeatureUnlocked(st, featureId, hud.sim.isHeadmasterPreview);
+      const isPreview = !unlocked;
+      const unlockLv =
+        el.dataset.unlockLevel || String(getProgressiveMilestone(featureId).unlockLevel);
+      const badgeLabel = `Cấp ${unlockLv}`;
+      el.classList.toggle('is-tier-preview', isPreview);
+      if (isPreview) {
+        el.dataset.unlockBadge = badgeLabel;
+        if (el.style) el.style.opacity = '0.82';
+      } else {
+        delete el.dataset.unlockBadge;
+        if (el.style) el.style.opacity = '';
+      }
+      const pill = el.querySelector<HTMLElement>('.hg-tier-lock-pill');
+      if (pill) {
+        pill.textContent = badgeLabel;
+        pill.classList.toggle('hidden', !isPreview);
+      }
+    });
+
+    // Calm Notification Badge Suppression at Lv.1–2: hide distracting red dots on not-yet-unlocked Lv.3 social/event surfaces
+    if (!summary.eventsAndSocial) {
+      hud.root.querySelector('#badgeFeastCount')?.classList.add('hidden');
+      hud.root.querySelector('#badgeManageFeastCount')?.classList.add('hidden');
+      hud.root.querySelector('#badgeNeighborCount')?.classList.add('hidden');
+      hud.root.querySelector('#badgeManageNeighborCount')?.classList.add('hidden');
+      hud.root.querySelector('#badgeSuitcaseCount')?.classList.add('hidden');
+    }
 
     // Auto-expand radar when entering Lv100 preview if still untouched
     if (hud.sim.isHeadmasterPreview && hud.minimapCollapsed) {
@@ -1474,7 +1628,9 @@ export function headerRefreshQuestTracker(hud: GameHUD): void {
     const trialDone = hud.sim.isCurrentLevelTrialPassed();
     const waitingTrial = hud.sim.isWaitingOnLevelTrial();
     const story = hud.sim.getActiveStoryQuest();
-    const owls = st.owlQuests.slice(0, 2);
+    const gardenActive = [...hud.sim.ensureGardenQuests()]
+      .sort((a, b) => Number(b.completed && !b.claimed) - Number(a.completed && !a.claimed))
+      .slice(0, 2);
 
     let html = '';
     if (reqTrial && !st.sandboxMode && !hud.sim.isHeadmasterPreview) {
@@ -1510,7 +1666,7 @@ export function headerRefreshQuestTracker(hud: GameHUD): void {
       `;
     }
 
-    for (const q of owls) {
+    for (const q of gardenActive) {
       const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.targetAmount)) * 100));
       html += `
         <div class="quest-card-mini">

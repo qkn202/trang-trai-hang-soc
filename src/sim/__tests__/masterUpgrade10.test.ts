@@ -67,11 +67,11 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
     mockLocalStorage.clear();
   });
 
-  describe('Đợt 1 — 338 Sprite Plinth-Free & Thung Lũng Sống Động (Dân Làng Đi Dạo + Bộ Sưu Tập Giáng Sinh 2-Pose)', () => {
-    it('đăng ký đúng 338 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 12 cư dân & toàn bộ thú 2-pose', () => {
-      expect(SPRITE_KEYS.length).toBe(338);
+  describe('Đợt 1 — 406 Sprite Plinth-Free & Thung Lũng Sống Động (Dân Làng Đi Dạo + Bộ Sưu Tập Giáng Sinh 2-Pose + 68 Frame Bước Đi Thú)', () => {
+    it('đăng ký đúng 406 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 12 cư dân & toàn bộ thú có chuỗi bước đi 4-frame', () => {
+      expect(SPRITE_KEYS.length).toBe(406);
       const unique = new Set(SPRITE_KEYS);
-      expect(unique.size).toBe(338);
+      expect(unique.size).toBe(406);
 
       for (const requiredKey of [
         'prop_windmill_sails',

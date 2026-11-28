@@ -21,11 +21,19 @@ export interface OfflineSpriteAtlasEntry {
   hitmaskRows: number;
 }
 
+export interface OfflineAtlasKtx2Variants {
+  astc?: string[];
+  bc7?: string[];
+  etc2?: string[];
+}
+
 export interface OfflineAtlasManifest {
   version: number;
   atlasSize: number;
   layers: number;
   pad: number;
+  ktx2MipLevels?: number;
+  ktx2Layers?: OfflineAtlasKtx2Variants;
   entries: OfflineSpriteAtlasEntry[];
 }
 

@@ -7,13 +7,17 @@
 import { ValleyVillagerId } from '../../types/game';
 import {
   ensureSharedVillagerSpineRuntime,
+  getNamedSpineBundle,
   MAX_SPINE_QUADS,
   SPINE_QUAD_STRIDE,
+  SpineBundleGroup,
   SpinePoseEvaluator,
 } from './spineSkeletonRuntime';
 
 export interface SkeletalEntityPose {
   villagerId: ValleyVillagerId;
+  bundleGroup?: SpineBundleGroup;
+  skinId?: string;
   wx: number;
   wy: number;
   drawW: number;
@@ -230,19 +234,53 @@ void main() {
 }
 `;
 
-function compileProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string): WebGLProgram {
-  const vs = gl.createShader(gl.VERTEX_SHADER)!;
+function compileProgram(
+  gl: WebGL2RenderingContext,
+  vsSrc: string,
+  fsSrc: string,
+  label: string
+): WebGLProgram | null {
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    console.warn(`[SpineSlotAdapter] Failed to allocate shaders for ${label}`);
+    return null;
+  }
   gl.shaderSource(vs, vsSrc);
   gl.compileShader(vs);
-  const fs = gl.createShader(gl.FRAGMENT_SHADER)!;
+  if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+    console.warn(`[SpineSlotAdapter] VS compile failed (${label}):`, gl.getShaderInfoLog(vs));
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
   gl.shaderSource(fs, fsSrc);
   gl.compileShader(fs);
-  const prog = gl.createProgram()!;
+  if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+    console.warn(`[SpineSlotAdapter] FS compile failed (${label}):`, gl.getShaderInfoLog(fs));
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
+  const prog = gl.createProgram();
+  if (!prog) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    console.warn(`[SpineSlotAdapter] Failed to allocate program for ${label}`);
+    return null;
+  }
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
   gl.deleteShader(vs);
   gl.deleteShader(fs);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.warn(`[SpineSlotAdapter] Program link failed (${label}):`, gl.getProgramInfoLog(prog));
+    gl.deleteProgram(prog);
+    return null;
+  }
   return prog;
 }
 
@@ -252,10 +290,10 @@ function compileProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string
  */
 export class SpineSlotAdapter {
   private readonly gl: WebGL2RenderingContext;
-  private prog!: WebGLProgram;
-  private vao!: WebGLVertexArrayObject;
-  private vbo!: WebGLBuffer;
-  private ibo!: WebGLBuffer;
+  private prog: WebGLProgram | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+  private vbo: WebGLBuffer | null = null;
+  private ibo: WebGLBuffer | null = null;
   private indexCount = 0;
   private uAlbedoLoc: WebGLUniformLocation | null = null;
   private uUvTableLoc: WebGLUniformLocation | null = null;
@@ -267,10 +305,10 @@ export class SpineSlotAdapter {
   private uAmbientTintLoc: WebGLUniformLocation | null = null;
   private uAlphaLoc: WebGLUniformLocation | null = null;
 
-  private spineProg!: WebGLProgram;
-  private spineVao!: WebGLVertexArrayObject;
-  private spineVbo!: WebGLBuffer;
-  private spineIbo!: WebGLBuffer;
+  private spineProg: WebGLProgram | null = null;
+  private spineVao: WebGLVertexArrayObject | null = null;
+  private spineVbo: WebGLBuffer | null = null;
+  private spineIbo: WebGLBuffer | null = null;
   private uSpineAtlasLoc: WebGLUniformLocation | null = null;
   private uSpineCameraLoc: WebGLUniformLocation | null = null;
   private uSpineViewportLoc: WebGLUniformLocation | null = null;
@@ -278,24 +316,36 @@ export class SpineSlotAdapter {
   private uSpineAlphaLoc: WebGLUniformLocation | null = null;
   private readonly spineVertData = new Float32Array(MAX_SPINE_QUADS * 4 * 6);
   private readonly evaluator = new SpinePoseEvaluator();
-  private spineAtlasTex: WebGLTexture | null = null;
+  private readonly spineAtlasTextures = new Map<SpineBundleGroup, WebGLTexture>();
   public externalSpineLoaded = false;
+  public disabled = false;
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.initGpuResources();
-    ensureSharedVillagerSpineRuntime();
+    if (!this.disabled) {
+      ensureSharedVillagerSpineRuntime();
+      getNamedSpineBundle('workshops');
+      getNamedSpineBundle('beasts');
+    }
   }
 
   public rebuildGpuResources(): void {
-    this.spineAtlasTex = null;
+    this.spineAtlasTextures.clear();
     this.externalSpineLoaded = false;
+    this.disabled = false;
     this.initGpuResources();
   }
 
   private initGpuResources(): void {
     const gl = this.gl;
-    const prog = compileProgram(gl, PUPPET_VS, PUPPET_FS);
+    const prog = compileProgram(gl, PUPPET_VS, PUPPET_FS, 'puppet');
+    if (!prog) {
+      this.prog = null;
+      this.spineProg = null;
+      this.disabled = true;
+      return;
+    }
     this.prog = prog;
 
     this.uAlbedoLoc = gl.getUniformLocation(prog, 'uAlbedo');
@@ -332,22 +382,25 @@ export class SpineSlotAdapter {
     }
     this.indexCount = indices.length;
 
-    this.vao = gl.createVertexArray()!;
+    this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
-    this.vbo = gl.createBuffer()!;
+    this.vbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    this.ibo = gl.createBuffer()!;
+    this.ibo = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
 
     // Multi-part Spine quad shader & dynamic interleaved buffer
-    const spineProg = compileProgram(gl, SKEL_MULTI_VS, SKEL_MULTI_FS);
+    const spineProg = compileProgram(gl, SKEL_MULTI_VS, SKEL_MULTI_FS, 'spine-multi');
     this.spineProg = spineProg;
+    if (!spineProg) {
+      return;
+    }
     this.uSpineAtlasLoc = gl.getUniformLocation(spineProg, 'uSpineAtlas');
     this.uSpineCameraLoc = gl.getUniformLocation(spineProg, 'uCamera');
     this.uSpineViewportLoc = gl.getUniformLocation(spineProg, 'uViewport');
@@ -366,9 +419,9 @@ export class SpineSlotAdapter {
       spineIndices[ib + 5] = vb + 3;
     }
 
-    this.spineVao = gl.createVertexArray()!;
+    this.spineVao = gl.createVertexArray();
     gl.bindVertexArray(this.spineVao);
-    this.spineVbo = gl.createBuffer()!;
+    this.spineVbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.spineVbo);
     gl.bufferData(gl.ARRAY_BUFFER, this.spineVertData.byteLength, gl.DYNAMIC_DRAW);
     const floatBytes = 4;
@@ -380,14 +433,15 @@ export class SpineSlotAdapter {
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 2, gl.FLOAT, false, vertStrideBytes, 4 * floatBytes);
 
-    this.spineIbo = gl.createBuffer()!;
+    this.spineIbo = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.spineIbo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, spineIndices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
   }
 
-  private ensureSpineAtlasTexture(img: HTMLImageElement): WebGLTexture {
-    if (this.spineAtlasTex) return this.spineAtlasTex;
+  private ensureSpineAtlasTexture(group: SpineBundleGroup, img: HTMLImageElement): WebGLTexture {
+    const existing = this.spineAtlasTextures.get(group);
+    if (existing) return existing;
     const gl = this.gl;
     const tex = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE3);
@@ -400,7 +454,7 @@ export class SpineSlotAdapter {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
-    this.spineAtlasTex = tex;
+    this.spineAtlasTextures.set(group, tex);
     this.externalSpineLoaded = true;
     return tex;
   }
@@ -417,12 +471,14 @@ export class SpineSlotAdapter {
     albedoArrayTex: WebGLTexture,
     uvTableTex: WebGLTexture
   ): void {
+    if (this.disabled || !this.prog || !this.vao) return;
     const gl = this.gl;
-    const bundle = ensureSharedVillagerSpineRuntime();
-    if (bundle.ready && bundle.skeleton && bundle.atlasImage) {
+    const group: SpineBundleGroup = pose.bundleGroup ?? 'villagers';
+    const bundle = getNamedSpineBundle(group);
+    if (this.spineProg && this.spineVao && this.spineVbo && bundle.ready && bundle.skeleton && bundle.atlasImage) {
       const quadCount = this.evaluator.evaluate(bundle.skeleton, pose, timeSec);
       if (quadCount > 0) {
-        const atlasTex = this.ensureSpineAtlasTexture(bundle.atlasImage);
+        const atlasTex = this.ensureSpineAtlasTexture(group, bundle.atlasImage);
         const quads = this.evaluator.quads;
         const vbuf = this.spineVertData;
         for (let q = 0; q < quadCount; q++) {
@@ -482,6 +538,9 @@ export class SpineSlotAdapter {
       }
     }
 
+    // Non-villager Spine overlays (e.g. articulated workshop kinetic rigs) never fall back to the 8x10 villager puppet ribbon
+    if (group !== 'villagers') return;
+
     gl.useProgram(this.prog);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, albedoArrayTex);
@@ -522,17 +581,25 @@ export class SpineSlotAdapter {
 
   public destroy(): void {
     const gl = this.gl;
-    gl.deleteProgram(this.prog);
-    gl.deleteVertexArray(this.vao);
-    gl.deleteBuffer(this.vbo);
-    gl.deleteBuffer(this.ibo);
-    gl.deleteProgram(this.spineProg);
-    gl.deleteVertexArray(this.spineVao);
-    gl.deleteBuffer(this.spineVbo);
-    gl.deleteBuffer(this.spineIbo);
-    if (this.spineAtlasTex) {
-      gl.deleteTexture(this.spineAtlasTex);
-      this.spineAtlasTex = null;
+    if (this.prog) gl.deleteProgram(this.prog);
+    if (this.vao) gl.deleteVertexArray(this.vao);
+    if (this.vbo) gl.deleteBuffer(this.vbo);
+    if (this.ibo) gl.deleteBuffer(this.ibo);
+    if (this.spineProg) gl.deleteProgram(this.spineProg);
+    if (this.spineVao) gl.deleteVertexArray(this.spineVao);
+    if (this.spineVbo) gl.deleteBuffer(this.spineVbo);
+    if (this.spineIbo) gl.deleteBuffer(this.spineIbo);
+    this.prog = null;
+    this.vao = null;
+    this.vbo = null;
+    this.ibo = null;
+    this.spineProg = null;
+    this.spineVao = null;
+    this.spineVbo = null;
+    this.spineIbo = null;
+    for (const tex of this.spineAtlasTextures.values()) {
+      gl.deleteTexture(tex);
     }
+    this.spineAtlasTextures.clear();
   }
 }

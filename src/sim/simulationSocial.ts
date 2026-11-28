@@ -2,137 +2,31 @@
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
 import {
-  computeRealTimeBuildSeconds,
   FARM_CROPS,
-  FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
   formatDurationCompactVi,
   getCatalogItem,
   getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
   MINIGAME_CLEAR_REDUCTION_SEC,
-  PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
 import { HOUSES } from '../data/names';
-import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CRAFTED_TO_BARN_EQUIV,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MATCH3_STAGE,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { CRAFTED_TO_BARN_EQUIV } from '../data/synergiesAndSupply';
+import { MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from '../data/match3Levels';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
   BuildReductionResult,
-  CatalogItem,
-  CraftedGoodId,
-  CreatureMorphVariant,
-  EscapedCreatureEntity,
-  FarmBarnState,
   FarmCropId,
-  FarmGoodId,
-  FarmItemId,
-  FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
   FlooVisitDirectoryRow,
-  FlyRewardKind,
-  GameState,
-  HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
   HonorGardenTourDef,
-  HouseName,
-  IsoDirection,
-  LanguageQuizState,
-  LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
-  Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
   MinigameRescueContext,
-  PastureAnimalId,
   MinigameTrialKind,
   NeighborGardenHelpKind,
   NeighborMinigameSos,
   NeighborPresetNoteId,
   NeighborProfileState,
   NeighborSocialState,
-  OfflineReport,
   PlacedBuilding,
-  PuzzleArcadeMode,
-  QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
   VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
-  ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
 import {
   buildHonorGardenSnapshot,
   buildNeighborValleySnapshot,
@@ -144,7 +38,6 @@ import {
   FRIENDSHIP_CHEST_TOKEN_COST,
   getGardenHelpMetaVi,
   getHonorGardenById,
-  getLocalCalendarResetKey,
   getMinigameKindLabelVi,
   getPresetNoteMeta,
   HONOR_GARDENS,
@@ -160,69 +53,6 @@ import {
   upsertFlooMemberToNeighborProfile,
   getVietnamCalendarKey,
 } from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
-import {
-  FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
-} from './simulationData';
 import { identity } from '../hpvn/bridge';
 import { questsCheckAndDepartCargoTrain } from './simulationQuests';
 import type { ParkSimulation } from './simulation';
@@ -653,6 +483,7 @@ export function socialHelpVisitedNeighborBuilding(sim: ParkSimulation, buildingU
     const msg = `🏮 Đã ${meta.actionVi.toLowerCase()} cho ${nb.name} kèm lời chúc "${note.shortVi}"! Nhận +1 🍀, +${meta.goldReward} Sickle, +${meta.xpReward} XP!`;
     sim.onToast?.(msg, meta.icon);
     recordNeighborHelpStat(sim);
+    sim.recordFarmScoreAction('neighbor_help', { nowMs: now });
     sim.saveToStorage();
     sim.onUiChange?.();
     return { ok: true, msg };
@@ -1229,7 +1060,7 @@ export function socialClaimPlayerMinigameSosRescue(sim: ParkSimulation): {
     let nextStage = stage + 1;
     if (kind === 'match3') {
       if ((sim.state.match3.currentLevel ?? 1) === stage) {
-        const res = sim.completeMatch3LevelVictory(0);
+        const res = sim.completeMatch3LevelVictory(0, { skipCompetitiveScore: true });
         nextStage = res.nextLevel;
       } else {
         sim.state.galleons += 35;
@@ -1239,12 +1070,16 @@ export function socialClaimPlayerMinigameSosRescue(sim: ParkSimulation): {
     } else {
       const info = sim.getDisciplineStageInfo(kind);
       if (info.currentStage === stage) {
-        const res = sim.completePuzzleArcadeVictory(kind, {
-          stars: 1,
-          gold: 48,
-          xp: 24,
-          sand: 0,
-        });
+        const res = sim.completePuzzleArcadeVictory(
+          kind,
+          {
+            stars: 1,
+            gold: 48,
+            xp: 24,
+            sand: 0,
+          },
+          { skipCompetitiveScore: true, skipPlayCount: true }
+        );
         nextStage = res.nextStage;
       } else {
         sim.state.galleons += 35;

@@ -1,10 +1,19 @@
-import {
-  applyHouseCup,
-  getActiveHouseCupWeekKey,
-  HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS,
-  invalidateHouseCupCache,
-} from './houseCup';
 import type { ProofOfPlayEnvelope } from '../sim/proofOfPlay';
+
+// [P1-A6] Break runtime circular import bridge.ts <-> houseCup.ts via callback registration
+const BRIDGE_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500;
+
+export interface HouseCupSyncHandler {
+  applyHouseCup: (cup: unknown) => void;
+  invalidateHouseCupCache: () => void;
+  getActiveHouseCupWeekKey: () => string;
+}
+
+let houseCupSyncHandler: HouseCupSyncHandler | null = null;
+
+export function setHouseCupSyncHandler(handler: HouseCupSyncHandler | null): void {
+  houseCupSyncHandler = handler;
+}
 
 // HPVN Game Zone bridge: the member comes from the parent's identity handoff (never a typed name) and the farm
 // is kept by the HPVN server through the parent page (this frame never touches Firebase or another host).
@@ -92,7 +101,7 @@ function buildLocalCupStub() {
     chess: { Gryffindor: 160, Ravenclaw: 125, Hufflepuff: 95, Slytherin: 145 },
     blocks: { Gryffindor: 120, Ravenclaw: 135, Hufflepuff: 110, Slytherin: 155 },
     jigsaw: { Gryffindor: 135, Ravenclaw: 115, Hufflepuff: 100, Slytherin: 110 },
-    derby: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
+    farm: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
   };
   return {
     weekKey: 'Local',
@@ -133,7 +142,7 @@ export function request<T = unknown>(action: string, data: object = {}): Promise
           return Promise.resolve(
             ((data as { period?: string }).period === 'all_time'
               ? { period: 'all_time', entries: [] }
-              : { period: 'weekly', weekKey: getActiveHouseCupWeekKey(), entries: [] }) as T
+              : { period: 'weekly', weekKey: houseCupSyncHandler?.getActiveHouseCupWeekKey() ?? 'Local', entries: [] }) as T
           );
         default:
           return Promise.reject(new Error('Tính năng trực tuyến này cần mở trên cổng HPVN.'));
@@ -172,13 +181,7 @@ export const setSaveStatusListener = (fn: (status: Status) => void) => { onSaveS
 /** Phân loại lỗi lưu game theo mã lỗi có cấu trúc từ máy chủ (ưu tiên `error.code`, dự phòng regex thông báo). */
 export function classifySaveError(error: Partial<Error> & { code?: string } | null | undefined): SaveErrorClass {
   const code = String(error?.code ?? '').trim().toUpperCase().replace(/^FUNCTIONS\//, '');
-  if (
-    code === 'REPLACED' ||
-    code === 'SESSION_REPLACED' ||
-    code === 'CONFLICT' ||
-    code === 'FAILED_PRECONDITION' ||
-    code === 'ABORTED'
-  ) {
+  if (code === 'REPLACED' || code === 'SESSION_REPLACED') {
     return 'replaced';
   }
   if (code === 'TOO_LARGE' || code === 'PAYLOAD_TOO_LARGE' || code === 'INVALID_ARGUMENT_TOO_LARGE') {
@@ -290,7 +293,7 @@ export async function loadFarm(): Promise<string | null> {
   const result = await request<{ save?: string | null; inbox?: unknown[]; cup?: unknown }>('farm', { op: 'load' });
   sent = typeof result?.save === 'string' ? result.save : null;
   try { localStorage.removeItem(`hpvn-farm-draft:${identity?.uid}`); } catch { /* blocked */ } // the 12/11 draft's leftover; drop this line after 01/2027
-  applyHouseCup(result?.cup);
+  houseCupSyncHandler?.applyHouseCup(result?.cup);
   deliverInbox(result?.inbox);
   return sent;
 }
@@ -301,7 +304,62 @@ export interface FarmDerbySyncPayload {
   tasksCompleted: number;
 }
 
+export interface FarmProgressSyncPayload {
+  weekKey: string;
+  clearedMilestones: number;
+  weeklyMilestonesCleared: number;
+  weeklyWeightedScore: number;
+  totalSeasonXp: number;
+}
+
 const MAX_FARM_DERBY_SYNC_TASKS = 8;
+const MAX_FARM_PROGRESS_MILESTONES = 7777;
+
+/**
+ * Trích xuất bản tóm tắt điểm Nông Trại Mốc Vụ Mùa (`farmProgress`) từ chuỗi JSON lưu nông trại
+ * để đính kèm vào `op: 'save'` (Môn #7 thống nhất Cúp Nhà & BXH như 6 mini-game).
+ */
+export function extractFarmProgressSyncPayload(rawJson: string): FarmProgressSyncPayload | null {
+  if (typeof rawJson !== 'string' || !rawJson) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+  const fs = (parsed as { farmScore?: unknown }).farmScore;
+  if (!fs || typeof fs !== 'object') return null;
+  const f = fs as Record<string, unknown>;
+  const weekKey = typeof f.weeklyWeekKey === 'string' ? f.weeklyWeekKey.trim() : '';
+  if (!weekKey || weekKey.length > 32) return null;
+  const clearedMilestones = Math.max(
+    0,
+    Math.min(MAX_FARM_PROGRESS_MILESTONES, Math.floor(Number(f.clearedMilestones) || 0))
+  );
+  const weeklyMilestonesCleared = Math.max(
+    0,
+    Math.min(MAX_FARM_PROGRESS_MILESTONES, Math.floor(Number(f.weeklyMilestonesCleared) || 0))
+  );
+  const weeklyWeightedScore = Math.max(
+    0,
+    Math.min(MAX_FARM_PROGRESS_MILESTONES * 35, Math.floor(Number(f.weeklyWeightedScore) || 0))
+  );
+  const totalSeasonXp = Math.max(
+    0,
+    Math.min(999_999_999, Math.floor(Number(f.totalSeasonXp) || 0))
+  );
+  if (clearedMilestones <= 0 && weeklyMilestonesCleared <= 0 && totalSeasonXp <= 0) {
+    return null;
+  }
+  return {
+    weekKey,
+    clearedMilestones,
+    weeklyMilestonesCleared,
+    weeklyWeightedScore,
+    totalSeasonXp,
+  };
+}
 
 /**
  * Trích xuất bản tóm tắt Derby tuần (`farmDerby`) từ chuỗi JSON lưu nông trại để đính kèm vào `op: 'save'`.
@@ -330,7 +388,7 @@ export function extractFarmDerbySyncPayload(rawJson: string): FarmDerbySyncPaylo
     Number.isFinite(Number(d.tasksCompleted));
   if (!hasPoints && !hasTasks) return null;
   const points = hasPoints
-    ? Math.max(0, Math.min(HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS, Math.floor(Number(d.points))))
+    ? Math.max(0, Math.min(BRIDGE_DERBY_MAX_WEEKLY_MEMBER_POINTS, Math.floor(Number(d.points))))
     : 0;
   const tasksCompleted = hasTasks
     ? Math.max(0, Math.min(MAX_FARM_DERBY_SYNC_TASKS, Math.floor(Number(d.tasksCompleted))))
@@ -340,6 +398,8 @@ export function extractFarmDerbySyncPayload(rawJson: string): FarmDerbySyncPaylo
 
 let inFlightPayload: string | null = null;
 
+const SLOW_RETRY_POLL_MS = 60_000;
+
 function flush(): Promise<void> {
   clearTimeout(timer); timer = 0;
   clearTimeout(retryTimer); retryTimer = 0;
@@ -347,16 +407,20 @@ function flush(): Promise<void> {
   const save = latest;
   if (new TextEncoder().encode(save).length > MAX_SAVE_BYTES) { onSaveStatus('too-big'); return flight; }
   inFlightPayload = save;
-  const proofsBatch = pendingProofOfPlays.slice(0, MAX_POPS_PER_SAVE);
   const farmDerby = extractFarmDerbySyncPayload(save);
+  const farmProgress = extractFarmProgressSyncPayload(save);
+  // [P1-A3] Capture proofsBatch INSIDE the serialized flight task (not before chaining!) so concurrent flush() never submits duplicate nonces
+  let proofsBatch: ProofOfPlayEnvelope[] = [];
   flight = flight
     .then(() => {
       if (stopped) return null;
+      proofsBatch = pendingProofOfPlays.slice(0, MAX_POPS_PER_SAVE);
       const payload = {
         op: 'save',
         save,
         cup: 2,
         ...(proofsBatch.length > 0 ? { proofOfPlays: proofsBatch } : {}),
+        ...(farmProgress ? { farmProgress } : {}),
         ...(farmDerby ? { farmDerby } : {}),
       };
       return request<{ inbox?: unknown[]; cup?: unknown }>('farm', payload);
@@ -376,9 +440,9 @@ function flush(): Promise<void> {
       }
       onSaveStatus('saved');
       if (result?.cup && typeof result.cup === 'object') {
-        applyHouseCup(result.cup);
+        houseCupSyncHandler?.applyHouseCup(result.cup);
       } else {
-        invalidateHouseCupCache();
+        houseCupSyncHandler?.invalidateHouseCupCache();
       }
       deliverInbox(result?.inbox);
       // Nếu người chơi tiếp tục thao tác khi bản trước đang gửi, xếp lịch lưu nối tiếp ngay
@@ -397,9 +461,12 @@ function flush(): Promise<void> {
         onSaveStatus('too-big');
       } else {
         onSaveStatus('error');
-        if (!stopped && latest !== null && latest !== sent && retryAttempt < MAX_AUTO_RETRIES) {
-          const delayMs = computeSaveRetryDelayMs(retryAttempt);
-          retryAttempt += 1;
+        if (!stopped && latest !== null && latest !== sent) {
+          const delayMs =
+            retryAttempt < MAX_AUTO_RETRIES
+              ? computeSaveRetryDelayMs(retryAttempt)
+              : SLOW_RETRY_POLL_MS;
+          retryAttempt = Math.min(MAX_AUTO_RETRIES, retryAttempt + 1);
           clearTimeout(retryTimer);
           retryTimer = window.setTimeout(() => {
             retryTimer = 0;
@@ -412,13 +479,20 @@ function flush(): Promise<void> {
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('online', () => {
+  const retryUnsaved = () => {
     if (!stopped && latest !== null && latest !== sent) {
       retryAttempt = 0;
       clearTimeout(retryTimer); retryTimer = 0;
       void flush();
     }
-  });
+  };
+  window.addEventListener('online', retryUnsaved);
+  window.addEventListener('focus', retryUnsaved);
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) retryUnsaved();
+    });
+  }
 }
 
 /** Called by every save of the simulation; the server gets at most one write every 5 s, and at once when the page hides. */

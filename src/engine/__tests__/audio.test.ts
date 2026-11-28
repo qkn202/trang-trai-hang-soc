@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   AudioCeilingController,
   computeSpatialCue,
   getFanfareSequence,
+  MagicalAudio,
   pickBgmMood,
   softClipGain,
 } from '../audio';
@@ -233,6 +234,116 @@ describe('Adaptive BGM Mood Engine (pickBgmMood)', () => {
       expect(getFanfareSequence('harvest_combo').length).toBeGreaterThanOrEqual(3);
       expect(getFanfareSequence('build_complete').length).toBeGreaterThanOrEqual(4);
       expect(getFanfareSequence('unveil_ribbon').length).toBeGreaterThanOrEqual(4);
+    });
+
+    it('defers rain/river ambience while suspended, replays on resume, and routes thunder through masterFilter', async () => {
+      const origWin = globalThis.window;
+      let ctxState: AudioContextState = 'suspended';
+      let resolveResume: (() => void) | null = null;
+      let bufferSourcesStarted = 0;
+      const gainConnectTargets: unknown[] = [];
+      let masterFilterNode: unknown = null;
+      const destinationNode = { tag: 'destination' };
+      const listeners = new Map<string, () => void>();
+
+      const mockCtx = {
+        get state() {
+          return ctxState;
+        },
+        currentTime: 5,
+        sampleRate: 44100,
+        destination: destinationNode,
+        resume: vi.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              resolveResume = () => {
+                ctxState = 'running';
+                resolve();
+              };
+            })
+        ),
+        createBuffer: vi.fn((_c: number, len: number, sr: number) => ({
+          sampleRate: sr,
+          length: len,
+          getChannelData: () => new Float32Array(len),
+        })),
+        createBufferSource: vi.fn(() => ({
+          buffer: null,
+          loop: false,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          start: vi.fn(() => {
+            bufferSourcesStarted++;
+          }),
+          stop: vi.fn(),
+        })),
+        createBiquadFilter: vi.fn(() => {
+          const node = {
+            type: 'lowpass',
+            frequency: { value: 20000, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() },
+            Q: { value: 1 },
+            connect: vi.fn((dest: unknown) => {
+              if (dest === destinationNode) {
+                masterFilterNode = node;
+              }
+            }),
+          };
+          return node;
+        }),
+        createGain: vi.fn(() => ({
+          gain: {
+            value: 1,
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+            setTargetAtTime: vi.fn(),
+          },
+          connect: vi.fn((target: unknown) => {
+            gainConnectTargets.push(target);
+          }),
+          disconnect: vi.fn(),
+        })),
+      } as unknown as AudioContext;
+
+      try {
+        (globalThis as unknown as { window: unknown }).window = {
+          AudioContext: function MockAudioCtx() {
+            return mockCtx;
+          },
+          addEventListener: vi.fn((ev: string, fn: () => void) => {
+            listeners.set(ev, fn);
+          }),
+          removeEventListener: vi.fn(),
+        };
+
+        const audio = new MagicalAudio();
+        // Simulate first tap unlocking while AudioContext resume is still pending
+        (audio as unknown as { unlocked: boolean }).unlocked = true;
+        // Force ctx creation in suspended state without resuming yet
+        (audio as unknown as { ctx: AudioContext }).ctx = mockCtx;
+
+        // Calling setRainIntensity while suspended (resume still pending async on iOS Safari) must defer without committing
+        audio.setRainIntensity(0.8);
+        audio.setRiverAmbienceIntensity(0.6);
+        expect(bufferSourcesStarted).toBe(0);
+
+        // Async resume resolves -> pending rain + river sources start immediately
+        (resolveResume as (() => void) | null)?.();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(bufferSourcesStarted).toBe(2);
+
+        // Thunder must route through masterFilter, never directly to ctx.destination
+        gainConnectTargets.length = 0;
+        audio.playThunder(0.9, 0);
+        expect(gainConnectTargets).toContain(masterFilterNode);
+        expect(gainConnectTargets).not.toContain(destinationNode);
+      } finally {
+        if (origWin === undefined) {
+          delete (globalThis as unknown as { window?: Window }).window;
+        } else {
+          (globalThis as unknown as { window?: Window }).window = origWin;
+        }
+      }
     });
   });
 });

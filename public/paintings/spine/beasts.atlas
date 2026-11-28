@@ -1,0 +1,89 @@
+beasts_atlas.webp
+size: 1024, 266
+format: RGBA8888
+filter: Linear, Linear
+repeat: none
+niffler/body
+  rotate: false
+  xy: 4, 4
+  size: 157, 160
+  orig: 157, 160
+  offset: 0, 0
+  index: -1
+phoenix/body
+  rotate: false
+  xy: 165, 4
+  size: 139, 160
+  orig: 139, 160
+  offset: 0, 0
+  index: -1
+puffskein/body
+  rotate: false
+  xy: 308, 4
+  size: 157, 158
+  orig: 157, 158
+  offset: 0, 0
+  index: -1
+cow/body
+  rotate: false
+  xy: 469, 4
+  size: 169, 156
+  orig: 169, 156
+  offset: 0, 0
+  index: -1
+sheep/body
+  rotate: false
+  xy: 642, 4
+  size: 167, 156
+  orig: 167, 156
+  offset: 0, 0
+  index: -1
+hen/body
+  rotate: false
+  xy: 813, 4
+  size: 150, 144
+  orig: 150, 144
+  offset: 0, 0
+  index: -1
+cow/head
+  rotate: false
+  xy: 4, 168
+  size: 93, 94
+  orig: 93, 94
+  offset: 0, 0
+  index: -1
+sheep/head
+  rotate: false
+  xy: 101, 168
+  size: 87, 89
+  orig: 87, 89
+  offset: 0, 0
+  index: -1
+hen/head
+  rotate: false
+  xy: 192, 168
+  size: 72, 87
+  orig: 72, 87
+  offset: 0, 0
+  index: -1
+puffskein/head
+  rotate: false
+  xy: 268, 168
+  size: 82, 72
+  orig: 82, 72
+  offset: 0, 0
+  index: -1
+niffler/head
+  rotate: false
+  xy: 354, 168
+  size: 78, 59
+  orig: 78, 59
+  offset: 0, 0
+  index: -1
+phoenix/head
+  rotate: false
+  xy: 436, 168
+  size: 47, 56
+  orig: 47, 56
+  offset: 0, 0
+  index: -1

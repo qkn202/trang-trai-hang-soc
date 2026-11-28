@@ -1470,4 +1470,24 @@
   min-block-size: 22px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .m3-moves-num.low-moves,
+  .m3-goal-pill.bump,
+  .m3-booster-btn[data-active='true'],
+  .m3-board-overlay {
+    animation: none;
+  }
+
+  .m3-goal-pill,
+  .m3-booster-btn,
+  #match3Dialog .m3-rainbow-meter {
+    transition: background-color 0.2s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .m3-booster-btn:hover,
+  #match3Dialog .m3-rainbow-meter:active {
+    transform: none;
+  }
+}
+
 }

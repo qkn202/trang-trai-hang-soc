@@ -1,74 +1,31 @@
 import {
-  computeRealTimeBuildSeconds,
   FARM_CROPS,
   FARM_GOODS,
   FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
-  formatDurationCompactVi,
   getCatalogItem,
-  getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
   PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
+import { getWinsRequiredForNextLevel, MAX_LEVEL } from '../data/levels';
 import { HOUSES } from '../data/names';
 import {
   createDailyQuests,
+  createInitialGardenQuests,
   createOwlOrderQuest,
   HARVEST_FEAST_TIERS,
   STORY_QUESTS,
   TUTORIAL_STEPS,
 } from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
+import { createCargoCrates, createInitialSupplyState } from '../data/synergiesAndSupply';
+import { createInitialSuitcaseState, getSpeciesProfile, MAX_BOND_LEVEL } from '../data/suitcase';
 import {
   createInitialMatch3State,
-  getExtraMovesGoldCost,
   getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
   MAX_MATCH3_HEARTS,
   MAX_MATCH3_STAGE,
   MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
 } from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { getZoneAt, GRID_SIZE, ZONES } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
-
 const STRICT_SANDBOX_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /**
@@ -95,145 +52,70 @@ import {
 import { sanitizeRoadsideStandState } from './roadsideStandAndEvents';
 import { sanitizeWeeklyDerbyState } from './weeklyDerbyEngine';
 import { sanitizeBonusArcadeState } from './bonusArcadeGames';
+import { sanitizeFarmScoreState } from './farmScoreEngine';
+import { sanitizeStarAlchemyDailyState } from './starAlchemySink';
 import {
-  BuildReductionResult,
   CatalogItem,
-  CraftedGoodId,
+  CountyFairBasket,
+  CountyFairState,
   CropFamily,
   CreatureMorphVariant,
-  EscapedCreatureEntity,
   ExpressCargoCrate,
   FarmBarnState,
   FarmCropId,
   FarmGoodId,
   FarmItemId,
   FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
   GameState,
   HarvestFeastState,
   HarvestFeastTierDef,
-  HeatmapMode,
   HogsmeadeMarketFairState,
-  HomeOwlLanternMark,
-  HouseName,
   IsoDirection,
-  JigsawTrayFilter,
-  LanguageQuizState,
   LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
   MarketFairDeal,
   MarketFairDealKind,
-  Match3BoosterId,
   MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
-  MinigameRescueContext,
+  MultitaskBoardSlot,
+  MultitaskEventBoardState,
+  MultitaskTaskKind,
   PastureAnimalId,
-  MinigameTrialKind,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
   NeighborSocialState,
-  OfflineReport,
   PlacedBuilding,
   PlotSoilStateEntry,
   PuzzleArcadeMode,
   QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
   SavedCaroSession,
   SavedChessHistoryItem,
   SavedChessPiece,
   SavedChessSession,
-  SavedJigsawSession,
   SavedMatch3Piece,
   SavedMatch3Session,
   SavedOnetSession,
   SavedSudokuSession,
   SavedSudokuUndoItem,
   SoilFertilityTier,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
   TutorialState,
-  TutorialStepDef,
   TutorialStepId,
-  ValleyVillagerEntity,
   ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
   ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
 import {
-  buildNeighborValleySnapshot,
   cacheNeighborValleySnapshot,
   CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
   createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
   getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
   isNpcNeighborProfile,
   MAX_DAILY_FRIEND_HELPS,
   MAX_DAILY_MINIGAME_RESCUES,
   MAX_DAILY_OWL_HELP_REQUESTS,
   MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
   syncNeighborSocialDailyReset,
 } from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  CURRENT_ARCADE_DISCIPLINE_REV,
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
+import { CURRENT_ARCADE_DISCIPLINE_REV, createInitialPuzzleArcadeState } from './puzzleShared';
 import { ONET_MAX_TIME_SEC, ONET_STAGE_TIME_LIMIT_SEC } from './onetEngine';
 import { sanitizeSavedMinesweeperSession } from './minesweeperEngine';
 import { sanitizeSavedFishShooterSession } from './fishShooterEngine';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
-
-
+import { createInitialLanguageQuizState, sanitizeLanguageQuizState } from './languageQuizEngine';
 export const SAVE_KEY = 'burrow_hogsmeade_777_v3';
 export const FARM_HARVEST_CHEST_XP = 200;
 
@@ -970,9 +852,16 @@ export function createInitialGameState(): GameState {
       createOwlOrderQuest(1, 4),
     ],
     dailyQuests: createDailyQuests(1, dateKey),
+    gardenQuests: createInitialGardenQuests(
+      1,
+      { hasWorkshop: false, hasPasture: true, hasRiverBoat: true },
+      0
+    ),
+    gardenQuestSeed: 4,
+    gardenQuestsCompleted: 0,
     lastDailyResetKey: dateKey,
     collectedCards: {},
-    supply: createInitialSupplyState(1),
+    supply: { ...createInitialSupplyState(1), boatArrivedAt: now },
     farmBarn: createInitialFarmBarnState(),
     languageQuiz: createInitialLanguageQuizState(),
     tutorial: createInitialTutorialState(true),
@@ -1087,6 +976,12 @@ export function sanitizeQuestList(raw: unknown, fallback: QuestDef[]): QuestDef[
       rewardSickle: Math.round(clampFinite(rec.rewardSickle, 0, 9999999, 50)),
       rewardXp: Math.round(clampFinite(rec.rewardXp, 0, 9999999, 25)),
       rewardTimeSand: Math.round(clampFinite(rec.rewardTimeSand, 0, 999, 0)),
+      ...(rec.rewardFarmXp !== undefined
+        ? { rewardFarmXp: Math.round(clampFinite(rec.rewardFarmXp, 0, 100, 10)) }
+        : {}),
+      ...(rec.rerollCooldownUntil !== undefined
+        ? { rerollCooldownUntil: Math.round(clampFinite(rec.rerollCooldownUntil, 0, Number.MAX_SAFE_INTEGER, 0)) }
+        : {}),
       completed: Boolean(rec.completed),
       claimed: Boolean(rec.claimed),
     });
@@ -1863,7 +1758,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
       storedSickle: Math.round(clampFinite(b.storedSickle, 0, 9999999, 0)),
       storedXp: Math.round(clampFinite(b.storedXp, 0, 9999999, 0)),
       readyBubbles: Math.round(clampFinite(b.readyBubbles, 0, 50, 0)),
-      durability: clampFinite(b.durability, 0, 100, 100),
+      durability: b.isBrokenDown ? clampFinite(b.durability, 0, 100, 100) : 100,
       visitorsServed: Math.round(clampFinite(b.visitorsServed, 0, 99999999, 0)),
       buildReducedSec:
         typeof b.buildReducedSec === 'number' && Number.isFinite(b.buildReducedSec)
@@ -1919,6 +1814,15 @@ export function migrateLoadedState(parsed: GameState): GameState {
           ? b.workshopQueue
               .filter((s) => s && typeof s.goodId === 'string' && s.goodId in FARM_GOODS)
               .slice(0, 9)
+              .map((s) => ({
+                goodId: s.goodId,
+                startedAt: Math.round(clampFinite(s.startedAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+                endsAt: Math.round(clampFinite(s.endsAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+                ...(typeof s.recipeId === 'string' && s.recipeId.trim()
+                  ? { recipeId: sanitizePlainText(s.recipeId, 64) }
+                  : {}),
+                ...(s.chainTier === 2 || s.chainTier === 3 ? { chainTier: s.chainTier } : {}),
+              }))
           : undefined,
       extraQueueSlots:
         item.workshopGroupId &&
@@ -2122,7 +2026,47 @@ export function migrateLoadedState(parsed: GameState): GameState {
       }
     }
   } else {
-    safeTileOverrides = { ...(parsed.tileOverrides ?? def.tileOverrides) };
+    safeTileOverrides = {};
+    const rawOv = parsed.tileOverrides ?? def.tileOverrides;
+    if (rawOv && typeof rawOv === 'object') {
+      for (const [key, ov] of Object.entries(rawOv)) {
+        if (!ov || typeof ov !== 'object') continue;
+        const parts = key.split(',');
+        const kx = Number(parts[0]);
+        const ky = Number(parts[1]);
+        if (
+          parts.length !== 2 ||
+          !Number.isInteger(kx) ||
+          !Number.isInteger(ky) ||
+          kx < 0 ||
+          ky < 0 ||
+          kx >= GRID_SIZE ||
+          ky >= GRID_SIZE
+        ) {
+          continue;
+        }
+        const clean: GameState['tileOverrides'][string] = {};
+        if (
+          ov.terrain === 'grass' ||
+          ov.terrain === 'water' ||
+          ov.terrain === 'snow' ||
+          ov.terrain === 'forest' ||
+          ov.terrain === 'volcanic'
+        ) {
+          clean.terrain = ov.terrain;
+        }
+        if (ov.path && ov.path !== 'none') clean.path = ov.path;
+        if (typeof ov.elevation === 'number' && Number.isFinite(ov.elevation) && ov.elevation > 0) {
+          clean.elevation = Math.min(3, Math.round(ov.elevation));
+        }
+        if (ov.coasterTrack) clean.coasterTrack = true;
+        if (ov.zooFence) clean.zooFence = true;
+        if (ov.hasLitter) clean.hasLitter = true;
+        if (Object.keys(clean).length > 0) {
+          safeTileOverrides[key] = clean;
+        }
+      }
+    }
   }
 
   // Non-destructively upgrade pre-AAA saves that had 0 golden cobblestone lanes so existing players immediately see sculpted roads!
@@ -2202,6 +2146,88 @@ export function migrateLoadedState(parsed: GameState): GameState {
     version: 6,
     sandboxMode: sandboxAllowedOnLoad ? Boolean(parsed.sandboxMode) : false,
     sandboxTainted: Boolean(parsed.sandboxTainted || parsed.sandboxMode),
+    hpvnInboxSeq:
+      typeof parsed.hpvnInboxSeq === 'number' && Number.isFinite(parsed.hpvnInboxSeq)
+        ? Math.max(0, Math.floor(parsed.hpvnInboxSeq))
+        : undefined,
+    stashedDecorInventory: (() => {
+      const rawInv = parsed.stashedDecorInventory;
+      if (!rawInv || typeof rawInv !== 'object') return undefined;
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(rawInv)) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+        const cleanQty = Math.min(999, Math.floor(v));
+        if (cleanQty > 0 && getCatalogItem(k)) {
+          out[k] = cleanQty;
+        }
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    })(),
+    stashedDecorStars: (() => {
+      const rawStars = parsed.stashedDecorStars;
+      if (!rawStars || typeof rawStars !== 'object') return undefined;
+      const out: Record<string, number[]> = {};
+      for (const [k, arr] of Object.entries(rawStars)) {
+        if (!Array.isArray(arr) || !getCatalogItem(k)) continue;
+        const cleanArr = arr
+          .filter((x): x is number => typeof x === 'number' && Number.isFinite(x))
+          .map((x) => Math.max(1, Math.min(5, Math.floor(x))))
+          .slice(0, 999);
+        if (cleanArr.length > 0) out[k] = cleanArr;
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    })(),
+    layoutPresets: (() => {
+      const rawPresets = parsed.layoutPresets;
+      if (!rawPresets || typeof rawPresets !== 'object') return undefined;
+      const validSlots = ['layout_1', 'layout_2', 'layout_3'] as const;
+      const out: NonNullable<GameState['layoutPresets']> = {};
+      for (const slot of validSlots) {
+        const entry = rawPresets[slot];
+        if (!entry || typeof entry !== 'object' || !Array.isArray(entry.placements)) continue;
+        const cleanPlacements = entry.placements
+          .filter((p) => Boolean(p && typeof p === 'object' && typeof p.uid === 'string' && typeof p.itemId === 'string'))
+          .slice(0, 600)
+          .map((p) => ({
+            uid: sanitizePlainText(p.uid, 80),
+            itemId: sanitizePlainText(p.itemId, 60),
+            gx: Math.round(clampFinite(p.gx, 0, GRID_SIZE - 1, 0)),
+            gy: Math.round(clampFinite(p.gy, 0, GRID_SIZE - 1, 0)),
+            rotation: (Math.abs(Math.round(Number(p.rotation) || 0)) % 4) as 0 | 1 | 2 | 3,
+          }));
+        let cleanPathMap: Record<string, GameState['tileOverrides'][string]['path']> | undefined;
+        if (entry.pathMap && typeof entry.pathMap === 'object') {
+          const pm: Record<string, GameState['tileOverrides'][string]['path']> = {};
+          for (const [pk, pv] of Object.entries(entry.pathMap)) {
+            const parts = pk.split(',');
+            const px = Number(parts[0]);
+            const py = Number(parts[1]);
+            if (
+              parts.length === 2 &&
+              Number.isInteger(px) &&
+              Number.isInteger(py) &&
+              px >= 0 &&
+              py >= 0 &&
+              px < GRID_SIZE &&
+              py < GRID_SIZE &&
+              typeof pv === 'string' &&
+              pv !== 'none'
+            ) {
+              pm[pk] = pv as GameState['tileOverrides'][string]['path'];
+            }
+          }
+          if (Object.keys(pm).length > 0) cleanPathMap = pm;
+        }
+        out[slot] = {
+          id: slot,
+          label: sanitizePlainText(entry.label, 60) || slot,
+          savedAt: Math.round(clampFinite(entry.savedAt, 0, Number.MAX_SAFE_INTEGER, Date.now())),
+          placements: cleanPlacements,
+          ...(cleanPathMap ? { pathMap: cleanPathMap as NonNullable<NonNullable<GameState['layoutPresets']>[typeof slot]>['pathMap'] } : {}),
+        };
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    })(),
     unlockedZones: Array.from(unlockedZoneSet),
     tileOverrides: safeTileOverrides,
     parkName: sanitizePlainText(parsed.parkName, 80) || def.parkName,
@@ -2218,10 +2244,139 @@ export function migrateLoadedState(parsed: GameState): GameState {
     storyQuestIndex: syncedStoryIdx,
     owlQuests: sanitizeQuestList(parsed.owlQuests, def.owlQuests),
     dailyQuests: sanitizeQuestList(parsed.dailyQuests, def.dailyQuests),
+    gardenQuests: sanitizeQuestList(
+      parsed.gardenQuests,
+      createInitialGardenQuests(safeLevel, { hasWorkshop: safeLevel >= 2, hasPasture: true, hasRiverBoat: true }, 0)
+    ),
+    gardenQuestSeed: Math.round(clampFinite(parsed.gardenQuestSeed, 0, 9999999, 4)),
+    gardenQuestsCompleted: Math.round(clampFinite(parsed.gardenQuestsCompleted, 0, 9999999, 0)),
     collectedCards: parsed.collectedCards ?? {},
     farmBarn: safeBarn,
+    farmScore: sanitizeFarmScoreState(parsed.farmScore),
     weeklyDerby: sanitizeWeeklyDerbyState(parsed.weeklyDerby),
+    countyFair: (() => {
+      const rawCf = parsed.countyFair;
+      if (
+        !rawCf ||
+        typeof rawCf !== 'object' ||
+        typeof rawCf.dayKey !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rawCf.dayKey) ||
+        !Array.isArray(rawCf.baskets) ||
+        rawCf.baskets.length !== 3
+      ) {
+        return undefined;
+      }
+      const validBaskets: CountyFairBasket[] = [];
+      for (let i = 0; i < 3; i++) {
+        const b = rawCf.baskets[i];
+        if (
+          !b ||
+          typeof b !== 'object' ||
+          typeof b.itemId !== 'string' ||
+          !(b.itemId in FARM_CROPS || b.itemId in FARM_GOODS)
+        ) {
+          return undefined;
+        }
+        validBaskets.push({
+          id: sanitizePlainText(b.id, 60) || `cf_${rawCf.dayKey}_${i}`,
+          slotIndex: i as 0 | 1 | 2,
+          titleVi: sanitizePlainText(b.titleVi, 80) || 'Giỏ Hội Chợ',
+          emoji: sanitizePlainText(b.emoji, 8) || '🎀',
+          itemId: b.itemId as FarmItemId,
+          qty: Math.round(clampFinite(b.qty, 1, 50, 1)),
+          rewardRibbons: Math.round(clampFinite(b.rewardRibbons, 10, 500, 45)),
+          rewardSickle: Math.round(clampFinite(b.rewardSickle, 0, 999999, 20)),
+          rewardXp: Math.round(clampFinite(b.rewardXp, 0, 999999, 15)),
+          fulfilled: Boolean(b.fulfilled),
+        });
+      }
+      const safeCf: CountyFairState = {
+        dayKey: rawCf.dayKey,
+        dailyRibbons: Math.round(clampFinite(rawCf.dailyRibbons, 0, 9999, 0)),
+        claimedRibbonTiers: Array.isArray(rawCf.claimedRibbonTiers)
+          ? Array.from(
+              new Set(
+                rawCf.claimedRibbonTiers
+                  .map((n) => Math.round(Number(n)))
+                  .filter((n) => n === 100 || n === 200 || n === 300)
+              )
+            ).sort((a, b) => a - b)
+          : [],
+        baskets: validBaskets,
+        calendarStamps: Math.round(clampFinite(rawCf.calendarStamps, 0, 7, 0)),
+        dailyStampedDayKey:
+          typeof rawCf.dailyStampedDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawCf.dailyStampedDayKey)
+            ? rawCf.dailyStampedDayKey
+            : undefined,
+        claimedStampMilestones: Array.isArray(rawCf.claimedStampMilestones)
+          ? Array.from(
+              new Set(
+                rawCf.claimedStampMilestones
+                  .map((n) => Math.round(Number(n)))
+                  .filter((n) => n === 3 || n === 5 || n === 7)
+              )
+            ).sort((a, b) => a - b)
+          : [],
+        totalBasketsFulfilled: Math.round(clampFinite(rawCf.totalBasketsFulfilled, 0, 999999, 0)),
+        stampCycleCount: Math.round(clampFinite(rawCf.stampCycleCount, 0, 9999, 0)),
+      };
+      return safeCf;
+    })(),
+    multitaskBoard: (() => {
+      const rawMt = parsed.multitaskBoard;
+      if (
+        !rawMt ||
+        typeof rawMt !== 'object' ||
+        typeof rawMt.dayKey !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rawMt.dayKey) ||
+        !Array.isArray(rawMt.slots) ||
+        rawMt.slots.length !== 4
+      ) {
+        return undefined;
+      }
+      const validKinds = new Set<MultitaskTaskKind>([
+        'harvest_crop',
+        'water_crop',
+        'pasture_feed',
+        'workshop_craft',
+        'chain_craft',
+        'owl_order',
+        'visitor_sale',
+        'stand_claim',
+      ]);
+      const validSlots: MultitaskBoardSlot[] = [];
+      for (let i = 0; i < 4; i++) {
+        const s = rawMt.slots[i];
+        if (!s || typeof s !== 'object' || !validKinds.has(s.kind as MultitaskTaskKind)) {
+          return undefined;
+        }
+        const target = Math.round(clampFinite(s.target, 1, 50, 1));
+        validSlots.push({
+          slotIndex: i as 0 | 1 | 2 | 3,
+          id: sanitizePlainText(s.id, 64) || `mt_${rawMt.dayKey}_${i}`,
+          kind: s.kind as MultitaskTaskKind,
+          titleVi: sanitizePlainText(s.titleVi, 100) || 'Nhiệm vụ nông trại',
+          emoji: sanitizePlainText(s.emoji, 8) || '🌾',
+          target,
+          progress: Math.round(clampFinite(s.progress, 0, target, 0)),
+          rewardRibbons: Math.round(clampFinite(s.rewardRibbons, 10, 500, 40)),
+          rewardSickle: Math.round(clampFinite(s.rewardSickle, 0, 999999, 20)),
+          rewardXp: Math.round(clampFinite(s.rewardXp, 0, 999999, 12)),
+          ...(typeof s.trashedUntilAt === 'number' && Number.isFinite(s.trashedUntilAt) && s.trashedUntilAt > 0
+            ? { trashedUntilAt: Math.round(s.trashedUntilAt) }
+            : {}),
+        });
+      }
+      const safeBoard: MultitaskEventBoardState = {
+        dayKey: rawMt.dayKey,
+        seedOffset: Math.round(clampFinite(rawMt.seedOffset, 0, 999999, 4)),
+        completedCount: Math.round(clampFinite(rawMt.completedCount, 0, 999999, 0)),
+        slots: validSlots,
+      };
+      return safeBoard;
+    })(),
     bonusArcade: sanitizeBonusArcadeState(parsed.bonusArcade),
+    starAlchemyDaily: sanitizeStarAlchemyDailyState(parsed.starAlchemyDaily),
     roadsideStand: parsed.roadsideStand ? sanitizeRoadsideStandState(parsed.roadsideStand) : undefined,
     hayDayHarvestDropMeter:
       typeof parsed.hayDayHarvestDropMeter === 'number' && Number.isFinite(parsed.hayDayHarvestDropMeter)
@@ -2266,6 +2421,18 @@ export function migrateLoadedState(parsed: GameState): GameState {
                 )
               : [],
             claimedGrandTrophy: Boolean(parsed.almanacState.claimedGrandTrophy),
+            ...(Array.isArray(parsed.almanacState.claimedDecoSets)
+              ? {
+                  claimedDecoSets: Array.from(
+                    new Set(
+                      parsed.almanacState.claimedDecoSets
+                        .filter((x): x is string => typeof x === 'string')
+                        .map((x) => sanitizePlainText(x, 32))
+                        .filter(Boolean)
+                    )
+                  ).slice(0, 20),
+                }
+              : {}),
           }
         : undefined,
     languageQuiz: sanitizeLanguageQuizState(parsed.languageQuiz),
@@ -2428,6 +2595,12 @@ export function migrateLoadedState(parsed: GameState): GameState {
         typeof parsedSupply.dailyNpcCargoHelpDayKey === 'string' &&
         /^\d{4}-\d{2}-\d{2}$/.test(parsedSupply.dailyNpcCargoHelpDayKey)
           ? parsedSupply.dailyNpcCargoHelpDayKey
+          : undefined,
+      boatArrivedAt:
+        typeof parsedSupply.boatArrivedAt === 'number' &&
+        Number.isFinite(parsedSupply.boatArrivedAt) &&
+        parsedSupply.boatArrivedAt > 0
+          ? Math.round(parsedSupply.boatArrivedAt)
           : undefined,
       cargoCrates:
         Array.isArray(parsedSupply.cargoCrates) && parsedSupply.cargoCrates.length === 3
@@ -2754,7 +2927,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
       };
     })(),
     lastPlayedMinigame: (
-      ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'seedquiz'] as const
+      ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm', 'seedquiz'] as const
     ).includes(parsed.lastPlayedMinigame as LeaderboardGameId)
       ? (parsed.lastPlayedMinigame as LeaderboardGameId)
       : 'match3',
@@ -2816,6 +2989,13 @@ export function migrateLoadedState(parsed: GameState): GameState {
         claimedTiers: claimed,
         totalPointsAllTime: Math.round(clampFinite(rawFeast.totalPointsAllTime, 0, 99999999, 0)),
         unveilsCompleted: Math.round(clampFinite(rawFeast.unveilsCompleted, 0, 99999, 0)),
+        ...(typeof rawFeast.endlessPoints === 'number' && Number.isFinite(rawFeast.endlessPoints)
+          ? { endlessPoints: Math.round(clampFinite(rawFeast.endlessPoints, 0, 999999, 0)) }
+          : {}),
+        ...(typeof rawFeast.endlessChestsClaimed === 'number' &&
+        Number.isFinite(rawFeast.endlessChestsClaimed)
+          ? { endlessChestsClaimed: Math.round(clampFinite(rawFeast.endlessChestsClaimed, 0, 99999, 0)) }
+          : {}),
       };
     })(),
     staffHired: {
@@ -2831,10 +3011,16 @@ export function migrateLoadedState(parsed: GameState): GameState {
       const list = (key: string) => Array.isArray(rec[key]) ? rec[key].filter((x): x is string | number => typeof x === 'string' || typeof x === 'number').slice(0, 500) : [];
       return {
         schemaVersion: 1,
-        claimedMainDays: list('claimedMainDays').filter((x): x is number => typeof x === 'number').map((x) => Math.max(1, Math.min(36, Math.round(x)))),
-        claimedSideTaskIds: list('claimedSideTaskIds').filter((x): x is string => typeof x === 'string'),
-        unlockedAssetIds: list('unlockedAssetIds').filter((x): x is string => typeof x === 'string'),
-        purchasedAssetIds: list('purchasedAssetIds').filter((x): x is string => typeof x === 'string'),
+        claimedMainDays: Array.from(
+          new Set(
+            list('claimedMainDays')
+              .filter((x): x is number => typeof x === 'number' && Number.isFinite(x))
+              .map((x) => Math.max(1, Math.min(36, Math.round(x))))
+          )
+        ),
+        claimedSideTaskIds: Array.from(new Set(list('claimedSideTaskIds').filter((x): x is string => typeof x === 'string'))),
+        unlockedAssetIds: Array.from(new Set(list('unlockedAssetIds').filter((x): x is string => typeof x === 'string'))),
+        purchasedAssetIds: Array.from(new Set(list('purchasedAssetIds').filter((x): x is string => typeof x === 'string'))),
       };
     })(),
     staffPatrolZones: parsed.staffPatrolZones ?? {},
@@ -2842,7 +3028,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
       const raw = parsed.minigamePlays;
       const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
       const paRev = Math.round(clampFinite(parsed.puzzleArcade?.arcadeDisciplineRev, 0, 99, 0));
-      const clean = (k: 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw', floor: number) =>
+      const clean = (k: 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm', floor: number) =>
         Math.max(floor, Math.round(clampFinite(rec[k], 0, 9_999_999, 0)));
       return {
         match3: clean('match3', Math.round(clampFinite(parsed.match3?.levelsWon ?? parsed.match3?.maxClearedLevel, 0, 999_999, 0))),
@@ -2851,6 +3037,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
         chess: paRev >= CURRENT_ARCADE_DISCIPLINE_REV ? clean('chess', Math.round(clampFinite(parsed.puzzleArcade?.chessCleared, 0, 999_999, 0))) : 0,
         blocks: clean('blocks', Math.round(clampFinite(parsed.puzzleArcade?.blockCleared, 0, 999_999, 0))),
         jigsaw: clean('jigsaw', Math.round(clampFinite(parsed.puzzleArcade?.jigsawCleared, 0, 999_999, 0))),
+        farm: clean('farm', Math.round(clampFinite(parsed.farmScore?.clearedMilestones, 0, 999_999, 0))),
       };
     })(),
     lastProphetHeadline: safeHeadline,

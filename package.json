@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:sandbox": "VITE_ALLOW_SANDBOX=1 vite",
     "build": "tsc && vite build",
+    "bake:atlases": "node tools/pack-atlases.mjs --out public/atlases",
     "compress:images": "python3 tools/compress-images.py",
     "package:gzip": "npm run build && node tools/package-gzip.mjs",
     "preview": "vite preview",

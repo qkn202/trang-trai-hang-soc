@@ -130,7 +130,8 @@ export interface QuizAttemptOutcome {
   leaderboardRankUp?: LeaderboardRankChange;
 }
 
-const MAX_RECENT_QUIZ_IDS = 400;
+const MAX_RECENT_QUIZ_IDS = 150;
+const MAX_SRS_BOX_ENTRIES = 400;
 const RECENT_CONCEPT_COOLDOWN = 35;
 
 const LEITNER_INTERVALS: Record<number, number> = {
@@ -141,6 +142,39 @@ const LEITNER_INTERVALS: Record<number, number> = {
   5: 200,
 };
 
+type ProfileWithTotalMastered = LanguageProfileState & { totalMastered?: number };
+
+function capProfileSrsBoxes(profile: ProfileWithTotalMastered): void {
+  const boxes = profile.srsBoxes;
+  if (!boxes) return;
+  const entries = Object.entries(boxes);
+  let activeMastered = 0;
+  for (const [, v] of entries) {
+    if (v.box >= 5) activeMastered += 1;
+  }
+  const prevTotal =
+    typeof profile.totalMastered === 'number' && Number.isFinite(profile.totalMastered)
+      ? Math.max(0, Math.floor(profile.totalMastered))
+      : 0;
+  if (entries.length <= MAX_SRS_BOX_ENTRIES) {
+    if (prevTotal > 0 || activeMastered > 0) {
+      profile.totalMastered = Math.max(prevTotal, activeMastered);
+    }
+    return;
+  }
+  // Preserve total mastered count before evicting oldest mastered (box 5) / farthest-due entries
+  profile.totalMastered = Math.max(prevTotal, activeMastered);
+  // Keep active learning boxes (1..4) first, sorted by soonest dueAtTurn; then fill remaining with newest box 5
+  const learning = entries
+    .filter(([, v]) => v.box < 5)
+    .sort((a, b) => a[1].dueAtTurn - b[1].dueAtTurn);
+  const mastered = entries
+    .filter(([, v]) => v.box >= 5)
+    .sort((a, b) => b[1].dueAtTurn - a[1].dueAtTurn);
+  const kept = [...learning, ...mastered].slice(0, MAX_SRS_BOX_ENTRIES);
+  profile.srsBoxes = Object.fromEntries(kept);
+}
+
 export function getProfileSrsSummary(profile: LanguageProfileState): {
   learningCount: number;
   dueCount: number;
@@ -149,9 +183,9 @@ export function getProfileSrsSummary(profile: LanguageProfileState): {
   const boxes = profile.srsBoxes ?? {};
   let learningCount = 0;
   let dueCount = 0;
-  let masteredCount = 0;
+  let activeMastered = 0;
   for (const entry of Object.values(boxes)) {
-    if (entry.box >= 5) masteredCount += 1;
+    if (entry.box >= 5) activeMastered += 1;
     else learningCount += 1;
     if (entry.dueAtTurn <= profile.totalAnswered && entry.box < 5) {
       dueCount += 1;
@@ -164,6 +198,11 @@ export function getProfileSrsSummary(profile: LanguageProfileState): {
       if (r.dueAtTurn <= profile.totalAnswered) dueCount += 1;
     }
   }
+  const storedTotalMastered = (profile as ProfileWithTotalMastered).totalMastered;
+  const masteredCount =
+    typeof storedTotalMastered === 'number' && Number.isFinite(storedTotalMastered)
+      ? Math.max(activeMastered, Math.floor(storedTotalMastered))
+      : activeMastered;
   return { learningCount, dueCount, masteredCount };
 }
 
@@ -303,6 +342,14 @@ export function sanitizeLanguageQuizState(
             )
           : {},
     };
+    const rawTotalMastered = (p as ProfileWithTotalMastered).totalMastered;
+    if (typeof rawTotalMastered === 'number' && Number.isFinite(rawTotalMastered) && rawTotalMastered > 0) {
+      (profiles[lang] as ProfileWithTotalMastered).totalMastered = Math.min(
+        999_999,
+        Math.round(rawTotalMastered)
+      );
+    }
+    capProfileSrsBoxes(profiles[lang] as ProfileWithTotalMastered);
   }
 
   return {
@@ -1612,6 +1659,11 @@ export function recordQuizAttempt(
       dueAtTurn: prof.totalAnswered + (LEITNER_INTERVALS[nextBox] ?? 12),
       lapses: prevSrs?.lapses ?? 0,
     };
+    if (nextBox >= 5 && (!prevSrs || prevSrs.box < 5)) {
+      const pExt = prof as ProfileWithTotalMastered;
+      pExt.totalMastered = Math.max(0, Math.floor(pExt.totalMastered ?? 0)) + 1;
+    }
+    capProfileSrsBoxes(prof as ProfileWithTotalMastered);
 
     const beforeLen = prof.reviewQueue.length;
     prof.reviewQueue = prof.reviewQueue.filter((r) => r.qId !== challenge.qId);
@@ -1652,6 +1704,7 @@ export function recordQuizAttempt(
     dueAtTurn: prof.totalAnswered + LEITNER_INTERVALS[1],
     lapses: (prevSrs?.lapses ?? 0) + 1,
   };
+  capProfileSrsBoxes(prof as ProfileWithTotalMastered);
 
   const existing = prof.reviewQueue.find((r) => r.qId === challenge.qId);
   if (existing) {

@@ -1906,4 +1906,38 @@
   }
 }
 
+#seedQuizDialog .sq-scroll-viewport {
+  padding-block-end: 14px;
+}
+
+#seedQuizDialog :is(button, select, input, [role='tab'], [tabindex]):focus-visible {
+  outline: 2px solid var(--hs-ink, #3b2210);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-bubble-btn {
+    animation: none;
+  }
+
+  .sq-crop-pill,
+  .sq-lang-tab,
+  .sq-choice-btn,
+  .sq-kid-audio-orb,
+  .sq-choice-btn.sq-kid-flashcard,
+  .sq-bubble-btn {
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .sq-crop-pill:hover:not(.locked),
+  .sq-lang-tab:hover,
+  .sq-choice-btn:hover:not(:disabled),
+  .sq-kid-audio-orb:hover,
+  .sq-kid-audio-orb:active,
+  .sq-choice-btn.sq-kid-flashcard:hover:not(:disabled),
+  .sq-bubble-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 }

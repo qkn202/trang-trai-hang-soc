@@ -1,50 +1,13 @@
 // Tách tự động từ src/sim/simulation.ts (P0.2 — tách god file theo domain).
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
-import {
-  computeRealTimeBuildSeconds,
-  FARM_CROPS,
-  FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
-  formatDurationCompactVi,
-  getCatalogItem,
-  getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
-  PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
-} from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
+import { getCatalogItem } from '../data/catalog';
 import { HOUSES } from '../data/names';
-import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
+import { RAW_INGREDIENTS_INFO } from '../data/synergiesAndSupply';
 import {
   CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
   getBondIncomeMultiplier,
   getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
   getSpeciesProfile,
   GROOM_COOLDOWN_MS,
   INCUBATION_DURATION_MS,
@@ -53,162 +16,17 @@ import {
   SUITCASE_EXPEDITIONS,
   TRAIN_COOLDOWN_MS,
 } from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { GRID_SIZE } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
+import { getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
-  BuildReductionResult,
   CatalogItem,
-  CraftedGoodId,
   CreatureMorphVariant,
-  EscapedCreatureEntity,
-  FarmBarnState,
   FarmCropId,
   FarmGoodId,
-  FarmItemId,
-  FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
-  GameState,
-  HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
-  HouseName,
-  IsoDirection,
-  LanguageQuizState,
-  LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
-  Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
-  MinigameRescueContext,
-  PastureAnimalId,
-  MinigameTrialKind,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
-  NeighborSocialState,
-  OfflineReport,
   PlacedBuilding,
-  PuzzleArcadeMode,
-  QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
-  StaffEntity,
   SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
-  ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
-import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
-import {
-  FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
-} from './simulationData';
 import type { ParkSimulation } from './simulation';
 
 export function creaturesFeedCreature(sim: ParkSimulation, uid: string): boolean {

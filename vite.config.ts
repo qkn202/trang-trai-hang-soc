@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
@@ -67,16 +66,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (
-              id.includes('pixi.js') ||
-              id.includes('@pixi/') ||
-              id.includes('/earcut/') ||
-              id.includes('/eventemitter3/') ||
-              id.includes('/ismobilejs/') ||
-              id.includes('/@xmldom/')
-            ) {
-              return 'vendor-pixi';
-            }
             return 'vendor';
           }
           if (id.includes('/src/data/quizPacks/')) {
@@ -128,6 +117,7 @@ export default defineConfig({
             id.includes('/src/engine/bgmMood') ||
             id.includes('/src/engine/pathfinding') ||
             id.includes('/src/engine/isometric') ||
+            id.includes('/src/engine/presentationCeiling') ||
             id.includes('/src/sim/neighborSocial') ||
             id.includes('/src/sim/minigameLeaderboard') ||
             id.includes('/src/sim/proofOfPlay') ||
@@ -142,6 +132,10 @@ export default defineConfig({
             id.includes('/src/sim/buildTransactions') ||
             id.includes('/src/sim/minigameSynergy') ||
             id.includes('/src/sim/hayDayFarming') ||
+            id.includes('/src/sim/hayDay2026Depth') ||
+            id.includes('/src/sim/farmScoreEngine') ||
+            id.includes('/src/sim/starAlchemySink') ||
+            id.includes('/src/sim/progressiveDisclosure') ||
             id.includes('/src/sim/weeklyDerbyEngine') ||
             id.includes('/src/sim/bonusArcadeGames')
           ) {
@@ -156,7 +150,8 @@ export default defineConfig({
             id.includes('/src/sim/simulationWorld') ||
             id.includes('/src/sim/simulationCreatures') ||
             id.includes('/src/sim/simulationVillagers') ||
-            id.includes('/src/sim/villagerGiftsPetAndStroll')
+            id.includes('/src/sim/villagerGiftsPetAndStroll') ||
+            id.includes('/src/sim/socialFestivalsAndAlmanac')
           ) {
             return 'sim-world';
           }

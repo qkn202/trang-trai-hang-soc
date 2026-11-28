@@ -33,77 +33,102 @@ def bandpass_1pole(sig: np.ndarray, f_lo: float, f_hi: float) -> np.ndarray:
     return np.fft.irfft(spec * mask, n=len(sig))
 
 
+def _early_reflections(sig: np.ndarray, taps_ms: list[tuple[float, float]]) -> np.ndarray:
+    """Adds warm cozy-cottage wooden early reflections for natural acoustic depth."""
+    out = sig.copy()
+    n = len(sig)
+    for delay_ms, gain in taps_ms:
+        d = int(round((delay_ms / 1000.0) * SR))
+        if 0 < d < n:
+            out[d:] += sig[: n - d] * gain
+    return out
+
+
+def _warm_saturate(sig: np.ndarray, drive: float = 1.18) -> np.ndarray:
+    """Gentle analog warmth without harsh digital clipping."""
+    return np.tanh(sig * drive) / math.tanh(drive)
+
+
 def synth_click(rng: np.random.Generator) -> np.ndarray:
     n = int(0.35 * SR)
     t = np.arange(n) / SR
-    # Walnut wood tap modal resonances + felt transient
+    # Carved walnut cabinet click: hollow cavity + mechanical latch + soft felt stop
     modes = (
-        0.55 * np.sin(2 * math.pi * 690 * t) * env_ad(n, 0.001, 0.022)
-        + 0.35 * np.sin(2 * math.pi * 1340 * t) * env_ad(n, 0.0008, 0.014)
-        + 0.22 * np.sin(2 * math.pi * 2480 * t) * env_ad(n, 0.0005, 0.007)
+        0.52 * np.sin(2 * math.pi * 540 * t) * env_ad(n, 0.0010, 0.026)
+        + 0.42 * np.sin(2 * math.pi * 1140 * t) * env_ad(n, 0.0007, 0.015)
+        + 0.26 * np.sin(2 * math.pi * 2420 * t) * env_ad(n, 0.0004, 0.007)
+        + 0.14 * np.sin(2 * math.pi * 3880 * t) * env_ad(n, 0.0003, 0.004)
     )
-    transient = bandpass_1pole(rng.normal(0, 1, n), 900, 4200) * env_ad(n, 0.0005, 0.006) * 0.35
-    return (modes + transient) * 0.72
+    transient = bandpass_1pole(rng.normal(0, 1, n), 1100, 4800) * env_ad(n, 0.0004, 0.0055) * 0.38
+    return _warm_saturate(_early_reflections(modes + transient, [(7.5, 0.12), (14.2, 0.06)])) * 0.72
 
 
 def synth_place(rng: np.random.Generator) -> np.ndarray:
     n = int(0.55 * SR)
     t = np.arange(n) / SR
-    # Warm timber & stone placement thud + peg lock click at +55ms
-    sweep = 155 * np.exp(-t * 14) + 72
-    body = np.sin(2 * math.pi * np.cumsum(sweep) / SR) * env_ad(n, 0.002, 0.085) * 0.68
+    # Warm soil-cushioned timber placement thud + dry oak knock + wooden dowel peg lock at +52ms
+    sweep = 148 * np.exp(-t * 15) + 64
+    body = np.sin(2 * math.pi * np.cumsum(sweep) / SR) * env_ad(n, 0.002, 0.092) * 0.66
     wood = (
-        0.38 * np.sin(2 * math.pi * 310 * t) * env_ad(n, 0.002, 0.05)
-        + 0.24 * np.sin(2 * math.pi * 520 * t) * env_ad(n, 0.001, 0.035)
+        0.40 * np.sin(2 * math.pi * 295 * t) * env_ad(n, 0.0018, 0.052)
+        + 0.28 * np.sin(2 * math.pi * 518 * t) * env_ad(n, 0.0010, 0.034)
+        + 0.16 * np.sin(2 * math.pi * 912 * t) * env_ad(n, 0.0007, 0.018)
     )
     peg = np.zeros(n)
-    d = int(0.055 * SR)
+    d = int(0.052 * SR)
     m = n - d
     tp = np.arange(m) / SR
     peg[d:] = (
-        0.42 * np.sin(2 * math.pi * 587.33 * tp) * env_ad(m, 0.0015, 0.09)
-        + 0.25 * np.sin(2 * math.pi * 880.0 * tp) * env_ad(m, 0.001, 0.06)
+        0.40 * np.sin(2 * math.pi * 587.33 * tp) * env_ad(m, 0.0012, 0.088)
+        + 0.24 * np.sin(2 * math.pi * 880.0 * tp) * env_ad(m, 0.0010, 0.056)
+        + 0.12 * np.sin(2 * math.pi * 1760.0 * tp) * env_ad(m, 0.0008, 0.028)
     )
-    thud_noise = bandpass_1pole(rng.normal(0, 1, n), 120, 950) * env_ad(n, 0.001, 0.025) * 0.32
-    return (body + wood + peg + thud_noise) * 0.75
+    thud_noise = bandpass_1pole(rng.normal(0, 1, n), 110, 920) * env_ad(n, 0.001, 0.026) * 0.34
+    straw = bandpass_1pole(rng.normal(0, 1, n), 1800, 5600) * env_ad(n, 0.008, 0.038) * 0.12
+    return _warm_saturate(_early_reflections(body + wood + peg + thud_noise + straw, [(11.0, 0.14), (21.5, 0.07)])) * 0.76
 
 
 def synth_harvest(rng: np.random.Generator) -> np.ndarray:
     n = int(0.55 * SR)
     t = np.arange(n) / SR
-    # Crisp wheat sickle snip + wicker pop + C5 harmonic bell (base C5 = 523.25Hz)
-    snip = bandpass_1pole(rng.normal(0, 1, n), 2200, 7500) * env_ad(n, 0.001, 0.018) * 0.42
-    pop_f = 280 + 260 * (1 - np.exp(-t * 45))
-    pop = np.sin(2 * math.pi * np.cumsum(pop_f) / SR) * env_ad(n, 0.002, 0.055) * 0.35
-    d = int(0.028 * SR)
+    # Crisp wheat sickle stalk snip + golden chaff rustle + wicker basket pop + warm C5 marimba/celesta bloom
+    snip = bandpass_1pole(rng.normal(0, 1, n), 2400, 8200) * env_ad(n, 0.0008, 0.017) * 0.44
+    chaff = bandpass_1pole(rng.normal(0, 1, n), 1200, 4400) * env_ad(n, 0.006, 0.048) * 0.20
+    pop_f = 265 + 290 * (1 - np.exp(-t * 48))
+    pop = np.sin(2 * math.pi * np.cumsum(pop_f) / SR) * env_ad(n, 0.0018, 0.052) * 0.34
+    d = int(0.026 * SR)
     bell = np.zeros(n)
     tb = np.arange(n - d) / SR
     f0 = 523.25
     bell[d:] = (
-        0.52 * np.sin(2 * math.pi * f0 * tb) * env_ad(n - d, 0.003, 0.16)
-        + 0.28 * np.sin(2 * math.pi * (f0 * 1.5) * tb) * env_ad(n - d, 0.002, 0.12)
-        + 0.16 * np.sin(2 * math.pi * (f0 * 2.0) * tb) * env_ad(n - d, 0.001, 0.08)
+        0.52 * np.sin(2 * math.pi * f0 * tb) * env_ad(n - d, 0.0025, 0.17)
+        + 0.28 * np.sin(2 * math.pi * (f0 * 1.5) * tb) * env_ad(n - d, 0.0020, 0.12)
+        + 0.18 * np.sin(2 * math.pi * (f0 * 2.0) * tb) * env_ad(n - d, 0.0012, 0.085)
+        + 0.08 * np.sin(2 * math.pi * (f0 * 3.0) * tb) * env_ad(n - d, 0.0008, 0.045)
     )
-    return (snip + pop + bell) * 0.78
+    return _warm_saturate(_early_reflections(snip + chaff + pop + bell, [(9.5, 0.15), (19.0, 0.08)])) * 0.78
 
 
 def synth_water(rng: np.random.Generator) -> np.ndarray:
     n = int(0.65 * SR)
-    # Refreshing Aguamenti water pour + 4 rising droplet bloops
-    wash = bandpass_1pole(rng.normal(0, 1, n), 650, 3800) * env_ad(n, 0.025, 0.19) * 0.36
+    # Lush Aguamenti watering-can stream (silky body + bright spray) + 5 Helmholtz rising bubble bloops
+    wash_body = bandpass_1pole(rng.normal(0, 1, n), 480, 2400) * env_ad(n, 0.022, 0.20) * 0.30
+    wash_sparkle = bandpass_1pole(rng.normal(0, 1, n), 2400, 6200) * env_ad(n, 0.015, 0.15) * 0.18
     drops = np.zeros(n)
     for delay_s, f_start, f_end, amp in [
-        (0.02, 420, 920, 0.34),
-        (0.08, 540, 1180, 0.32),
-        (0.15, 660, 1420, 0.28),
-        (0.23, 784, 1568, 0.26),
+        (0.018, 410, 960, 0.34),
+        (0.072, 520, 1210, 0.32),
+        (0.135, 650, 1480, 0.30),
+        (0.205, 784, 1680, 0.26),
+        (0.280, 920, 1890, 0.22),
     ]:
         i0 = int(delay_s * SR)
-        m = min(int(0.14 * SR), n - i0)
+        m = min(int(0.13 * SR), n - i0)
         td = np.arange(m) / SR
-        f_inst = f_start + (f_end - f_start) * np.clip(td / 0.075, 0, 1)
-        drops[i0 : i0 + m] += np.sin(2 * math.pi * np.cumsum(f_inst) / SR) * env_ad(m, 0.002, 0.045) * amp
-    return (wash + drops) * 0.82
+        # Exponential upward Helmholtz bubble chirp
+        f_inst = f_start * ((f_end / f_start) ** np.clip(td / 0.068, 0.0, 1.0))
+        drops[i0 : i0 + m] += np.sin(2 * math.pi * np.cumsum(f_inst) / SR) * env_ad(m, 0.0018, 0.042) * amp
+    return _warm_saturate(_early_reflections(wash_body + wash_sparkle + drops, [(12.0, 0.16), (25.0, 0.08)])) * 0.82
 
 
 def synth_chess_clack(rng: np.random.Generator) -> np.ndarray:
@@ -247,40 +272,45 @@ def synth_wand_spell(rng: np.random.Generator) -> np.ndarray:
 
 
 def synth_coin_chime(rng: np.random.Generator) -> np.ndarray:
-    """Crisp silver Sickle coin clinks + soft leather pouch thud."""
+    """Weighted silver Sickle coin clinks (genuine metallic partials) + soft leather pouch settle."""
     n = int(0.58 * SR)
     out = np.zeros(n)
     t = np.arange(n) / SR
-    out += np.sin(2 * math.pi * 190.0 * t) * env_ad(n, 0.002, 0.045) * 0.24
-    out += bandpass_1pole(rng.normal(0, 1, n), 600, 2600) * env_ad(n, 0.001, 0.025) * 0.18
-    for delay_s, base_f, amp in [(0.012, 2480.0, 0.42), (0.068, 3710.0, 0.36), (0.128, 5240.0, 0.30)]:
+    out += np.sin(2 * math.pi * 178.0 * t) * env_ad(n, 0.002, 0.048) * 0.24
+    out += bandpass_1pole(rng.normal(0, 1, n), 550, 2400) * env_ad(n, 0.001, 0.024) * 0.16
+    for delay_s, base_f, amp in [(0.010, 2460.0, 0.42), (0.064, 3690.0, 0.36), (0.124, 5180.0, 0.30)]:
         i0 = int(delay_s * SR)
         m = n - i0
         tm = np.arange(m) / SR
         out[i0:] += (
-            0.62 * np.sin(2 * math.pi * base_f * tm) * env_ad(m, 0.0008, 0.11)
-            + 0.32 * np.sin(2 * math.pi * (base_f * 1.49) * tm) * env_ad(m, 0.0006, 0.07)
+            0.54 * np.sin(2 * math.pi * base_f * tm) * env_ad(m, 0.0006, 0.125)
+            + 0.28 * np.sin(2 * math.pi * (base_f * 1.49) * tm) * env_ad(m, 0.0005, 0.078)
+            + 0.14 * np.sin(2 * math.pi * (base_f * 2.34) * tm) * env_ad(m, 0.0004, 0.042)
         ) * amp
-    return out * 0.80
+    return _warm_saturate(_early_reflections(out, [(9.0, 0.14), (18.5, 0.07)])) * 0.80
 
 
 def synth_hearth_crackle(rng: np.random.Generator) -> np.ndarray:
-    """Warm cozy cottage hearth fire crackle + soft ember glow."""
+    """Warm cozy cottage stone-hearth fire rumble + 7 crisp oak-ember pops."""
     n = int(0.85 * SR)
-    bed = bandpass_1pole(rng.normal(0, 1, n), 140, 620) * env_ad(n, 0.08, 0.52) * 0.24
+    bed = bandpass_1pole(rng.normal(0, 1, n), 110, 560) * env_ad(n, 0.07, 0.56) * 0.26
     out = bed.copy()
     for delay_s, fc, amp in [
-        (0.05, 1850, 0.44),
-        (0.16, 2640, 0.36),
-        (0.29, 1420, 0.40),
-        (0.45, 3180, 0.32),
-        (0.61, 2120, 0.28),
+        (0.04, 1850, 0.44),
+        (0.13, 2740, 0.34),
+        (0.24, 1380, 0.42),
+        (0.35, 3260, 0.32),
+        (0.47, 2140, 0.36),
+        (0.59, 1620, 0.30),
+        (0.71, 2890, 0.24),
     ]:
         i0 = int(delay_s * SR)
         m = min(int(0.045 * SR), n - i0)
-        snap = bandpass_1pole(rng.normal(0, 1, m), fc * 0.65, fc * 1.6) * env_ad(m, 0.0005, 0.009) * amp
-        out[i0 : i0 + m] += snap
-    return out * 0.78
+        tm = np.arange(m) / SR
+        snap = bandpass_1pole(rng.normal(0, 1, m), fc * 0.62, fc * 1.65) * env_ad(m, 0.0004, 0.0085) * amp
+        wood_pop = np.sin(2 * math.pi * (fc * 0.35) * tm) * env_ad(m, 0.0004, 0.007) * (amp * 0.32)
+        out[i0 : i0 + m] += snap + wood_pop
+    return _warm_saturate(_early_reflections(out, [(13.0, 0.16), (26.0, 0.08)])) * 0.78
 
 
 def _synth_formant_syllable(f0_start: float, f0_end: float, dur_s: float, f1: float, f2: float) -> np.ndarray:

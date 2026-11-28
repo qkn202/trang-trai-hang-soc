@@ -1,7 +1,27 @@
 import { DEFAULT_TOON, isGlossyUntoonedSprite, shouldOutline, toonSprite } from './toon';
 import { applyGroundBlend, releaseGroundBlendScratch, shouldGroundBlend } from './groundBlend';
+import { decodeHitmasksBinary, type OfflineAtlasManifest } from '../render/assets/atlasLoader';
 
 const MAX_CONNECTED_FARMLAND_CACHE = 96;
+
+function resolveSpriteAssetBaseUrl(): string {
+  const envBase =
+    typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL;
+  if (envBase && envBase !== '/') {
+    return envBase.endsWith('/') ? envBase : `${envBase}/`;
+  }
+  return '/game/trang-trai-hang-soc/';
+}
+
+const SPRITE_ASSET_BASE = resolveSpriteAssetBaseUrl();
+
+function shrinkCanvasBacking(src: unknown): void {
+  if (typeof HTMLCanvasElement !== 'undefined' && src instanceof HTMLCanvasElement) {
+    src.width = 1;
+    src.height = 1;
+  }
+}
 
 async function yieldToMainThread(): Promise<void> {
   const g = globalThis as unknown as {
@@ -370,12 +390,81 @@ export const SPRITE_KEYS = [
   'beast_vn_brocade_calf_graze',
   'beast_vn_scarf_hen',
   'beast_vn_scarf_hen_peck',
+  // Lifelike 4-Frame Walk & Flight Cycle Sprites for All 17 Zoo & Pasture Species (68 -> 406 Total!)
+  'beast_hen_walk1',
+  'beast_hen_walk2',
+  'beast_hen_walk3',
+  'beast_hen_walk4',
+  'beast_sheep_walk1',
+  'beast_sheep_walk2',
+  'beast_sheep_walk3',
+  'beast_sheep_walk4',
+  'beast_cow_walk1',
+  'beast_cow_walk2',
+  'beast_cow_walk3',
+  'beast_cow_walk4',
+  'beast_puffskein_walk1',
+  'beast_puffskein_walk2',
+  'beast_puffskein_walk3',
+  'beast_puffskein_walk4',
+  'beast_niffler_walk1',
+  'beast_niffler_walk2',
+  'beast_niffler_walk3',
+  'beast_niffler_walk4',
+  'beast_hippogriff_walk1',
+  'beast_hippogriff_walk2',
+  'beast_hippogriff_walk3',
+  'beast_hippogriff_walk4',
+  'beast_thestral_walk1',
+  'beast_thestral_walk2',
+  'beast_thestral_walk3',
+  'beast_thestral_walk4',
+  'beast_unicorn_walk1',
+  'beast_unicorn_walk2',
+  'beast_unicorn_walk3',
+  'beast_unicorn_walk4',
+  'beast_phoenix_walk1',
+  'beast_phoenix_walk2',
+  'beast_phoenix_walk3',
+  'beast_phoenix_walk4',
+  'beast_dragon_walk1',
+  'beast_dragon_walk2',
+  'beast_dragon_walk3',
+  'beast_dragon_walk4',
+  'beast_yule_phoenix_walk1',
+  'beast_yule_phoenix_walk2',
+  'beast_yule_phoenix_walk3',
+  'beast_yule_phoenix_walk4',
+  'beast_yule_unicorn_walk1',
+  'beast_yule_unicorn_walk2',
+  'beast_yule_unicorn_walk3',
+  'beast_yule_unicorn_walk4',
+  'beast_yule_dragon_walk1',
+  'beast_yule_dragon_walk2',
+  'beast_yule_dragon_walk3',
+  'beast_yule_dragon_walk4',
+  'beast_vn_bac_ha_dog_walk1',
+  'beast_vn_bac_ha_dog_walk2',
+  'beast_vn_bac_ha_dog_walk3',
+  'beast_vn_bac_ha_dog_walk4',
+  'beast_vn_tabby_cat_walk1',
+  'beast_vn_tabby_cat_walk2',
+  'beast_vn_tabby_cat_walk3',
+  'beast_vn_tabby_cat_walk4',
+  'beast_vn_brocade_calf_walk1',
+  'beast_vn_brocade_calf_walk2',
+  'beast_vn_brocade_calf_walk3',
+  'beast_vn_brocade_calf_walk4',
+  'beast_vn_scarf_hen_walk1',
+  'beast_vn_scarf_hen_walk2',
+  'beast_vn_scarf_hen_walk3',
+  'beast_vn_scarf_hen_walk4',
 ] as const;
 
 export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {
-  catalog_marble_bench: '/game/trang-trai-hang-soc/paintings/catalog/marble_bench.webp',
-  catalog_floating_candles_post: '/game/trang-trai-hang-soc/paintings/catalog/floating_candles_post.webp',
-  catalog_patronus_ward_lantern: '/game/trang-trai-hang-soc/paintings/catalog/patronus_ward_lantern.webp',
+  catalog_marble_bench: `${SPRITE_ASSET_BASE}paintings/catalog/marble_bench.webp`,
+  catalog_floating_candles_post: `${SPRITE_ASSET_BASE}paintings/catalog/floating_candles_post.webp`,
+  catalog_patronus_ward_lantern: `${SPRITE_ASSET_BASE}paintings/catalog/patronus_ward_lantern.webp`,
 };
 
 /** Phase-1 startup sprites required immediately on the opening Hang Sóc farmstead viewport. */
@@ -400,10 +489,12 @@ const CRITICAL_BOOT_KEYS: ReadonlySet<string> = new Set([
   'villager_ron_idle', 'villager_ron_walk', 'villager_ginny_idle', 'villager_ginny_walk',
   'villager_hagrid_idle', 'villager_hagrid_walk', 'villager_hermione_idle', 'villager_hermione_walk',
   'npc_molly_welcome', 'npc_molly_guide', 'npc_molly_cheer',
-  // Livestock & early creatures
-  'beast_hen', 'beast_hen_peck', 'beast_sheep', 'beast_sheep_graze',
-  'beast_cow', 'beast_cow_graze', 'beast_puffskein', 'beast_puffskein_bounce',
-  'beast_niffler', 'beast_niffler_play',
+  // Livestock & early creatures (including 4-frame walk cycles for immediate Lv.1 boot animation)
+  'beast_hen', 'beast_hen_peck', 'beast_hen_walk1', 'beast_hen_walk2', 'beast_hen_walk3', 'beast_hen_walk4',
+  'beast_sheep', 'beast_sheep_graze', 'beast_sheep_walk1', 'beast_sheep_walk2', 'beast_sheep_walk3', 'beast_sheep_walk4',
+  'beast_cow', 'beast_cow_graze', 'beast_cow_walk1', 'beast_cow_walk2', 'beast_cow_walk3', 'beast_cow_walk4',
+  'beast_puffskein', 'beast_puffskein_bounce', 'beast_puffskein_walk1', 'beast_puffskein_walk2', 'beast_puffskein_walk3', 'beast_puffskein_walk4',
+  'beast_niffler', 'beast_niffler_play', 'beast_niffler_walk1', 'beast_niffler_walk2', 'beast_niffler_walk3', 'beast_niffler_walk4',
   // Early crops & core HUD icons
   'ui_icon_crop_ottery_wheat', 'ui_icon_crop_honey_carrot', 'ui_icon_crop_garden_pumpkin',
   'ui_icon_crop_golden_corn', 'ui_icon_crop_crisp_cabbage', 'ui_icon_crop_burrow_potato',
@@ -484,6 +575,15 @@ export class SpriteRegistry {
     releaseGroundBlendScratch();
   }
 
+  private clearCanvasCaches(): void {
+    for (const c of this.connectedFarmlandCache.values()) shrinkCanvasBacking(c);
+    for (const c of this.connectedFarmlandMips.values()) shrinkCanvasBacking(c);
+    for (const c of this.mips.values()) shrinkCanvasBacking(c);
+    this.connectedFarmlandCache.clear();
+    this.connectedFarmlandMips.clear();
+    this.mips.clear();
+  }
+
   /**
    * When false the raw painterly art is served untouched (photo mode,
    * or a quick A/B of the illustrated look).
@@ -492,9 +592,7 @@ export class SpriteRegistry {
     this.toonOpId += 1;
     if (this.toonEnabled === enabled) return;
     this.toonEnabled = enabled;
-    this.connectedFarmlandCache.clear();
-    this.connectedFarmlandMips.clear();
-    this.mips.clear();
+    this.clearCanvasCaches();
     for (const [key, img] of this.raw) {
       const built = this.buildSprite(key, img);
       this.images.set(key, built);
@@ -507,9 +605,7 @@ export class SpriteRegistry {
     const opId = ++this.toonOpId;
     if (this.toonEnabled === enabled) return;
     this.toonEnabled = enabled;
-    this.connectedFarmlandCache.clear();
-    this.connectedFarmlandMips.clear();
-    this.mips.clear();
+    this.clearCanvasCaches();
     const entries = [...this.raw.entries()];
     const CHUNK = 14;
     for (let i = 0; i < entries.length; i += CHUNK) {
@@ -574,6 +670,8 @@ export class SpriteRegistry {
 
   private buildAlphaMask(key: string, img: HTMLImageElement): void {
     if (key.startsWith('m3_') || key.startsWith('ui_icon_')) return;
+    // Pillar 2: Skip CPU getImageData() readback if pre-baked offline `hitmasks.bin` already loaded this mask!
+    if (this.alphaMasks.has(key)) return;
     const sw = img.naturalWidth || img.width;
     const sh = img.naturalHeight || img.height;
     if (!sw || !sh) return;
@@ -597,7 +695,55 @@ export class SpriteRegistry {
     }
   }
 
+  private offlineHitmasksLoaded = 0;
+
+  public getOfflineHitmaskCount(): number {
+    return this.offlineHitmasksLoaded;
+  }
+
+  public applyOfflineHitmasks(
+    manifest: OfflineAtlasManifest,
+    hitmaskBin: ArrayBuffer
+  ): number {
+    const decoded = decodeHitmasksBinary(hitmaskBin);
+    if (decoded.size === 0 || !Array.isArray(manifest.entries)) return 0;
+    let applied = 0;
+    for (let i = 0; i < manifest.entries.length; i++) {
+      const entry = manifest.entries[i];
+      const rec = decoded.get(entry.id);
+      if (!rec) continue;
+      this.alphaMasks.set(entry.key, {
+        mw: rec.cols,
+        mh: rec.rows,
+        bits: rec.bits,
+      });
+      applied++;
+    }
+    this.offlineHitmasksLoaded = applied;
+    return applied;
+  }
+
+  private async preloadOfflineHitmasks(): Promise<void> {
+    if (typeof fetch === 'undefined') return;
+    try {
+      const base = `${SPRITE_ASSET_BASE}atlases/`;
+      const [mRes, hRes] = await Promise.all([
+        fetch(`${base}atlas-manifest.json`, { cache: 'default' }),
+        fetch(`${base}hitmasks.bin`, { cache: 'default' }),
+      ]);
+      if (!mRes.ok || !hRes.ok) return;
+      const [manifest, bin] = await Promise.all([
+        mRes.json() as Promise<OfflineAtlasManifest>,
+        hRes.arrayBuffer(),
+      ]);
+      this.applyOfflineHitmasks(manifest, bin);
+    } catch {
+      // Graceful fallback: per-sprite `buildAlphaMask()` builds masks on demand.
+    }
+  }
+
   async loadAll(): Promise<void> {
+    const hitmaskPreloadPromise = this.preloadOfflineHitmasks();
     const loadSingleWithRetry = (
       key: string,
       assetUrl: string,
@@ -656,10 +802,28 @@ export class SpriteRegistry {
       this.releaseReadScratch();
     };
 
+    const loadWithConcurrency = async (
+      specs: Array<{ key: string; url: string }>,
+      concurrency = 16
+    ): Promise<Array<{ key: string; img: HTMLImageElement }>> => {
+      const results: Array<{ key: string; img: HTMLImageElement }> = [];
+      let cursor = 0;
+      const runWorker = async () => {
+        while (cursor < specs.length) {
+          const spec = specs[cursor++];
+          const item = await loadSingleWithRetry(spec.key, spec.url);
+          if (item) results.push(item);
+        }
+      };
+      const count = Math.min(concurrency, specs.length);
+      await Promise.all(Array.from({ length: count }, () => runWorker()));
+      return results;
+    };
+
     const allSpecs: Array<{ key: string; url: string; critical: boolean }> = [
       ...SPRITE_KEYS.map((key) => ({
         key,
-        url: `/game/trang-trai-hang-soc/sprites/${key}.webp`,
+        url: `${SPRITE_ASSET_BASE}sprites/${key}.webp`,
         critical: CRITICAL_BOOT_KEYS.has(key),
       })),
       ...Object.entries(CATALOG_PROP_SPRITE_PATHS).map(([key, url]) => ({
@@ -672,9 +836,10 @@ export class SpriteRegistry {
     const phase1Specs = allSpecs.filter((s) => s.critical);
     const phase2Specs = allSpecs.filter((s) => !s.critical);
 
-    const phase1Loaded = (
-      await Promise.all(phase1Specs.map((s) => loadSingleWithRetry(s.key, s.url)))
-    ).filter((x): x is { key: string; img: HTMLImageElement } => x !== null);
+    const [phase1Loaded] = await Promise.all([
+      loadWithConcurrency(phase1Specs, 16),
+      hitmaskPreloadPromise,
+    ]);
     await processDecodedList(phase1Loaded);
 
     if (phase2Specs.length === 0) {
@@ -682,14 +847,12 @@ export class SpriteRegistry {
       return;
     }
 
-    // Stream remaining ~200+ sprites in background batches of 24 without delaying first paint!
+    // Stream remaining ~200+ sprites in background batches of 24 (max 16 concurrent) without delaying first paint!
     this.bgLoadPromise = (async () => {
       const BATCH_SIZE = 24;
       for (let i = 0; i < phase2Specs.length; i += BATCH_SIZE) {
         const slice = phase2Specs.slice(i, i + BATCH_SIZE);
-        const loaded = (
-          await Promise.all(slice.map((s) => loadSingleWithRetry(s.key, s.url)))
-        ).filter((x): x is { key: string; img: HTMLImageElement } => x !== null);
+        const loaded = await loadWithConcurrency(slice, 16);
         if (loaded.length > 0) {
           await processDecodedList(loaded);
           for (const cb of this.batchListeners) {

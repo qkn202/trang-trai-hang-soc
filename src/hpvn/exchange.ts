@@ -6,9 +6,9 @@
 //    Friday 17:00 → next Friday 16:00 ICT) among all members of the #1 Alliance with >= 5 matches in any 1 minigame.
 import { deliverInbox, flushFarmSave, isStandaloneLocal, request } from './bridge';
 import {
+  HOUSE_CUP_ALL_DISCIPLINE_ORDER,
   HOUSE_CUP_ALLIANCE_MIN_GAMES,
   HOUSE_CUP_ALLIANCE_PRIZE_POOL,
-  HOUSE_CUP_DISCIPLINE_ORDER,
   HOUSE_CUP_PAYOUT_HOUR_VN,
   HOUSE_CUP_PAYOUT_WEEKDAY_VN,
   HOUSE_CUP_SEASON_START_HOUR_VN,
@@ -30,7 +30,8 @@ const DISCIPLINE_LABEL_VI: Record<HouseCupDisciplineId, string> = {
   chess: 'Bắn Cá',
   blocks: 'Sinh Vật',
   jigsaw: 'Tranh Ghép',
-  derby: 'Derby Nông Trại',
+  farm: 'Nông Trại',
+  derby: 'Nông Trại',
 };
 const WEEKDAY_LABEL_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'] as const;
 
@@ -76,6 +77,7 @@ export interface ReverseExchangeResult {
   balance: number;
   galleons: number;
   sicklesDeducted: number;
+  sicklesSpent?: number;
   remainingSickles?: number;
   reverseTodayGalleons?: number;
   reverseDailyCapGalleons?: number;
@@ -183,6 +185,7 @@ const loadFarmWallet = () =>
 // a failed exchange keeps its id for the next tap on the same pack, so a reply lost after the charge never charges twice
 let pendingExchange: { galleons: number; requestId: string } | null = null;
 let pendingReverseExchange: { sickles: number; requestId: string } | null = null;
+let reverseExchangeInFlight = false;
 
 function nextExchangeRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -209,21 +212,30 @@ export async function exchangeGalleons(
   sickles: number,
   opts?: { deferInbox?: boolean }
 ): Promise<ReverseExchangeResult> {
-  const safeSickles = Math.max(1, Math.floor(Number(sickles) || 0));
-  if (pendingReverseExchange?.sickles !== safeSickles) {
-    pendingReverseExchange = { sickles: safeSickles, requestId: nextExchangeRequestId() };
+  if (reverseExchangeInFlight) {
+    throw new Error('Giao dịch đổi Sickle → Galleons đang xử lý, vui lòng chờ hoàn tất.');
   }
-  await flushFarmSave();
-  const result = await request<ReverseExchangeResult>('farm', { op: 'galleons', ...pendingReverseExchange });
-  pendingReverseExchange = null;
-  if (!opts?.deferInbox) {
-    deliverInbox(result?.inbox);
+  reverseExchangeInFlight = true;
+  try {
+    const safeSickles = Math.max(1, Math.floor(Number(sickles) || 0));
+    if (pendingReverseExchange?.sickles !== safeSickles) {
+      pendingReverseExchange = { sickles: safeSickles, requestId: nextExchangeRequestId() };
+    }
+    await flushFarmSave();
+    const result = await request<ReverseExchangeResult>('farm', { op: 'galleons', ...pendingReverseExchange });
+    pendingReverseExchange = null;
+    if (!opts?.deferInbox) {
+      deliverInbox(result?.inbox);
+    }
+    return result;
+  } finally {
+    reverseExchangeInFlight = false;
   }
-  return result;
 }
 
 export function resetPendingReverseExchangeForTest(): void {
   pendingReverseExchange = null;
+  reverseExchangeInFlight = false;
 }
 
 export interface AllianceWeeklyScheduleState {
@@ -400,7 +412,7 @@ export function evaluateAllianceWeeklyRewardEligibility(
   let bestPlays = 0;
   let bestDiscipline: HouseCupDisciplineId | null = null;
   if (playsByDiscipline) {
-    for (const disc of HOUSE_CUP_DISCIPLINE_ORDER) {
+    for (const disc of HOUSE_CUP_ALL_DISCIPLINE_ORDER) {
       const cnt = Math.max(0, Math.floor(Number(playsByDiscipline[disc]) || 0));
       if (cnt > bestPlays) {
         bestPlays = cnt;
@@ -462,6 +474,7 @@ export function buildAllianceWeeklyRewardBannerHtml(opts: {
     ? Boolean(info.memberQualified ?? bestPlays >= minGames)
     : localEval.qualified;
   const discLabel = bestDisc ? ` · ${DISCIPLINE_LABEL_VI[bestDisc]}` : '';
+  const unitLabel = bestDisc === 'farm' ? 'mốc' : 'ván';
 
   const splitEst =
     typeof info.qualifiedCount === 'number' && info.qualifiedCount > 0
@@ -478,9 +491,9 @@ export function buildAllianceWeeklyRewardBannerHtml(opts: {
   if (opts.noHouse) {
     statusHtml = `<div class="hs-cup-prize-status">Chưa phân Nhà</div>`;
   } else if (memberQualified) {
-    statusHtml = `<div class="hs-cup-prize-status is-ok">Đủ điều kiện (${vn(bestPlays)}/${minGames} ván${discLabel})${inLeadingAlliance ? ' · Đang dẫn đầu' : ''}</div>`;
+    statusHtml = `<div class="hs-cup-prize-status is-ok">Đủ điều kiện (${vn(bestPlays)}/${minGames} ${unitLabel}${discLabel})${inLeadingAlliance ? ' · Đang dẫn đầu' : ''}</div>`;
   } else {
-    statusHtml = `<div class="hs-cup-prize-status">${vn(bestPlays)}/${minGames} ván${discLabel}</div>`;
+    statusHtml = `<div class="hs-cup-prize-status">${vn(bestPlays)}/${minGames} ${unitLabel}${discLabel}</div>`;
   }
 
   const lastPayoutHtml = info.lastPayout
@@ -510,13 +523,13 @@ export function buildAllianceWeeklyRewardRuleHtml(cup: HouseCupView | null): str
   const endHour = info.payoutHourVn ?? ALLIANCE_WEEKLY_PAYOUT_HOUR_VN;
   const startLabel = `${String(startHour).padStart(2, '0')}:00 ${WEEKDAY_LABEL_VI[startDay] ?? 'Thứ Sáu'}`;
   const endLabel = `${String(endHour).padStart(2, '0')}:00 ${WEEKDAY_LABEL_VI[endDay] ?? 'Thứ Sáu'}`;
-  return `<li><strong>Thưởng ${vn(pool)} Galleons (${startLabel} → ${endLabel} tuần sau):</strong> Tính điểm từ <strong>${startLabel}</strong> đến <strong>${endLabel} tuần kế tiếp</strong>; quỹ <strong>${vn(pool)} Galleons</strong> chia đều vào ví HPVN cho thành viên <strong>Liên Minh đứng Hạng 1</strong> chơi ít nhất <strong>${minGames} ván</strong> của <strong>1 mini game bất kỳ</strong>.</li>`;
+  return `<li><strong>Thưởng ${vn(pool)} Galleons (${startLabel} → ${endLabel} tuần sau):</strong> Tính điểm từ <strong>${startLabel}</strong> đến <strong>${endLabel} tuần kế tiếp</strong>; quỹ <strong>${vn(pool)} Galleons</strong> chia đều vào ví HPVN cho thành viên <strong>Liên Minh đứng Hạng 1</strong> chơi ít nhất <strong>${minGames} ván</strong> của <strong>1 mini game bất kỳ</strong> hoặc vượt ít nhất <strong>${minGames} mốc</strong> ở <strong>Môn #7 Nông Trại</strong>.</li>`;
 }
 
 export function renderFarmExchange(box: HTMLElement, hud: GameHUD): void {
   box.className = 'quest-card-mini hpvn-exchange';
   box.style.cssText = 'padding:12px;margin-top:12px;';
-  if (hud.sim.isHeadmasterPreview || hud.sim.state.sandboxMode) {
+  if (hud.sim.isHeadmasterPreview || hud.sim.state.sandboxMode || hud.sim.state.sandboxTainted) {
     box.textContent = '🏦 Quầy Gringotts không mở trong chế độ thử.';
     return;
   }
@@ -650,34 +663,48 @@ export function renderFarmExchange(box: HTMLElement, hud: GameHUD): void {
           btn.textContent = `Chạm lần nữa: trừ ${vn(packSickles)} Sickle`;
           return;
         }
+        if (hud.sim.exchangeInFlight) return;
         box.querySelectorAll<HTMLButtonElement>('[data-pack], [data-reverse-pack]').forEach((b) => { b.disabled = true; });
-        exchangeGalleons(packSickles, { deferInbox: true }).then(
-          (res) => {
-            const deducted = Math.max(0, Math.floor(Number(res?.sicklesDeducted) || packSickles));
-            const curSickles = Math.max(0, Math.floor(hud.sim.state.galleons ?? 0));
-            const nextSickles =
-              typeof res?.remainingSickles === 'number' && Number.isFinite(res.remainingSickles)
-                ? Math.max(0, Math.min(curSickles, Math.floor(res.remainingSickles)))
-                : Math.max(0, curSickles - deducted);
-            hud.sim.state.galleons = nextSickles;
-            deliverInbox(res?.inbox);
-            hud.sim.saveToStorage();
-            hud.refreshAll();
-            const outGal = Math.max(
-              0,
-              Math.floor(
-                Number(res?.galleons) ||
-                  computeReverseGalleonsOut(packSickles, wallet.reverseSicklePerGalleon)
-              )
-            );
-            hud.showToast(`Đã đổi ${vn(deducted)} Sickle → +${vn(outGal)} Galleons vào ví HPVN!`, '🦉');
-            renderFarmExchange(box, hud);
-          },
-          (error: Error) => {
-            hud.showToast(error.message || 'Chưa đổi ngược được, thử lại nhé.', '🦉');
-            renderFarmExchange(box, hud);
-          },
-        );
+        hud.sim.exchangeInFlight = true;
+        exchangeGalleons(packSickles, { deferInbox: true })
+          .then(
+            (res) => {
+              const serverDelta =
+                typeof res?.sicklesSpent === 'number' && Number.isFinite(res.sicklesSpent)
+                  ? Math.max(0, Math.floor(res.sicklesSpent))
+                  : typeof res?.sicklesDeducted === 'number' && Number.isFinite(res.sicklesDeducted)
+                    ? Math.max(0, Math.floor(res.sicklesDeducted))
+                    : null;
+              const deducted = serverDelta ?? Math.max(0, Math.floor(packSickles));
+              const curSickles = Math.max(0, Math.floor(hud.sim.state.galleons ?? 0));
+              const nextSickles =
+                serverDelta !== null
+                  ? Math.max(0, curSickles - serverDelta)
+                  : typeof res?.remainingSickles === 'number' && Number.isFinite(res.remainingSickles)
+                    ? Math.max(0, Math.min(curSickles, Math.floor(res.remainingSickles)))
+                    : Math.max(0, curSickles - deducted);
+              hud.sim.state.galleons = nextSickles;
+              deliverInbox(res?.inbox);
+              hud.sim.saveToStorage();
+              hud.refreshAll();
+              const outGal = Math.max(
+                0,
+                Math.floor(
+                  Number(res?.galleons) ||
+                    computeReverseGalleonsOut(packSickles, wallet.reverseSicklePerGalleon)
+                )
+              );
+              hud.showToast(`Đã đổi ${vn(deducted)} Sickle → +${vn(outGal)} Galleons vào ví HPVN!`, '🦉');
+              renderFarmExchange(box, hud);
+            },
+            (error: Error) => {
+              hud.showToast(error.message || 'Chưa đổi ngược được, thử lại nhé.', '🦉');
+              renderFarmExchange(box, hud);
+            },
+          )
+          .finally(() => {
+            hud.sim.exchangeInFlight = false;
+          });
       });
     });
   }, (error: Error) => { if (box.isConnected) box.textContent = `🏦 ${error.message || 'Chưa mở được quầy Gringotts.'}`; });

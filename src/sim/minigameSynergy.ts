@@ -73,6 +73,13 @@ export const MINIGAME_FARM_SPECIALTIES: Record<LeaderboardGameId, MinigameFarmSp
     fullDescVi:
       'Hoàn thành Tranh Ghép tăng vĩnh viễn Hào Quang Điền Trang (+2%/tranh phục chế & +1% mỗi 5 màn, tối đa +25% sản lượng toàn bản đồ).',
   },
+  farm: {
+    id: 'farm',
+    icon: '🌾',
+    shortTagVi: 'Mốc Vụ Mùa · Cúp Nhà #7',
+    fullDescVi:
+      'Thu hoạch ruộng, chăm thú, nấu xưởng, giao Đơn Cú, Tàu Sông, Hội Chợ & Derby tự động tích Điểm Mùa Vụ lên Mốc, ghi điểm Cúp 4 Nhà & BXH như 6 mini-game.',
+  },
   seedquiz: {
     id: 'seedquiz',
     icon: '🌱',
@@ -105,7 +112,7 @@ export function getJigsawValleyAuraMultiplier(state: GameState | undefined | nul
 
 export function applyMinigameFarmSpecialtyReward(
   sim: ParkSimulation,
-  gameId: Exclude<LeaderboardGameId, 'seedquiz'>,
+  gameId: Exclude<LeaderboardGameId, 'seedquiz' | 'farm'>,
   opts: {
     isFirstClear: boolean;
     isBossOrFeatured?: boolean;
@@ -114,6 +121,14 @@ export function applyMinigameFarmSpecialtyReward(
   }
 ): MinigameFarmSpecialtyOutcome {
   const now = opts.now ?? Date.now();
+
+  if ((gameId as string) === 'farm') {
+    return {
+      gameId: 'farm',
+      badgeLabelVi: '🌾 Mốc Nông Trại',
+      detailToastVi: '🌾 Hoạt động nông trại trực tiếp cộng Điểm Mùa Vụ & Cúp 4 Nhà!',
+    };
+  }
 
   if (gameId === 'match3') {
     let workshopsAccelerated = 0;

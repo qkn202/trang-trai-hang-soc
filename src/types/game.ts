@@ -215,6 +215,8 @@ export interface WorkshopQueueSlot {
   goodId: FarmGoodId;
   startedAt: number;
   endsAt: number;
+  recipeId?: string;
+  chainTier?: 2 | 3;
 }
 
 export interface FarmBarnState {
@@ -700,6 +702,9 @@ export interface HarvestFeastState {
   claimedTiers: number[]; // 1..30
   totalPointsAllTime: number;
   unveilsCompleted: number;
+  /** Điểm tràn sau Bậc 30 dùng mở Rương Mùa Gặt Vô Tận (mỗi 250 🍁 = 1 rương) */
+  endlessPoints?: number;
+  endlessChestsClaimed?: number;
 }
 
 export interface EscapedCreatureEntity {
@@ -748,7 +753,15 @@ export type QuestObjectiveType =
   | 'unlock_zone'
   | 'reach_level'
   | 'place_paths'
-  | 'win_minigame';
+  | 'win_minigame'
+  | 'plant_crops'
+  | 'water_crops'
+  | 'harvest_crops'
+  | 'harvest_pastures'
+  | 'craft_workshop'
+  | 'fulfill_owl_order'
+  | 'sell_farm_trade'
+  | 'load_river_boat';
 
 export type MinigameTrialKind = 'match3' | 'sudoku' | 'caro' | 'chess' | 'blocks' | 'jigsaw';
 
@@ -767,7 +780,7 @@ export interface LevelTrialRequirement {
 
 export interface QuestDef {
   id: string;
-  kind: 'story' | 'owl_order' | 'daily';
+  kind: 'story' | 'owl_order' | 'daily' | 'garden';
   chapter?: number;
   giverName: string;
   giverTitle: string;
@@ -781,6 +794,8 @@ export interface QuestDef {
   rewardSickle: number;
   rewardXp: number;
   rewardTimeSand: number;
+  rewardFarmXp?: number;
+  rerollCooldownUntil?: number;
   completed: boolean;
   claimed: boolean;
 }
@@ -839,6 +854,7 @@ export interface SupplyChainState {
   felixBoostEndsAt: number; // +35% card chance & +25% XP while active
   cargoTrainIndex: number;
   cargoCrates: ExpressCargoCrate[];
+  boatArrivedAt?: number; // Thời điểm chuyến Tàu Sông Ottery cập bến (cửa sổ thưởng xuất bến sớm 2 giờ)
   lastHerbPlotHarvestAt: number;
   brewCompletedCount?: number; // Số mẻ nấu đã hoàn thành (lần đầu = 1h, các lần sau tăng theo cấp số nhân)
   dailyNpcCargoHelpDayKey?: string; // 1 lần/ngày Bác Hagrid đóng hộ 1 kiện tàu khi chưa có bạn bè
@@ -1233,6 +1249,7 @@ export type LeaderboardGameId =
   | 'chess'
   | 'blocks'
   | 'jigsaw'
+  | 'farm'
   | 'seedquiz';
 
 export type LeaderboardScope = 'valley' | 'overall' | 'friends' | 'personal';
@@ -1608,6 +1625,130 @@ export type AlmanacChapterId = 'crops' | 'artisan' | 'creatures' | 'keepsakes';
 export interface CollectionAlmanacState {
   claimedChapters: AlmanacChapterId[];
   claimedGrandTrophy?: boolean;
+  claimedDecoSets?: string[];
+}
+
+export interface CountyFairBasket {
+  id: string;
+  slotIndex: 0 | 1 | 2;
+  titleVi: string;
+  emoji: string;
+  itemId: FarmItemId;
+  qty: number;
+  rewardRibbons: number;
+  rewardSickle: number;
+  rewardXp: number;
+  fulfilled: boolean;
+}
+
+export interface CountyFairState {
+  dayKey: string;
+  dailyRibbons: number;
+  claimedRibbonTiers: number[];
+  baskets: CountyFairBasket[];
+  calendarStamps: number;
+  dailyStampedDayKey?: string;
+  claimedStampMilestones: number[];
+  totalBasketsFulfilled?: number;
+  stampCycleCount?: number;
+}
+
+export type MultitaskTaskKind =
+  | 'harvest_crop'
+  | 'water_crop'
+  | 'pasture_feed'
+  | 'workshop_craft'
+  | 'chain_craft'
+  | 'owl_order'
+  | 'visitor_sale'
+  | 'stand_claim';
+
+export interface MultitaskBoardSlot {
+  slotIndex: 0 | 1 | 2 | 3;
+  id: string;
+  kind: MultitaskTaskKind;
+  titleVi: string;
+  emoji: string;
+  target: number;
+  progress: number;
+  rewardRibbons: number;
+  rewardSickle: number;
+  rewardXp: number;
+  trashedUntilAt?: number;
+}
+
+export type FarmScoreActionKind =
+  | 'harvest_crop'
+  | 'water_crop'
+  | 'pasture_feed'
+  | 'pasture_harvest'
+  | 'fruit_tree_revive'
+  | 'workshop_batch'
+  | 'owl_order'
+  | 'visitor_sale'
+  | 'roadside_sale'
+  | 'cargo_crate'
+  | 'cargo_depart'
+  | 'county_fair_basket'
+  | 'multitask_claim'
+  | 'derby_task'
+  | 'building_unveil'
+  | 'neighbor_help'
+  | 'garden_quest';
+
+export interface FarmScoreRecentEntry {
+  kind: FarmScoreActionKind;
+  points: number;
+  labelVi: string;
+  at: number;
+}
+
+export interface FarmScoreState {
+  /** Tổng Mốc Vụ Mùa đã vượt tích luỹ mọi thời đại (0..7777 — tương đương bestStage của 6 mini-game) */
+  clearedMilestones: number;
+  /** Điểm Mùa Vụ đang tích luỹ trong Mốc hiện tại (0 .. ngưỡng - 1) */
+  milestoneXp: number;
+  /** Tổng Điểm Mùa Vụ tích luỹ mọi thời đại */
+  totalSeasonXp: number;
+  /** Tổng số thao tác nông trại đã ghi nhận */
+  totalActions: number;
+  /** Mã tuần Cúp Nhà đang hoạt động (VD '2026-W48') */
+  weeklyWeekKey: string;
+  /** Số Mốc Vụ Mùa vượt mới trong tuần (tự reset 0 mỗi tuần 17:00 T6) */
+  weeklyMilestonesCleared: number;
+  /** Điểm Tuần Cách A (20/25/30/35 đ/mốc theo khung độ khó mốc, tự reset 0 mỗi tuần) */
+  weeklyWeightedScore: number;
+  /** Tổng Điểm Mùa Vụ tích trong tuần hiện tại */
+  weeklySeasonXp: number;
+  /** Số thao tác nông trại trong tuần hiện tại */
+  weeklyActions: number;
+  /** Số ngày chơi nông trại liên tiếp */
+  streakDays: number;
+  /** Ngày lịch Việt Nam gần nhất có hoạt động nông trại (YYYY-MM-DD) */
+  lastActiveDayKey?: string;
+  /** Thời điểm cập nhật gần nhất (epoch ms) */
+  updatedAt: number;
+  /** Tối đa 6 bản ghi hành động cộng điểm gần nhất */
+  recentLog?: FarmScoreRecentEntry[];
+}
+
+export interface MultitaskEventBoardState {
+  dayKey: string;
+  seedOffset: number;
+  completedCount: number;
+  slots: MultitaskBoardSlot[];
+}
+
+export type StarAlchemyRecipeId =
+  | 'star_to_compost'
+  | 'star_to_dew'
+  | 'star_to_sand'
+  | 'star_to_phoenix';
+
+export interface StarAlchemyDailyState {
+  dayKey: string; // Vietnam YYYY-MM-DD
+  counts: Partial<Record<StarAlchemyRecipeId, number>>;
+  totalStarsSpent?: number;
 }
 
 export type SaveSlotId = 'slot_1' | 'slot_2' | 'slot_3' | 'autosave';
@@ -1663,6 +1804,10 @@ export interface GameState {
   storyClaimedIds: string[];
   owlQuests: QuestDef[];
   dailyQuests: QuestDef[];
+  /** Chuỗi Nhiệm Vụ Làm Vườn Liên Hoàn (4 ô thuần nông trại, tự động đổi mới vô tận sau khi nhận) */
+  gardenQuests?: QuestDef[];
+  gardenQuestSeed?: number;
+  gardenQuestsCompleted?: number;
   lastDailyResetKey: string; // YYYY-MM-DD local date
   collectedCards: Record<string, number>; // Chocolate Frog Wizard Cards id -> count
   supply: SupplyChainState;
@@ -1693,8 +1838,16 @@ export interface GameState {
   farmVisitors?: FarmVisitorOffer[];
   /** Hay Day Daily Dirt -> Nhật Báo Tiên Tri: 6 tin rao mua hàng làm mới mỗi 3 phút */
   dailyProphetNewspaper?: DailyProphetNewspaperState;
+  /** Hệ thống tính điểm chơi Nông Trại theo Mốc Vụ Mùa (Môn #7 thống nhất Cúp Nhà & BXH như 6 mini-game) */
+  farmScore?: FarmScoreState;
   /** Derby Nông Trại 4 Nhà theo tuần (Thứ Sáu 17:00 -> Thứ Sáu 16:00 VN, đồng hành Cúp 4 Nhà) */
   weeklyDerby?: WeeklyDerbyState;
+  /** Hội Chợ Nông Sản Hằng Ngày (3 Giỏ Thu Hoạch, Ruy-băng 100/200/300 & Lịch Đóng Dấu 7 Ngày) */
+  countyFair?: CountyFairState;
+  /** Bảng Sự Kiện Đa Nhiệm 4 Ô chạy song song & đổi miễn phí 5 phút */
+  multitaskBoard?: MultitaskEventBoardState;
+  /** Đài Tinh Luyện Sao Phép Thuật cuối game (theo ngày Việt Nam) */
+  starAlchemyDaily?: StarAlchemyDailyState;
   cropMastery?: Partial<Record<FarmCropId, number>>; // Account-bound harvests per crop (Tier I..V)
   plotSoilState?: Record<string, PlotSoilStateEntry>; // Persisted by "gx,gy" to prevent bulldoze-plot reset exploit
   herbalCompost?: number; // 🌿 Phân Ủ Thảo Dược (tạo từ chuồng thú, dùng nâng bậc đất & bón ruộng +2 sản lượng)
@@ -1771,7 +1924,7 @@ export interface GameState {
     anomalyCount: number;
     lastFlags?: string[];
   };
-  minigamePlays?: Partial<Record<'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw', number>>;
+  minigamePlays?: Partial<Record<'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm', number>>;
   lastSavedAt: number;
 }
 

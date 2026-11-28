@@ -40,11 +40,19 @@
 #seedQuizDialog .sq-root {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding-inline: 2px;
+  padding-block-end: 6px;
   background: none;
   border: 0;
   box-shadow: none;
+}
+#seedQuizDialog #sqScrollViewport {
+  padding-block: 2px 14px;
+}
+#seedQuizDialog :is(button, select, input, [role='tab']):focus-visible {
+  outline: 2px solid var(--hs-ink, #3b2210);
+  outline-offset: 2px;
 }
 #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab {
   flex: 1 1 0%;
@@ -207,7 +215,7 @@
 #seedQuizDialog .sq-stage-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -217,7 +225,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
   border-radius: var(--hs-radius-m);
   background: var(--hs-cream);
@@ -227,6 +235,20 @@
   inline-size: 40px;
   block-size: 40px;
   object-fit: contain;
+}
+#seedQuizDialog .sq-prompt-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-paper-2);
+  color: var(--hs-ink);
+  font-size: 18px;
+  line-height: 1;
 }
 #seedQuizDialog .sq-prompt-copy {
   flex: 1 1 auto;
@@ -262,7 +284,7 @@
   gap: 8px;
 }
 @media (min-width: 780px) {
-  #seedQuizDialog[data-mg-layout='landscape'] .sq-choice-grid {
+  #seedQuizDialog[data-mg-layout='landscape'] .sq-root .sq-choice-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -272,8 +294,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-block-size: 70px;
-  padding: 8px 10px;
+  min-block-size: 62px;
+  padding: 6px 8px;
   border: var(--hs-line) solid var(--hs-brass);
   border-radius: var(--hs-radius-m);
   background: var(--hs-cream);
@@ -790,13 +812,13 @@
 }
 
 /* ===== 4. Bonus Arcade Embedded Minigames & 2-Group Đại Sảnh Tab Layout ===== */
-#puzzleArcadeDialog .pa-mode-tab[data-pa-bonus='block_blast'] {
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='block_blast'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/res_brick.webp');
 }
-#puzzleArcadeDialog .pa-mode-tab[data-pa-bonus='suika'] {
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='suika'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp');
 }
-#puzzleArcadeDialog .pa-mode-tab[data-pa-bonus='pvz'] {
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='pvz'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
 }
 
@@ -811,7 +833,7 @@
 }
 
 /* 2-Group micro-headings inside .pa-mode-tabs (non-interactive; override đợt 3b `> *` button rules) */
-#puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
+:is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -840,7 +862,7 @@
   box-shadow: none;
 }
 
-#puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus {
+:is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus {
   margin-block-start: 4px;
   padding-block-start: 6px;
   border-block-start: var(--hs-line) solid rgba(244, 198, 104, 0.28);
@@ -849,30 +871,30 @@
 }
 
 @media (hover: hover) {
-  #puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label:hover {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label:hover {
     background: transparent;
     color: var(--hs-brass-bright);
   }
-  #puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus:hover {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus:hover {
     background: transparent;
     color: var(--hs-gold);
   }
 }
 
 /* Bonus tab visual distinction: warm gold accent bar on the 3 new games */
-#puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus) {
+:is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus) {
   background: rgba(245, 179, 1, 0.07);
   box-shadow: inset 3px 0 0 rgba(245, 179, 1, 0.72);
 }
 
-#puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):is(.active, [aria-selected='true']) {
+:is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):is(.active, [aria-selected='true']) {
   background: var(--hs-gold);
   color: var(--hs-ink);
   box-shadow: inset 3px 0 0 var(--hs-gold-deep);
 }
 
 @media (hover: hover) {
-  #puzzleArcadeDialog[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):not(.active, [aria-selected='true']):hover {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):not(.active, [aria-selected='true']):hover {
     background: var(--hs-paper);
     color: var(--hs-ink);
     box-shadow: inset 3px 0 0 var(--hs-gold);
@@ -880,12 +902,12 @@
 }
 
 /* Portrait / Mobile horizontal scroll strip with pill group separators & right-edge scroll fade */
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-mode-tabs-wrap {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-mode-tabs-wrap {
   border-radius: var(--hs-radius-m);
   overflow: hidden;
 }
 
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-mode-tabs-wrap::after {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-mode-tabs-wrap::after {
   content: '';
   position: absolute;
   inset: 1px 1px 1px auto;
@@ -896,7 +918,7 @@
   z-index: 2;
 }
 
-#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs {
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -910,12 +932,12 @@
   -webkit-overflow-scrolling: touch;
 }
 
-#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
   flex: 0 0 auto;
   white-space: nowrap;
 }
 
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
   flex: 0 0 auto;
   align-self: center;
   justify-content: center;
@@ -934,7 +956,7 @@
   opacity: 0.96;
 }
 
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label.is-bonus {
   margin-block-start: 0;
   margin-inline-start: 5px;
   padding-block-start: 0;
@@ -943,23 +965,23 @@
   color: var(--hs-gold);
 }
 
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus) {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus) {
   background: rgba(245, 179, 1, 0.08);
   box-shadow: inset 0 -2px 0 rgba(245, 179, 1, 0.78);
 }
 
-#puzzleArcadeDialog[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):is(.active, [aria-selected='true']) {
+:is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab:is(.is-bonus-tab, .pa-mode-tab-bonus):is(.active, [aria-selected='true']) {
   background: var(--hs-gold);
   color: var(--hs-ink);
   box-shadow: inset 0 -2px 0 var(--hs-gold-deep);
 }
 
 @media (max-width: 979px) {
-  #puzzleArcadeDialog[open]:not([data-mg-layout='landscape']) .pa-mode-tabs-wrap {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open]:not([data-mg-layout='landscape']) .pa-mode-tabs-wrap {
     border-radius: var(--hs-radius-m);
     overflow: hidden;
   }
-  #puzzleArcadeDialog[open]:not([data-mg-layout='landscape']) .pa-mode-tabs-wrap::after {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open]:not([data-mg-layout='landscape']) .pa-mode-tabs-wrap::after {
     content: '';
     position: absolute;
     inset: 1px 1px 1px auto;
@@ -969,15 +991,15 @@
     pointer-events: none;
     z-index: 2;
   }
-  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock {
     min-block-size: 0;
     overflow-y: auto;
     scrollbar-width: none;
   }
-  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock::-webkit-scrollbar {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock::-webkit-scrollbar {
     display: none;
   }
-  #puzzleArcadeDialog[open][data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
     grid-column: 1 / -1;
     min-block-size: 18px;
     padding: 2px 6px 1px;
@@ -985,18 +1007,18 @@
 }
 
 @media (min-width: 980px) and (max-height: 860px) {
-  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
     min-block-size: 34px;
     padding-block: 0;
   }
-  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab::before {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab::before {
     inline-size: 20px;
     block-size: 20px;
   }
 }
 
 @media (min-width: 980px) and (max-height: 620px) {
-  #puzzleArcadeDialog[open][data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
+  :is(#puzzleArcadeDialog, #match3Dialog)[open][data-mg-layout='landscape'] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-tab-group-label {
     grid-column: 1 / -1;
     min-block-size: 18px;
     padding: 2px 6px 1px;
@@ -1029,11 +1051,15 @@
   border: var(--hs-line-shell) solid var(--hs-brass-bright);
   border-radius: var(--hs-radius-l);
   background: var(--hs-wood);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 246, 220, 0.22),
+    0 6px 18px rgba(24, 11, 4, 0.45);
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-bonus-iframe-shell {
   border-inline: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .pa-bonus-iframe {
@@ -1079,7 +1105,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--hs-space-2);
-  min-block-size: 40px;
+  min-block-size: 38px;
   padding: 4px var(--hs-space-3);
   white-space: nowrap;
 }
@@ -1096,11 +1122,11 @@
   display: flex;
   align-items: center;
   gap: var(--hs-space-2);
-  min-block-size: 40px;
+  min-block-size: 36px;
   padding: 4px var(--hs-space-3);
   border: var(--hs-line) solid var(--hs-brass);
   border-radius: var(--hs-radius-m);
-  background: var(--hs-wood);
+  background: linear-gradient(180deg, rgba(79, 40, 19, 0.92) 0%, var(--hs-wood) 100%);
   color: var(--hs-cream);
   font-size: var(--hs-text-12);
   line-height: 1.25;
@@ -1128,13 +1154,14 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--hs-space-1);
+  gap: 5px;
+  flex: 0 0 auto;
 }
 
 #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-molly-btn {
   inline-size: 100%;
   justify-content: space-between;
-  padding: 6px var(--hs-space-2);
+  padding: 5px var(--hs-space-2);
   font-size: var(--hs-text-12);
 }
 
@@ -1144,7 +1171,7 @@
   align-items: flex-start;
   gap: 2px;
   min-block-size: 0;
-  padding: 6px var(--hs-space-2);
+  padding: 5px var(--hs-space-2);
 }
 
 #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-specialty-desc {
@@ -1152,6 +1179,12 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+@media (max-height: 700px) {
+  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-specialty-desc {
+    display: none;
+  }
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) {
@@ -1177,4 +1210,10 @@
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-specialty-desc {
   display: none;
+}
+
+@media (pointer: coarse) {
+  #puzzleArcadeDialog .pa-controls-bar:is(.pa-bonus-controls-bar, .pa-bonus-controls-row) .pa-bonus-molly-btn {
+    min-block-size: 44px;
+  }
 }

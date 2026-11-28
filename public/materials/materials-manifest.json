@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "note": "Authored PBR-Lite Normal & Material Mask maps for 60 Hero Landmarks, Workshops, Flora & Yule Showpieces.",
+  "entries": {
+    "burrow_house_canon": {
+      "normal": "burrow_house_canon_normal.webp",
+      "mask": "burrow_house_canon_mask.webp",
+      "authoredRes": 372
+    },
+    "molly_apple_bakery": {
+      "normal": "molly_apple_bakery_normal.webp",
+      "mask": "molly_apple_bakery_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_greenhouse_canon": {
+      "normal": "burrow_greenhouse_canon_normal.webp",
+      "mask": "burrow_greenhouse_canon_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_windmill_canon": {
+      "normal": "burrow_windmill_canon_normal.webp",
+      "mask": "burrow_windmill_canon_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_reed_pond_mill": {
+      "normal": "burrow_reed_pond_mill_normal.webp",
+      "mask": "burrow_reed_pond_mill_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_apple_orchard": {
+      "normal": "burrow_apple_orchard_normal.webp",
+      "mask": "burrow_apple_orchard_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_cider_apiary": {
+      "normal": "burrow_cider_apiary_normal.webp",
+      "mask": "burrow_cider_apiary_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_self_knitting_loom": {
+      "normal": "burrow_self_knitting_loom_normal.webp",
+      "mask": "burrow_self_knitting_loom_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_owl_post": {
+      "normal": "burrow_owl_post_normal.webp",
+      "mask": "burrow_owl_post_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_honeydukes_canon": {
+      "normal": "burrow_honeydukes_canon_normal.webp",
+      "mask": "burrow_honeydukes_canon_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_broomsticks_canon": {
+      "normal": "burrow_broomsticks_canon_normal.webp",
+      "mask": "burrow_broomsticks_canon_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_feast_marquee": {
+      "normal": "burrow_feast_marquee_normal.webp",
+      "mask": "burrow_feast_marquee_mask.webp",
+      "authoredRes": 372
+    },
+    "arthur_ford_shed": {
+      "normal": "arthur_ford_shed_normal.webp",
+      "mask": "arthur_ford_shed_mask.webp",
+      "authoredRes": 372
+    },
+    "hagrid_pumpkin_hut": {
+      "normal": "hagrid_pumpkin_hut_normal.webp",
+      "mask": "hagrid_pumpkin_hut_mask.webp",
+      "authoredRes": 372
+    },
+    "hogsmeade_stone_bridge": {
+      "normal": "hogsmeade_stone_bridge_normal.webp",
+      "mask": "hogsmeade_stone_bridge_mask.webp",
+      "authoredRes": 372
+    },
+    "hogsmeade_harvest_fountain": {
+      "normal": "hogsmeade_harvest_fountain_normal.webp",
+      "mask": "hogsmeade_harvest_fountain_mask.webp",
+      "authoredRes": 372
+    },
+    "floo_fireplace_gate": {
+      "normal": "floo_fireplace_gate_normal.webp",
+      "mask": "floo_fireplace_gate_mask.webp",
+      "authoredRes": 298
+    },
+    "eeylops_owl_emporium": {
+      "normal": "eeylops_owl_emporium_normal.webp",
+      "mask": "eeylops_owl_emporium_mask.webp",
+      "authoredRes": 299
+    },
+    "dragon_lair": {
+      "normal": "dragon_lair_normal.webp",
+      "mask": "dragon_lair_mask.webp",
+      "authoredRes": 360
+    },
+    "phoenix_perch": {
+      "normal": "phoenix_perch_normal.webp",
+      "mask": "phoenix_perch_mask.webp",
+      "authoredRes": 360
+    },
+    "unicorn_glade": {
+      "normal": "unicorn_glade_normal.webp",
+      "mask": "unicorn_glade_mask.webp",
+      "authoredRes": 348
+    },
+    "yule_mini_hogwarts_castle": {
+      "normal": "yule_mini_hogwarts_castle_normal.webp",
+      "mask": "yule_mini_hogwarts_castle_mask.webp",
+      "authoredRes": 364
+    },
+    "yule_goblet_blue_brazier": {
+      "normal": "yule_goblet_blue_brazier_normal.webp",
+      "mask": "yule_goblet_blue_brazier_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_ollivanders_shop": {
+      "normal": "yule_ollivanders_shop_normal.webp",
+      "mask": "yule_ollivanders_shop_mask.webp",
+      "authoredRes": 344
+    },
+    "burrow_chicken_coop": {
+      "normal": "burrow_chicken_coop_normal.webp",
+      "mask": "burrow_chicken_coop_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_puffskein_pasture": {
+      "normal": "burrow_puffskein_pasture_normal.webp",
+      "mask": "burrow_puffskein_pasture_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_pumpkin_gnomes": {
+      "normal": "burrow_pumpkin_gnomes_normal.webp",
+      "mask": "burrow_pumpkin_gnomes_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_flower_garden": {
+      "normal": "burrow_flower_garden_normal.webp",
+      "mask": "burrow_flower_garden_mask.webp",
+      "authoredRes": 372
+    },
+    "burrow_animal_pasture": {
+      "normal": "burrow_animal_pasture_normal.webp",
+      "mask": "burrow_animal_pasture_mask.webp",
+      "authoredRes": 372
+    },
+    "black_lake_boats": {
+      "normal": "black_lake_boats_normal.webp",
+      "mask": "black_lake_boats_mask.webp",
+      "authoredRes": 360
+    },
+    "butterbeer_cart": {
+      "normal": "butterbeer_cart_normal.webp",
+      "mask": "butterbeer_cart_mask.webp",
+      "authoredRes": 356
+    },
+    "hagrid_bowtruckle": {
+      "normal": "hagrid_bowtruckle_normal.webp",
+      "mask": "hagrid_bowtruckle_mask.webp",
+      "authoredRes": 360
+    },
+    "hippogriff_glade": {
+      "normal": "hippogriff_glade_normal.webp",
+      "mask": "hippogriff_glade_mask.webp",
+      "authoredRes": 360
+    },
+    "niffler_den": {
+      "normal": "niffler_den_normal.webp",
+      "mask": "niffler_den_mask.webp",
+      "authoredRes": 360
+    },
+    "owlery_elf_hut": {
+      "normal": "owlery_elf_hut_normal.webp",
+      "mask": "owlery_elf_hut_mask.webp",
+      "authoredRes": 336
+    },
+    "thestral_grove": {
+      "normal": "thestral_grove_normal.webp",
+      "mask": "thestral_grove_mask.webp",
+      "authoredRes": 348
+    },
+    "whomping_willow": {
+      "normal": "whomping_willow_normal.webp",
+      "mask": "whomping_willow_mask.webp",
+      "authoredRes": 342
+    },
+    "env_tree_oak": {
+      "normal": "env_tree_oak_normal.webp",
+      "mask": "env_tree_oak_mask.webp",
+      "authoredRes": 286
+    },
+    "env_tree_pine": {
+      "normal": "env_tree_pine_normal.webp",
+      "mask": "env_tree_pine_mask.webp",
+      "authoredRes": 304
+    },
+    "env_tree_magic": {
+      "normal": "env_tree_magic_normal.webp",
+      "mask": "env_tree_magic_mask.webp",
+      "authoredRes": 286
+    },
+    "env_pine_snow": {
+      "normal": "env_pine_snow_normal.webp",
+      "mask": "env_pine_snow_mask.webp",
+      "authoredRes": 304
+    },
+    "snowy_pines": {
+      "normal": "snowy_pines_normal.webp",
+      "mask": "snowy_pines_mask.webp",
+      "authoredRes": 356
+    },
+    "env_bush_flowers": {
+      "normal": "env_bush_flowers_normal.webp",
+      "mask": "env_bush_flowers_mask.webp",
+      "authoredRes": 224
+    },
+    "halloween_arch": {
+      "normal": "halloween_arch_normal.webp",
+      "mask": "halloween_arch_mask.webp",
+      "authoredRes": 342
+    },
+    "yule_arthur_duck_sled": {
+      "normal": "yule_arthur_duck_sled_normal.webp",
+      "mask": "yule_arthur_duck_sled_mask.webp",
+      "authoredRes": 310
+    },
+    "yule_birch_fairy_grove": {
+      "normal": "yule_birch_fairy_grove_normal.webp",
+      "mask": "yule_birch_fairy_grove_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_blue_spruce_starlight": {
+      "normal": "yule_blue_spruce_starlight_normal.webp",
+      "mask": "yule_blue_spruce_starlight_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_burrow_gnome_snowman": {
+      "normal": "yule_burrow_gnome_snowman_normal.webp",
+      "mask": "yule_burrow_gnome_snowman_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_butterbeer_hot_cart": {
+      "normal": "yule_butterbeer_hot_cart_normal.webp",
+      "mask": "yule_butterbeer_hot_cart_mask.webp",
+      "authoredRes": 328
+    },
+    "yule_castle_snowglobe": {
+      "normal": "yule_castle_snowglobe_normal.webp",
+      "mask": "yule_castle_snowglobe_mask.webp",
+      "authoredRes": 337
+    },
+    "yule_christmas_roast_table": {
+      "normal": "yule_christmas_roast_table_normal.webp",
+      "mask": "yule_christmas_roast_table_mask.webp",
+      "authoredRes": 350
+    },
+    "yule_crystal_banquet_table": {
+      "normal": "yule_crystal_banquet_table_normal.webp",
+      "mask": "yule_crystal_banquet_table_mask.webp",
+      "authoredRes": 328
+    },
+    "yule_crystal_lotus_fountain_pot": {
+      "normal": "yule_crystal_lotus_fountain_pot_normal.webp",
+      "mask": "yule_crystal_lotus_fountain_pot_mask.webp",
+      "authoredRes": 287
+    },
+    "yule_floating_candelabra": {
+      "normal": "yule_floating_candelabra_normal.webp",
+      "mask": "yule_floating_candelabra_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_floo_emerald_hearth": {
+      "normal": "yule_floo_emerald_hearth_normal.webp",
+      "mask": "yule_floo_emerald_hearth_mask.webp",
+      "authoredRes": 318
+    },
+    "yule_flourish_blotts_front": {
+      "normal": "yule_flourish_blotts_front_normal.webp",
+      "mask": "yule_flourish_blotts_front_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_flying_car_tree": {
+      "normal": "yule_flying_car_tree_normal.webp",
+      "mask": "yule_flying_car_tree_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_four_house_hourglasses": {
+      "normal": "yule_four_house_hourglasses_normal.webp",
+      "mask": "yule_four_house_hourglasses_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_four_house_pillar": {
+      "normal": "yule_four_house_pillar_normal.webp",
+      "mask": "yule_four_house_pillar_mask.webp",
+      "authoredRes": 346
+    },
+    "yule_frost_rose_trellis": {
+      "normal": "yule_frost_rose_trellis_normal.webp",
+      "mask": "yule_frost_rose_trellis_mask.webp",
+      "authoredRes": 346
+    }
+  }
+}

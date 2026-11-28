@@ -558,11 +558,11 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
         if (isWinter && (cell.terrain === 'grass' || cell.terrain === 'forest')) {
           ctx.fillStyle = unlocked
             ? isNightLike
-              ? '#b4c9e4'
-              : '#eef6ff'
+              ? '#b0c6e2'
+              : '#eaf3fc'
             : isNightLike
-              ? '#9bb4d4'
-              : '#deecfa';
+              ? '#97b0d0'
+              : '#dce8f6';
         } else if (isWinter && cell.terrain === 'water') {
           ctx.fillStyle = isNightLike ? '#0c3f63' : '#1f83a8';
         } else {
@@ -570,31 +570,31 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
         }
         ctx.fill();
 
-        // AAA 2.5D Seamless Sunlit Rolling Meadow OR Crisp Winter Christmas Snowdrifts & Holly Sprigs
+        // AAA 2.5D Seamless Sunlit Rolling Meadow OR Sculpted Winter Snowdrifts
         if (!cell.buildingUid && cell.path === 'none') {
           const hillMacro = Math.sin(gx * 0.14 + gy * 0.11) + Math.cos(gx * 0.09 - gy * 0.15);
           const meadowWave = Math.sin(gx * 0.26 + gy * 0.19) + Math.cos(gx * 0.17 - gy * 0.24);
           if ((cell.terrain === 'grass' || cell.terrain === 'forest') && isWinter) {
             if (!isNightLike) {
-              if (hillMacro > 0.02) {
-                const sunAmt = Math.min(0.44, (hillMacro - 0.02) * (unlocked ? 0.26 : 0.18));
-                ctx.fillStyle = `rgba(255, 255, 255, ${sunAmt.toFixed(3)})`;
+              if (hillMacro > 0.0) {
+                const sunAmt = Math.min(0.56, hillMacro * (unlocked ? 0.34 : 0.22));
+                ctx.fillStyle = `rgba(255, 253, 248, ${sunAmt.toFixed(3)})`;
                 ctx.fill();
-              } else if (hillMacro < -0.04) {
-                const shadeAmt = Math.min(0.24, (-hillMacro - 0.04) * (unlocked ? 0.14 : 0.10));
-                ctx.fillStyle = `rgba(148, 186, 224, ${shadeAmt.toFixed(3)})`;
+              } else if (hillMacro < -0.02) {
+                const shadeAmt = Math.min(0.34, (-hillMacro - 0.02) * (unlocked ? 0.20 : 0.14));
+                ctx.fillStyle = `rgba(162, 194, 232, ${shadeAmt.toFixed(3)})`;
                 ctx.fill();
               }
-              if (meadowWave > 0.26 && unlocked) {
-                ctx.fillStyle = 'rgba(255, 250, 234, 0.34)';
+              if (meadowWave > 0.24 && unlocked) {
+                ctx.fillStyle = 'rgba(255, 252, 244, 0.34)';
                 ctx.fill();
               }
             } else {
-              if (hillMacro > 0.22) {
-                ctx.fillStyle = 'rgba(186, 230, 253, 0.11)';
+              if (hillMacro > 0.18) {
+                ctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
                 ctx.fill();
-              } else if (hillMacro < -0.22) {
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+              } else if (hillMacro < -0.18) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
                 ctx.fill();
               }
             }
@@ -647,77 +647,140 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
           const hVal = Math.abs((gx * 73 + gy * 41 + ((gx ^ (gy * 3)) * 19)) % 29);
           const jx = (((gx * 17 + gy * 31) % 11) - 5) * 1.15 * cam.zoom;
           const jy = (((gx * 29 + gy * 13) % 9) - 4) * 0.65 * cam.zoom;
-          if (cell.terrain === 'grass' && isWinter && meadowWave > -0.22) {
-            // 1. Sculpted 3D Snow-Pillow Mounds with cool ice-blue base crescents
-            if (meadowWave > 0.16 && hVal < 12) {
-              ctx.fillStyle = isNightLike ? 'rgba(68, 92, 128, 0.52)' : 'rgba(162, 198, 232, 0.56)';
+          if (cell.terrain === 'grass' && isWinter && meadowWave > -0.35) {
+            // 1. Multi-layered Sculpted 2.5D Snowdrift Contour Crescents (cool glacier-blue trough + crisp cream-white wind crest)
+            if (meadowWave > -0.05 && hVal < 14) {
+              const driftTilt = -0.18 + ((hVal % 3) - 1) * 0.07;
+              const driftRx = (6.4 + (hVal % 4) * 1.1) * cam.zoom;
+              const driftRy = (2.6 + (hVal % 3) * 0.45) * cam.zoom;
+              // Soft cool glacier-blue shadow edge beneath snowdrift ridge
+              ctx.fillStyle = isNightLike ? 'rgba(66, 94, 134, 0.38)' : 'rgba(182, 208, 236, 0.36)';
               ctx.beginPath();
-              ctx.ellipse(p.sx + jx, p.sy + hh + jy + 1.1 * cam.zoom, 5.4 * cam.zoom, 2.5 * cam.zoom, 0, 0, Math.PI * 2);
-              ctx.ellipse(p.sx + jx + 3.6 * cam.zoom, p.sy + hh + jy, 3.9 * cam.zoom, 1.9 * cam.zoom, 0, 0, Math.PI * 2);
+              ctx.ellipse(
+                p.sx + jx + 0.8 * cam.zoom,
+                p.sy + hh + jy + 1.6 * cam.zoom,
+                driftRx * 1.06,
+                driftRy * 1.05,
+                driftTilt,
+                0,
+                Math.PI * 2
+              );
+              ctx.ellipse(
+                p.sx + jx + 4.4 * cam.zoom,
+                p.sy + hh + jy + 0.4 * cam.zoom,
+                driftRx * 0.68,
+                driftRy * 0.72,
+                driftTilt * 0.8,
+                0,
+                Math.PI * 2
+              );
               ctx.fill();
 
-              ctx.fillStyle = isNightLike ? 'rgba(198, 218, 242, 0.72)' : 'rgba(255, 255, 255, 0.92)';
+              // Crisp cream-white wind-swept snow crest crowning the drift
+              ctx.fillStyle = isNightLike ? 'rgba(206, 224, 246, 0.70)' : 'rgba(255, 255, 255, 0.85)';
               ctx.beginPath();
-              ctx.ellipse(p.sx + jx, p.sy + hh + jy, 5.1 * cam.zoom, 2.3 * cam.zoom, 0, 0, Math.PI * 2);
-              ctx.ellipse(p.sx + jx + 3.6 * cam.zoom, p.sy + hh + jy - 0.9 * cam.zoom, 3.7 * cam.zoom, 1.75 * cam.zoom, 0, 0, Math.PI * 2);
+              ctx.ellipse(
+                p.sx + jx - 0.3 * cam.zoom,
+                p.sy + hh + jy - 0.1 * cam.zoom,
+                driftRx * 0.96,
+                driftRy * 0.86,
+                driftTilt,
+                0,
+                Math.PI * 2
+              );
+              ctx.ellipse(
+                p.sx + jx + 3.8 * cam.zoom,
+                p.sy + hh + jy - 1.0 * cam.zoom,
+                driftRx * 0.62,
+                driftRy * 0.64,
+                driftTilt * 0.8,
+                0,
+                Math.PI * 2
+              );
               ctx.fill();
             }
-            // 2. Frosted Blue-Spruce & Silver-Frost Tufts peeking gently through snow
-            if (cam.zoom >= 0.52 && hVal < 8) {
-              const bx = p.sx + jx * 1.2;
-              const by = p.sy + hh + jy * 1.1;
+
+            // 1b. Subtle pale ice-blue wind-swept snow ripples across open drifts
+            if (cam.zoom >= 0.48 && (hVal === 3 || hVal === 10 || hVal === 18 || hVal === 24)) {
+              const rx = p.sx + jx;
+              const ry = p.sy + hh + jy;
               ctx.lineCap = 'round';
-              ctx.strokeStyle = isNightLike ? 'rgba(51, 92, 82, 0.78)' : 'rgba(30, 88, 66, 0.78)';
-              ctx.lineWidth = Math.max(1.1, 1.65 * cam.zoom);
+              ctx.strokeStyle = isNightLike ? 'rgba(130, 168, 212, 0.30)' : 'rgba(176, 206, 236, 0.36)';
+              ctx.lineWidth = Math.max(0.85, 1.25 * cam.zoom);
               ctx.beginPath();
-              ctx.moveTo(bx - 1.8 * cam.zoom, by);
-              ctx.quadraticCurveTo(bx - 2.6 * cam.zoom, by - 2.2 * cam.zoom, bx - 3.4 * cam.zoom, by - 3.9 * cam.zoom);
-              ctx.moveTo(bx, by + 0.3 * cam.zoom);
-              ctx.quadraticCurveTo(bx, by - 2.7 * cam.zoom, bx + 0.2 * cam.zoom, by - 4.7 * cam.zoom);
-              ctx.moveTo(bx + 1.8 * cam.zoom, by);
-              ctx.quadraticCurveTo(bx + 2.6 * cam.zoom, by - 2.1 * cam.zoom, bx + 3.4 * cam.zoom, by - 3.7 * cam.zoom);
+              ctx.moveTo(rx - 6.8 * cam.zoom, ry + 0.8 * cam.zoom);
+              ctx.quadraticCurveTo(rx - 1.0 * cam.zoom, ry - 1.5 * cam.zoom, rx + 5.8 * cam.zoom, ry - 0.3 * cam.zoom);
               ctx.stroke();
 
-              // Crisp white frost tips on needles
-              ctx.strokeStyle = isNightLike ? 'rgba(203, 224, 248, 0.78)' : 'rgba(255, 255, 255, 0.95)';
+              ctx.strokeStyle = isNightLike ? 'rgba(218, 234, 252, 0.42)' : 'rgba(255, 255, 255, 0.72)';
+              ctx.lineWidth = Math.max(0.7, 1.0 * cam.zoom);
+              ctx.beginPath();
+              ctx.moveTo(rx - 6.4 * cam.zoom, ry - 0.1 * cam.zoom);
+              ctx.quadraticCurveTo(rx - 0.8 * cam.zoom, ry - 2.3 * cam.zoom, rx + 5.4 * cam.zoom, ry - 1.1 * cam.zoom);
+              ctx.stroke();
+            }
+
+            // 2. Occasional Frosted Blue-Spruce Twigs peeking softly through snowdrifts
+            if (cam.zoom >= 0.54 && (hVal === 2 || hVal === 11 || hVal === 22)) {
+              const bx = p.sx + jx * 1.1;
+              const by = p.sy + hh + jy * 1.05;
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = isNightLike ? 'rgba(54, 96, 92, 0.68)' : 'rgba(46, 102, 86, 0.68)';
+              ctx.lineWidth = Math.max(1.0, 1.5 * cam.zoom);
+              ctx.beginPath();
+              ctx.moveTo(bx - 1.7 * cam.zoom, by);
+              ctx.quadraticCurveTo(bx - 2.4 * cam.zoom, by - 2.0 * cam.zoom, bx - 3.1 * cam.zoom, by - 3.5 * cam.zoom);
+              ctx.moveTo(bx, by + 0.2 * cam.zoom);
+              ctx.quadraticCurveTo(bx, by - 2.4 * cam.zoom, bx + 0.2 * cam.zoom, by - 4.2 * cam.zoom);
+              ctx.moveTo(bx + 1.7 * cam.zoom, by);
+              ctx.quadraticCurveTo(bx + 2.4 * cam.zoom, by - 1.9 * cam.zoom, bx + 3.1 * cam.zoom, by - 3.4 * cam.zoom);
+              ctx.stroke();
+
+              // Generous crisp white frost tips on needles
+              ctx.strokeStyle = isNightLike ? 'rgba(208, 228, 250, 0.80)' : 'rgba(255, 255, 255, 0.94)';
               ctx.lineWidth = Math.max(0.9, 1.25 * cam.zoom);
               ctx.beginPath();
-              ctx.moveTo(bx - 2.7 * cam.zoom, by - 2.5 * cam.zoom);
-              ctx.lineTo(bx - 3.4 * cam.zoom, by - 3.9 * cam.zoom);
-              ctx.moveTo(bx + 0.1 * cam.zoom, by - 2.9 * cam.zoom);
-              ctx.lineTo(bx + 0.2 * cam.zoom, by - 4.7 * cam.zoom);
+              ctx.moveTo(bx - 2.3 * cam.zoom, by - 2.1 * cam.zoom);
+              ctx.lineTo(bx - 3.1 * cam.zoom, by - 3.5 * cam.zoom);
+              ctx.moveTo(bx + 0.1 * cam.zoom, by - 2.4 * cam.zoom);
+              ctx.lineTo(bx + 0.2 * cam.zoom, by - 4.2 * cam.zoom);
+              ctx.moveTo(bx + 2.3 * cam.zoom, by - 2.0 * cam.zoom);
+              ctx.lineTo(bx + 3.1 * cam.zoom, by - 3.4 * cam.zoom);
               ctx.stroke();
             }
-            // 3. Festive Christmas Holly Leaves & Bright Scarlet Winterberries (`nhựa ruồi Giáng Sinh`)!
-            if (meadowWave > 0.24 && hVal <= 4) {
+
+            // 3. Rare Festive Holly Sprigs (ONLY occasional high-crest clusters — never dotted across open snow!)
+            if (hVal === 0 && meadowWave > 0.68) {
               const fx1 = p.sx + 4.0 * cam.zoom;
               const fy1 = p.sy + hh + 1.0 * cam.zoom;
-              // Deep emerald holly leaf pair
-              ctx.fillStyle = isNightLike ? '#14532d' : '#15803d';
+              ctx.fillStyle = isNightLike ? '#165336' : '#1f7a4c';
               ctx.beginPath();
-              ctx.ellipse(fx1 - 2.4 * cam.zoom, fy1 + 0.5 * cam.zoom, 2.8 * cam.zoom, 1.35 * cam.zoom, -0.35, 0, Math.PI * 2);
-              ctx.ellipse(fx1 + 2.3 * cam.zoom, fy1 + 0.6 * cam.zoom, 2.7 * cam.zoom, 1.3 * cam.zoom, 0.35, 0, Math.PI * 2);
+              ctx.ellipse(fx1 - 2.2 * cam.zoom, fy1 + 0.5 * cam.zoom, 2.5 * cam.zoom, 1.2 * cam.zoom, -0.35, 0, Math.PI * 2);
+              ctx.ellipse(fx1 + 2.1 * cam.zoom, fy1 + 0.6 * cam.zoom, 2.4 * cam.zoom, 1.15 * cam.zoom, 0.35, 0, Math.PI * 2);
               ctx.fill();
 
-              // Three glossy crimson holly berries + snow glint
-              ctx.fillStyle = isNightLike ? '#b91c1c' : '#dc2626';
+              ctx.fillStyle = isNightLike ? '#b91c1c' : '#cf2e2e';
               ctx.beginPath();
-              ctx.arc(fx1 - 0.9 * cam.zoom, fy1, 1.45 * cam.zoom, 0, Math.PI * 2);
-              ctx.arc(fx1 + 1.0 * cam.zoom, fy1 + 0.2 * cam.zoom, 1.35 * cam.zoom, 0, Math.PI * 2);
-              ctx.arc(fx1 + 0.1 * cam.zoom, fy1 - 1.2 * cam.zoom, 1.4 * cam.zoom, 0, Math.PI * 2);
+              ctx.arc(fx1 - 0.8 * cam.zoom, fy1, 1.25 * cam.zoom, 0, Math.PI * 2);
+              ctx.arc(fx1 + 0.9 * cam.zoom, fy1 + 0.2 * cam.zoom, 1.15 * cam.zoom, 0, Math.PI * 2);
+              ctx.arc(fx1 + 0.1 * cam.zoom, fy1 - 1.0 * cam.zoom, 1.2 * cam.zoom, 0, Math.PI * 2);
               ctx.fill();
 
               ctx.fillStyle = '#ffffff';
               ctx.beginPath();
-              ctx.arc(fx1 - 1.2 * cam.zoom, fy1 - 0.4 * cam.zoom, 0.55 * cam.zoom, 0, Math.PI * 2);
+              ctx.arc(fx1 - 1.0 * cam.zoom, fy1 - 0.35 * cam.zoom, 0.48 * cam.zoom, 0, Math.PI * 2);
               ctx.fill();
-            } else if (!isNightLike && (hVal === 7 || hVal === 19 || hVal === 25) && cam.zoom >= 0.55) {
-              // 4-point diamond winter sun-sparkle glint on fresh powder snow
+            } else if (!isNightLike && (hVal === 5 || hVal === 13 || hVal === 19 || hVal === 25) && cam.zoom >= 0.50) {
+              // 4-point diamond winter sun-sparkle glint with soft ice-blue frost halo on fresh powder snow
               const sxG = p.sx + jx * 0.9;
               const syG = p.sy + hh + jy * 0.9;
-              const rG = 2.6 * cam.zoom;
-              ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-              ctx.lineWidth = Math.max(0.9, 1.2 * cam.zoom);
+              const rG = 2.7 * cam.zoom;
+              ctx.fillStyle = 'rgba(186, 230, 253, 0.48)';
+              ctx.beginPath();
+              ctx.arc(sxG, syG, 1.6 * cam.zoom, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+              ctx.lineWidth = Math.max(0.85, 1.15 * cam.zoom);
               ctx.beginPath();
               ctx.moveTo(sxG - rG, syG);
               ctx.lineTo(sxG + rG, syG);
@@ -977,10 +1040,10 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
                     ctx.ellipse(mx - 0.8 * cam.zoom, my - 0.5 * cam.zoom, 2.5 * cam.zoom, 1.15 * cam.zoom, 0, 0, Math.PI * 2);
                     ctx.fill();
                   }
-                  if (isWinter && (gx + gy) % 3 === 0 && mPos < 0.5) {
-                    ctx.fillStyle = '#dc2626';
+                  if (isWinter && (gx + gy) % 7 === 0 && mPos < 0.5) {
+                    ctx.fillStyle = '#cf2e2e';
                     ctx.beginPath();
-                    ctx.arc(mx + 1.8 * cam.zoom, my - 0.2 * cam.zoom, 1.05 * cam.zoom, 0, Math.PI * 2);
+                    ctx.arc(mx + 1.8 * cam.zoom, my - 0.2 * cam.zoom, 0.95 * cam.zoom, 0, Math.PI * 2);
                     ctx.fill();
                   }
                 }
@@ -1127,7 +1190,7 @@ export function terrainDrawCachedOrLiveGround(self: IsometricRenderer,
     const viewRot = cam.viewRot ?? 0;
     const isWinter =
       typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
-    const stateKey = `aaa_v6|${viewRot}|${isNightLike ? 1 : 0}|${isWinter ? 1 : 0}|${sim.stateRevision}|${sim.state.sandboxMode ? 1 : 0}|${self.activeMovingUid ?? ''}`;
+    const stateKey = `aaa_v7|${viewRot}|${isNightLike ? 1 : 0}|${isWinter ? 1 : 0}|${sim.stateRevision}|${sim.state.sandboxMode ? 1 : 0}|${self.activeMovingUid ?? ''}`;
     const zoomChanged = Math.abs(cam.zoom - self.groundCacheLastLiveZoom) > 1e-4;
     self.groundCacheLastLiveZoom = cam.zoom;
     self.groundCacheZoomStableFrames = zoomChanged

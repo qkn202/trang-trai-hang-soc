@@ -148,7 +148,6 @@ import {
   entitiesDrawCompletionShockwave,
   entitiesDrawCompletionSparkles,
   entitiesCollectOwlPostParcel,
-  entitiesGetSquashScale,
   entitiesGetSunShadowVector,
   entitiesSortDrawablesTopological,
   entitiesDrawSkyFireworks,
@@ -167,6 +166,16 @@ import {
   PresentationCeilingController,
   resolveSeasonFromDayCount,
 } from './presentationCeiling';
+import {
+  createBeastLocomotionPose,
+  evaluateMovingBeastPose,
+  getBeastAnimationSet,
+} from './beastLocomotion';
+
+const ROAMING_PET_POSE_SCRATCH = createBeastLocomotionPose();
+const ZERO_SHAKE = { x: 0, y: 0 };
+const UNIT_SQUASH_SCALE = { sx: 1, sy: 1 };
+export const SQUASH_DURATION_MS = 460;
 
 export class IsometricRenderer {
   public canvas: HTMLCanvasElement;
@@ -190,6 +199,8 @@ export class IsometricRenderer {
   public rainStreaks: Array<{ x: number; y: number; len: number; speed: number }> = [];
   public skyClouds: Array<{ x: number; y: number; scale: number; speed: number; alpha: number }> = [];
   public tick = 0;
+  public frameTimeScale = 1;
+  private cachedBarnAnchor: { x: number; y: number; fromDom: boolean } | null = null;
   public buildingMap = new Map<string, PlacedBuilding>();
   public heatmapCache: Array<string | null> = new Array(GRID_SIZE * GRID_SIZE).fill(null);
   public heatmapCacheAt = 0;
@@ -221,6 +232,9 @@ export class IsometricRenderer {
 
   // Tactile Squash-and-Stretch spring physics map (entity id -> trigger timestamp ms)
   public squashMap = new Map<string, number>();
+
+  /** Optional callback fired whenever parabolic harvest crop/good flights reach the Barn HUD anchor. */
+  public onBarnHarvestFlightArrive: ((arrivedCount: number) => void) | null = null;
 
   // "Just finished building!" celebration pops (entity id -> trigger timestamp ms).
   // These give the player the one dopamine beat the park was missing: the
@@ -301,6 +315,9 @@ export class IsometricRenderer {
         for (const entry of entries) {
           const cr = entry.contentRect;
           if (cr.width > 0 && cr.height > 0) {
+            if (this.observedCssW !== cr.width || this.observedCssH !== cr.height) {
+              this.cachedBarnAnchor = null;
+            }
             this.observedCssW = cr.width;
             this.observedCssH = cr.height;
           }
@@ -370,6 +387,9 @@ export class IsometricRenderer {
 
   /** Returns the canvas-local CSS pixel center of the Barn HUD button for parabolic crop flights. */
   public getBarnHudAnchor(): { x: number; y: number } {
+    if (this.cachedBarnAnchor?.fromDom) {
+      return this.cachedBarnAnchor;
+    }
     const viewW = this.viewCssW || this.canvas.clientWidth || 1024;
     const viewH = this.viewCssH || this.canvas.clientHeight || 768;
     const canvasRect =
@@ -383,10 +403,12 @@ export class IsometricRenderer {
         if (!el) continue;
         const r = el.getBoundingClientRect();
         if (r.width > 4 && r.height > 4) {
-          return {
+          this.cachedBarnAnchor = {
             x: r.left + r.width * 0.5 - canvasRect.left,
             y: r.top + r.height * 0.5 - canvasRect.top,
+            fromDom: true,
           };
+          return this.cachedBarnAnchor;
         }
       }
     }
@@ -395,12 +417,40 @@ export class IsometricRenderer {
 
   public tickJuice(dtSec: number): { x: number; y: number } {
     const safeDt = Math.min(0.05, Math.max(0.001, Number.isFinite(dtSec) ? dtSec : 1 / 60));
+    const prevFlights = this.reducedMotion ? 0 : this.juiceFx.flights.getActiveFlightCount();
     this.juiceFx.tick(safeDt);
-    if (this.reducedMotion) return { x: 0, y: 0 };
+    if (prevFlights > 0 && !this.reducedMotion) {
+      const nextFlights = this.juiceFx.flights.getActiveFlightCount();
+      const arrived = prevFlights - nextFlights;
+      if (arrived > 0) {
+        this.onBarnHarvestFlightArrive?.(arrived);
+      }
+    }
+    if (this.reducedMotion) return ZERO_SHAKE;
     return this.juiceFx.getShakeOffset();
   }
 
+  public releaseGroundCache(): void {
+    if (this.groundCacheCanvas) {
+      this.groundCacheCanvas.width = 1;
+      this.groundCacheCanvas.height = 1;
+      this.groundCacheCanvas = null;
+    }
+    this.groundCacheKey = '';
+  }
+
   public destroy(): void {
+    this.releaseGroundCache();
+    if (this.minimapCacheCanvas) {
+      this.minimapCacheCanvas.width = 1;
+      this.minimapCacheCanvas.height = 1;
+      this.minimapCacheCanvas = null;
+    }
+    if (this.atmosCacheCanvas) {
+      this.atmosCacheCanvas.width = 1;
+      this.atmosCacheCanvas.height = 1;
+      this.atmosCacheCanvas = null;
+    }
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.reducedMotionMq?.removeEventListener?.('change', this.handleReducedMotionChange);
@@ -466,7 +516,22 @@ export class IsometricRenderer {
 
   public collectOwlPostParcel(): { gx: number; gy: number } | null { return entitiesCollectOwlPostParcel(this); }
 
-  public getSquashScale(id: string, now: number): { sx: number; sy: number } { return entitiesGetSquashScale(this, id, now); }
+  public getSquashScale(id: string, now: number): { sx: number; sy: number } {
+    if (this.reducedMotion) return UNIT_SQUASH_SCALE;
+    const started = this.squashMap.get(id);
+    if (started === undefined) return UNIT_SQUASH_SCALE;
+    const elapsed = now - started;
+    if (elapsed < 0 || elapsed >= SQUASH_DURATION_MS) {
+      this.squashMap.delete(id);
+      return UNIT_SQUASH_SCALE;
+    }
+    const t = elapsed / SQUASH_DURATION_MS;
+    const amp = 0.145 * Math.exp(-5.4 * t) * Math.sin(t * Math.PI * 3.0);
+    return {
+      sx: 1 + amp,
+      sy: 1 / (1 + amp * 0.92),
+    };
+  }
 
   public resize(): void {
     let cssW = this.observedCssW;
@@ -483,6 +548,9 @@ export class IsometricRenderer {
     if (cssW <= 0 || cssH <= 0) {
       cssW = this.canvas.clientWidth || 1;
       cssH = this.canvas.clientHeight || 1;
+    }
+    if (this.viewCssW !== cssW || this.viewCssH !== cssH) {
+      this.cachedBarnAnchor = null;
     }
     this.viewCssW = cssW;
     this.viewCssH = cssH;
@@ -583,8 +651,10 @@ export class IsometricRenderer {
     dtSec = 1 / 60
   ): void {
     this.resize();
+    const clampedDt = Math.min(0.05, Math.max(0, Number.isFinite(dtSec) ? dtSec : 1 / 60));
+    this.frameTimeScale = clampedDt * 60;
     if (!this.reducedMotion) {
-      this.tick++;
+      this.tick += this.frameTimeScale;
     }
     this.hotspots = [];
 
@@ -1160,7 +1230,7 @@ export class IsometricRenderer {
 
       // 6a-lantern. Owl Post Lantern Marks left by visiting neighbors on Home Farm!
       this.drawHomeOwlLanternMarks(sim, cam, viewW, viewH);
-      this.drawLivingWorldAtmosphereOverlay(sim, cam, viewW, viewH, now, isNightLike);
+      this.drawLivingWorldAtmosphereOverlay(sim, cam, viewW, viewH, now, isNightLike, true);
       this.drawFieldMicroEventOverlay(sim, cam, viewW, viewH, now);
       this.drawRoamingPetAndStrollOverlay(sim, cam, viewW, viewH, now, isNightLike);
 
@@ -1177,7 +1247,8 @@ export class IsometricRenderer {
       viewH,
       now,
       isNightLike,
-      this.hayDaySwipeVisual
+      this.hayDaySwipeVisual,
+      false
     );
 
     // 6b. Internal Juice Hook: Track harvested plots automatically (reset cleanly on scene switch)
@@ -1211,21 +1282,8 @@ export class IsometricRenderer {
     this.nextRipePlots = this.prevRipePlots;
     this.prevRipePlots = currentRipePlots;
 
-    // 7. Floating Text Feedback
-    for (const fx of sim.effects) {
-      const progress = fx.life / fx.maxLife;
-      const fp = gridToScreen(fx.gx, fx.gy, cam, viewW, viewH, 32 + progress * 38);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.font = '700 13px "Be Vietnam Pro", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = '#1c130d';
-      ctx.lineWidth = 3.5;
-      ctx.strokeText(fx.text, fp.sx, fp.sy);
-      ctx.fillStyle = fx.color;
-      ctx.fillText(fx.text, fp.sx, fp.sy);
-      ctx.restore();
-    }
+    // 7. Floating Text Feedback (elastic pop-in scale + dark pill backing for AAA readability)
+    this.drawFloatingEffects(sim, cam, viewW, viewH);
 
     // 7b. Sky Dragon Fireworks Show!
     this.drawSkyFireworks(sim, cam, viewW, viewH);
@@ -1296,8 +1354,10 @@ export class IsometricRenderer {
     skipJuiceTick = false
   ): void {
     this.resize();
+    const clampedDt = Math.min(0.05, Math.max(0, Number.isFinite(dtSec) ? dtSec : 1 / 60));
+    this.frameTimeScale = clampedDt * 60;
     if (!this.reducedMotion) {
-      this.tick++;
+      this.tick += this.frameTimeScale;
     }
     if (!preserveExistingHotspots) {
       this.hotspots = [];
@@ -1315,7 +1375,7 @@ export class IsometricRenderer {
     ctx.clearRect(0, 0, viewW, viewH);
 
     const shake = skipJuiceTick
-      ? (this.reducedMotion ? { x: 0, y: 0 } : this.juiceFx.getShakeOffset())
+      ? (this.reducedMotion ? ZERO_SHAKE : this.juiceFx.getShakeOffset())
       : this.tickJuice(dtSec);
     const hasWorldShake = !this.reducedMotion && (shake.x !== 0 || shake.y !== 0);
     if (hasWorldShake) {
@@ -1339,13 +1399,14 @@ export class IsometricRenderer {
     }
     const unlockedSet = this.cachedUnlockedZonesSet;
 
-    // 0-stars. Render 2★–5★ architectural evolution trims over WebGL2 buildings (skipping plots/decor)
+    // 0-stars. Render 2★–5★ architectural evolution trims over WebGL2 buildings (skipping plots/decor/rural farmstead)
     if (cam.zoom >= 0.52) {
       for (const b of sim.state.buildings) {
         if (b.stars <= 1 || now < b.constructEndsAt || movingBuildingUid === b.uid) continue;
         const it = getCatalogItem(b.itemId);
         if (
           !it ||
+          it.isRuralFarmstead ||
           it.category === 'decor' ||
           it.isFarmlandPlot ||
           it.isAnimalPasturePlot ||
@@ -1631,6 +1692,107 @@ export class IsometricRenderer {
         selectedUid,
         movingBuildingUid
       );
+      // Gameplay-critical status badges (parity with Canvas2D renderBuildings): road disconnect, breakdown, backstage shield, escaped, hungry!
+      for (const b of sim.state.buildings) {
+        if (now < b.constructEndsAt || movingBuildingUid === b.uid) continue;
+        const item = getCatalogItem(b.itemId);
+        if (!item) continue;
+        const isDisconnected = !sim.isBuildingConnected(b.uid);
+        const isUnshieldedBackstage = Boolean(
+          item.isBackstage && sim.backstageCache.get(b.uid) && !sim.backstageCache.get(b.uid)!.isShielded
+        );
+        const hasFloatingBubble =
+          b.storedSickle > 0 ||
+          Boolean(b.readyFarmGoods && b.readyFarmGoods.length > 0) ||
+          Boolean(item.isFarmlandPlot && b.cropId && b.cropReadyAt && now >= b.cropReadyAt) ||
+          Boolean(
+            item.isAnimalPasturePlot &&
+              b.pastureAnimalId &&
+              b.pastureReadyAt &&
+              now >= b.pastureReadyAt
+          );
+        const isHungry = Boolean(
+          item.isCreatureHabitat &&
+            !item.isRuralFarmstead &&
+            !hasFloatingBubble &&
+            (b.creatureHunger ?? 100) < 35
+        );
+        const isSelectedHabitat = Boolean(
+          selectedUid === b.uid && item.isCreatureHabitat && !item.isRuralFarmstead
+        );
+        if (
+          !isDisconnected &&
+          !b.isBrokenDown &&
+          !isUnshieldedBackstage &&
+          !b.isEscaped &&
+          !isHungry &&
+          !isSelectedHabitat
+        ) {
+          continue;
+        }
+        const { bw, bh } = sim.getBuildingFootprint(item, b.rotation);
+        const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
+        const { pRight, pBottom, pLeft } = this.rectScreenCorners(
+          b.gx,
+          b.gy,
+          bw,
+          bh,
+          cam,
+          viewW,
+          viewH,
+          elev * ELEV_PX
+        );
+        const centerX = (pLeft.sx + pRight.sx) * 0.5;
+        const bottomY = pBottom.sy + 4 * cam.zoom;
+        const approxW = (bw + bh) * (TILE_W * 0.5) * cam.zoom * (item.spriteScale ?? 1.05);
+        const approxH = approxW * 0.92;
+        if (centerX < -100 || centerX > viewW + 100 || bottomY < -40 || bottomY > viewH + 220) {
+          continue;
+        }
+        const statusLabelY = bottomY - approxH - (hasFloatingBubble ? 54 * cam.zoom : 6);
+        const drawStatusBadge = (text: string, fill: string, yPos: number) => {
+          ctx.save();
+          ctx.font = '700 12px "Be Vietnam Pro", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#1c130d';
+          ctx.lineWidth = 3.2;
+          ctx.strokeText(text, centerX, yPos);
+          ctx.fillStyle = fill;
+          ctx.fillText(text, centerX, yPos);
+          ctx.restore();
+        };
+        if (isDisconnected) {
+          const bob = this.reducedMotion ? 0 : Math.sin(this.tick * 0.1) * 3;
+          drawStatusBadge('🚧 Chưa nối đường!', '#fde047', statusLabelY + bob);
+        } else if (b.isBrokenDown) {
+          if (!this.reducedMotion) {
+            const spX = centerX + Math.sin(this.tick * 0.25) * 14 * cam.zoom;
+            const spY = bottomY - approxH * 0.55 + Math.cos(this.tick * 0.3) * 8 * cam.zoom;
+            this.drawRadialGlow(spX, spY, 16 * cam.zoom, 'rgba(192, 132, 252, 0.85)');
+          }
+          drawStatusBadge('⚙️ Sự cố! Cần Reparo', '#e9d5ff', statusLabelY);
+        } else if (isUnshieldedBackstage) {
+          drawStatusBadge('📦 Cần Hàng Rào Cây che!', '#fca5a5', statusLabelY);
+        }
+        if (b.isEscaped) {
+          drawStatusBadge('🚨 Đang dạo chơi!', '#fca5a5', statusLabelY);
+        } else if (isHungry) {
+          drawStatusBadge('🥩 Đói bụng!', '#fde047', statusLabelY);
+        } else if (isSelectedHabitat) {
+          const nick = b.creatureNickname || item.creatureName || item.name;
+          const morphIcon =
+            b.creatureMorph === 'radiant' ? '✨' : b.creatureMorph === 'mystic' ? '🌙' : '🐾';
+          const isOnExp = sim.state.suitcase.activeExpedition?.habitatUid === b.uid;
+          const tag = `${morphIcon} ${nick} · Lv.${b.creatureBondLevel ?? 1}💝${isOnExp ? ' (🧭 Thám hiểm)' : ''}`;
+          const fill =
+            b.creatureMorph === 'radiant'
+              ? '#fde047'
+              : b.creatureMorph === 'mystic'
+                ? '#7dd3fc'
+                : '#fef3c7';
+          drawStatusBadge(tag, fill, statusLabelY - 2);
+        }
+      }
       this.drawHomeOwlLanternMarks(sim, cam, viewW, viewH);
       this.drawTutorialWorldTarget(sim, cam, viewW, viewH);
     }
@@ -1666,25 +1828,12 @@ export class IsometricRenderer {
     this.nextRipePlots = this.prevRipePlots;
     this.prevRipePlots = currentRipePlots;
 
-    // 3. Floating Text Feedback (`🔨 Xây dựng (6 phút)`, `+15 🪙`, `+6 ⭐`)
-    for (const fx of sim.effects) {
-      const progress = fx.life / fx.maxLife;
-      const fp = gridToScreen(fx.gx, fx.gy, cam, viewW, viewH, 32 + progress * 38);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.font = '700 13px "Be Vietnam Pro", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = '#1c130d';
-      ctx.lineWidth = 3.5;
-      ctx.strokeText(fx.text, fp.sx, fp.sy);
-      ctx.fillStyle = fx.color;
-      ctx.fillText(fx.text, fp.sx, fp.sy);
-      ctx.restore();
-    }
+    // 3. Floating Text Feedback (elastic pop-in scale + dark pill backing)
+    this.drawFloatingEffects(sim, cam, viewW, viewH);
 
-    // 4. Fireworks, Owl Post Parcel Event, Harvest Bloom & Ribbon Confetti
+    // 4. Fireworks, Living World Wildlife, Post-Rain Wet Sheen, 4-Season Particles & Diegetic Overlays
     this.drawSkyFireworks(sim, cam, viewW, viewH);
-    this.drawLivingWorldAtmosphereOverlay(sim, cam, viewW, viewH, now, isNightLike);
+    this.drawLivingWorldAtmosphereOverlay(sim, cam, viewW, viewH, now, isNightLike, true);
     if (!sim.isVisitingNeighbor) {
       this.drawFieldMicroEventOverlay(sim, cam, viewW, viewH, now);
       this.drawRoamingPetAndStrollOverlay(sim, cam, viewW, viewH, now, isNightLike);
@@ -1700,8 +1849,41 @@ export class IsometricRenderer {
       viewH,
       now,
       isNightLike,
-      this.hayDaySwipeVisual
+      this.hayDaySwipeVisual,
+      true
     );
+
+    // 4b. Post-rain wet sheen & 4-Season Particle Pool in WebGL2 mode (mobile-capped & reducedMotion aware)
+    const wetStrength = this.presentation.getWetSurfaceStrength(now, weather.kind);
+    if (wetStrength > 0.01 && typeof ctx.createLinearGradient === 'function') {
+      ctx.save();
+      const sheen = ctx.createLinearGradient(0, 0, viewW, viewH);
+      sheen.addColorStop(0, `rgba(186, 230, 253, ${(wetStrength * 0.05).toFixed(3)})`);
+      sheen.addColorStop(0.5, `rgba(224, 242, 254, ${(wetStrength * 0.095).toFixed(3)})`);
+      sheen.addColorStop(1, `rgba(56, 189, 248, ${(wetStrength * 0.045).toFixed(3)})`);
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.restore();
+    }
+    if (!this.reducedMotion) {
+      const isWinterWebgl =
+        typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
+      const seasonWebgl = resolveSeasonFromDayCount(
+        sim.state.level ?? 1,
+        isWinterWebgl ? 'winter' : this.presentation.seasonOverride
+      );
+      const tabHidden = typeof document !== 'undefined' && Boolean(document.hidden);
+      this.presentation.particlePool.tick(dtSec, viewW, viewH, {
+        reducedMotion: this.reducedMotion,
+        tabHidden,
+        maxActive: isTouchOrIOSDevice() ? 28 : 96,
+        ambientKind: seasonWebgl.ambientParticleKind,
+        isNightLike,
+        festivalActive: isWinterWebgl || festival !== 'none',
+      });
+      this.presentation.particlePool.render(ctx, this.reducedMotion);
+    }
+
     this.drawHarvestBloom(now, cam.zoom);
     if (hasWorldShake) {
       ctx.restore();
@@ -2038,9 +2220,76 @@ export class IsometricRenderer {
   }
 
   /**
+   * Renders sim.effects floating feedback text with crisp elastic pop-in scale (0.72 -> 1.08 -> 1.0 in 180ms)
+   * and a soft dark pill backing for instant readability over sunlit meadows or winter snow.
+   */
+  private drawFloatingEffects(
+    sim: ParkSimulation,
+    cam: Camera,
+    viewW: number,
+    viewH: number
+  ): void {
+    if (!sim.effects || sim.effects.length === 0) return;
+    const ctx = this.ctx;
+    for (let i = 0; i < sim.effects.length; i++) {
+      const fx = sim.effects[i];
+      const progress = Math.max(0, Math.min(1, fx.life / Math.max(0.01, fx.maxLife)));
+      const fp = gridToScreen(fx.gx, fx.gy, cam, viewW, viewH, 32 + progress * 38);
+      if (fp.sx < -140 || fp.sx > viewW + 140 || fp.sy < -60 || fp.sy > viewH + 60) continue;
+
+      let popScale = 1;
+      if (!this.reducedMotion) {
+        const elapsedMs = Math.max(0, fx.life * 1000);
+        if (elapsedMs < 110) {
+          const u = elapsedMs / 110;
+          const easeOut = 1 - (1 - u) * (1 - u);
+          popScale = 0.72 + easeOut * 0.36; // 0.72 -> 1.08
+        } else if (elapsedMs < 180) {
+          const u = (elapsedMs - 110) / 70;
+          popScale = 1.08 - u * 0.08; // 1.08 -> 1.0
+        }
+      }
+
+      const alpha = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(fp.sx, fp.sy);
+      if (popScale !== 1 && typeof ctx.scale === 'function') {
+        ctx.scale(popScale, popScale);
+      }
+      ctx.font = '700 13px "Be Vietnam Pro", sans-serif';
+      const measuredW = ctx.measureText?.(fx.text)?.width ?? fx.text.length * 7.5;
+      const pillW = Math.max(40, measuredW + 16);
+      const pillH = 22;
+
+      ctx.fillStyle = 'rgba(28, 19, 13, 0.74)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.26)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(-pillW * 0.5, -pillH * 0.5, pillW, pillH, pillH * 0.5);
+      } else {
+        ctx.rect?.(-pillW * 0.5, -pillH * 0.5, pillW, pillH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#1c130d';
+      ctx.lineWidth = 2.8;
+      ctx.strokeText(fx.text, 0, 0.5);
+      ctx.fillStyle = fx.color;
+      ctx.fillText(fx.text, 0, 0.5);
+      ctx.restore();
+    }
+  }
+
+  /**
    * 60fps Living World Atmosphere Overlay (runs in both WebGL2 & Canvas2D):
-   *  - Warm curling chimney smoke puffs & golden hearth ember motes on active workshops
+   *  - Warm hearth ember twinkle on busy workshops (zero duplicate chimney smoke!)
    *  - Gentle cozy "z" sleep motes drifting above stocked pastures at night
+   *  - River Ottery wildlife, commuting honeybees, butterflies & gliding birds
    */
   private drawLivingWorldAtmosphereOverlay(
     sim: ParkSimulation,
@@ -2048,9 +2297,9 @@ export class IsometricRenderer {
     viewW: number,
     viewH: number,
     nowMs: number,
-    isNight: boolean
+    isNight: boolean,
+    skipWorkshopSmoke = true
   ): void {
-    if (this.reducedMotion) return;
     const ctx = this.ctx;
     const hasSupplyBrew = Boolean(
       sim.state.supply?.activeBrew && sim.state.supply.activeBrew.endsAt > nowMs
@@ -2059,79 +2308,90 @@ export class IsometricRenderer {
     let drawnWorkshops = 0;
     let drawnSleepPastures = 0;
 
-    for (let i = 0; i < sim.state.buildings.length; i++) {
-      const b = sim.state.buildings[i];
-      if (nowMs < b.constructEndsAt || b.awaitingUnveil || b.isBrokenDown) continue;
-      const item = getCatalogItem(b.itemId);
-      if (!item) continue;
+    if (!this.reducedMotion) {
+      for (let i = 0; i < sim.state.buildings.length; i++) {
+        const b = sim.state.buildings[i];
+        if (nowMs < b.constructEndsAt || b.awaitingUnveil || b.isBrokenDown) continue;
+        const item = getCatalogItem(b.itemId);
+        if (!item) continue;
 
-      const isActiveWs =
-        Boolean(b.workshopQueue && b.workshopQueue.length > 0 && b.workshopQueue[0].endsAt > nowMs) ||
-        Boolean(item.isWorkshopBrewery && hasSupplyBrew);
+        const queueLen = b.workshopQueue?.length ?? 0;
+        const isActiveWs =
+          Boolean(queueLen > 0 && b.workshopQueue![0].endsAt > nowMs) ||
+          Boolean(item.isWorkshopBrewery && hasSupplyBrew);
 
-      if (isActiveWs && drawnWorkshops < 10) {
-        const { bw, bh } = sim.getBuildingFootprint(item, b.rotation);
-        const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
-        const roofPt = gridToScreen(
-          b.gx + bw * 0.56,
-          b.gy + bh * 0.42,
-          cam,
-          viewW,
-          viewH,
-          elev * ELEV_PX + 42 + Math.max(bw, bh) * 14
-        );
-        if (roofPt.sx >= -70 && roofPt.sx <= viewW + 70 && roofPt.sy >= -70 && roofPt.sy <= viewH + 70) {
-          drawnWorkshops++;
-          ctx.save();
-          // 3 soft curling steam/smoke puffs rising gently from chimney
-          for (let p = 0; p < 3; p++) {
-            const phase = (tSec * 0.48 + p * 0.333 + (b.gx * 0.17 + b.gy * 0.11)) % 1;
-            const driftX = Math.sin(phase * Math.PI * 2 + b.gx) * 8 * cam.zoom + phase * 10 * cam.zoom;
-            const liftY = phase * 34 * cam.zoom;
-            const rad = (4.5 + phase * 9.5) * cam.zoom;
-            const alpha = Math.sin(phase * Math.PI) * (isNight ? 0.26 : 0.34);
-            ctx.fillStyle = isNight ? `rgba(254, 243, 199, ${alpha.toFixed(3)})` : `rgba(255, 250, 238, ${alpha.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(roofPt.sx + driftX, roofPt.sy - liftY, rad, 0, Math.PI * 2);
-            ctx.fill();
+        if (isActiveWs && drawnWorkshops < 10) {
+          const { bw, bh } = sim.getBuildingFootprint(item, b.rotation);
+          const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
+          const roofPt = gridToScreen(
+            b.gx + bw * 0.56,
+            b.gy + bh * 0.42,
+            cam,
+            viewW,
+            viewH,
+            elev * ELEV_PX + 42 + Math.max(bw, bh) * 14
+          );
+          if (roofPt.sx >= -70 && roofPt.sx <= viewW + 70 && roofPt.sy >= -70 && roofPt.sy <= viewH + 70) {
+            drawnWorkshops++;
+            const qDepth = Math.min(5, Math.max(1, queueLen));
+            ctx.save();
+            // Single-source discipline: skip smoke puffs when WebGL2 Pass 6 or Canvas2D renderBuildings already draws smoke!
+            if (!skipWorkshopSmoke) {
+              const puffCount = Math.min(6, Math.max(2, 1 + qDepth));
+              const riseSpeed = 0.42 + qDepth * 0.1;
+              for (let p = 0; p < puffCount; p++) {
+                const phase = (tSec * riseSpeed + p / puffCount + (b.gx * 0.17 + b.gy * 0.11)) % 1;
+                const driftX = Math.sin(phase * Math.PI * 2 + b.gx) * 8 * cam.zoom + phase * 10 * cam.zoom;
+                const liftY = phase * (28 + qDepth * 5) * cam.zoom;
+                const rad = (4.2 + phase * (7.5 + qDepth)) * cam.zoom;
+                const alpha = Math.sin(phase * Math.PI) * (isNight ? 0.24 : 0.32);
+                ctx.fillStyle = isNight
+                  ? `rgba(254, 243, 199, ${alpha.toFixed(3)})`
+                  : `rgba(255, 250, 238, ${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(roofPt.sx + driftX, roofPt.sy - liftY, rad, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            // Crisp warm hearth golden spark embers scaled by queue depth
+            const emberCount = qDepth >= 3 ? 3 : 2;
+            for (let e = 0; e < emberCount; e++) {
+              const ep = (tSec * (0.78 + qDepth * 0.08) + e / emberCount + b.gy * 0.23) % 1;
+              const ex = roofPt.sx + Math.cos(ep * 6.28 + e) * 11 * cam.zoom;
+              const ey = roofPt.sy - ep * (22 + qDepth * 3) * cam.zoom;
+              const ea = Math.sin(ep * Math.PI) * (0.68 + qDepth * 0.05);
+              ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(0.95, ea).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(ex, ey, Math.max(1.4, 2.2 * cam.zoom), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
           }
-          // 2 warm hearth golden spark embers twinkling near the roof/oven
-          for (let e = 0; e < 2; e++) {
-            const ep = (tSec * 0.85 + e * 0.5 + b.gy * 0.23) % 1;
-            const ex = roofPt.sx + Math.cos(ep * 6.28 + e) * 11 * cam.zoom;
-            const ey = roofPt.sy - ep * 26 * cam.zoom;
-            const ea = Math.sin(ep * Math.PI) * 0.78;
-            ctx.fillStyle = `rgba(253, 224, 71, ${ea.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(ex, ey, Math.max(1.5, 2.3 * cam.zoom), 0, Math.PI * 2);
-            ctx.fill();
+        } else if (isNight && item.isAnimalPasturePlot && b.pastureAnimalId && drawnSleepPastures < 8) {
+          const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
+          const pt = gridToScreen(b.gx + 1, b.gy + 1, cam, viewW, viewH, elev * ELEV_PX + 28);
+          if (pt.sx >= -50 && pt.sx <= viewW + 50 && pt.sy >= -50 && pt.sy <= viewH + 50) {
+            drawnSleepPastures++;
+            const zp = (tSec * 0.42 + b.gx * 0.31 + b.gy * 0.19) % 1;
+            const zx = pt.sx + Math.sin(zp * 4.2) * 5 * cam.zoom + zp * 6 * cam.zoom;
+            const zy = pt.sy - zp * 22 * cam.zoom;
+            const za = Math.sin(zp * Math.PI) * 0.75;
+            ctx.save();
+            ctx.globalAlpha = za;
+            ctx.font = `700 ${Math.max(10, Math.round((10 + zp * 3) * cam.zoom))}px "Be Vietnam Pro", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#dbeafe';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            ctx.strokeText('z', zx, zy);
+            ctx.fillText('z', zx, zy);
+            ctx.restore();
           }
-          ctx.restore();
-        }
-      } else if (isNight && item.isAnimalPasturePlot && b.pastureAnimalId && drawnSleepPastures < 8) {
-        const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
-        const pt = gridToScreen(b.gx + 1, b.gy + 1, cam, viewW, viewH, elev * ELEV_PX + 28);
-        if (pt.sx >= -50 && pt.sx <= viewW + 50 && pt.sy >= -50 && pt.sy <= viewH + 50) {
-          drawnSleepPastures++;
-          const zp = (tSec * 0.42 + b.gx * 0.31 + b.gy * 0.19) % 1;
-          const zx = pt.sx + Math.sin(zp * 4.2) * 5 * cam.zoom + zp * 6 * cam.zoom;
-          const zy = pt.sy - zp * 22 * cam.zoom;
-          const za = Math.sin(zp * Math.PI) * 0.75;
-          ctx.save();
-          ctx.globalAlpha = za;
-          ctx.font = `700 ${Math.max(10, Math.round((10 + zp * 3) * cam.zoom))}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#dbeafe';
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 2.5;
-          ctx.strokeText('z', zx, zy);
-          ctx.fillText('z', zx, zy);
-          ctx.restore();
         }
       }
     }
 
-    drawAmbientWildlifeOverlay(ctx, sim, cam, viewW, viewH, nowMs, isNight);
+    drawAmbientWildlifeOverlay(ctx, sim, cam, viewW, viewH, nowMs, isNight, this.reducedMotion);
   }
 
   private drawRoamingPetAndStrollOverlay(
@@ -2145,26 +2405,41 @@ export class IsometricRenderer {
     const ctx = this.ctx;
     const tSec = nowMs * 0.001;
 
-    // 1. Active Roaming Pet Companion (articulated squash-stretch + breathing + night zzz)
+    // 1. Active Roaming Pet Companion (true 4-frame stride cycle + footfall squash-stretch + night zzz)
     if (sim.roamingPet && !sim.isVisitingNeighbor) {
       const pet = sim.roamingPet;
       const pt = gridToScreen(pet.gx, pet.gy, cam, viewW, viewH, 8);
       if (pt.sx >= -60 && pt.sx <= viewW + 60 && pt.sy >= -60 && pt.sy <= viewH + 60) {
-        const hopSin = this.reducedMotion ? 0 : Math.abs(Math.sin(pet.walkPhase));
-        const hop = hopSin * 4.5 * cam.zoom;
-        const breathe = this.reducedMotion ? 0 : Math.sin(tSec * 3.1) * 0.025;
-        const sqX = 1 - hopSin * 0.05 + breathe;
-        const sqY = 1 + hopSin * 0.06 - breathe;
-        const sp = this.sprites.get(pet.spriteKey) ?? this.sprites.get('beast_unicorn');
+        const baseKey = pet.spriteKey || 'beast_unicorn';
+        const animSet = getBeastAnimationSet(baseKey);
+        const isMoving = !isNight || sim.strollModeActive || pet.walkPhase > 0;
+        const pose = evaluateMovingBeastPose(
+          baseKey,
+          pet.walkPhase,
+          isMoving,
+          Boolean(pet.facingLeft),
+          this.reducedMotion,
+          ROAMING_PET_POSE_SCRATCH
+        );
+        const primarySp = this.sprites.get(pose.spriteKey);
+        const sp = primarySp ?? this.sprites.get(baseKey) ?? this.sprites.get('beast_unicorn');
+        const effFlipX = primarySp
+          ? pose.flipX
+          : Boolean(pet.facingLeft) !== (animSet?.idleFacingLeft ?? false);
+        const hop = pose.liftY * cam.zoom;
+        const breathe = this.reducedMotion ? 0 : Math.sin(tSec * 3.1) * 0.018;
+        const sqX = pose.scaleX + breathe;
+        const sqY = pose.scaleY - breathe;
         const sz = Math.max(30, 44 * cam.zoom);
+        const shRatio = pose.shadowScale / 0.72;
         ctx.save();
         ctx.fillStyle = 'rgba(20, 30, 15, 0.28)';
         ctx.beginPath();
         ctx.ellipse(
           pt.sx,
           pt.sy + 4 * cam.zoom,
-          sz * (0.34 - hopSin * 0.05),
-          sz * (0.16 - hopSin * 0.02),
+          sz * 0.34 * shRatio,
+          sz * 0.16 * shRatio,
           0,
           0,
           Math.PI * 2
@@ -2176,10 +2451,12 @@ export class IsometricRenderer {
           this.drawRadialGlow(pt.sx, pt.sy - sz * 0.45, sz * 0.58, 'rgba(253, 224, 71, 0.52)');
         }
         if (sp) {
+          const drawH = sz * (sp.height / Math.max(1, sp.width));
           ctx.save();
           ctx.translate(pt.sx, pt.sy - hop);
-          ctx.scale((pet.facingLeft ? -1 : 1) * sqX, sqY);
-          ctx.drawImage(sp, -sz * 0.5, -sz * 0.85, sz, sz);
+          if (pose.rotRad !== 0) ctx.rotate(pose.rotRad);
+          ctx.scale((effFlipX ? -1 : 1) * sqX, sqY);
+          ctx.drawImage(sp, -sz * 0.5, -drawH * 0.92, sz, drawH);
           ctx.restore();
         }
         if (isNight && !sim.strollModeActive && !this.reducedMotion) {

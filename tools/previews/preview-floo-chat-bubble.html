@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030d1d" />
+  <title>2 Khung Chat Động Mạng Floo (HPVNN) — Chuẩn Rule iOS Safari 16+</title>
+  <link rel="preload" href="./fonts/be-vietnam-pro-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/be-vietnam-pro-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./fonts/fonts.css" />
+  <!-- Load directly the exact rule-compliant drop-in CSS module -->
+  <link rel="stylesheet" href="./preview-assets/floo-bubble/floo-frames-hpvnn.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ui-bg-top: #020814;
+      --ui-bg-bot: #05162b;
+      --ui-panel: rgba(7, 25, 48, 0.88);
+      --ui-border: rgba(251, 191, 36, 0.3);
+      --ui-ink: #f4f9ff;
+      --ui-muted: #98bddb;
+      --ui-gold: #fde68a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      color: var(--ui-ink);
+      background: linear-gradient(180deg, var(--ui-bg-top) 0%, var(--ui-bg-bot) 100%);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      border-radius: 18px;
+      padding: 18px 20px;
+      background: var(--ui-panel);
+      border: 1.5px solid var(--ui-border);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
+      font-size: clamp(20px, 2.8vw, 26px);
+      font-weight: 800;
+      color: var(--ui-gold);
+    }
+
+    .hero-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ui-muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .rule-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #dcfce7;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+
+    .rm-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      color: #fef3c7;
+      font-size: 13px;
+    }
+
+    .rm-banner.is-visible { display: flex; }
+
+    /* Preview-only toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .ui-btn {
+      appearance: none;
+      min-block-size: 38px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(152, 189, 219, 0.34);
+      background: rgba(3, 15, 32, 0.85);
+      color: var(--ui-ink);
+      font: 700 12.5px/1.2 'Be Vietnam Pro', sans-serif;
+      cursor: pointer;
+    }
+
+    .ui-btn:hover { border-color: #fbbf24; }
+    .ui-btn:focus-visible { outline: 2.5px solid #fde047; outline-offset: 2px; }
+
+    .ui-btn.primary,
+    .ui-btn[aria-pressed='true'] {
+      border-color: #fde047;
+      color: #241002;
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 46%, #f97316 100%);
+    }
+
+    /* Two-column Frame Showcase */
+    .frames-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .frames-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .frame-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .frame-key {
+      display: inline-block;
+      font: 700 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fdba74;
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .frame-title {
+      margin: 5px 0 2px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--ui-gold);
+    }
+
+    .frame-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ui-muted);
+    }
+
+    /* Realistic Floo Chat Surface (Dark Floo / Light Parchment) */
+    .floo-stage {
+      border-radius: 14px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #0b1622;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    body[data-theme='light'] .floo-stage {
+      color-scheme: light;
+      background: #f8edd1;
+      border-color: rgba(176, 125, 67, 0.36);
+    }
+
+    /* Realistic HPVNN ShoutMessageRow base layout */
+    .shout-message-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .shout-message-row.is-self {
+      flex-direction: row-reverse;
+    }
+
+    .shout-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #241002;
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      border: 2px solid #f97316;
+    }
+
+    .shout-bubble {
+      flex: 0 1 460px;
+      max-width: min(460px, calc(100% - 46px));
+      border-radius: 16px;
+      padding: 10px 14px;
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    body[data-theme='light'] .shout-bubble {
+      background: #fff9ea;
+      color: #4a2c16;
+      border: 1px solid rgba(176, 125, 67, 0.35);
+    }
+
+    .shout-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .shout-author-name {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .shout-message-time {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+    }
+
+    .shout-reply-quote {
+      margin: 4px 0 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .shout-message-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      overflow-wrap: anywhere;
+    }
+
+    /* Hide-frames mode mimics HPVNN "Ẩn khung & avatar vật phẩm" */
+    [data-hide-frames='true'] .shout-message-row[data-store-frame] .shout-bubble {
+      background: #1e293b;
+      color: #e2e8f0;
+      box-shadow: none;
+      padding: 10px 14px;
+    }
+    body[data-theme='light'] [data-hide-frames='true'] .shout-message-row[data-store-frame] .shout-bubble {
+      background: #fff9ea;
+      color: #4a2c16;
+    }
+    [data-hide-frames='true'] .shout-message-row[data-store-frame] .shout-author-name {
+      color: inherit;
+    }
+
+    /* Stress-test scrollable feed (>= 14 bubbles + real IntersectionObserver data-offscreen) */
+    .feed-scroll {
+      max-height: 440px;
+      overflow-y: auto;
+      padding: 16px 14px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #0b1622;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    body[data-theme='light'] .feed-scroll {
+      background: #f8edd1;
+      border-color: rgba(176, 125, 67, 0.36);
+    }
+
+    .feed-stat {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ui-gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Preview-only force-motion switch (ONLY for Macs with Reduce Motion ON when previewing) */
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b {
+      animation: hpvn-lg-ocean-caustic 4.8s ease-in-out 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b::after,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b::after {
+      animation: hpvn-lg-ocean-glint 4.2s ease-in-out 0.3s 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+      animation: hpvn-lg-ocean-cup 4.4s ease-in-out 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+    body.preview-force-motion .shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+      animation: hpvn-lg-ocean-cup-self 4.4s ease-in-out 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+      animation: hpvn-lg-ocean-shrimp 3.2s ease-in-out 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+    body.preview-force-motion .shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+      animation: hpvn-lg-ocean-shrimp-self 3.2s ease-in-out 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::before,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::before {
+      animation: hpvn-lg-ocean-bubbles-a 3.8s cubic-bezier(0.22, 0.61, 0.36, 1) 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::after,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::after {
+      animation: hpvn-lg-ocean-bubbles-b 4.1s cubic-bezier(0.22, 0.61, 0.36, 1) 1.1s 2 forwards;
+    }
+    body.preview-force-motion .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-shine,
+    body.preview-force-motion .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-shine {
+      animation: hpvn-lg-ocean-shine 3.6s ease-in-out 0.4s 2 forwards;
+    }
+
+    /* Preview-only simulated reduced motion */
+    body.preview-sim-reduced .shout-lg-b,
+    body.preview-sim-reduced .shout-lg-b::after,
+    body.preview-sim-reduced .shout-lg-band,
+    body.preview-sim-reduced .shout-lg-a,
+    body.preview-sim-reduced .shout-lg-top::before,
+    body.preview-sim-reduced .shout-lg-top::after,
+    body.preview-sim-reduced .shout-lg-shine {
+      animation: none;
+    }
+
+    /* Code export */
+    .code-shell {
+      min-width: 0;
+      max-width: 100%;
+      border-radius: 12px;
+      background: #020813;
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      overflow: hidden;
+    }
+
+    .code-pre {
+      margin: 0;
+      max-width: 100%;
+      max-height: 290px;
+      overflow: auto;
+      padding: 14px;
+      font: 500 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #dbeafe;
+    }
+
+    .copy { display: inline-flex; align-items: center; gap: 8px; }
+    .copy-tip {
+      opacity: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef08a;
+      transition: opacity 0.16s ease;
+    }
+    .ui-btn[data-copied] + .copy-tip,
+    .ui-btn[data-failed] + .copy-tip { opacity: 1; }
+  </style>
+</head>
+<body data-theme="dark" data-hide-frames="false">
+  <main class="wrap">
+    <section class="card">
+      <div class="hero-top">
+        <div>
+          <h1 class="hero-title">2 Khung Chat Động Mạng Floo (HPVNN) — Chuẩn 100% Rule Hiệu Năng</h1>
+          <p class="hero-sub">Cắm trực tiếp vào <code>20-store-appearance.css</code> &amp; <code>LEGENDARY_FRAMES</code> (không thêm DOM, không canvas, chạy 2 lượt rồi dừng 0% GPU).</p>
+        </div>
+        <button id="btnReplayAll" type="button" class="ui-btn primary">Chạy lại 2 lượt hiệu ứng</button>
+      </div>
+      <div class="pill-row">
+        <span class="rule-pill">✓ Chỉ opacity &amp; transform</span>
+        <span class="rule-pill">✓ Keyframes hpvn-lg-*</span>
+        <span class="rule-pill">✓ 2 forwards (0 infinite)</span>
+        <span class="rule-pill">✓ 0 filter / backdrop / blend</span>
+        <span class="rule-pill">✓ 0 !important / 0 canvas</span>
+        <span class="rule-pill">✓ WebP phẳng 8.1–9.0 KB (&lt;12 KB)</span>
+        <span class="rule-pill">✓ iOS Safari 16+ mask &amp; clip</span>
+      </div>
+    </section>
+
+    <div id="reducedMotionNotice" class="rm-banner" role="status">
+      <span>Hệ điều hành đang bật <strong>Giảm chuyển động (Reduce Motion)</strong> — theo đúng Rule §3.3, khung hiển thị dạng tĩnh. Bấm nút bên phải để xem thử 2 lượt animation trong trang preview:</span>
+      <button id="btnForcePreviewMotion" type="button" class="ui-btn primary">Xem thử hiệu ứng động</button>
+    </div>
+
+    <section class="card toolbar" aria-label="Điều khiển kiểm tra khung theo Rule Mục 4 & 6">
+      <div class="btn-group" role="group" aria-label="Nền sáng tối">
+        <button type="button" class="ui-btn" data-theme-set="dark" aria-pressed="true">Nền Floo Tối</button>
+        <button type="button" class="ui-btn" data-theme-set="light" aria-pressed="false">Nền Giấy Da Sáng</button>
+      </div>
+      <div class="btn-group" role="group" aria-label="Chế độ kiểm tra rule">
+        <button id="btnToggleReduced" type="button" class="ui-btn" aria-pressed="false">Giả lập Reduce Motion</button>
+        <button id="btnToggleHideFrames" type="button" class="ui-btn" aria-pressed="false">Ẩn khung &amp; avatar vật phẩm</button>
+      </div>
+    </section>
+
+    <!-- 2 Rule-Compliant Animated Frames -->
+    <section class="frames-grid" aria-label="So sánh 2 khung chat Floo chuẩn rule">
+      <article class="card">
+        <div class="frame-meta">
+          <div>
+            <span class="frame-key">hao-quang-lung-bien</span>
+            <h2 class="frame-title">Khung 1: Hào Quang Lửng Biển (Tôm Phù Thủy)</h2>
+            <p class="frame-desc">Viền vàng mật ong chuyển cam rực, nền biển sâu ánh ngọc lam Hồ Đen, Cúp Hufflepuff (8.1 KB WebP) + Tôm Phù Thủy Hufflepuff (9.0 KB WebP) thả 2 đợt bong bóng Bắn Cá.</p>
+          </div>
+        </div>
+        <div class="floo-stage" id="stageFrame1"></div>
+      </article>
+
+      <article class="card">
+        <div class="frame-meta">
+          <div>
+            <span class="frame-key">hoang-kim-dai-duong</span>
+            <h2 class="frame-title">Khung 2: Hoàng Kim Đại Dương (Tôm Ôm Ngọc)</h2>
+            <p class="frame-desc">Viền vàng kim chuyển cam cháy hoàng gia, nền rãnh biển Mariana sâu thẳm + tia sáng caustics, Cúp Hufflepuff (8.1 KB WebP) + Tôm Ôm Ngọc Trai Vàng (8.5 KB WebP) thả bong bóng Bắn Cá.</p>
+          </div>
+        </div>
+        <div class="floo-stage" id="stageFrame2"></div>
+      </article>
+    </section>
+
+    <!-- Rule §6.4 Verification Harness: >= 14 bubbles with IntersectionObserver data-offscreen -->
+    <section class="card" aria-label="Kiểm thử cuộn 14 bong bóng và data-offscreen">
+      <div class="hero-top" style="margin-bottom:12px;">
+        <div>
+          <h2 class="frame-title" style="margin:0;">Kiểm thử thực tế ≥ 14 bong bóng + <code>data-offscreen</code> (Rule §3.4 &amp; §6.4)</h2>
+          <p class="frame-desc">Cuộn lên/xuống để thấy hàng ra khỏi khung nhìn tự gắn <code>data-offscreen</code> (ẩn <code>.shout-lg-fx</code>) và cuộn quay lại tự chạy lại đúng 2 lượt, không giật vị trí đọc.</p>
+        </div>
+        <span class="feed-stat" id="offscreenStat">Trong màn hình: — / 14</span>
+      </div>
+      <div id="stressFeed" class="feed-scroll"></div>
+    </section>
+
+    <!-- Drop-in CSS Snippet -->
+    <section class="card" aria-label="Mã CSS chuẩn cắm thẳng vào 20-store-appearance.css">
+      <div class="hero-top" style="margin-bottom:12px;">
+        <div>
+          <h2 class="frame-title" style="margin:0;">File CSS chuẩn cắm thẳng vào <code>20-store-appearance.css</code></h2>
+          <p class="frame-desc">Đường dẫn tệp đầy đủ: <code>public/preview-assets/floo-bubble/floo-frames-hpvnn.css</code> (chỉ đổi <code>url('./...')</code> sang <code>url('/images/floo-items/...')</code> khi chép vào repo HPVNN).</p>
+        </div>
+        <span class="copy">
+          <button id="btnCopyCss" type="button" class="ui-btn primary" command="--copy" commandfor="cssExportCode">Sao chép toàn bộ CSS</button>
+          <span class="copy-tip" role="status"></span>
+        </span>
+      </div>
+      <div class="code-shell">
+        <pre class="code-pre"><code id="cssExportCode">Đang tải floo-frames-hpvnn.css...</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLE_ROWS = [
+      {
+        self: false,
+        avatar: 'NH',
+        author: 'Nhà Hufflepuff',
+        time: '07:08',
+        quote: 'Cedric: Tối nay họp đội Bắn Cá Hồ Đen nhé!',
+        html: 'Khung mới chạy mượt 60fps trên iPhone, đọc rõ cả <a href="#demo" onclick="return false;">liên kết vàng kim</a> lẫn giờ gửi!',
+      },
+      {
+        self: true,
+        avatar: 'T',
+        author: 'Bé Tôm Hufflepuff',
+        time: '07:09',
+        quote: '',
+        html: 'Tin của mình tự đối xứng trái/phải chuẩn luôn nè — Bé Tôm thả 2 đợt bong bóng Bắn Cá rồi dừng nhẹ về 0% GPU!',
+      },
+    ];
+
+    function buildLegendaryRowHtml(frameKey, row, extraClass = '') {
+      const cls = ['shout-message-row', row.self ? 'is-self' : '', extraClass].filter(Boolean).join(' ');
+      const quoteHtml = row.quote ? `<div class="shout-reply-quote">${row.quote}</div>` : '';
+      return `
+        <div class="${cls}" data-store-frame="${frameKey}">
+          <div class="shout-avatar" aria-hidden="true">${row.avatar}</div>
+          <div class="shout-bubble">
+            <div class="shout-lg-fx" aria-hidden="true">
+              <div class="shout-lg-aura"></div>
+              <div class="shout-lg-rim"></div>
+              <div class="shout-lg-clip">
+                <div class="shout-lg-b"></div>
+                <div class="shout-lg-band"></div>
+                <div class="shout-lg-a"></div>
+                <div class="shout-lg-top"></div>
+              </div>
+            </div>
+            <div class="shout-header">
+              <span class="shout-author-name">
+                ${row.author}
+                <span class="shout-lg-shine" aria-hidden="true">${row.author}</span>
+              </span>
+              <span class="shout-message-time">${row.time}</span>
+            </div>
+            ${quoteHtml}
+            <p class="shout-message-text">${row.html}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStages() {
+      document.getElementById('stageFrame1').innerHTML = SAMPLE_ROWS.map((r) =>
+        buildLegendaryRowHtml('hao-quang-lung-bien', r)
+      ).join('');
+
+      document.getElementById('stageFrame2').innerHTML = SAMPLE_ROWS.map((r) =>
+        buildLegendaryRowHtml('hoang-kim-dai-duong', r)
+      ).join('');
+
+      const stressFeed = document.getElementById('stressFeed');
+      const items = [];
+      for (let i = 0; i < 14; i++) {
+        const key = i % 2 === 0 ? 'hao-quang-lung-bien' : 'hoang-kim-dai-duong';
+        const isSelf = i % 3 === 1;
+        const special = i === 12 ? 'is-sonorus' : i === 13 ? 'is-prisoner-censored' : '';
+        items.push(
+          buildLegendaryRowHtml(
+            key,
+            {
+              self: isSelf,
+              avatar: isSelf ? 'T' : `H${i + 1}`,
+              author: isSelf ? 'Bé Tôm Hufflepuff' : `Phù Thủy #${i + 1}`,
+              time: `07:${String(10 + i).padStart(2, '0')}`,
+              quote: i % 4 === 0 ? 'Trích dẫn kiểm tra tương phản nền đại dương sâu' : '',
+              html:
+                i === 12
+                  ? '[Tin Sonorus — khung tự tắt lớp động theo Rule §4]'
+                  : i === 13
+                    ? '[Tin bị kiểm duyệt — khung tự tắt lớp động theo Rule §4]'
+                    : `Tin nhắn #${i + 1} (${key}): kiểm tra cuộn 14 bong bóng, chạy đúng 2 lượt rồi dừng hẳn để máy mát!`,
+            },
+            special
+          )
+        );
+      }
+      stressFeed.innerHTML = items.join('');
+      bindOffscreenObserver();
+    }
+
+    let io = null;
+    function bindOffscreenObserver() {
+      const feed = document.getElementById('stressFeed');
+      const rows = Array.from(feed.querySelectorAll('.shout-message-row'));
+      const stat = document.getElementById('offscreenStat');
+      const updateStat = () => {
+        const visible = rows.filter((el) => !el.hasAttribute('data-offscreen')).length;
+        stat.textContent = `Trong màn hình: ${visible} / ${rows.length} (còn lại data-offscreen)`;
+      };
+      if (io) io.disconnect();
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.removeAttribute('data-offscreen');
+            } else {
+              entry.target.setAttribute('data-offscreen', '');
+            }
+          }
+          updateStat();
+        },
+        { root: feed, threshold: 0.05 }
+      );
+      rows.forEach((r) => io.observe(r));
+      updateStat();
+    }
+
+    // Replay all 2-cycle animations cleanly (re-inserts .shout-lg-fx via data-offscreen toggle)
+    function replayAnimations() {
+      const rows = document.querySelectorAll('.shout-message-row[data-store-frame]');
+      rows.forEach((r) => {
+        if (!r.closest('#stressFeed') || !r.hasAttribute('data-offscreen')) {
+          r.setAttribute('data-offscreen', '');
+        }
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          rows.forEach((r) => {
+            if (!r.closest('#stressFeed')) r.removeAttribute('data-offscreen');
+          });
+          bindOffscreenObserver();
+        });
+      });
+    }
+
+    document.getElementById('btnReplayAll').addEventListener('click', replayAnimations);
+
+    document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const theme = btn.dataset.themeSet;
+        document.body.dataset.theme = theme;
+        document.querySelectorAll('[data-theme-set]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+      });
+    });
+
+    document.getElementById('btnToggleReduced').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const on = !document.body.classList.contains('preview-sim-reduced');
+      document.body.classList.toggle('preview-sim-reduced', on);
+      if (on) document.body.classList.remove('preview-force-motion');
+      btn.setAttribute('aria-pressed', String(on));
+      if (!on) replayAnimations();
+    });
+
+    document.getElementById('btnToggleHideFrames').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const next = document.body.dataset.hideFrames !== 'true';
+      document.body.dataset.hideFrames = String(next);
+      btn.setAttribute('aria-pressed', String(next));
+    });
+
+    // Detect OS Reduce Motion and offer clear preview-only toggle so users know why it is static
+    const rmMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const rmBanner = document.getElementById('reducedMotionNotice');
+    if (rmMedia?.matches) {
+      rmBanner.classList.add('is-visible');
+    }
+    document.getElementById('btnForcePreviewMotion').addEventListener('click', (e) => {
+      const on = !document.body.classList.contains('preview-force-motion');
+      document.body.classList.toggle('preview-force-motion', on);
+      document.body.classList.remove('preview-sim-reduced');
+      e.currentTarget.textContent = on ? 'Đang bật xem thử động (tắt)' : 'Xem thử hiệu ứng động';
+      if (on) replayAnimations();
+    });
+
+    // Load exact CSS text into export block
+    fetch('./preview-assets/floo-bubble/floo-frames-hpvnn.css')
+      .then((r) => r.text())
+      .then((txt) => {
+        document.getElementById('cssExportCode').textContent = txt;
+      })
+      .catch(() => {
+        document.getElementById('cssExportCode').textContent = '/* Xem trực tiếp tệp public/preview-assets/floo-bubble/floo-frames-hpvnn.css */';
+      });
+
+    // Accessible Copy Button (Invoker Commands + CommandEvent fallback)
+    const copyTimers = new WeakMap();
+    let lastMsg = '';
+    function reportCopy(btn, ok) {
+      const tip = btn.nextElementSibling;
+      clearTimeout(copyTimers.get(btn));
+      btn.removeAttribute('data-copied');
+      btn.removeAttribute('data-failed');
+      let msg = ok ? 'Đã sao chép CSS!' : 'Không thể sao chép';
+      if (msg === lastMsg) msg += '\u00A0';
+      lastMsg = msg;
+      tip.textContent = '';
+      void btn.offsetWidth;
+      btn.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => { tip.textContent = msg; });
+      copyTimers.set(btn, setTimeout(() => {
+        btn.removeAttribute('data-copied');
+        btn.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2000));
+    }
+    async function doCopy(btn, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(btn, true);
+      } catch {
+        const ta = Object.assign(document.createElement('textarea'), { value: text });
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+        document.body.append(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } finally { ta.remove(); }
+        reportCopy(btn, ok);
+      }
+    }
+    document.addEventListener('command', (ev) => {
+      if (ev.command === '--copy') doCopy(ev.source, ev.target);
+    }, true);
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (ev) => {
+        if (ev.defaultPrevented) return;
+        const btn = ev.target.closest('button[command="--copy"]');
+        if (!btn) return;
+        const target = document.getElementById(btn.getAttribute('commandfor'));
+        if (target) doCopy(btn, target);
+      });
+    }
+
+    renderStages();
+  </script>
+</body>
+</html>

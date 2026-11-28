@@ -32,20 +32,22 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'chess',
   'blocks',
   'jigsaw',
+  'farm',
 ];
 
 export const ALL_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = SCORED_LEADERBOARD_GAMES;
 
 export function isScoredLeaderboardGame(
   gameId: string
-): gameId is 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' {
+): gameId is 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm' {
   return (
     gameId === 'match3' ||
     gameId === 'caro' ||
     gameId === 'sudoku' ||
     gameId === 'chess' ||
     gameId === 'blocks' ||
-    gameId === 'jigsaw'
+    gameId === 'jigsaw' ||
+    gameId === 'farm'
   );
 }
 
@@ -68,6 +70,7 @@ export interface LeaderboardGameMeta {
   primaryColVi: string;
   secondaryColVi: string;
   detailColVi: string;
+  unitAccumVi: string;
 }
 
 export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMeta> = {
@@ -83,6 +86,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
   },
   caro: {
     id: 'caro',
@@ -96,6 +100,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
   },
   sudoku: {
     id: 'sudoku',
@@ -109,6 +114,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
   },
   chess: {
     id: 'chess',
@@ -122,6 +128,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
   },
   blocks: {
     id: 'blocks',
@@ -135,6 +142,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
   },
   jigsaw: {
     id: 'jigsaw',
@@ -148,6 +156,21 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  farm: {
+    id: 'farm',
+    icon: '🌾',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp',
+    shortVi: 'Nông Trại Hang Sóc',
+    tabVi: 'Nông Trại',
+    titleVi: 'Nông Trại Hang Sóc',
+    cupTitleVi: 'BXH Tuần Nông Trại Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó Mốc Vụ Mùa vượt mới',
+    primaryColVi: 'Mốc Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Vụ Mùa & Chuỗi',
+    unitAccumVi: 'mốc tích luỹ',
   },
   seedquiz: {
     id: 'seedquiz',
@@ -161,6 +184,7 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     primaryColVi: 'Thần Chú Đúng',
     secondaryColVi: 'Điểm Thông Thạo',
     detailColVi: 'SRS Hộp 5 & Chuỗi',
+    unitAccumVi: 'câu tích luỹ',
   },
 };
 
@@ -391,6 +415,22 @@ export function getLeaderboardLeagueBadge(
     return { tierId: 'bronze', icon: '🥉', labelVi: 'Tân Sinh Tuần' };
   }
 
+  if (gameId === 'farm') {
+    if (weeklyCleared >= 35) {
+      return { tierId: 'legend', icon: '👑', labelVi: 'Huyền Thoại Mùa Gặt' };
+    }
+    if (weeklyCleared >= 20) {
+      return { tierId: 'grandmaster', icon: '💎', labelVi: 'Đại Điền Chủ' };
+    }
+    if (weeklyCleared >= 10) {
+      return { tierId: 'gold', icon: '🥇', labelVi: 'Điền Chủ Vàng' };
+    }
+    if (weeklyCleared >= 5) {
+      return { tierId: 'silver', icon: '🥈', labelVi: 'Nông Phu Bạc' };
+    }
+    return { tierId: 'bronze', icon: '🥉', labelVi: 'Tân Nông Phu' };
+  }
+
   if (weeklyCleared >= 35) {
     return { tierId: 'legend', icon: '👑', labelVi: 'Huyền Thoại Tuần' };
   }
@@ -444,6 +484,26 @@ function deriveBaseRecordFromState(
       bestStreak: sharedStreak,
       bestEfficiency: cleared > 0 ? 1200 + cleared * 85 : undefined,
       updatedAt: 0,
+    };
+  }
+
+  if (gameId === 'farm') {
+    const fs = state.farmScore;
+    const cleared = Math.max(
+      0,
+      Math.min(MAX_PUZZLE_TOWER_STAGE, Math.floor(Number(fs?.clearedMilestones) || 0))
+    );
+    const totalXp = Math.max(0, Math.floor(Number(fs?.totalSeasonXp) || 0));
+    const streak = Math.max(0, Math.floor(Number(fs?.streakDays) || 0));
+    const rating = cleared * 155 + cleared * 22 + streak * 35 + Math.round(totalXp * 0.12);
+    return {
+      bestStage: cleared,
+      highScore: rating,
+      bestSessionScore: Math.max(0, Math.floor(Number(fs?.weeklySeasonXp) || 0)),
+      totalWins: cleared,
+      bestStreak: streak,
+      bestEfficiency: Math.max(0, Math.floor(Number(fs?.weeklySeasonXp) || 0)) || undefined,
+      updatedAt: Math.max(0, Math.floor(Number(fs?.updatedAt) || 0)),
     };
   }
 
@@ -555,6 +615,7 @@ export function ensureMinigameLeaderboardState(
         chess: deriveBaseRecordFromState(state, 'chess'),
         blocks: deriveBaseRecordFromState(state, 'blocks'),
         jigsaw: deriveBaseRecordFromState(state, 'jigsaw'),
+        farm: deriveBaseRecordFromState(state, 'farm'),
         seedquiz: deriveBaseRecordFromState(state, 'seedquiz'),
       },
     };
@@ -643,6 +704,9 @@ export function formatAllTimeStageDisplayVi(gameId: LeaderboardGameId, bestStage
   if (safeVal >= maxStage) {
     return `👑 ${maxStage}/${maxStage}`;
   }
+  if (gameId === 'farm') {
+    return `Mốc ${safeVal}/${maxStage}`;
+  }
   return `Màn ${safeVal}/${maxStage}`;
 }
 
@@ -651,6 +715,9 @@ export function formatWeeklyStagesDisplayVi(gameId: LeaderboardGameId, weeklyCle
   if (gameId === 'seedquiz') {
     return `${safeVal.toLocaleString('vi-VN')} câu tuần`;
   }
+  if (gameId === 'farm') {
+    return `${safeVal.toLocaleString('vi-VN')} mốc tuần`;
+  }
   return `${safeVal.toLocaleString('vi-VN')} màn tuần`;
 }
 
@@ -658,6 +725,9 @@ export function formatOverallStagesDisplayVi(gameId: LeaderboardGameId, totalSta
   const safeVal = Math.max(0, Math.floor(totalStages || 0));
   if (gameId === 'seedquiz') {
     return `${safeVal.toLocaleString('vi-VN')} câu`;
+  }
+  if (gameId === 'farm') {
+    return `${safeVal.toLocaleString('vi-VN')} mốc`;
   }
   return `${safeVal.toLocaleString('vi-VN')} màn`;
 }
@@ -696,6 +766,10 @@ function formatDetailDisplayVi(
   if (gameId === 'jigsaw') {
     const eff = efficiency && efficiency > 0 ? ` • 🧩Combo ×${efficiency}` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'farm') {
+    const eff = efficiency && efficiency > 0 ? ` • 🌾${efficiency.toLocaleString('vi-VN')} XP` : '';
+    return `${totalWins} mốc tuần • 🔥×${bestStreak}${eff}`;
   }
   const bestRun = efficiency && efficiency > 0 ? ` • 🎯${efficiency.toLocaleString('vi-VN')}đ` : '';
   return `${totalWins} thắng tuần • 🔥×${bestStreak}${bestRun}`;
@@ -898,11 +972,38 @@ export function buildPlayerLeaderboardEntry(
       ? extractCloudWeeklyMetrics(selfCloud)
       : null;
 
-  const primaryValue = Math.max(weekly.stagesCleared, validSelfCloud?.weeklyCleared ?? 0);
-  const ratingScore = Math.max(weekly.weightedScore, validSelfCloud?.weeklyScore ?? 0);
-  const totalWins = Math.max(weekly.wins, validSelfCloud?.weeklyWins ?? 0);
-  const bestStreak = Math.max(weekly.bestStreak, validSelfCloud?.bestStreak ?? 0);
-  const allTimeBestStage = Math.max(rec.bestStage, validSelfCloud?.allTimeBestStage ?? 0);
+  const farmWeeklyMatch =
+    gameId === 'farm' &&
+    state.farmScore &&
+    state.farmScore.weeklyWeekKey === activeWeekKey
+      ? state.farmScore
+      : null;
+
+  const primaryValue = Math.max(
+    weekly.stagesCleared,
+    farmWeeklyMatch?.weeklyMilestonesCleared ?? 0,
+    validSelfCloud?.weeklyCleared ?? 0
+  );
+  const ratingScore = Math.max(
+    weekly.weightedScore,
+    farmWeeklyMatch?.weeklyWeightedScore ?? 0,
+    validSelfCloud?.weeklyScore ?? 0
+  );
+  const totalWins = Math.max(
+    weekly.wins,
+    farmWeeklyMatch?.weeklyMilestonesCleared ?? 0,
+    validSelfCloud?.weeklyWins ?? 0
+  );
+  const bestStreak = Math.max(
+    weekly.bestStreak,
+    farmWeeklyMatch?.streakDays ?? 0,
+    validSelfCloud?.bestStreak ?? 0
+  );
+  const allTimeBestStage = Math.max(
+    rec.bestStage,
+    gameId === 'farm' ? (state.farmScore?.clearedMilestones ?? 0) : 0,
+    validSelfCloud?.allTimeBestStage ?? 0
+  );
   const playerTitle =
     state.level >= 80
       ? 'Đại Điền Chủ Thung Lũng'
@@ -1467,7 +1568,11 @@ function buildOverallMinigameLeaderboard(
     state.neighborSocial?.playerDisplayName?.trim() ||
     state.parkName ||
     'Trang Trại Hang Sóc';
-  const selfTotalStages = Math.max(rec.bestStage, selfCloudMetrics?.totalStages ?? 0);
+  const selfTotalStages = Math.max(
+    rec.bestStage,
+    gameId === 'farm' ? (state.farmScore?.clearedMilestones ?? 0) : 0,
+    selfCloudMetrics?.totalStages ?? 0
+  );
   const selfTotalWins = Math.max(rec.totalWins, selfTotalStages, selfCloudMetrics?.totalWins ?? 0);
   const selfRating = Math.max(rec.highScore, selfCloudMetrics?.ratingScore ?? 0);
   const selfStreak = Math.max(rec.bestStreak, selfCloudMetrics?.bestStreak ?? 0);
@@ -1480,6 +1585,7 @@ function buildOverallMinigameLeaderboard(
           ? 'Chủ Trang Trại Đang Lên'
           : 'Tân Phù Thủy Hang Sóc';
 
+  const unitAccumVi = LEADERBOARD_GAME_META[gameId].unitAccumVi;
   const playerRaw: UnrankedLeaderboardRow = {
     id: 'player:self',
     weekKey: 'all_time',
@@ -1498,7 +1604,7 @@ function buildOverallMinigameLeaderboard(
     ratingDisplayVi: formatOverallStagesDisplayVi(gameId, selfTotalStages),
     totalWins: selfTotalWins,
     bestStreak: selfStreak,
-    detailDisplayVi: `${selfTotalStages.toLocaleString('vi-VN')} màn tích luỹ`,
+    detailDisplayVi: `${selfTotalStages.toLocaleString('vi-VN')} ${unitAccumVi}`,
     allTimeBestStage: selfTotalStages,
     allTimeStageDisplayVi: formatAllTimeStageDisplayVi(gameId, selfTotalStages),
     league: getLeaderboardLeagueBadge(gameId, selfTotalStages),
@@ -1609,7 +1715,7 @@ function buildOverallMinigameLeaderboard(
       ratingDisplayVi: formatOverallStagesDisplayVi(gameId, m.totalStages),
       totalWins: m.totalWins,
       bestStreak: m.bestStreak,
-      detailDisplayVi: `${m.totalStages.toLocaleString('vi-VN')} màn tích luỹ`,
+      detailDisplayVi: `${m.totalStages.toLocaleString('vi-VN')} ${unitAccumVi}`,
       allTimeBestStage: m.totalStages,
       allTimeStageDisplayVi: formatAllTimeStageDisplayVi(gameId, m.totalStages),
       league: getLeaderboardLeagueBadge(gameId, m.totalStages),
@@ -1655,7 +1761,7 @@ function buildOverallMinigameLeaderboard(
       ratingDisplayVi: formatOverallStagesDisplayVi(gameId, m.totalStages),
       totalWins: m.totalWins,
       bestStreak: m.bestStreak,
-      detailDisplayVi: `${m.totalStages.toLocaleString('vi-VN')} màn tích luỹ`,
+      detailDisplayVi: `${m.totalStages.toLocaleString('vi-VN')} ${unitAccumVi}`,
       allTimeBestStage: m.totalStages,
       allTimeStageDisplayVi: formatAllTimeStageDisplayVi(gameId, m.totalStages),
       league: getLeaderboardLeagueBadge(gameId, m.totalStages),
@@ -2034,7 +2140,7 @@ export function isCloudLeaderboardLegacyFallback(gameId: LeaderboardGameId): boo
 }
 
 export function clearCachedCloudLeaderboards(): void {
-  for (const gid of ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'seedquiz'] as const) {
+  for (const gid of ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm', 'seedquiz'] as const) {
     delete cloudEntriesMemoryCache[gid];
     delete cloudOverallEntriesMemoryCache[gid];
     delete cloudBoardWeekKeyCache[gid];
@@ -2145,6 +2251,7 @@ export async function fetchCloudOverallLeaderboardEntries(
 }
 
 /** HPVN: «submit» sends the pending farm save now, so the server ranks the latest weekly scores. */
-export async function submitPlayerCloudLeaderboardEntry(_state: GameState, _gameId: LeaderboardGameId): Promise<void> {
+export async function submitPlayerCloudLeaderboardEntry(state: GameState, _gameId: LeaderboardGameId): Promise<void> {
+  if (state.sandboxMode || state.sandboxTainted) return;
   if (identity) await flushFarmSave();
 }

@@ -229,6 +229,11 @@ export function claimRoadsideStandSlot(
   sim.addXp(xp);
   sim.addHarvestFeastPoints(6);
   sim.recordQuestProgress('harvest_galleons', undefined, earned);
+  const roadsideXp = earned >= 15 ? Math.min(12, Math.floor(earned / 15)) : 0;
+  if (roadsideXp > 0) {
+    sim.recordQuestProgress('sell_farm_trade', undefined, 1);
+    sim.recordFarmScoreAction('roadside_sale', { pointsOverride: roadsideXp });
+  }
   sim.audio.playCoinChime?.();
   sim.audio.playHarvestBubble();
   sim.saveToStorage();

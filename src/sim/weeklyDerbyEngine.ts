@@ -1,4 +1,5 @@
 import { getActiveHouseCupWeekKey, getHouseCupWeeklyCycle } from '../hpvn/houseCup';
+import { computeDerbyTaskFarmXp } from './farmScoreEngine';
 import type {
   WeeklyDerbyActiveTask,
   WeeklyDerbyEventKind,
@@ -836,7 +837,13 @@ export function recordWeeklyDerbyProgress(
   amount = 1,
   nowMs = Date.now()
 ): { progressed: boolean; justCompleted: boolean } {
-  if (sim.isVisitingNeighbor || sim.isHeadmasterPreview || amount <= 0) {
+  if (
+    sim.isVisitingNeighbor ||
+    sim.isHeadmasterPreview ||
+    sim.state.sandboxMode ||
+    sim.state.sandboxTainted ||
+    amount <= 0
+  ) {
     return { progressed: false, justCompleted: false };
   }
   const derby = ensureWeeklyDerbyState(sim, nowMs);
@@ -882,6 +889,9 @@ export function completeWeeklyDerbyActiveTask(
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để nộp nhiệm vụ Derby!', pointsEarned: 0 };
   }
+  if (sim.state.sandboxMode || sim.state.sandboxTainted) {
+    return { ok: false, msg: 'Derby Tuần không ghi điểm trong chế độ thử/Sandbox!', pointsEarned: 0 };
+  }
   const derby = ensureWeeklyDerbyState(sim, nowMs);
   const active = derby.activeTask;
   if (!active) {
@@ -909,13 +919,20 @@ export function completeWeeklyDerbyActiveTask(
 
   sim.addHarvestFeastPoints(15);
   sim.addXp(25);
+  const derbyFarmXp = computeDerbyTaskFarmXp(active.points);
+  sim.recordFarmScoreAction('derby_task', {
+    pointsOverride: derbyFarmXp,
+    labelOverrideVi: `Derby: ${active.titleVi}`,
+    nowMs,
+  });
   sim.audio.playLevelUp?.();
   sim.onRewardFly?.('xp', 25);
   sim.saveToStorage();
   sim.onUiChange?.();
 
   const capNote = nextPoints >= MAX_WEEKLY_DERBY_SCORE ? ' (đạt trần 2.500 đ tuần!)' : '';
-  const msg = `🏆 Hoàn thành "${active.titleVi}": +${pointsEarned} đ Derby${capNote} · +15 Lễ Hội · +25 ⭐!`;
+  const farmXpNote = derbyFarmXp > 0 ? ` · +${derbyFarmXp} XP Nông Trại` : '';
+  const msg = `🏆 Hoàn thành "${active.titleVi}": +${pointsEarned} đ Derby${capNote}${farmXpNote} · +15 Lễ Hội · +25 ⭐!`;
   sim.onToast?.(msg, '🏆');
   return { ok: true, msg, pointsEarned };
 }

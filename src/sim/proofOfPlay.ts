@@ -381,8 +381,7 @@ export class ProofOfPlayRecorder {
     }
 
     const wallElapsed = Math.max(0, Math.round(nowEpochMs - this.startedAt));
-    const minHuman = getMinHumanElapsedMs(this.gameId, this.moveCount);
-    const elapsedMs = Math.max(minHuman, wallElapsed, summedStepMs);
+    const elapsedMs = Math.max(wallElapsed, summedStepMs);
     // Cân bằng các bước nếu người chơi tạm nghỉ lâu trước khi thắng để tổng dt khớp elapsedMs (không kẹt trần 0xffff của 1 bước đơn lẻ)
     if (steps.length > 0 && elapsedMs > summedStepMs) {
       let rem10 = Math.round((elapsedMs - summedStepMs) / 10);

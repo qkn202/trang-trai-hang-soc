@@ -17,6 +17,7 @@ import {
   TILE_W,
   worldIso,
 } from '../../engine/isometric';
+import { computeSafeZonePlaquePosition } from '../../engine/renderCropsAndTimers';
 import {
   isTouchOrIOSDevice,
   resolveBuildingInWorldTimerInfo,
@@ -34,7 +35,19 @@ import {
   GpuMockSettings,
 } from '../core/renderDevice';
 import { PixiGpuDevice } from '../pixi/pixiGpuDevice';
-import { getSpriteLightingProfile } from '../spriteLightingProfile';
+import {
+  computeSurfaceSpecularWeight,
+  MaterialMapRegistry,
+  packAuthoredNormalAndMaskRgba,
+} from '../assets/materialMaps';
+import type { OfflineAtlasManifest } from '../assets/atlasLoader';
+import {
+  detectGpuCompressedSupport,
+  type GpuCompressedSupport,
+  selectKtx2AtlasVariant,
+  uploadPretranscodedKtx2Layer,
+} from '../assets/ktx2Loader';
+import { getHarmonizedSpriteScale, getSpriteLightingProfile } from '../spriteLightingProfile';
 import {
   buildIsoSceneRangeSlices,
   RangeSliceSegment,
@@ -102,8 +115,54 @@ const ATLAS_LAYERS_DESKTOP = 8;
 const ATLAS_LAYERS_MOBILE = 4;
 const NORMAL_ATLAS_SIZE = ATLAS_SIZE >> 1; // 1024x1024 half-res normals/emissive (-75% VRAM)
 const ALBEDO_MIP_LEVELS = 4; // Trilinear GPU mipmaps eliminate zoom-out shimmer
-const MAX_PACKED_SPRITES = 512;
+const MAX_PACKED_SPRITES = 768;
 const ATLAS_PAD = 4; // 4px padding keeps 4-level mipmaps bleed-free
+const STREAMING_UPLOADS_PER_FRAME = 8;
+const MIPMAP_COALESCE_FRAMES = 8;
+
+/**
+ * 2-tier sprite packing resolution on mobile WebGL2:
+ * Caps walk/idle animation frames, beasts, icons & 1x1 props/decor to 128px (plots to 160px)
+ * while keeping multi-tile buildings & landmarks at 256px so all 400+ sprites fit in 4 mobile layers with headroom.
+ */
+export function resolveWebGL2SpriteMaxDim(key: string, baseMaxDim: number): number {
+  if (baseMaxDim > 256) return baseMaxDim;
+  if (
+    key.includes('_walk') ||
+    key.includes('_idle') ||
+    key.startsWith('beast_') ||
+    key.startsWith('villager_') ||
+    key.startsWith('staff_') ||
+    key.startsWith('guest_') ||
+    key.startsWith('ui_icon_') ||
+    key.startsWith('m3_') ||
+    key.startsWith('catalog_') ||
+    key.startsWith('env_') ||
+    key === 'vehicle_lake_boat' ||
+    key === 'prop_windmill_sails' ||
+    key === 'prop_waterwheel_rotor' ||
+    key === 'prop_ribbon_unveil'
+  ) {
+    return Math.min(baseMaxDim, 128);
+  }
+  if (
+    key.startsWith('conn:') ||
+    key.startsWith('crop_plot_') ||
+    key === 'prop_construction_site'
+  ) {
+    return Math.min(baseMaxDim, 160);
+  }
+  const cat = getCatalogItem(key);
+  if (cat) {
+    if (cat.width <= 1 && cat.height <= 1) {
+      return Math.min(baseMaxDim, 128);
+    }
+    if (cat.width <= 2 && cat.height <= 2 && cat.category === 'decor') {
+      return Math.min(baseMaxDim, 160);
+    }
+  }
+  return baseMaxDim;
+}
 
 export interface WebGL2AtlasBudget {
   atlasSize: number;
@@ -191,6 +250,7 @@ uniform sampler2DArray uAlbedo;
 uniform float uLayer;
 uniform vec2 uTexel;
 uniform int uLightingProfile; // 0 = non-emissive organic/dome, 1 = framed architectural windows, 2 = magic/lantern glow
+uniform float uBaseSpecular;  // PBR-Lite base specular/gloss weight [0..1]
 uniform vec4 uSpriteBounds;   // (x0, y0, w, h) in normalized atlas space
 out vec4 fragColor;
 
@@ -259,7 +319,15 @@ void main() {
     emissive = clamp(max(warmWindow, magicPane * 0.92) * mix(0.14, 1.0, localContrast), 0.0, 1.0);
   }
 
-  fragColor = vec4(n * 0.5 + 0.5, emissive);
+  // Pack PBR-Lite Specular/Glossiness into B channel (normal Z is reconstructed analytically in SCENE_FS -> 0 extra VRAM!)
+  float slopeBoost = smoothstep(0.15, -0.55, n.y) * 0.20;
+  float specGloss = clamp(
+    uBaseSpecular * (0.68 + 0.48 * smoothstep(0.30, 0.88, lum)) + slopeBoost * uBaseSpecular,
+    0.04,
+    0.96
+  );
+
+  fragColor = vec4(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, specGloss, emissive);
 }
 `;
 
@@ -273,6 +341,25 @@ out vec4 fragColor;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float skyNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float skyFbm(vec2 p) {
+  float v = 0.0;
+  v += 0.56 * skyNoise(p);
+  v += 0.29 * skyNoise(p * 2.08 + vec2(13.1, 7.7));
+  v += 0.15 * skyNoise(p * 4.15 + vec2(29.4, 19.3));
+  return v;
 }
 
 void main() {
@@ -299,6 +386,67 @@ void main() {
   }
 
   vec3 col = mix(topCol, botCol, smoothstep(0.0, 1.0, y));
+
+  // Soft glowing Sun / Moon orb + volumetric golden-hour diagonal sunbeams
+  float orbVisibility = uWeather == 1 ? 0.22 : (uWeather == 2 ? 0.58 : 1.0);
+  vec2 orbCenter = uPeriod == 0
+    ? vec2(0.80, 0.22)
+    : uPeriod == 2
+      ? vec2(0.19, 0.25)
+      : uPeriod == 3
+        ? vec2(0.78, 0.19)
+        : vec2(0.22, 0.16);
+  vec2 aspectDelta = (vec2(vUv.x, y) - orbCenter) * vec2(1.6, 1.0);
+  float orbDist = length(aspectDelta);
+
+  if (uPeriod == 3) {
+    float moonCore = smoothstep(0.046, 0.026, orbDist);
+    float moonHalo = exp(-orbDist * 7.2) * 0.34;
+    col += vec3(0.86, 0.93, 1.08) * (moonCore * 0.82 + moonHalo) * orbVisibility;
+  } else {
+    float sunCore = smoothstep(0.056, 0.024, orbDist);
+    float sunHalo = exp(-orbDist * 4.4) * (uPeriod == 1 ? 0.26 : 0.42);
+    vec3 sunTint = uPeriod == 0
+      ? vec3(1.0, 0.86, 0.56)
+      : uPeriod == 2
+        ? vec3(1.0, 0.68, 0.36)
+        : vec3(1.0, 0.96, 0.82);
+    col += sunTint * (sunCore * 0.78 + sunHalo) * orbVisibility;
+
+    // Subtle diagonal volumetric golden-hour god-rays (strongest at dawn/dusk, whisper-soft in clear day)
+    float rayStrength = uPeriod == 0 ? 0.16 : uPeriod == 2 ? 0.19 : 0.065;
+    if (uWeather != 1 && y < 0.78) {
+      float ang = atan(aspectDelta.y, aspectDelta.x);
+      float rays = 0.5 + 0.5 * sin(ang * 9.0 + uTime * 0.16);
+      float raysFine = 0.5 + 0.5 * sin(ang * 17.0 - uTime * 0.11 + 1.4);
+      float shaft = pow(rays * 0.65 + raysFine * 0.35, 2.4);
+      float downBias = smoothstep(-0.08, 0.24, y - orbCenter.y + 0.12);
+      float falloff = exp(-orbDist * 2.15) * smoothstep(0.78, 0.12, y);
+      col += sunTint * shaft * downBias * falloff * rayStrength * orbVisibility;
+    }
+  }
+
+  // Gently drifting painterly cumulus sky clouds across the upper horizon
+  if (y < 0.62) {
+    float cloudBand = smoothstep(0.62, 0.26, y) * smoothstep(0.0, 0.12, y);
+    vec2 cUv1 = vec2(vUv.x * 3.4 + uTime * 0.011, y * 4.2);
+    vec2 cUv2 = vec2(vUv.x * 5.8 - uTime * 0.006 + 4.3, y * 6.5 + 2.1);
+    float puff1 = smoothstep(0.50, 0.78, skyFbm(cUv1));
+    float puff2 = smoothstep(0.56, 0.82, skyFbm(cUv2));
+    float cloudMask = clamp((puff1 * 0.72 + puff2 * 0.42) * cloudBand, 0.0, 1.0);
+    vec3 cloudCol = uPeriod == 0
+      ? vec3(1.0, 0.93, 0.84)
+      : uPeriod == 2
+        ? vec3(1.0, 0.78, 0.62)
+        : uPeriod == 3
+          ? vec3(0.32, 0.44, 0.66)
+          : vec3(0.99, 0.99, 0.97);
+    if (uWeather == 1) {
+      cloudCol = mix(cloudCol, vec3(0.54, 0.61, 0.70), 0.55);
+    }
+    float cloudAlpha = uPeriod == 3 ? 0.22 : (uWeather == 1 ? 0.44 : 0.34);
+    col = mix(col, cloudCol, cloudMask * cloudAlpha);
+  }
 
   // Twinkling pinpoint night/dusk stars & subtle emerald-violet aurora ribbon
   if (uPeriod == 3 || uPeriod == 2) {
@@ -368,6 +516,8 @@ in vec3 vMeta;
 
 uniform float uTime;
 uniform float uWinterSnow;
+uniform float uRainWetness;
+uniform float uCloudShadowStrength;
 uniform vec3 uAmbientTint;
 uniform int uLightCount;
 uniform vec4 uLightPosRad[16]; // (wx, wy, z, radius)
@@ -396,6 +546,50 @@ float fbm3(vec2 p) {
   v += 0.30 * vnoise(p * 2.07 + vec2(19.3, 7.1));
   v += 0.15 * vnoise(p * 4.13 + vec2(43.7, 29.5));
   return v;
+}
+
+vec3 evalSculptedWinterSnow(vec2 isoPos, float brushBroad, float timeSec) {
+  // Wind-swept snowdrift coordinate frame (gentle NE-SW rolling drifts + sculpted sastrugi cushions)
+  vec2 windPos = vec2(isoPos.x * 0.86 + isoPos.y * 0.44, isoPos.y * 1.12 - isoPos.x * 0.34);
+  float macroDrift = fbm3(windPos * 0.0050 + vec2(41.3, 17.8));
+  float midDrift = fbm3(windPos * 0.0132 + vec2(71.2, 19.6));
+  float driftH = macroDrift * 0.60 + midDrift * 0.40;
+
+  // Directional 2.5D relief slope (sunlight grazing top-left crests, cool periwinkle leeward troughs)
+  vec2 slopeStep = windPos + vec2(9.5, 8.5);
+  float driftHNext = fbm3(slopeStep * 0.0050 + vec2(41.3, 17.8)) * 0.60
+                   + fbm3(slopeStep * 0.0132 + vec2(71.2, 19.6)) * 0.40;
+  float slope = clamp((driftH - driftHNext) * 4.4, -1.0, 1.0);
+
+  // Subtle wind-carved snow ripples across rolling dunes
+  float ripple = 0.5 + 0.5 * sin(windPos.y * 0.048 + midDrift * 4.8);
+  float troughMask = clamp(smoothstep(0.50, 0.18, driftH) * 0.65 + clamp(-slope, 0.0, 1.0) * 0.44, 0.0, 1.0);
+  float crestMask = clamp(
+    smoothstep(0.34, 0.74, driftH) * 0.72 + clamp(slope, 0.0, 1.0) * 0.40 + smoothstep(0.68, 0.96, ripple) * 0.14,
+    0.0,
+    1.0
+  );
+
+  // Rich tonal snow palette: soft sky-periwinkle trough shadows vs sunlit warm-ivory crests (zero flat blowout!)
+  vec3 snowTrough = vec3(0.84, 0.90, 0.97);
+  vec3 snowMid = vec3(0.925, 0.955, 0.988);
+  vec3 snowCrest = vec3(0.99, 0.985, 0.97);
+  vec3 snow = mix(snowMid, snowTrough, troughMask * 0.90);
+  snow = mix(snow, snowCrest, crestMask * 0.92);
+  snow += (brushBroad - 0.5) * vec3(0.018, 0.020, 0.024);
+
+  // Delicate sunlit diamond snow-crystal micro-sparkle glints on bright crests
+  vec2 spUv = isoPos * 0.135;
+  vec2 spCell = floor(spUv);
+  vec2 spFrac = fract(spUv) - 0.5;
+  float spRand = hash(spCell);
+  float spTwinkle = 0.5 + 0.5 * sin(timeSec * 1.7 + spRand * 47.0);
+  float spGlint = smoothstep(0.17, 0.02, length(spFrac))
+                * step(0.962, spRand)
+                * smoothstep(0.68, 0.98, spTwinkle)
+                * smoothstep(0.44, 0.68, driftH);
+  snow += vec3(0.11, 0.13, 0.16) * spGlint;
+  return snow;
 }
 
 void main() {
@@ -433,16 +627,15 @@ void main() {
     float stroke = (brushBroad - 0.5) * 0.07 + (brushFine - 0.5) * 0.04;
     col += stroke * vec3(0.10, 0.12, 0.02);
 
-    // 4. Crisp Bright Winter Snow Blanket across the entire meadow (zero muddy/green blotches!)
+    // 4. Sculpted 2.5D Rolling Winter Snowdrifts (directional warm-ivory crests vs sky-periwinkle trough shadows!)
     if (uWinterSnow > 0.01) {
-      float snowField = fbm3(isoPos * 0.0095 + vec2(71.2, 19.6));
-      float snowCover = mix(0.95, 1.0, smoothstep(0.12, 0.48, snowField));
-      float snowDriftCrest = smoothstep(0.42, 0.78, snowField);
-      vec3 snowBase = vec3(0.92, 0.96, 1.0);
-      vec3 snowCrest = vec3(0.99, 0.995, 1.0) + (brushBroad - 0.5) * 0.015;
-      vec3 crispSnow = mix(snowBase, snowCrest, snowDriftCrest);
-      col = mix(col, crispSnow, snowCover * uWinterSnow * 0.99);
+      float snowCover = mix(0.96, 1.0, smoothstep(0.12, 0.48, hill));
+      vec3 sculptedSnow = evalSculptedWinterSnow(isoPos, brushBroad, uTime);
+      col = mix(col, sculptedSnow, snowCover * uWinterSnow * 0.99);
     }
+  } else if (terrainKind > 2.5) {
+    float brushBroad = vnoise(vec2(vWorldPos.x * 0.19, vWorldPos.y * 0.46));
+    col = evalSculptedWinterSnow(isoPos, brushBroad, uTime);
   } else {
     float macro = vnoise(isoPos * 0.018);
     float detail = vnoise(isoPos * 0.095);
@@ -502,6 +695,22 @@ void main() {
         ? mix(vec3(0.52, 0.36, 0.20), vec3(0.66, 0.47, 0.28), stoneHue)
         : mix(vec3(0.72, 0.69, 0.63), vec3(0.85, 0.82, 0.76), stoneHue);
     vec3 roadCol = mix(mortarCol, baseStone * bevel, stoneMask);
+
+    // Pillar 4: Painterly moss/clover creeping into outer cobblestone edges (spring/summer)
+    // + glistening rain-wet cobblestone sheen & dark damp mortar seams during rain!
+    float edgeMoss = smoothstep(0.55, 0.20, warpedCurb)
+                   * smoothstep(0.42, 0.72, vnoise(isoPos * 0.24 + vec2(17.1, 8.3)))
+                   * (1.0 - stoneMask * 0.65)
+                   * (1.0 - uWinterSnow);
+    roadCol = mix(roadCol, vec3(0.32, 0.50, 0.22), edgeMoss * 0.68);
+    if (uRainWetness > 0.01) {
+      float puddleNoise = vnoise(isoPos * 0.065 + vec2(3.1, 14.7));
+      float puddleMask = smoothstep(0.56, 0.78, puddleNoise) * stoneMask;
+      float wetSheen = (0.14 + puddleMask * 0.26) * uRainWetness;
+      roadCol *= mix(1.0, 0.78 + stoneMask * 0.12, uRainWetness * 0.85);
+      roadCol = mix(roadCol, vec3(0.56, 0.70, 0.86), wetSheen);
+    }
+
     vec3 vergeCol = mix(vec3(0.50, 0.40, 0.26), vec3(0.88, 0.93, 0.99), uWinterSnow * 0.92);
     col = mix(col, mix(col * 0.90, vergeCol, 0.58), earthVerge * (1.0 - roadMask) * 0.80);
     col = mix(col, roadCol, roadMask * 0.98);
@@ -511,10 +720,26 @@ void main() {
     col *= 1.0 - edge * 0.045;
   }
 
-  // Whisper-soft drifting cloud breeze (never darkens white winter snow!)
-  float cloud = vnoise(isoPos * 0.0022 + vec2(uTime * 0.028, -uTime * 0.016));
-  float cloudShadow = smoothstep(0.58, 0.84, cloud) * 0.04;
-  col *= 1.0 - cloudShadow;
+  // Subtle sunlit elevation contour shading so terraced hills feel sculpted and alive
+  float elevVal = vMeta.y >= 9.5 ? (vMeta.y - 10.0) : vMeta.y;
+  if (elevVal > 0.05 && terrainKind < 2.5) {
+    float slopeShade = clamp(-vLocal.x * 0.35 - vLocal.y * 0.45, -0.4, 0.5);
+    float contourLift = clamp(elevVal * 0.045, 0.0, 0.14) + slopeShade * 0.036;
+    col *= 1.0 + contourLift * (1.0 - uWinterSnow * 0.65);
+  }
+
+  // Multi-octave soft dappled cumulus shadow bands (0.09-0.13 daylight/cloudy, 0 at night or winter snow)
+  if (uCloudShadowStrength > 0.005) {
+    vec2 cloudUv = isoPos * 0.0018 + vec2(uTime * 0.026, -uTime * 0.015);
+    float c1 = vnoise(cloudUv);
+    float c2 = vnoise(cloudUv * 2.15 + vec2(17.4, -9.2) + vec2(uTime * 0.012, uTime * 0.006));
+    float c3 = vnoise(cloudUv * 4.30 + vec2(-11.8, 23.1));
+    float cumulus = c1 * 0.58 + c2 * 0.28 + c3 * 0.14;
+    float dapple = smoothstep(0.46, 0.78, cumulus);
+    float shadowAmt = dapple * uCloudShadowStrength * (1.0 - uWinterSnow);
+    col = mix(col, col * vec3(0.84, 0.90, 0.98), shadowAmt);
+    col *= 1.0 + (1.0 - dapple) * (uCloudShadowStrength * 0.22) * (1.0 - uWinterSnow);
+  }
 
   // Apply time-of-day ambient & soft-compressed dynamic 2.5D ground light spill (prevents multi-lamp blowout on snow!)
   vec3 lit = col * uAmbientTint;
@@ -802,14 +1027,14 @@ void main() {
     col = mix(baseCol, tipCol, smoothstep(0.18, 0.90, uv.y));
 
     if (uWinterSnow > 0.01) {
-      vec3 frostBase = vec3(0.74, 0.84, 0.92);
-      vec3 frostTip = vec3(0.96, 0.985, 1.0);
-      vec3 winterTuft = mix(frostBase, frostTip, smoothstep(0.22, 0.84, uv.y));
-      col = mix(col, winterTuft, uWinterSnow * 0.94);
-      alpha *= mix(1.0, 0.68, uWinterSnow);
+      vec3 frostBase = vec3(0.76, 0.85, 0.94);
+      vec3 frostTip = vec3(0.98, 0.99, 1.0);
+      vec3 winterTuft = mix(frostBase, frostTip, smoothstep(0.24, 0.86, uv.y));
+      col = mix(col, winterTuft, uWinterSnow * 0.95);
+      alpha *= mix(1.0, 0.44, uWinterSnow);
     }
   } else {
-    // Cozy 5-Petal Cottage Wildflower (Cream Daisy / Golden Buttercup / Lavender / Blush Rose)
+    // Cozy 5-Petal Cottage Wildflower (Summer) -> Delicate Frosted Snowdrop / Ice-Crystal Glint (Winter)
     float stem = bladeShape(uv, 0.0, (vHueVar - 0.5) * 0.10, 0.68, 0.068);
     float leafL = bladeShape(uv, -0.08, -0.18, 0.44, 0.075);
     float leafR = bladeShape(uv,  0.08,  0.18, 0.42, 0.075);
@@ -825,7 +1050,9 @@ void main() {
     alpha = max(foliageMask * 0.85, petalMask * 0.96);
     if (alpha < 0.02) discard;
 
-    vec3 stemCol = mix(vec3(0.30, 0.58, 0.16), vec3(0.09, 0.44, 0.20), uWinterSnow * 0.92);
+    bool isRareWinterBerry = vHueVar > 0.90;
+    vec3 winterStemCol = isRareWinterBerry ? vec3(0.24, 0.46, 0.40) : vec3(0.56, 0.72, 0.82);
+    vec3 stemCol = mix(vec3(0.30, 0.58, 0.16), winterStemCol, uWinterSnow * 0.94);
     vec3 summerPetalCol = vHueVar < 0.38
       ? vec3(0.99, 0.98, 0.92) // Cream cottage daisy
       : vHueVar < 0.68
@@ -833,15 +1060,16 @@ void main() {
         : vHueVar < 0.85
           ? vec3(0.84, 0.70, 0.99) // Soft lavender
           : vec3(0.99, 0.74, 0.85); // Blush rose
-    vec3 winterHollyCol = vHueVar < 0.72
-      ? vec3(0.86, 0.14, 0.16) // Glossy crimson Christmas holly berry
-      : vec3(0.98, 0.99, 1.0); // Snowdrop white winter bloom
-    vec3 petalCol = mix(summerPetalCol, winterHollyCol, uWinterSnow);
+    vec3 winterPetalCol = isRareWinterBerry
+      ? vec3(0.76, 0.22, 0.24) // Ultra-rare subtle winterberry accent
+      : vec3(0.93, 0.965, 1.0); // Delicate pearl-white / glacier-blue snowdrop crystal
+    vec3 petalCol = mix(summerPetalCol, winterPetalCol, uWinterSnow);
     vec3 summerHeartCol = vHueVar < 0.38 ? vec3(0.96, 0.65, 0.12) : vec3(0.99, 0.93, 0.58);
-    vec3 winterHeartCol = vec3(1.0, 0.98, 0.96); // Crisp snow glint on holly berry
+    vec3 winterHeartCol = vec3(1.0, 0.99, 0.97); // Soft diamond snow glint
     vec3 heartCol = mix(summerHeartCol, winterHeartCol, uWinterSnow);
     vec3 bloomCol = mix(petalCol, heartCol, centerMask);
     col = mix(stemCol, bloomCol, petalMask);
+    alpha *= mix(1.0, isRareWinterBerry ? 0.82 : 0.62, uWinterSnow);
     shadeGrad = mix(uv.y, 0.95, petalMask);
   }
 
@@ -1029,6 +1257,7 @@ uniform vec3 uSunColor;
 uniform float uNormalStrength;
 uniform float uWindowGlowStrength;
 uniform float uWinterSnow;
+uniform float uRainWetness;
 uniform int uLightCount;
 uniform vec4 uLightPosRad[16];
 uniform vec4 uLightColInt[16];
@@ -1062,11 +1291,11 @@ void main() {
     albedo = mix(albedo, vec3(0.94, 0.97, 1.0), snowAmt);
   }
 
-  vec3 normal = normalize(vec3(
-    (ne.r * 2.0 - 1.0) * vFlipSign * uNormalStrength,
-    rawNy * uNormalStrength,
-    1.0
-  ));
+  float rawNx = (ne.r * 2.0 - 1.0) * vFlipSign * uNormalStrength;
+  float rawNyScaled = rawNy * uNormalStrength;
+  float nz = sqrt(max(0.14, 1.0 - clamp(rawNx * rawNx + rawNyScaled * rawNyScaled, 0.0, 0.86)));
+  vec3 normal = normalize(vec3(rawNx, rawNyScaled, nz));
+  float baseGloss = ne.b;
 
   // 1. Energy-Conserving 2.5D Directional Shading (bright, clean Playrix storybook interior)
   float nDotSun = max(dot(normal, uSunDir), 0.0);
@@ -1095,6 +1324,16 @@ void main() {
   totalLight += pointLightAccum / (vec3(1.0) + pointLightAccum * 0.72);
 
   vec3 lit = albedo * totalLight;
+
+  // 2b. PBR-Lite Blinn-Phong Sun/Moon Specular Catchlight + Rain-Wetness Sheen + Subtle Sun Rim Separation
+  float effGloss = clamp(baseGloss + uRainWetness * (0.34 - baseGloss * 0.24), 0.04, 0.96);
+  vec3 halfVec = normalize(uSunDir + vec3(0.0, 0.16, 0.987));
+  float specPow = mix(18.0, 44.0, effGloss);
+  float specAmt = pow(max(dot(normal, halfVec), 0.0), specPow) * effGloss * (0.26 + uRainWetness * 0.24);
+  float rimAlign = max(dot(normalize(normal.xy + vec2(0.0001)), normalize(uSunDir.xy + vec2(0.0001))), 0.0);
+  float fresnelRim = pow(clamp(1.0 - normal.z, 0.0, 1.0), 2.15) * rimAlign;
+  float snowDampen = 1.0 - clamp(uWinterSnow * vSnowCapEligible * 0.55, 0.0, 0.55);
+  lit += (uSunColor + vec3(0.14, 0.13, 0.10)) * (specAmt + fresnelRim * (0.12 + effGloss * 0.10)) * snowDampen;
 
   // 3. Self-Illuminated Warm Cottage Windows & Cool Magical Emissive Cores (preserves sapphire/emerald flames!)
   float winMask = ne.a * vEmissiveBoost * uWindowGlowStrength;
@@ -1156,22 +1395,98 @@ precision highp float;
 in vec2 vLocal;
 in vec3 vColor;
 uniform float uIsSnow;
+uniform float uWinterSnow;
+uniform float uHasParticleAtlas;
+uniform sampler2D uParticleAtlas;
 out vec4 fragColor;
 
+vec4 sampleAtlasCell(int cellIdx, vec2 localPt, float rotRad) {
+  float c = cos(rotRad);
+  float s = sin(rotRad);
+  vec2 rotP = vec2(localPt.x * c - localPt.y * s, localPt.x * s + localPt.y * c);
+  vec2 cellUv = rotP * 0.5 + 0.5;
+  if (cellUv.x < 0.0 || cellUv.x > 1.0 || cellUv.y < 0.0 || cellUv.y > 1.0) {
+    return vec4(0.0);
+  }
+  float colIdx = float(cellIdx & 3);
+  float rowIdx = float(cellIdx >> 2);
+  vec2 uv = (vec2(colIdx, rowIdx) + clamp(cellUv, vec2(0.02), vec2(0.98))) * 0.25;
+  return texture(uParticleAtlas, uv);
+}
+
 void main() {
-  float d = length(vLocal);
-  if (d > 1.0) discard;
-  if (vColor.x < -0.5) {
-    // Cozy rising chimney smoke / potion steam puff (vColor = [-1.0, alpha, warmth])
-    vec3 smokeCol = mix(vec3(0.92, 0.90, 0.88), vec3(1.0, 0.89, 0.74), vColor.z);
-    float puff = pow(1.0 - d, 1.85) * vColor.y;
-    vec3 outSmoke = uIsSnow > 0.5 ? smokeCol : smokeCol * 0.30;
-    fragColor = vec4(outSmoke, puff);
+  // Dual-blend premultiplied output (blendFunc ONE, ONE_MINUS_SRC_ALPHA):
+  // - Alpha-blended particles (footprints, smoke, snow, petals/leaves): vec4(rgb * a, a)
+  // - Additive HDR glowing motes (fireflies, Floo sparks): vec4(rgb * a, 0.0)
+
+  // 1) World-space fading snow / rain-mud footprints behind walking villagers (vColor = [-2.0, alpha, angleRad])
+  if (vColor.x < -1.5) {
+    vec3 printTint = mix(vec3(0.36, 0.27, 0.18), vec3(0.56, 0.70, 0.88), uWinterSnow);
+    if (uHasParticleAtlas > 0.5) {
+      vec4 tex = sampleAtlasCell(13, vLocal, vColor.z);
+      float a = tex.a * vColor.y;
+      if (a < 0.01) discard;
+      fragColor = vec4(printTint * a, a);
+    } else {
+      float d = length(vLocal * vec2(1.25, 0.9));
+      if (d > 1.0) discard;
+      float a = smoothstep(1.0, 0.2, d) * vColor.y * 0.65;
+      fragColor = vec4(printTint * a, a);
+    }
     return;
   }
+
+  // 2) Painterly rising chimney smoke / bakery steam puff (vColor = [-1.0, alpha, warmth])
+  if (vColor.x < -0.5) {
+    vec3 smokeCol = mix(vec3(0.92, 0.90, 0.88), vec3(1.0, 0.90, 0.76), vColor.z);
+    if (uHasParticleAtlas > 0.5) {
+      int smokeCell = int(floor(fract(vColor.z * 7.3) * 4.0));
+      vec4 tex = sampleAtlasCell(smokeCell, vLocal, vColor.z * 6.283);
+      float a = tex.a * vColor.y;
+      if (a < 0.01) discard;
+      vec3 outCol = mix(tex.rgb * smokeCol, smokeCol, 0.35);
+      fragColor = vec4(outCol * a, a);
+    } else {
+      float d = length(vLocal);
+      if (d > 1.0) discard;
+      float puff = pow(1.0 - d, 1.85) * vColor.y;
+      fragColor = vec4(smokeCol * puff, puff);
+    }
+    return;
+  }
+
+  // 3) Seasonal painterly Spring blossom petals (vColor.x ~ 3.0) & Autumn maple leaves (vColor.x ~ 4.0)
+  if (vColor.x > 2.5) {
+    int leafCell = vColor.x > 3.5 ? 9 : 8;
+    float spin = vColor.y * 6.2831853;
+    float aScale = vColor.z;
+    if (uHasParticleAtlas > 0.5) {
+      vec4 tex = sampleAtlasCell(leafCell, vLocal, spin);
+      float a = tex.a * aScale;
+      if (a < 0.015) discard;
+      fragColor = vec4(tex.rgb * a, a);
+    } else {
+      float d = length(vLocal * vec2(1.4, 0.9));
+      if (d > 1.0) discard;
+      vec3 fallbackCol = leafCell == 9 ? vec3(0.92, 0.56, 0.22) : vec3(1.0, 0.84, 0.88);
+      float a = smoothstep(1.0, 0.2, d) * aScale;
+      fragColor = vec4(fallbackCol * a, a);
+    }
+    return;
+  }
+
+  // 4) Winter crystalline snowflakes (vColor = [spinPhase, styleSeed, alpha])
   if (uIsSnow > 0.5) {
-    // vColor = [spinPhase, styleSeed, alpha]
-    // Directional 3D drop-shadow (never a concentric ring!) so pure white flakes stand out naturally on white snow
+    if (uHasParticleAtlas > 0.5) {
+      int snowCell = vColor.y < 0.28 ? 4 : (vColor.y < 0.52 ? 5 : 6);
+      vec4 tex = sampleAtlasCell(snowCell, vLocal, vColor.x * 6.2831853);
+      float a = tex.a * vColor.z;
+      if (a < 0.015) discard;
+      fragColor = vec4(tex.rgb * a, a);
+      return;
+    }
+    float d = length(vLocal);
+    if (d > 1.0) discard;
     float style = vColor.y;
     vec2 pBody = vLocal + vec2(0.06, 0.08);
     vec2 pShadow = vLocal - vec2(0.14, 0.18);
@@ -1179,24 +1494,33 @@ void main() {
       float angB = atan(pBody.y, pBody.x) + vColor.x * 6.2831853;
       float starRB = mix(0.22, 0.86, pow(0.5 + 0.5 * cos(angB * 6.0), 2.6));
       float body = 1.0 - smoothstep(starRB * 0.45, starRB, length(pBody));
-
       float angS = atan(pShadow.y, pShadow.x) + vColor.x * 6.2831853;
       float starRS = mix(0.24, 0.88, pow(0.5 + 0.5 * cos(angS * 6.0), 2.6));
       float sh = (1.0 - smoothstep(starRS * 0.40, starRS, length(pShadow))) * 0.34;
-
       float alpha = clamp(body * 0.96 + sh * (1.0 - body), 0.0, 1.0) * vColor.z;
       vec3 col = mix(vec3(0.45, 0.66, 0.88), vec3(1.0, 1.0, 1.0), clamp(body * 1.15, 0.0, 1.0));
-      fragColor = vec4(col, alpha);
+      fragColor = vec4(col * alpha, alpha);
     } else {
       float body = 1.0 - smoothstep(0.22, 0.62, length(pBody));
       float sh = (1.0 - smoothstep(0.20, 0.66, length(pShadow))) * 0.30;
       float alpha = clamp(body * 0.94 + sh * (1.0 - body), 0.0, 1.0) * vColor.z;
       vec3 col = mix(vec3(0.48, 0.69, 0.90), vec3(1.0, 1.0, 1.0), clamp(body * 1.15, 0.0, 1.0));
-      fragColor = vec4(col, alpha);
+      fragColor = vec4(col * alpha, alpha);
     }
+    return;
+  }
+
+  // 5) Additive HDR Fireflies & Floo Emerald Sparks (alpha = 0.0 -> pure additive glow!)
+  if (uHasParticleAtlas > 0.5) {
+    vec4 tex = sampleAtlasCell(7, vLocal, 0.0);
+    float a = tex.a;
+    if (a < 0.01) discard;
+    fragColor = vec4(vColor * tex.rgb * a, 0.0);
   } else {
+    float d = length(vLocal);
+    if (d > 1.0) discard;
     float glow = pow(1.0 - d, 2.4);
-    fragColor = vec4(vColor * glow, glow);
+    fragColor = vec4(vColor * glow, 0.0);
   }
 }
 `;
@@ -1279,6 +1603,13 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private readonly sprites: SpriteRegistry;
   private readonly snapshot = new WorldRenderSnapshotCollector();
   private readonly spineAdapter: SpineSlotAdapter;
+  private readonly materialMaps = new MaterialMapRegistry();
+  private readonly gpuCompressedSupport: GpuCompressedSupport;
+  private ktx2ActiveFamily: 'astc' | 'bc7' | 'etc2' | null = null;
+  private readonly spriteAtlasRects = new Map<
+    string,
+    { x: number; y: number; pw: number; ph: number; layer: number }
+  >();
   private readonly rangeSlices: RangeSliceSegment[] = [];
 
   // Programs (rebuilt cleanly on WebGL context restore)
@@ -1315,10 +1646,19 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private normalEmissiveArrayTex!: WebGLTexture;
   private bakeFbo!: WebGLFramebuffer;
   private uvTableTex!: WebGLTexture;
+  private particleAtlasTex: WebGLTexture | null = null;
+  private particleAtlasImg: HTMLImageElement | null = null;
+  private particleAtlasReady = false;
   private readonly uvTableData = new Float32Array(MAX_PACKED_SPRITES * 2 * 4);
   private uvTableDirty = false;
   private albedoMipDirty = false;
+  private hasGeneratedInitialMipmaps = false;
+  private framesSinceLastMipGen = 0;
+  private uploadsThisFrame = 0;
+  private frameUploadBudget = Number.POSITIVE_INFINITY;
+  private initialPackDone = false;
   private readonly spriteHandles = new Map<string, SpriteAtlasHandle>();
+  private readonly overflowedSpriteKeys = new Set<string>();
   private readonly shelf: ShelfState = { layer: 0, curX: ATLAS_PAD, curY: ATLAS_PAD, rowH: 0 };
   private readonly uploadScratchCanvas: HTMLCanvasElement;
   private readonly uploadScratchCtx: CanvasRenderingContext2D;
@@ -1326,6 +1666,9 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private readonly atlasBudget: WebGL2AtlasBudget;
   private nextSpriteId = 0;
   private contextRestoreCount = 0;
+  private observedCssW = 0;
+  private observedCssH = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   // Offscreen Scene & Bloom FBOs
   private readonly useHalfFloatFbo: boolean;
@@ -1382,12 +1725,38 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       this.gpuDevice.supportsHalfFloatHdr
     );
     this.useHalfFloatFbo = this.atlasBudget.useHalfFloatFbo;
+    this.gpuCompressedSupport = detectGpuCompressedSupport(gl);
     this.spineAdapter = new SpineSlotAdapter(gl);
+    this.materialMaps.onMaterialReady = (key) => {
+      this.uploadAuthoredMaterialForKey(key);
+    };
+    void this.materialMaps.preloadManifest();
+    void this.tryPreloadKtx2AtlasBundle();
+    this.preloadParticleAtlas();
 
     this.uploadScratchCanvas = document.createElement('canvas');
-    this.uploadScratchCanvas.width = 512;
-    this.uploadScratchCanvas.height = 512;
+    this.uploadScratchCanvas.width = 256;
+    this.uploadScratchCanvas.height = 256;
     this.uploadScratchCtx = this.uploadScratchCanvas.getContext('2d')!;
+
+    if (
+      typeof ResizeObserver !== 'undefined' &&
+      typeof Element !== 'undefined'
+    ) {
+      const targetEl = canvas.parentElement ?? canvas;
+      if (targetEl instanceof Element) {
+        this.resizeObserver = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const cr = entry.contentRect;
+            if (cr.width > 0 && cr.height > 0) {
+              this.observedCssW = cr.width;
+              this.observedCssH = cr.height;
+            }
+          }
+        });
+        this.resizeObserver.observe(targetEl);
+      }
+    }
 
     this.initGpuResources();
   }
@@ -1412,8 +1781,14 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     this.bloomFboB = null;
     this.bloomTexB = null;
     this.uploadedStaticGen = -1;
+    this.particleAtlasTex = null;
+    this.particleAtlasReady = false;
+    this.ktx2ActiveFamily = null;
     this.invalidateSpriteAtlas();
     this.initGpuResources();
+    if (this.particleAtlasImg) {
+      this.uploadParticleAtlasTexture(this.particleAtlasImg);
+    }
     this.spineAdapter.rebuildGpuResources();
   }
 
@@ -1612,20 +1987,210 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     return loc;
   }
 
+  /**
+   * Pillar 2: Hardware-Compressed KTX2 `TEXTURE_2D_ARRAY` Runtime Preloader.
+   * When offline `toktx` layers exist in `public/atlases/atlas-manifest.json`, allocates a single
+   * hardware-compressed GPU array (`ASTC 4x4` / `BC7` / `ETC2`) with pre-baked mipmaps (-75% VRAM)
+   * and populates `uvTableData` in one shot. Falls back seamlessly to dynamic WebP packing when absent.
+   */
+  private async tryPreloadKtx2AtlasBundle(): Promise<void> {
+    if (typeof fetch === 'undefined' || this.gpuCompressedSupport.preferredFamily === 'rgba8-fallback') {
+      return;
+    }
+    try {
+      const envBase =
+        typeof import.meta !== 'undefined' &&
+        (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL;
+      const base =
+        envBase && envBase !== '/'
+          ? (envBase.endsWith('/') ? envBase : `${envBase}/`)
+          : '/game/trang-trai-hang-soc/';
+      const res = await fetch(`${base}atlases/atlas-manifest.json`, { cache: 'default' });
+      if (!res.ok) return;
+      const manifest = (await res.json()) as OfflineAtlasManifest;
+      const variant = selectKtx2AtlasVariant(manifest, this.gpuCompressedSupport);
+      if (!variant || manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
+
+      const buffers = await Promise.all(
+        variant.urls.slice(0, manifest.layers).map(async (rel) => {
+          const r = await fetch(`${base}atlases/${rel}`, { cache: 'default' });
+          return r.ok ? r.arrayBuffer() : null;
+        })
+      );
+      if (buffers.some((b) => !b)) return;
+
+      const gl = this.gl;
+      const mipLevels = Math.max(1, Math.min(manifest.ktx2MipLevels ?? ALBEDO_MIP_LEVELS, 12));
+      const compressedTex = gl.createTexture();
+      if (!compressedTex) return;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, compressedTex);
+      gl.texStorage3D(
+        gl.TEXTURE_2D_ARRAY,
+        mipLevels,
+        variant.internalFormat,
+        manifest.atlasSize,
+        manifest.atlasSize,
+        manifest.layers
+      );
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      for (let l = 0; l < manifest.layers; l++) {
+        const ok = uploadPretranscodedKtx2Layer(gl, compressedTex, l, variant.internalFormat, buffers[l]!);
+        if (!ok) {
+          gl.deleteTexture(compressedTex);
+          return;
+        }
+      }
+
+      // Swap live albedo array texture to hardware-compressed KTX2 array & bake half-res normals on GPU
+      gl.deleteTexture(this.albedoArrayTex);
+      this.albedoArrayTex = compressedTex;
+      this.ktx2ActiveFamily = variant.family;
+      this.spriteHandles.clear();
+      this.spriteAtlasRects.clear();
+      this.nextSpriteId = 0;
+
+      for (const entry of manifest.entries) {
+        if (this.nextSpriteId >= MAX_PACKED_SPRITES) break;
+        const id = this.nextSpriteId++;
+        const r0 = id * 4;
+        this.uvTableData[r0] = (entry.x + 0.5) / ATLAS_SIZE;
+        this.uvTableData[r0 + 1] = (entry.y + 0.5) / ATLAS_SIZE;
+        this.uvTableData[r0 + 2] = (entry.x + entry.w - 0.5) / ATLAS_SIZE;
+        this.uvTableData[r0 + 3] = (entry.y + entry.h - 0.5) / ATLAS_SIZE;
+        const r1 = (MAX_PACKED_SPRITES + id) * 4;
+        this.uvTableData[r1] = entry.layer;
+        this.uvTableData[r1 + 1] = entry.origW / Math.max(1, entry.origH);
+        this.uvTableData[r1 + 2] = canSpriteReceiveWinterSnowCap(entry.key) ? 1.0 : 0.0;
+        this.uvTableData[r1 + 3] = shouldCleanseSpriteBakedHalo(entry.key) ? 1.0 : 0.0;
+        this.spriteAtlasRects.set(entry.key, {
+          x: entry.x,
+          y: entry.y,
+          pw: entry.w,
+          ph: entry.h,
+          layer: entry.layer,
+        });
+        this.spriteHandles.set(entry.key, { id, width: entry.origW, height: entry.origH });
+      }
+      this.uvTableDirty = true;
+      this.albedoMipDirty = false;
+      this.hasGeneratedInitialMipmaps = true;
+
+      // Bake PBR-Lite half-res Normal + Specular + Emissive for every KTX2-packed entry on GPU
+      const nSize = this.atlasBudget.normalAtlasSize;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bakeFbo);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.bakeNormalProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
+      gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uAlbedo'), 0);
+      gl.uniform2f(this.uLoc(this.bakeNormalProg, 'uTexel'), 1 / ATLAS_SIZE, 1 / ATLAS_SIZE);
+      gl.viewport(0, 0, nSize, nSize);
+      gl.bindVertexArray(this.emptyVao);
+      for (const entry of manifest.entries) {
+        if (entry.layer >= this.atlasBudget.atlasLayers) continue;
+        const lightingProfile = getSpriteLightingProfile(entry.key);
+        const baseSpec = computeSurfaceSpecularWeight(entry.key, lightingProfile);
+        const nx = Math.max(0, Math.floor(entry.x * 0.5) - 1);
+        const ny = Math.max(0, Math.floor(entry.y * 0.5) - 1);
+        const nw = Math.min(nSize - nx, Math.ceil(entry.w * 0.5) + 2);
+        const nh = Math.min(nSize - ny, Math.ceil(entry.h * 0.5) + 2);
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.normalEmissiveArrayTex, 0, entry.layer);
+        gl.scissor(nx, ny, nw, nh);
+        gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uLayer'), entry.layer);
+        gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uLightingProfile'), lightingProfile);
+        gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uBaseSpecular'), baseSpec);
+        gl.uniform4f(
+          this.uLoc(this.bakeNormalProg, 'uSpriteBounds'),
+          entry.x / ATLAS_SIZE,
+          entry.y / ATLAS_SIZE,
+          entry.w / ATLAS_SIZE,
+          entry.h / ATLAS_SIZE
+        );
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    } catch {
+      // Seamless fallback to dynamic WebP atlas packing
+    }
+  }
+
+  private preloadParticleAtlas(): void {
+    if (typeof Image === 'undefined') return;
+    const envBase =
+      typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL;
+    const base =
+      envBase && envBase !== '/'
+        ? (envBase.endsWith('/') ? envBase : `${envBase}/`)
+        : '/game/trang-trai-hang-soc/';
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (img.naturalWidth > 0) {
+        this.particleAtlasImg = img;
+        this.uploadParticleAtlasTexture(img);
+      }
+    };
+    img.src = `${base}paintings/fx_particle_atlas.webp`;
+  }
+
+  private uploadParticleAtlasTexture(img: HTMLImageElement): void {
+    const gl = this.gl;
+    if (this.particleAtlasTex) {
+      gl.deleteTexture(this.particleAtlasTex);
+    }
+    const tex = gl.createTexture();
+    if (!tex) return;
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    this.particleAtlasTex = tex;
+    this.particleAtlasReady = true;
+  }
+
+  public getActiveCompressedTextureFamily(): 'astc' | 'bc7' | 'etc2' | 'rgba8-fallback' {
+    return this.ktx2ActiveFamily ?? 'rgba8-fallback';
+  }
+
   public invalidateSpriteAtlas(): void {
     this.spriteHandles.clear();
+    this.spriteAtlasRects.clear();
+    this.overflowedSpriteKeys.clear();
     this.shelf.layer = 0;
     this.shelf.curX = ATLAS_PAD;
     this.shelf.curY = ATLAS_PAD;
     this.shelf.rowH = 0;
     this.nextSpriteId = 0;
+    this.uvTableData.fill(0);
     this.uvTableDirty = true;
+    this.albedoMipDirty = false;
+    this.hasGeneratedInitialMipmaps = false;
+    this.framesSinceLastMipGen = 0;
+    this.initialPackDone = false;
   }
 
   public resolve(key: string): SpriteAtlasHandle | undefined {
     const existing = this.spriteHandles.get(key);
     if (existing) return existing;
-    if (this.nextSpriteId >= MAX_PACKED_SPRITES) return undefined;
+    if (this.overflowedSpriteKeys.has(key)) return undefined;
+    if (this.nextSpriteId >= MAX_PACKED_SPRITES) {
+      this.overflowedSpriteKeys.add(key);
+      return undefined;
+    }
+    if (this.uploadsThisFrame >= this.frameUploadBudget) return undefined;
 
     if (key.startsWith('conn:')) {
       const parts = key.split(':');
@@ -1652,11 +2217,13 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   }
 
   private packSpriteIntoArray(key: string, src: SpriteSource): SpriteAtlasHandle | undefined {
+    // Hardware-compressed KTX2 array textures cannot accept uncompressed texSubImage3D uploads
+    if (this.ktx2ActiveFamily !== null) return undefined;
     const rawW = src.width;
     const rawH = src.height;
     if (!rawW || !rawH) return undefined;
 
-    const maxDim = this.atlasBudget.spriteMaxDim;
+    const maxDim = resolveWebGL2SpriteMaxDim(key, this.atlasBudget.spriteMaxDim);
     const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
     const pw = Math.max(4, Math.round(rawW * scale));
     const ph = Math.max(4, Math.round(rawH * scale));
@@ -1667,7 +2234,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       this.shelf.rowH = 0;
     }
     if (this.shelf.curY + ph + ATLAS_PAD > ATLAS_SIZE) {
-      if (this.shelf.layer + 1 >= this.atlasBudget.atlasLayers) return undefined;
+      if (this.shelf.layer + 1 >= this.atlasBudget.atlasLayers) {
+        this.overflowedSpriteKeys.add(key);
+        return undefined;
+      }
       this.shelf.layer += 1;
       this.shelf.curX = ATLAS_PAD;
       this.shelf.curY = ATLAS_PAD;
@@ -1683,17 +2253,16 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     const gl = this.gl;
     let uploadSrc: TexImageSource = src;
     if (scale < 1) {
-      if (this.uploadScratchCanvas.width < pw || this.uploadScratchCanvas.height < ph) {
-        this.uploadScratchCanvas.width = Math.max(pw, 1024);
-        this.uploadScratchCanvas.height = Math.max(ph, 1024);
+      if (this.uploadScratchCanvas.width !== pw || this.uploadScratchCanvas.height !== ph) {
+        this.uploadScratchCanvas.width = pw;
+        this.uploadScratchCanvas.height = ph;
+      } else {
+        this.uploadScratchCtx.clearRect(0, 0, pw, ph);
       }
-      this.uploadScratchCtx.clearRect(0, 0, pw, ph);
+      this.uploadScratchCtx.imageSmoothingEnabled = true;
+      this.uploadScratchCtx.imageSmoothingQuality = 'high';
       this.uploadScratchCtx.drawImage(src, 0, 0, pw, ph);
-      const subCanvas = document.createElement('canvas');
-      subCanvas.width = pw;
-      subCanvas.height = ph;
-      subCanvas.getContext('2d')!.drawImage(this.uploadScratchCanvas, 0, 0, pw, ph, 0, 0, pw, ph);
-      uploadSrc = subCanvas;
+      uploadSrc = this.uploadScratchCanvas;
     }
 
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
@@ -1713,46 +2282,56 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     );
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
     this.albedoMipDirty = true;
+    this.uploadsThisFrame += 1;
 
-    // GPU-bake 2.5D Normal + Window Emissive strictly inside the newly uploaded rect at half-res (1024x1024 = -75% VRAM)!
+    // GPU-bake 2.5D Normal + PBR-Lite Specular + Window Emissive strictly inside the newly uploaded rect at half-res (1024x1024 = -75% VRAM)!
     const nSize = this.atlasBudget.normalAtlasSize;
-    const nx = Math.max(0, Math.floor(x * 0.5) - 1);
-    const ny = Math.max(0, Math.floor(y * 0.5) - 1);
-    const nw = Math.min(nSize - nx, Math.ceil(pw * 0.5) + 2);
-    const nh = Math.min(nSize - ny, Math.ceil(ph * 0.5) + 2);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.bakeFbo);
-    gl.framebufferTextureLayer(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      this.normalEmissiveArrayTex,
-      0,
-      layer
-    );
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(nx, ny, nw, nh);
-    gl.disable(gl.BLEND);
-    gl.useProgram(this.bakeNormalProg);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
-    // Sample base level 0 of albedo during normal bake (before mipmaps regenerate)
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uAlbedo'), 0);
-    gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uLayer'), layer);
-    gl.uniform2f(this.uLoc(this.bakeNormalProg, 'uTexel'), 1 / ATLAS_SIZE, 1 / ATLAS_SIZE);
-    gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uLightingProfile'), getSpriteLightingProfile(key));
-    gl.uniform4f(
-      this.uLoc(this.bakeNormalProg, 'uSpriteBounds'),
-      x / ATLAS_SIZE,
-      y / ATLAS_SIZE,
-      pw / ATLAS_SIZE,
-      ph / ATLAS_SIZE
-    );
-    gl.viewport(0, 0, nSize, nSize);
-    gl.bindVertexArray(this.emptyVao);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const lightingProfile = getSpriteLightingProfile(key);
+    const baseSpec = computeSurfaceSpecularWeight(key, lightingProfile);
+    this.spriteAtlasRects.set(key, { x, y, pw, ph, layer });
+
+    const uploadedAuthored = this.uploadAuthoredMaterialForKey(key);
+    if (!uploadedAuthored) {
+      this.materialMaps.requestLoad(key);
+      const nx = Math.max(0, Math.floor(x * 0.5) - 1);
+      const ny = Math.max(0, Math.floor(y * 0.5) - 1);
+      const nw = Math.min(nSize - nx, Math.ceil(pw * 0.5) + 2);
+      const nh = Math.min(nSize - ny, Math.ceil(ph * 0.5) + 2);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bakeFbo);
+      gl.framebufferTextureLayer(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        this.normalEmissiveArrayTex,
+        0,
+        layer
+      );
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(nx, ny, nw, nh);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.bakeNormalProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
+      // Sample base level 0 of albedo during normal bake (before mipmaps regenerate)
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uAlbedo'), 0);
+      gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uLayer'), layer);
+      gl.uniform2f(this.uLoc(this.bakeNormalProg, 'uTexel'), 1 / ATLAS_SIZE, 1 / ATLAS_SIZE);
+      gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uLightingProfile'), lightingProfile);
+      gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uBaseSpecular'), baseSpec);
+      gl.uniform4f(
+        this.uLoc(this.bakeNormalProg, 'uSpriteBounds'),
+        x / ATLAS_SIZE,
+        y / ATLAS_SIZE,
+        pw / ATLAS_SIZE,
+        ph / ATLAS_SIZE
+      );
+      gl.viewport(0, 0, nSize, nSize);
+      gl.bindVertexArray(this.emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
 
     const id = this.nextSpriteId++;
     const r0 = id * 4;
@@ -1771,6 +2350,57 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     const handle: SpriteAtlasHandle = { id, width: rawW, height: rawH };
     this.spriteHandles.set(key, handle);
     return handle;
+  }
+
+  private uploadAuthoredMaterialForKey(key: string): boolean {
+    const mat = this.materialMaps.getLoaded(key);
+    const rect = this.spriteAtlasRects.get(key);
+    if (!mat || !rect || (!mat.normalImg && !mat.maskImg)) return false;
+
+    const nSize = this.atlasBudget.normalAtlasSize;
+    const nx = Math.max(0, Math.floor(rect.x * 0.5));
+    const ny = Math.max(0, Math.floor(rect.y * 0.5));
+    const nw = Math.max(2, Math.min(nSize - nx, Math.ceil(rect.pw * 0.5)));
+    const nh = Math.max(2, Math.min(nSize - ny, Math.ceil(rect.ph * 0.5)));
+
+    const readRgba = (img: HTMLImageElement | null): Uint8ClampedArray | null => {
+      if (!img) return null;
+      if (this.uploadScratchCanvas.width !== nw || this.uploadScratchCanvas.height !== nh) {
+        this.uploadScratchCanvas.width = nw;
+        this.uploadScratchCanvas.height = nh;
+      } else {
+        this.uploadScratchCtx.clearRect(0, 0, nw, nh);
+      }
+      this.uploadScratchCtx.imageSmoothingEnabled = true;
+      this.uploadScratchCtx.imageSmoothingQuality = 'high';
+      this.uploadScratchCtx.drawImage(img, 0, 0, nw, nh);
+      return this.uploadScratchCtx.getImageData(0, 0, nw, nh).data;
+    };
+
+    try {
+      const normalRgba = readRgba(mat.normalImg);
+      const maskRgba = readRgba(mat.maskImg);
+      const fallbackSpec = computeSurfaceSpecularWeight(key, getSpriteLightingProfile(key));
+      const packed = packAuthoredNormalAndMaskRgba(normalRgba, maskRgba, nw, nh, fallbackSpec);
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.normalEmissiveArrayTex);
+      gl.texSubImage3D(
+        gl.TEXTURE_2D_ARRAY,
+        0,
+        nx,
+        ny,
+        rect.layer,
+        nw,
+        nh,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        packed
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private ensureRenderTargets(pixelW: number, pixelH: number): void {
@@ -1853,20 +2483,22 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       unlockedSet.add(sim.state.unlockedZones[i]);
     }
 
-    // 1. Locked Zone Plaques
+    // 1. Locked Zone Plaques (uses identical HUD-safe clearance as `cropsDrawLockedZonePlaque`)
     if (!sim.state.sandboxMode && !sim.isVisitingNeighbor) {
       for (const z of ZONES) {
         if (unlockedSet.has(z.id)) continue;
         const cx = (z.x1 + z.x2 + 1) * 0.5;
         const cy = (z.y1 + z.y2 + 1) * 0.5;
-        const pt = gridToScreen(cx, cy, cam, cssW, cssH, 0);
-        if (pt.sx >= -120 && pt.sx <= cssW + 120 && pt.sy >= -120 && pt.sy <= cssH + 120) {
+        const rawPt = gridToScreen(cx, cy, cam, cssW, cssH, 14);
+        if (rawPt.sx >= -140 && rawPt.sx <= cssW + 140 && rawPt.sy >= -100 && rawPt.sy <= cssH + 100) {
+          const estW = Math.max(186, Math.ceil((z.name.length + 3) * 7.5) + 28);
+          const safePt = computeSafeZonePlaquePosition(rawPt.sx, rawPt.sy, estW, 56, cssW, cssH);
           out.push({
             kind: 'zone_plaque',
             id: z.id,
-            sx: pt.sx,
-            sy: pt.sy,
-            radius: Math.max(28, 42 * zoom),
+            sx: safePt.sx,
+            sy: safePt.sy,
+            radius: Math.max(36, 56 * Math.min(1, zoom + 0.15)),
           });
         }
       }
@@ -1890,7 +2522,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       if (sx < -220 || sx > cssW + 220 || syBottom < -60 || syBottom > cssH + 280) continue;
 
       const footprintPx = (bw + bh) * (TILE_W * 0.5) * zoom;
-      const scaleMult = item.spriteScale ?? (item.width !== item.height ? 1.0 : 1.05);
+      const scaleMult = nowMs < b.constructEndsAt ? 1.04 : getHarmonizedSpriteScale(item);
       const activeKey =
         nowMs < b.constructEndsAt
           ? 'prop_construction_site'
@@ -2022,8 +2654,14 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     if (this.gpuDevice.contextLost) return;
     const gl = this.gl;
     const profile = GPU_QUALITY_PROFILES[settings.qualityTier];
-    const cssW = Math.max(1, this.canvas.parentElement?.clientWidth || window.innerWidth);
-    const cssH = Math.max(1, this.canvas.parentElement?.clientHeight || window.innerHeight);
+    let cssW = this.observedCssW;
+    let cssH = this.observedCssH;
+    if (cssW <= 0 || cssH <= 0) {
+      cssW = Math.max(1, this.canvas.parentElement?.clientWidth || window.innerWidth);
+      cssH = Math.max(1, this.canvas.parentElement?.clientHeight || window.innerHeight);
+      this.observedCssW = cssW;
+      this.observedCssH = cssH;
+    }
     const effectiveDprCap = overlay?.adaptiveDprCap
       ? Math.min(profile.dprCap, overlay.adaptiveDprCap)
       : profile.dprCap;
@@ -2051,6 +2689,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     this.lastFrameTs = nowMs;
 
     const t0 = performance.now();
+    this.uploadsThisFrame = 0;
+    this.frameUploadBudget = this.initialPackDone
+      ? STREAMING_UPLOADS_PER_FRAME
+      : Number.POSITIVE_INFINITY;
     this.snapshot.collect(
       sim,
       cam,
@@ -2064,6 +2706,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       settings.lumosWandEnabled,
       overlay
     );
+    this.frameUploadBudget = Number.POSITIVE_INFINITY;
+    if (!this.initialPackDone && this.nextSpriteId > 0) {
+      this.initialPackDone = true;
+    }
     if (overlay?.hotspotsOut) {
       this.syncInteractiveHotspots(
         sim,
@@ -2078,9 +2724,22 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     const cpuCollectMs = performance.now() - t0;
 
     if (this.albedoMipDirty) {
+      this.framesSinceLastMipGen += 1;
+      const shouldRegenMips =
+        !this.hasGeneratedInitialMipmaps ||
+        this.uploadsThisFrame === 0 ||
+        this.framesSinceLastMipGen >= MIPMAP_COALESCE_FRAMES;
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-      this.albedoMipDirty = false;
+      if (shouldRegenMips) {
+        gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        this.albedoMipDirty = false;
+        this.hasGeneratedInitialMipmaps = true;
+        this.framesSinceLastMipGen = 0;
+      } else {
+        // Sample level 0 cleanly while incremental streaming uploads coalesce before mip regen
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
     }
 
     if (this.uvTableDirty) {
@@ -2227,13 +2886,25 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     drawCalls++;
 
-    // PASS 2: Isometric Terrain + Cobblestone Paths + Cloud Shadows + Ground Light Pools
+    // PASS 2: Isometric Terrain + Cobblestone Paths + Dappled Cloud Shadows + Ground Light Pools
+    const cloudShadowStrength =
+      p === 'night' || winterSnowAmount > 0.5
+        ? 0.0
+        : isRain
+          ? 0.055
+          : w === 'cloudy'
+            ? 0.13
+            : p === 'day'
+              ? 0.11
+              : 0.095;
     if (this.snapshot.terrainCount > 0) {
       gl.useProgram(this.terrainProg);
       gl.uniform3f(this.uLoc(this.terrainProg, 'uCamera'), renderCamX, renderCamY, cam.zoom);
       gl.uniform2f(this.uLoc(this.terrainProg, 'uViewport'), cssW, cssH);
       gl.uniform1f(this.uLoc(this.terrainProg, 'uTime'), timeSec);
       gl.uniform1f(this.uLoc(this.terrainProg, 'uWinterSnow'), winterSnowAmount);
+      gl.uniform1f(this.uLoc(this.terrainProg, 'uRainWetness'), isRain ? 1.0 : 0.0);
+      gl.uniform1f(this.uLoc(this.terrainProg, 'uCloudShadowStrength'), cloudShadowStrength);
       gl.uniform3fv(this.uLoc(this.terrainProg, 'uAmbientTint'), ambient);
       gl.uniform1i(this.uLoc(this.terrainProg, 'uLightCount'), lc);
       if (lc > 0) {
@@ -2353,6 +3024,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       gl.uniform1f(this.uLoc(this.sceneProg, 'uNormalStrength'), settings.normalStrength);
       gl.uniform1f(this.uLoc(this.sceneProg, 'uWindowGlowStrength'), winGlow);
       gl.uniform1f(this.uLoc(this.sceneProg, 'uWinterSnow'), winterSnowAmount);
+      gl.uniform1f(this.uLoc(this.sceneProg, 'uRainWetness'), isRain ? 1.0 : 0.0);
       gl.uniform1i(this.uLoc(this.sceneProg, 'uLightCount'), lc);
       if (lc > 0) {
         gl.uniform4fv(this.uLoc(this.sceneProg, 'uLightPosRad'), this.lightPosUniform);
@@ -2398,20 +3070,28 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       }
     }
 
-    // PASS 6: World-Space Snowflakes (Alpha-Blended Frost Rim + Crystal Core) or Additive HDR Fireflies
+    // PASS 6: Unified Dual-Blend Premultiplied Particle Sprite-Sheet Atlas
+    // (Footprints, Billowing Chimney Smoke, Crystalline Snow, Spring Petals, Autumn Leaves + Additive HDR Fireflies in 1 draw call!)
     if (this.snapshot.particleCount > 0) {
       const snowParticles = winterSnowAmount > 0.5 || isSnow;
-      if (snowParticles) {
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      } else {
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      }
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(this.particleProg);
       gl.uniform3f(this.uLoc(this.particleProg, 'uCamera'), renderCamX, renderCamY, cam.zoom);
       gl.uniform2f(this.uLoc(this.particleProg, 'uViewport'), cssW, cssH);
       gl.uniform1f(this.uLoc(this.particleProg, 'uIsSnow'), snowParticles ? 1.0 : 0.0);
+      gl.uniform1f(this.uLoc(this.particleProg, 'uWinterSnow'), winterSnowAmount);
+      gl.uniform1f(
+        this.uLoc(this.particleProg, 'uHasParticleAtlas'),
+        this.particleAtlasReady && this.particleAtlasTex ? 1.0 : 0.0
+      );
+      if (this.particleAtlasReady && this.particleAtlasTex) {
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, this.particleAtlasTex);
+        gl.uniform1i(this.uLoc(this.particleProg, 'uParticleAtlas'), 4);
+      }
       gl.bindVertexArray(this.particleVao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.snapshot.particleCount);
+      gl.activeTexture(gl.TEXTURE0);
       drawCalls++;
     }
 
@@ -2493,6 +3173,11 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   }
 
   public destroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.snapshot.destroy();
+    this.uploadScratchCanvas.width = 1;
+    this.uploadScratchCanvas.height = 1;
     const gl = this.gl;
     this.spineAdapter.destroy();
     gl.deleteProgram(this.bakeNormalProg);
@@ -2523,6 +3208,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     gl.deleteTexture(this.albedoArrayTex);
     gl.deleteTexture(this.normalEmissiveArrayTex);
     gl.deleteTexture(this.uvTableTex);
+    if (this.particleAtlasTex) {
+      gl.deleteTexture(this.particleAtlasTex);
+      this.particleAtlasTex = null;
+    }
     if (this.sceneColorTex) gl.deleteTexture(this.sceneColorTex);
     if (this.bloomTexA) gl.deleteTexture(this.bloomTexA);
     if (this.bloomTexB) gl.deleteTexture(this.bloomTexB);

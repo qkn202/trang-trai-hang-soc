@@ -1,8 +1,8 @@
 import { FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { GRID_SIZE } from '../data/zones';
 import type { ParkSimulation } from '../sim/simulation';
-import type { FarmCropId, FarmVisitorOffer } from '../types/game';
-import { Camera, ELEV_PX, gridToScreen, TILE_H } from './isometric';
+import type { ExpressCargoCrate, FarmCropId, FarmVisitorOffer, SoilFertilityTier } from '../types/game';
+import { Camera, ELEV_PX, gridToScreen, TILE_H, TILE_W } from './isometric';
 import type { IsometricRenderer } from './renderer';
 import type { SpriteSource } from './spriteLoader';
 
@@ -12,9 +12,11 @@ export interface HayDaySwipeTrailPoint {
   at: number;
 }
 
+export type HayDaySwipeTool = 'sickle' | 'water' | 'seed' | 'feed' | 'pasture_harvest';
+
 export interface HayDaySwipeVisualState {
   active: boolean;
-  tool: 'sickle' | 'water' | 'seed';
+  tool: HayDaySwipeTool;
   cropId?: FarmCropId | null;
   x: number;
   y: number;
@@ -328,7 +330,12 @@ function isCourtyardLayoutClear(sim: ParkSimulation, cand: CourtyardAnchor): boo
   return true;
 }
 
-function resolveCourtyardAnchor(sim: ParkSimulation): CourtyardAnchor {
+const courtyardAnchorCache = new WeakMap<
+  ParkSimulation,
+  { rev: number; count: number; anchor: CourtyardAnchor }
+>();
+
+function computeCourtyardAnchor(sim: ParkSimulation): CourtyardAnchor {
   const buildings = sim.state?.buildings ?? [];
   const burrow = buildings.find(
     (b) => b.itemId === 'burrow_house_canon' || b.itemId === 'weasley_burrow'
@@ -376,6 +383,18 @@ function resolveCourtyardAnchor(sim: ParkSimulation): CourtyardAnchor {
   return { gx: 15.5, gy: 25.5 };
 }
 
+function resolveCourtyardAnchor(sim: ParkSimulation): CourtyardAnchor {
+  const rev = sim.stateRevision ?? -1;
+  const count = sim.state?.buildings?.length ?? 0;
+  const cached = courtyardAnchorCache.get(sim);
+  if (cached && cached.rev === rev && cached.count === count) {
+    return cached.anchor;
+  }
+  const anchor = computeCourtyardAnchor(sim);
+  courtyardAnchorCache.set(sim, { rev, count, anchor });
+  return anchor;
+}
+
 function isOnScreen(
   sx: number,
   sy: number,
@@ -421,272 +440,433 @@ function drawRoadsideStandStall(
   const soldSlots = listedSlots.filter((s) => Boolean(s.soldAt));
   const hasAdvertisedActive = listedSlots.some((s) => Boolean(s.advertised) && !s.soldAt);
   const totalSoldSickle = soldSlots.reduce((acc, s) => acc + s.qty * s.unitPrice, 0);
+  const isWinter =
+    typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
+  const period =
+    typeof sim.getRealTimePeriod === 'function' ? sim.getRealTimePeriod() : isNight ? 'night' : 'day';
+  const showWarmLantern = isNight || period === 'dusk';
 
   const w = 68 * z;
   const h = 50 * z;
   const baseX = pt.sx;
   const baseY = pt.sy;
-  const counterTopY = baseY - h * 0.36;
-  const awningTopY = baseY - h * 1.02;
-  const awningBotY = baseY - h * 0.68;
+  let awningTopY = baseY - h * 1.02;
+  let tagRightX = baseX + w * 0.54 - 4 * z;
+
+  // Prefer real 2.5D hand-painted wooden stall WebP sprite (snow-draped chestnut stall in Yule winter,
+  // warm red-and-gold striped market cart in sunlit seasons) so Sạp Đầu Ngõ blends seamlessly with the valley!
+  const standSprite =
+    safeGetSprite(self, isWinter ? 'yule_roasted_chestnut_stand' : 'butterbeer_cart') ??
+    safeGetSprite(self, isWinter ? 'yule_vn_banh_mi_soymilk_cart' : 'yule_vn_grilled_corn_stall') ??
+    safeGetSprite(self, 'yule_roasted_chestnut_stand');
 
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // 1. Warm ambient occlusion ground shadow
-  ctx.fillStyle = isNight ? 'rgba(8, 13, 24, 0.48)' : 'rgba(32, 54, 18, 0.34)';
+  // 1. Warm ambient occlusion ground shadow + cozy seasonal ground cushion
+  ctx.fillStyle = isNight
+    ? 'rgba(8, 13, 24, 0.46)'
+    : isWinter
+      ? 'rgba(56, 86, 128, 0.26)'
+      : 'rgba(32, 54, 18, 0.32)';
   ctx.beginPath();
-  safeEllipse(ctx, baseX, baseY + 3 * z, w * 0.58, w * 0.23, 0, 0, Math.PI * 2);
+  safeEllipse(ctx, baseX, baseY + 3.5 * z, w * 0.62, w * 0.25, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle cozy stone/timber mat under stand feet
-  ctx.fillStyle = isNight ? 'rgba(104, 72, 42, 0.55)' : 'rgba(182, 132, 74, 0.42)';
-  ctx.beginPath();
-  safeEllipse(ctx, baseX, baseY + 1.5 * z, w * 0.48, w * 0.16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 2. Vertical timber posts supporting the awning
-  const postW = Math.max(3.4, 5.2 * z);
-  const leftPostX = baseX - w * 0.41;
-  const rightPostX = baseX + w * 0.41 - postW;
-  const postGrad = safeLinearGrad(
-    ctx,
-    leftPostX,
-    awningBotY,
-    leftPostX + postW,
-    awningBotY,
-    [
-      [0, '#a35d2b'],
-      [0.55, '#7c3f18'],
-      [1, '#582a0e'],
-    ],
-    '#7c3f18'
-  );
-  ctx.fillStyle = postGrad;
-  ctx.strokeStyle = '#3f1e0a';
-  ctx.lineWidth = Math.max(1.2, 1.6 * z);
-  for (const px of [leftPostX, rightPostX]) {
+  if (isWinter) {
+    // Soft sculpted snow cushion settling naturally around the cart base
+    ctx.fillStyle = isNight ? 'rgba(182, 206, 236, 0.42)' : 'rgba(255, 255, 255, 0.72)';
     ctx.beginPath();
-    safeRoundRect(ctx, px, awningBotY - 2 * z, postW, baseY - awningBotY + 3 * z, 1.6 * z);
+    safeEllipse(ctx, baseX - w * 0.14, baseY + 2.2 * z, w * 0.42, w * 0.15, -0.08, 0, Math.PI * 2);
+    safeEllipse(ctx, baseX + w * 0.20, baseY + 2.8 * z, w * 0.30, w * 0.12, 0.12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-  }
-
-  // Night warm lantern glow tucked beneath canopy
-  if (isNight) {
-    safeRadialGlow(self, ctx, baseX, counterTopY - 4 * z, w * 0.62, 'rgba(251, 191, 36, 0.44)');
-  }
-
-  // 3. Wooden counter skirt (slatted crate front) + honey-oak counter shelf
-  const skirtX = baseX - w * 0.44;
-  const skirtW = w * 0.88;
-  const skirtH = baseY - counterTopY + 1 * z;
-  ctx.fillStyle = safeLinearGrad(
-    ctx,
-    skirtX,
-    counterTopY,
-    skirtX,
-    baseY,
-    [
-      [0, '#b96f35'],
-      [1, '#8a4a1c'],
-    ],
-    '#a35d2b'
-  );
-  ctx.strokeStyle = '#47220b';
-  ctx.lineWidth = Math.max(1.3, 1.7 * z);
-  ctx.beginPath();
-  safeRoundRect(ctx, skirtX, counterTopY, skirtW, skirtH, 3 * z);
-  ctx.fill();
-  ctx.stroke();
-
-  // Plank slat dividers on front skirt
-  ctx.strokeStyle = 'rgba(63, 30, 10, 0.45)';
-  ctx.lineWidth = Math.max(0.9, 1.1 * z);
-  for (let i = 1; i <= 4; i++) {
-    const sx = skirtX + (skirtW * i) / 5;
+  } else {
+    // Subtle cozy timber/gravel welcome mat under stand feet
+    ctx.fillStyle = isNight ? 'rgba(104, 72, 42, 0.50)' : 'rgba(182, 132, 74, 0.38)';
     ctx.beginPath();
-    ctx.moveTo(sx, counterTopY + 4 * z);
-    ctx.lineTo(sx, baseY - 1.5 * z);
-    ctx.stroke();
+    safeEllipse(ctx, baseX, baseY + 1.8 * z, w * 0.50, w * 0.17, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Counter shelf tabletop (beveled warm oak plank overhanging slightly)
-  const shelfX = baseX - w * 0.48;
-  const shelfW = w * 0.96;
-  const shelfH = Math.max(5.5, 8.2 * z);
-  ctx.fillStyle = safeLinearGrad(
-    ctx,
-    shelfX,
-    counterTopY - shelfH * 0.55,
-    shelfX,
-    counterTopY + shelfH * 0.45,
-    [
-      [0, '#f3c785'],
-      [0.55, '#da9a52'],
-      [1, '#b16b2d'],
-    ],
-    '#da9a52'
-  );
-  ctx.strokeStyle = '#47220b';
-  ctx.lineWidth = Math.max(1.3, 1.7 * z);
-  ctx.beginPath();
-  safeRoundRect(ctx, shelfX, counterTopY - shelfH * 0.55, shelfW, shelfH, 2.5 * z);
-  ctx.fill();
-  ctx.stroke();
+  if (standSprite && typeof ctx.drawImage === 'function') {
+    const drawW = 72 * z;
+    const aspect = standSprite.height / Math.max(1, standSprite.width);
+    const drawH = drawW * aspect;
+    const drawLeft = baseX - drawW * 0.5;
+    const drawTop = baseY + 6 * z - drawH;
+    awningTopY = drawTop + drawH * 0.08;
+    tagRightX = baseX + drawW * 0.44;
 
-  // 4. Up to 4 mini-sprites of listed items displayed on the wooden counter
-  const shownSlots = listedSlots.slice(0, 4);
-  if (shownSlots.length > 0) {
-    const slotSpan = shelfW * 0.78;
-    const itemSz = Math.max(12, Math.min(18, 16 * z));
-    for (let i = 0; i < shownSlots.length; i++) {
-      const slot = shownSlots[i];
-      const frac = shownSlots.length === 1 ? 0.5 : i / (shownSlots.length - 1);
-      const ix = baseX - slotSpan * 0.5 + frac * slotSpan;
-      const iy = counterTopY - shelfH * 0.42;
+    // Subtle warm lantern glow tucked beneath eaves at dusk/night
+    if (showWarmLantern) {
+      safeRadialGlow(
+        self,
+        ctx,
+        baseX + drawW * 0.04,
+        drawTop + drawH * 0.48,
+        drawW * 0.68,
+        isNight ? 'rgba(251, 191, 36, 0.44)' : 'rgba(251, 191, 36, 0.26)'
+      );
+    }
 
-      // Tiny wooden crate shadow
-      ctx.fillStyle = 'rgba(54, 26, 8, 0.28)';
-      ctx.beginPath();
-      safeEllipse(ctx, ix, iy + 0.5 * z, itemSz * 0.38, itemSz * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.drawImage(standSprite, drawLeft, drawTop, drawW, drawH);
 
-      if (slot.soldAt) {
-        const coinSp = safeGetSprite(self, 'ui_icon_golden_sickle');
-        if (coinSp) {
-          ctx.drawImage(coinSp, ix - itemSz * 0.46, iy - itemSz * 0.9, itemSz * 0.92, itemSz * 0.92);
-        } else {
-          ctx.fillStyle = '#facc15';
-          ctx.strokeStyle = '#78350f';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(ix, iy - itemSz * 0.42, itemSz * 0.34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-      } else if (slot.itemId) {
-        const meta = getFarmItemMeta(slot.itemId);
-        const sp = safeGetSprite(self, meta.iconKey);
-        if (sp) {
-          ctx.drawImage(sp, ix - itemSz * 0.5, iy - itemSz * 0.96, itemSz, itemSz);
-        } else {
-          ctx.fillStyle = '#fde68a';
-          ctx.strokeStyle = '#78350f';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(ix, iy - itemSz * 0.45, itemSz * 0.34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+    // Warm fairy-light micro-glint beneath stall canopy at dusk/night
+    if (showWarmLantern) {
+      safeRadialGlow(
+        self,
+        ctx,
+        baseX + drawW * 0.14,
+        drawTop + drawH * 0.34,
+        drawW * 0.26,
+        'rgba(254, 240, 138, 0.36)'
+      );
+    }
+
+    // Dynamic listed item / sold coin badges floating neatly over the stall counter
+    const shownSlots = listedSlots.slice(0, 4);
+    if (shownSlots.length > 0) {
+      const badgeSz = Math.max(14, Math.min(20, 17 * z));
+      const badgeSpan = Math.min(drawW * 0.72, (shownSlots.length - 1) * (badgeSz * 0.92));
+      const badgeRowY = drawTop + drawH * 0.52;
+      for (let i = 0; i < shownSlots.length; i++) {
+        const slot = shownSlots[i];
+        const frac = shownSlots.length === 1 ? 0.5 : i / (shownSlots.length - 1);
+        const ix = baseX - badgeSpan * 0.5 + frac * badgeSpan;
+        const bob = self.reducedMotion ? 0 : Math.sin(now * 0.0045 + i * 1.1) * 1.4 * z;
+        const iy = badgeRowY + bob;
+        const medR = badgeSz * 0.56;
+
+        // Soft warm-parchment medallion backing so goods read crisply over painted cart details
+        ctx.fillStyle = slot.soldAt ? 'rgba(254, 249, 195, 0.95)' : 'rgba(255, 250, 238, 0.92)';
+        ctx.strokeStyle = slot.soldAt ? '#b45309' : '#6b4b32';
+        ctx.lineWidth = Math.max(1.0, 1.3 * z);
+        ctx.beginPath();
+        ctx.arc(ix, iy, medR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (slot.soldAt) {
+          const coinSp = safeGetSprite(self, 'ui_icon_golden_sickle');
+          if (coinSp) {
+            ctx.drawImage(coinSp, ix - badgeSz * 0.42, iy - badgeSz * 0.42, badgeSz * 0.84, badgeSz * 0.84);
+          } else {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(ix, iy, badgeSz * 0.30, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (slot.itemId) {
+          const meta = getFarmItemMeta(slot.itemId);
+          const sp = safeGetSprite(self, meta.iconKey);
+          if (sp) {
+            ctx.drawImage(sp, ix - badgeSz * 0.44, iy - badgeSz * 0.44, badgeSz * 0.88, badgeSz * 0.88);
+          } else {
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(ix, iy, badgeSz * 0.30, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
     }
-  } else {
-    // Cozy empty woven display baskets so the stand feels warm & lived-in even before listing
-    for (const dir of [-1, 1] as const) {
-      const bx = baseX + dir * w * 0.18;
-      const by = counterTopY - shelfH * 0.46;
-      const bw = 12 * z;
-      const bh = 6.5 * z;
-      ctx.fillStyle = '#c88c44';
-      ctx.strokeStyle = '#5c3010';
-      ctx.lineWidth = Math.max(1, 1.3 * z);
+
+    // Crisp carved warm-wood hanging nameplate ("Sạp Đầu Ngõ") right beneath stall base — zero clipping!
+    if (z >= 0.68) {
+      const signLabel = 'Sạp Đầu Ngõ';
+      const fontPx = Math.max(8, Math.min(10.5, Math.round(8.8 * z)));
+      ctx.font = `800 ${fontPx}px ${FONT_FAMILY}`;
+      const measuredW = safeMeasureTextWidth(ctx, signLabel, fontPx * 0.56);
+      const signW = Math.max(66, Math.ceil(measuredW) + 16);
+      const signH = Math.max(14.5, 16.5 * z);
+      const signX = baseX - signW * 0.5;
+      const signY = baseY + 3.5 * z;
+
+      // Subtle cast shadow under wooden plaque
+      ctx.fillStyle = 'rgba(42, 22, 8, 0.24)';
       ctx.beginPath();
-      safeRoundRect(ctx, bx - bw * 0.5, by - bh, bw, bh, 2.2 * z);
+      safeRoundRect(ctx, signX, signY + 1.5 * z, signW, signH, 4 * z);
+      ctx.fill();
+
+      // Warm oak-framed cream nameplate
+      ctx.fillStyle = safeLinearGrad(
+        ctx,
+        signX,
+        signY,
+        signX,
+        signY + signH,
+        [
+          [0, '#fff9eb'],
+          [0.72, '#f7e5be'],
+          [1, '#e7c98f'],
+        ],
+        '#fdf3d7'
+      );
+      ctx.strokeStyle = '#6b4226';
+      ctx.lineWidth = Math.max(1.25, 1.6 * z);
+      ctx.beginPath();
+      safeRoundRect(ctx, signX, signY, signW, signH, 4 * z);
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = '#f5d491';
-      ctx.lineWidth = Math.max(0.8, 1 * z);
+
+      // Tiny warm brass rivets on plaque ends
+      ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.38, by - bh * 0.48);
-      ctx.lineTo(bx + bw * 0.38, by - bh * 0.48);
+      ctx.arc(signX + 4.2 * Math.max(0.85, z), signY + signH * 0.5, Math.max(1.1, 1.3 * z), 0, Math.PI * 2);
+      ctx.arc(signX + signW - 4.2 * Math.max(0.85, z), signY + signH * 0.5, Math.max(1.1, 1.3 * z), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4b2c16';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(signLabel, baseX, signY + signH * 0.5 + 0.5, signW - 14);
+    }
+  } else {
+    // Volumetric fallback while sprite is still streaming (or in headless test mocks where sprites return undefined)
+    const counterTopY = baseY - h * 0.36;
+    const awningBotY = baseY - h * 0.68;
+
+    // 2. Vertical timber posts supporting the awning
+    const postW = Math.max(3.4, 5.2 * z);
+    const leftPostX = baseX - w * 0.41;
+    const rightPostX = baseX + w * 0.41 - postW;
+    const postGrad = safeLinearGrad(
+      ctx,
+      leftPostX,
+      awningBotY,
+      leftPostX + postW,
+      awningBotY,
+      [
+        [0, '#a35d2b'],
+        [0.55, '#7c3f18'],
+        [1, '#582a0e'],
+      ],
+      '#7c3f18'
+    );
+    ctx.fillStyle = postGrad;
+    ctx.strokeStyle = '#5c3b22';
+    ctx.lineWidth = Math.max(0.95, 1.2 * z);
+    for (const px of [leftPostX, rightPostX]) {
+      ctx.beginPath();
+      safeRoundRect(ctx, px, awningBotY - 2 * z, postW, baseY - awningBotY + 3 * z, 1.6 * z);
+      ctx.fill();
       ctx.stroke();
     }
-  }
 
-  // 5. Red-and-cream striped Hay Day awning canopy with scalloped valance
-  const stripes = 6;
-  const topLeftX = baseX - w * 0.44;
-  const topW = w * 0.88;
-  const botLeftX = baseX - w * 0.54;
-  const botW = w * 1.08;
-  const scallopR = (botW / stripes) * 0.5;
+    // Dusk/night warm lantern glow tucked beneath canopy
+    if (showWarmLantern) {
+      safeRadialGlow(self, ctx, baseX, counterTopY - 4 * z, w * 0.62, 'rgba(251, 191, 36, 0.44)');
+    }
 
-  // Soft shadow cast by awning onto posts/counter
-  ctx.fillStyle = 'rgba(42, 18, 6, 0.22)';
-  ctx.fillRect(botLeftX + 3 * z, awningBotY, botW - 6 * z, 4.5 * z);
-
-  for (let i = 0; i < stripes; i++) {
-    const t0 = i / stripes;
-    const t1 = (i + 1) / stripes;
-    const isRed = i % 2 === 0;
-    const xTop0 = topLeftX + topW * t0;
-    const xTop1 = topLeftX + topW * t1;
-    const xBot0 = botLeftX + botW * t0;
-    const xBot1 = botLeftX + botW * t1;
-
-    ctx.fillStyle = isRed ? '#cb302b' : '#fff6e2';
+    // 3. Wooden counter skirt (slatted crate front) + honey-oak counter shelf
+    const skirtX = baseX - w * 0.44;
+    const skirtW = w * 0.88;
+    const skirtH = baseY - counterTopY + 1 * z;
+    ctx.fillStyle = safeLinearGrad(
+      ctx,
+      skirtX,
+      counterTopY,
+      skirtX,
+      baseY,
+      [
+        [0, '#b96f35'],
+        [1, '#8a4a1c'],
+      ],
+      '#a35d2b'
+    );
+    ctx.strokeStyle = '#5c3b22';
+    ctx.lineWidth = Math.max(0.95, 1.2 * z);
     ctx.beginPath();
-    ctx.moveTo(xTop0, awningTopY);
-    ctx.lineTo(xTop1, awningTopY);
-    ctx.lineTo(xBot1, awningBotY);
-    ctx.arc((xBot0 + xBot1) * 0.5, awningBotY, scallopR, 0, Math.PI, false);
+    safeRoundRect(ctx, skirtX, counterTopY, skirtW, skirtH, 3 * z);
+    ctx.fill();
+    ctx.stroke();
+
+    // Plank slat dividers on front skirt
+    ctx.strokeStyle = 'rgba(75, 49, 30, 0.34)';
+    ctx.lineWidth = Math.max(0.8, 0.95 * z);
+    for (let i = 1; i <= 4; i++) {
+      const sx = skirtX + (skirtW * i) / 5;
+      ctx.beginPath();
+      ctx.moveTo(sx, counterTopY + 4 * z);
+      ctx.lineTo(sx, baseY - 1.5 * z);
+      ctx.stroke();
+    }
+
+    // Counter shelf tabletop (beveled warm oak plank overhanging slightly)
+    const shelfX = baseX - w * 0.48;
+    const shelfW = w * 0.96;
+    const shelfH = Math.max(5.5, 8.2 * z);
+    ctx.fillStyle = safeLinearGrad(
+      ctx,
+      shelfX,
+      counterTopY - shelfH * 0.55,
+      shelfX,
+      counterTopY + shelfH * 0.45,
+      [
+        [0, '#f3c785'],
+        [0.55, '#da9a52'],
+        [1, '#b16b2d'],
+      ],
+      '#da9a52'
+    );
+    ctx.strokeStyle = '#5c3b22';
+    ctx.lineWidth = Math.max(0.95, 1.2 * z);
+    ctx.beginPath();
+    safeRoundRect(ctx, shelfX, counterTopY - shelfH * 0.55, shelfW, shelfH, 2.5 * z);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. Up to 4 mini-sprites of listed items displayed on the wooden counter
+    const shownSlots = listedSlots.slice(0, 4);
+    if (shownSlots.length > 0) {
+      const slotSpan = shelfW * 0.78;
+      const itemSz = Math.max(12, Math.min(18, 16 * z));
+      for (let i = 0; i < shownSlots.length; i++) {
+        const slot = shownSlots[i];
+        const frac = shownSlots.length === 1 ? 0.5 : i / (shownSlots.length - 1);
+        const ix = baseX - slotSpan * 0.5 + frac * slotSpan;
+        const iy = counterTopY - shelfH * 0.42;
+
+        ctx.fillStyle = 'rgba(54, 26, 8, 0.28)';
+        ctx.beginPath();
+        safeEllipse(ctx, ix, iy + 0.5 * z, itemSz * 0.38, itemSz * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (slot.soldAt) {
+          const coinSp = safeGetSprite(self, 'ui_icon_golden_sickle');
+          if (coinSp) {
+            ctx.drawImage(coinSp, ix - itemSz * 0.46, iy - itemSz * 0.9, itemSz * 0.92, itemSz * 0.92);
+          } else {
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(ix, iy - itemSz * 0.42, itemSz * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (slot.itemId) {
+          const meta = getFarmItemMeta(slot.itemId);
+          const sp = safeGetSprite(self, meta.iconKey);
+          if (sp) {
+            ctx.drawImage(sp, ix - itemSz * 0.5, iy - itemSz * 0.96, itemSz, itemSz);
+          } else {
+            ctx.fillStyle = '#fde68a';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(ix, iy - itemSz * 0.45, itemSz * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+    } else {
+      for (const dir of [-1, 1] as const) {
+        const bx = baseX + dir * w * 0.18;
+        const by = counterTopY - shelfH * 0.46;
+        const bw = 12 * z;
+        const bh = 6.5 * z;
+        ctx.fillStyle = '#c88c44';
+        ctx.strokeStyle = '#5c3010';
+        ctx.lineWidth = Math.max(0.95, 1.2 * z);
+        ctx.beginPath();
+        safeRoundRect(ctx, bx - bw * 0.5, by - bh, bw, bh, 2.2 * z);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#f5d491';
+        ctx.lineWidth = Math.max(0.8, 1 * z);
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.38, by - bh * 0.48);
+        ctx.lineTo(bx + bw * 0.38, by - bh * 0.48);
+        ctx.stroke();
+      }
+    }
+
+    // 5. Scalloped storybook awning canopy (festive red/pine in winter, red/cream in summer)
+    const stripes = 6;
+    const topLeftX = baseX - w * 0.44;
+    const topW = w * 0.88;
+    const botLeftX = baseX - w * 0.54;
+    const botW = w * 1.08;
+    const scallopR = (botW / stripes) * 0.5;
+
+    ctx.fillStyle = 'rgba(42, 18, 6, 0.22)';
+    ctx.fillRect(botLeftX + 3 * z, awningBotY, botW - 6 * z, 4.5 * z);
+
+    for (let i = 0; i < stripes; i++) {
+      const t0 = i / stripes;
+      const t1 = (i + 1) / stripes;
+      const isPrimary = i % 2 === 0;
+      const xTop0 = topLeftX + topW * t0;
+      const xTop1 = topLeftX + topW * t1;
+      const xBot0 = botLeftX + botW * t0;
+      const xBot1 = botLeftX + botW * t1;
+
+      ctx.fillStyle = isPrimary ? '#c4342d' : isWinter ? '#2c6b4b' : '#fff6e2';
+      ctx.beginPath();
+      ctx.moveTo(xTop0, awningTopY);
+      ctx.lineTo(xTop1, awningTopY);
+      ctx.lineTo(xBot1, awningBotY);
+      ctx.arc((xBot0 + xBot1) * 0.5, awningBotY, scallopR, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = isPrimary ? 'rgba(96, 20, 16, 0.38)' : 'rgba(138, 86, 40, 0.30)';
+      ctx.lineWidth = Math.max(0.75, 0.95 * z);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#5c3b22';
+    ctx.lineWidth = Math.max(1.05, 1.35 * z);
+    ctx.beginPath();
+    ctx.moveTo(topLeftX, awningTopY);
+    ctx.lineTo(topLeftX + topW, awningTopY);
+    ctx.lineTo(botLeftX + botW, awningBotY);
+    for (let i = stripes - 1; i >= 0; i--) {
+      const cx = botLeftX + (i + 0.5) * (botW / stripes);
+      ctx.arc(cx, awningBotY, scallopR, 0, Math.PI, false);
+    }
     ctx.closePath();
-    ctx.fill();
-
-    // Crisp seam between awning stripes
-    ctx.strokeStyle = isRed ? 'rgba(96, 20, 16, 0.45)' : 'rgba(138, 86, 40, 0.35)';
-    ctx.lineWidth = Math.max(0.8, 1 * z);
     ctx.stroke();
-  }
 
-  // Outer dark-brown storybook outline around the entire awning silhouette
-  ctx.strokeStyle = '#4a1d0c';
-  ctx.lineWidth = Math.max(1.6, 2.1 * z);
-  ctx.beginPath();
-  ctx.moveTo(topLeftX, awningTopY);
-  ctx.lineTo(topLeftX + topW, awningTopY);
-  ctx.lineTo(botLeftX + botW, awningBotY);
-  for (let i = stripes - 1; i >= 0; i--) {
-    const cx = botLeftX + (i + 0.5) * (botW / stripes);
-    ctx.arc(cx, awningBotY, scallopR, 0, Math.PI, false);
-  }
-  ctx.closePath();
-  ctx.stroke();
-
-  // Warm sunlit wood ridge beam capping the awning top
-  ctx.fillStyle = '#8b471b';
-  ctx.strokeStyle = '#3f1e0a';
-  ctx.lineWidth = Math.max(1.1, 1.4 * z);
-  ctx.beginPath();
-  safeRoundRect(ctx, topLeftX - 2 * z, awningTopY - 3.2 * z, topW + 4 * z, 4.4 * z, 2 * z);
-  ctx.fill();
-  ctx.stroke();
-
-  // 6. Mini wooden stall placard at medium/close zoom
-  if (z >= 0.72) {
-    const signW = Math.max(46, 54 * z);
-    const signH = Math.max(11, 13 * z);
-    const signY = baseY - skirtH * 0.48 - signH * 0.5;
-    ctx.fillStyle = '#fef6e0';
-    ctx.strokeStyle = '#5c2d0c';
-    ctx.lineWidth = Math.max(1.1, 1.3 * z);
+    // Soft snow cushion on fallback awning ridge in winter, or sunlit timber ridge in summer
+    ctx.fillStyle = isWinter ? '#f4f9ff' : '#8b471b';
+    ctx.strokeStyle = isWinter ? '#94b2d4' : '#5c3b22';
+    ctx.lineWidth = Math.max(0.9, 1.15 * z);
     ctx.beginPath();
-    safeRoundRect(ctx, baseX - signW * 0.5, signY, signW, signH, 3 * z);
+    safeRoundRect(ctx, topLeftX - 2 * z, awningTopY - 3.5 * z, topW + 4 * z, (isWinter ? 6.2 : 4.4) * z, 2.6 * z);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#5c2d0c';
-    ctx.font = `800 ${Math.max(8, Math.round(8.5 * z))}px ${FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Sạp Đầu Ngõ', baseX, signY + signH * 0.5 + 0.5);
+    // 6. Mini wooden stall placard at medium/close zoom
+    if (z >= 0.72) {
+      const signLabel = 'Sạp Đầu Ngõ';
+      const fontPx = Math.max(7.5, Math.min(9.5, Math.round(8.2 * z)));
+      ctx.font = `800 ${fontPx}px ${FONT_FAMILY}`;
+      const measuredW = safeMeasureTextWidth(ctx, signLabel, fontPx * 0.56);
+      const signW = Math.max(60, Math.ceil(measuredW) + 12);
+      const signH = Math.max(13, 15 * z);
+      const signY = baseY - skirtH * 0.48 - signH * 0.5;
+      ctx.fillStyle = '#fef6e0';
+      ctx.strokeStyle = '#5c3b22';
+      ctx.lineWidth = Math.max(0.95, 1.15 * z);
+      ctx.beginPath();
+      safeRoundRect(ctx, baseX - signW * 0.5, signY, signW, signH, 3 * z);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4b311e';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(signLabel, baseX, signY + signH * 0.5 + 0.5, signW - 8);
+    }
   }
 
   // 7. Advertised tag ("×3" with mini Daily Prophet icon) on awning corner
   if (hasAdvertisedActive) {
-    const tagX = botLeftX + botW - 4 * z;
+    const tagX = tagRightX;
     const tagY = awningTopY - 1 * z;
     const tagW = Math.max(36, 40 * z);
     const tagH = Math.max(17, 19 * z);
@@ -1909,6 +2089,126 @@ function drawSwipeSeedTool(
   ctx.restore();
 }
 
+const FEED_BUNDLE_ANGLES: ReadonlyArray<number> = [-0.36, 0, 0.36];
+
+function drawSwipeFeedTool(
+  self: IsometricRenderer,
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angleRad: number
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate?.(angleRad * 0.38);
+
+  // Warm sunlit golden-clover aura
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.34)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fffbeb';
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const wheatSp = safeGetSprite(self, 'ui_icon_crop_ottery_wheat');
+  if (wheatSp) {
+    ctx.drawImage(wheatSp, -13, -13, 26, 26);
+  } else {
+    // Crisp painted tied golden hay bundle
+    ctx.strokeStyle = '#78350f';
+    ctx.fillStyle = '#facc15';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < FEED_BUNDLE_ANGLES.length; i++) {
+      ctx.save();
+      ctx.rotate?.(FEED_BUNDLE_ANGLES[i]);
+      ctx.beginPath();
+      safeRoundRect(ctx, -3, -11, 6, 22, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Crimson binding ribbon at bundle waist
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-7, -2, 14, 4);
+  }
+
+  // Crisp 3-leaf lucky clover accent tucked on bottom-right rim
+  ctx.fillStyle = '#22c55e';
+  ctx.strokeStyle = '#14532d';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(10, 8, 3.6, 0, Math.PI * 2);
+  ctx.arc(14, 11, 3.4, 0, Math.PI * 2);
+  ctx.arc(8, 12, 3.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawSwipePastureHarvestTool(
+  self: IsometricRenderer,
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angleRad: number
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate?.(angleRad * 0.36);
+
+  // Soft cream-and-gold harvest aura
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.38)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fffdf4';
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const basketSp =
+    safeGetSprite(self, 'ui_icon_milk_wool') ?? safeGetSprite(self, 'ui_icon_egg_basket');
+  if (basketSp) {
+    ctx.drawImage(basketSp, -13, -13, 26, 26);
+  } else {
+    // Painted copper-trimmed milk pail / harvest basket
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -4, 7.5, Math.PI, 0, false);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(-8, -4);
+    ctx.lineTo(8, -4);
+    ctx.lineTo(6, 9);
+    ctx.lineTo(-6, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    safeEllipse(ctx, 0, -4, 7.6, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 function drawSwipeTrailAndTool(
   self: IsometricRenderer,
   swipeState: HayDaySwipeVisualState,
@@ -1934,13 +2234,29 @@ function drawSwipeTrailAndTool(
             badgeBg: '#14532d',
             badgeRim: '#4ade80',
           }
-        : {
-            main: '#fde047',
-            glow: 'rgba(253, 224, 71, 0.5)',
-            core: '#fffef2',
-            badgeBg: '#5c2d0c',
-            badgeRim: '#fde047',
-          };
+        : swipeState.tool === 'feed'
+          ? {
+              main: '#fbbf24',
+              glow: 'rgba(251, 191, 36, 0.48)',
+              core: '#fefce8',
+              badgeBg: '#78350f',
+              badgeRim: '#4ade80',
+            }
+          : swipeState.tool === 'pasture_harvest'
+            ? {
+                main: '#fde68a',
+                glow: 'rgba(253, 224, 71, 0.5)',
+                core: '#ffffff',
+                badgeBg: '#5c2d0c',
+                badgeRim: '#f59e0b',
+              }
+            : {
+                main: '#fde047',
+                glow: 'rgba(253, 224, 71, 0.5)',
+                core: '#fffef2',
+                badgeBg: '#5c2d0c',
+                badgeRim: '#fde047',
+              };
 
   const pts = Array.isArray(swipeState.points) ? swipeState.points : [];
 
@@ -1948,16 +2264,23 @@ function drawSwipeTrailAndTool(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // 1. Silky tapered ribbon arc along swipeState.points
+  // 1. Silky tapered ribbon arc along swipeState.points (zero-allocation index window)
   if (pts.length >= 2) {
-    const recentPts = pts.filter((p) => now - p.at <= SWIPE_TRAIL_MAX_AGE_MS + 80);
-    const trail = recentPts.length >= 2 ? recentPts : pts.slice(-8);
-    const total = trail.length - 1;
+    let startIdx = 0;
+    const cutoff = now - (SWIPE_TRAIL_MAX_AGE_MS + 80);
+    while (startIdx < pts.length && pts[startIdx].at < cutoff) {
+      startIdx++;
+    }
+    if (pts.length - startIdx < 2) {
+      startIdx = Math.max(0, pts.length - 8);
+    }
+    const count = pts.length - startIdx;
+    const total = count - 1;
 
-    for (let i = 0; i < total; i++) {
-      const p0 = trail[i];
-      const p1 = trail[i + 1];
-      const frac = (i + 1) / total; // 0 at tail -> 1 at pointer head
+    for (let k = 0; k < total; k++) {
+      const p0 = pts[startIdx + k];
+      const p1 = pts[startIdx + k + 1];
+      const frac = (k + 1) / total; // 0 at tail -> 1 at pointer head
       const ageFade = Math.max(0.15, Math.min(1, 1 - (now - p1.at) / (SWIPE_TRAIL_MAX_AGE_MS + 90)));
       const alpha = frac * ageFade;
       const width = self.reducedMotion ? 4.5 : 2 + Math.pow(frac, 1.35) * 10.5;
@@ -1994,15 +2317,15 @@ function drawSwipeTrailAndTool(
 
     // Crisp twinkle sparkles trailing behind the tool head
     if (!self.reducedMotion) {
-      const step = Math.max(1, Math.floor(trail.length / 4));
-      for (let i = Math.max(0, trail.length - 4 * step); i < trail.length - 1; i += step) {
-        const p = trail[i];
-        const side = i % 2 === 0 ? 1 : -1;
+      const step = Math.max(1, Math.floor(count / 4));
+      for (let k = Math.max(0, count - 4 * step); k < count - 1; k += step) {
+        const p = pts[startIdx + k];
+        const side = k % 2 === 0 ? 1 : -1;
         drawFourPointSparkle(
           ctx,
           p.sx + side * 8,
           p.sy - side * 6,
-          3.2 + (i / Math.max(1, trail.length)) * 2.8,
+          3.2 + (k / Math.max(1, count)) * 2.8,
           palette.core
         );
       }
@@ -2027,6 +2350,10 @@ function drawSwipeTrailAndTool(
     drawSwipeWaterTool(self, ctx, swipeState.x, swipeState.y, tiltAngle);
   } else if (swipeState.tool === 'seed') {
     drawSwipeSeedTool(self, ctx, swipeState.x, swipeState.y, swipeState.cropId, tiltAngle);
+  } else if (swipeState.tool === 'feed') {
+    drawSwipeFeedTool(self, ctx, swipeState.x, swipeState.y, tiltAngle);
+  } else if (swipeState.tool === 'pasture_harvest') {
+    drawSwipePastureHarvestTool(self, ctx, swipeState.x, swipeState.y, tiltAngle);
   } else {
     drawCurvedGoldenSickle(ctx, swipeState.x, swipeState.y, tiltAngle);
   }
@@ -2072,6 +2399,1074 @@ function drawSwipeTrailAndTool(
 }
 
 // ============================================================================
+// F. SHARED FARMLAND WET LOAM, SOIL FERTILITY TIER II-V PEGS & STAGE-1 SHOOTS
+// ============================================================================
+
+const STAGE1_SEEDLING_NORM: ReadonlyArray<readonly [number, number]> = [
+  [-0.22, -0.18],
+  [0.0, -0.26],
+  [0.22, -0.18],
+  [-0.28, 0.0],
+  [0.0, 0.0],
+  [0.28, 0.0],
+  [-0.20, 0.19],
+  [0.0, 0.25],
+  [0.20, 0.19],
+];
+
+const SOIL_TIER_LABELS: ReadonlyArray<string> = ['', '', 'II', 'III', 'IV', 'V'];
+
+function drawFarmlandSoilAndWaterVisuals(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number,
+  isWebgl2Overlay: boolean
+): void {
+  const buildings = sim.state?.buildings ?? [];
+  if (buildings.length === 0) return;
+
+  const ctx = self.ctx;
+  const z = cam.zoom;
+  const tSec = now * 0.001;
+  const maxPlots = 96;
+  let processed = 0;
+
+  for (let i = 0; i < buildings.length && processed < maxPlots; i++) {
+    const b = buildings[i];
+    if (now < b.constructEndsAt || b.awaitingUnveil) continue;
+    const item = getCatalogItem(b.itemId);
+    if (!item?.isFarmlandPlot) continue;
+
+    const fp =
+      typeof sim.getBuildingFootprint === 'function'
+        ? sim.getBuildingFootprint(item, b.rotation)
+        : { bw: item.width, bh: item.height };
+    const elev = getElevAt(sim, b.gx, b.gy);
+    const centerPt = gridToScreen(
+      b.gx + fp.bw * 0.5,
+      b.gy + fp.bh * 0.5,
+      cam,
+      viewW,
+      viewH,
+      elev * ELEV_PX
+    );
+    if (!isOnScreen(centerPt.sx, centerPt.sy, viewW, viewH, 90)) continue;
+    processed++;
+
+    const rx = (fp.bw + fp.bh) * 0.25 * TILE_W * 0.44 * z;
+    const ry = (fp.bw + fp.bh) * 0.25 * TILE_H * 0.44 * z;
+    const cx = centerPt.sx;
+    const cy = centerPt.sy;
+
+    const isGrowing = Boolean(b.cropId && b.cropReadyAt && now < b.cropReadyAt);
+
+    // 1. Rich darkened moist loam + sparkling cyan water-dew sheen on ALL watered growing plots
+    if (isGrowing && b.cropWateredBoost) {
+      ctx.save();
+      // Moist dark-loam diamond over plowed soil
+      ctx.fillStyle = 'rgba(26, 14, 6, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry * 0.92);
+      ctx.lineTo(cx + rx * 0.92, cy);
+      ctx.lineTo(cx, cy + ry * 0.92);
+      ctx.lineTo(cx - rx * 0.92, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle hydrated cyan soil sheen ribbon
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry * 0.72);
+      ctx.lineTo(cx + rx * 0.72, cy);
+      ctx.lineTo(cx, cy + ry * 0.72);
+      ctx.lineTo(cx - rx * 0.72, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3 sparkling cyan water-dew droplets glinting across moist ridges
+      const dewCount = z >= 0.62 ? 4 : 2;
+      for (let d = 0; d < dewCount; d++) {
+        const phase = self.reducedMotion ? 0.5 : (tSec * 1.45 + d * 0.27 + b.gx * 0.21 + b.gy * 0.13) % 1;
+        const tw = Math.sin(phase * Math.PI);
+        if (tw <= 0.12) continue;
+        const ox = ((d % 2 === 0 ? -1 : 1) * (0.24 + (d >> 1) * 0.18)) * rx;
+        const oy = (((d >> 1) === 0 ? -0.22 : 0.22) + (d % 2) * 0.08) * ry;
+        const dr = Math.max(1.4, (2.2 + tw * 1.5) * z);
+        ctx.fillStyle = `rgba(186, 230, 253, ${(0.88 * tw).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy, dr, 0, Math.PI * 2);
+        ctx.fill();
+        if (tw > 0.65 && z >= 0.72) {
+          drawFourPointSparkle(ctx, cx + ox, cy + oy, dr * 1.6, `rgba(224, 242, 254, ${(0.9 * tw).toFixed(3)})`);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 2. WebGL2 Stage-1 (<25% progress) germinating emerald seedling shoots so stage 1 never looks bare
+    if (isWebgl2Overlay && isGrowing && b.cropReadyAt) {
+      const plantedAt = b.cropPlantedAt ?? now - 5_000;
+      const totalMs = Math.max(1000, b.cropReadyAt - plantedAt);
+      const growRatio = Math.max(0, Math.min(0.99, (now - plantedAt) / totalMs));
+      if (growRatio < 0.25) {
+        const shootScale = 0.58 + (growRatio / 0.25) * 0.42;
+        const u = Math.max(0.55, z * 1.05) * shootScale;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let s = 0; s < STAGE1_SEEDLING_NORM.length; s++) {
+          const sx = cx + STAGE1_SEEDLING_NORM[s][0] * rx * 1.7;
+          const sy = cy + STAGE1_SEEDLING_NORM[s][1] * ry * 1.7;
+          // Tiny rich soil mound
+          ctx.fillStyle = '#3b2110';
+          ctx.beginPath();
+          safeEllipse(ctx, sx, sy + 1.4 * u, 3.6 * u, 1.8 * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Twin bright cotyledon shoots
+          ctx.strokeStyle = '#14532d';
+          ctx.lineWidth = Math.max(0.9, 1.15 * u);
+          ctx.fillStyle = '#86efac';
+          ctx.beginPath();
+          safeEllipse(ctx, sx - 2.0 * u, sy - 2.6 * u, 2.3 * u, 1.35 * u, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          safeEllipse(ctx, sx + 2.0 * u, sy - 2.6 * u, 2.3 * u, 1.35 * u, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 3. Visible Soil Fertility Tier II-V Corner Pegs & Emblems
+    const soilTier: SoilFertilityTier =
+      typeof sim.getPlotEffectiveSoilTier === 'function'
+        ? sim.getPlotEffectiveSoilTier(b)
+        : (b.soilTier ?? 1);
+    if (soilTier >= 2 && z >= 0.45) {
+      const pegFill =
+        soilTier === 2
+          ? '#b45309'
+          : soilTier === 3
+            ? '#15803d'
+            : soilTier === 4
+              ? '#cbd5e1'
+              : '#f59e0b';
+      const capFill =
+        soilTier === 2
+          ? '#f59e0b'
+          : soilTier === 3
+            ? '#4ade80'
+            : soilTier === 4
+              ? '#6ee7b7'
+              : '#fef08a';
+      const rimCol =
+        soilTier === 2
+          ? '#451a03'
+          : soilTier === 3
+            ? '#052e16'
+            : soilTier === 4
+              ? '#0f766e'
+              : '#78350f';
+
+      ctx.save();
+      const postW = Math.max(2.6, 3.8 * z);
+      const postH = Math.max(5.5, 8.2 * z);
+      const capR = Math.max(2.2, 3.1 * z);
+
+      // 4 inset corners around the plot diamond
+      for (let c = 0; c < 4; c++) {
+        const px =
+          c === 0 ? cx : c === 1 ? cx + rx * 0.86 : c === 2 ? cx : cx - rx * 0.86;
+        const py =
+          c === 0 ? cy - ry * 0.86 : c === 1 ? cy : c === 2 ? cy + ry * 0.86 : cy;
+
+        if (soilTier >= 4) {
+          ctx.fillStyle =
+            soilTier === 5 ? 'rgba(253, 224, 71, 0.34)' : 'rgba(110, 231, 183, 0.28)';
+          ctx.beginPath();
+          ctx.arc(px, py - postH * 0.72, capR * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = pegFill;
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = Math.max(0.9, 1.2 * z);
+        ctx.beginPath();
+        safeRoundRect(ctx, px - postW * 0.5, py - postH, postW, postH, 1.2 * z);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = capFill;
+        ctx.beginPath();
+        ctx.arc(px, py - postH, capR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Phoenix-gold Tier V subtle sunlit sparkle + compact front Roman emblem
+      const frontX = cx;
+      const frontY = cy + ry * 0.86 - postH * 0.65;
+      if (soilTier === 5 && !self.reducedMotion) {
+        const spPulse = 0.55 + 0.45 * Math.sin(tSec * 3.4 + b.gx * 1.9 + b.gy);
+        drawFourPointSparkle(
+          ctx,
+          frontX + 5 * z,
+          frontY - 5 * z,
+          Math.max(2.4, 3.6 * z * spPulse),
+          '#fef9c3'
+        );
+      }
+      if (z >= 0.78) {
+        const badgeLabel = SOIL_TIER_LABELS[soilTier] ?? '';
+        if (badgeLabel) {
+          const bw = Math.max(15, 17 * z);
+          const bh = Math.max(11, 12 * z);
+          ctx.fillStyle = rimCol;
+          ctx.strokeStyle = capFill;
+          ctx.lineWidth = Math.max(1.0, 1.3 * z);
+          ctx.beginPath();
+          safeRoundRect(ctx, frontX - bw * 0.5, frontY - bh * 0.5 + 3 * z, bw, bh, bh * 0.45);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fffef5';
+          ctx.font = `800 ${Math.max(7.5, Math.round(8.2 * z))}px ${FONT_FAMILY}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badgeLabel, frontX, frontY + 3.4 * z);
+        }
+      }
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================================
+// G. ACTIVE WORKSHOP HEARTH GLOW & CAULDRON BUBBLES / AROMATIC STEAM WISPS
+// ============================================================================
+
+function drawWorkshopKineticsAndCauldrons(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number,
+  isNight: boolean
+): void {
+  const buildings = sim.state?.buildings ?? [];
+  if (buildings.length === 0) return;
+
+  const ctx = self.ctx;
+  const z = cam.zoom;
+  const tSec = now * 0.001;
+  const hasSupplyBrew = Boolean(
+    sim.state.supply?.activeBrew && sim.state.supply.activeBrew.endsAt > now
+  );
+
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (now < b.constructEndsAt || b.awaitingUnveil || b.isBrokenDown) continue;
+    const item = getCatalogItem(b.itemId);
+    if (!item) continue;
+
+    const queueLen = b.workshopQueue?.length ?? 0;
+    const isQueueActive = queueLen > 0 && b.workshopQueue![0].endsAt > now;
+    const isBrewActive = Boolean(item.isWorkshopBrewery && hasSupplyBrew);
+    if (!isQueueActive && !isBrewActive) continue;
+
+    const fp =
+      typeof sim.getBuildingFootprint === 'function'
+        ? sim.getBuildingFootprint(item, b.rotation)
+        : { bw: item.width, bh: item.height };
+    const elev = getElevAt(sim, b.gx, b.gy);
+    const centerPt = gridToScreen(
+      b.gx + fp.bw * 0.5,
+      b.gy + fp.bh * 0.5,
+      cam,
+      viewW,
+      viewH,
+      elev * ELEV_PX
+    );
+    if (!isOnScreen(centerPt.sx, centerPt.sy, viewW, viewH, 120)) continue;
+
+    const qDepth = Math.min(5, Math.max(1, queueLen));
+    const pulse = self.reducedMotion ? 1 : 0.86 + Math.sin(tSec * (3.6 + qDepth * 0.55) + b.gx) * 0.14;
+
+    // 1. Warm orange-gold hearth/oven ground glow scaled proportionally to queue depth (1..5)
+    const glowRx = (22 + qDepth * 5.2) * z * pulse;
+    const glowRy = glowRx * 0.46;
+    const baseY = centerPt.sy + ((fp.bw + fp.bh) * 0.16) * TILE_H * z;
+    const baseAlpha = (isNight ? 0.24 : 0.14) + qDepth * (isNight ? 0.045 : 0.032);
+
+    ctx.save();
+    ctx.fillStyle = `rgba(251, 146, 60, ${(baseAlpha * pulse).toFixed(3)})`;
+    ctx.beginPath();
+    safeEllipse(ctx, centerPt.sx, baseY, glowRx, glowRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(253, 224, 71, ${(baseAlpha * 0.72 * pulse).toFixed(3)})`;
+    ctx.beginPath();
+    safeEllipse(ctx, centerPt.sx, baseY - 2 * z, glowRx * 0.58, glowRy * 0.56, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Animated Emerald / Amber Cauldron Bubbles & Aromatic Steam Curls on brewing specialty workshops
+    const isGreenhouse = item.id === 'burrow_greenhouse_canon';
+    const isBroomsticks = item.id === 'burrow_broomsticks_canon';
+    const isHoneydukes = item.id === 'burrow_honeydukes_canon';
+    if (!self.reducedMotion && (isGreenhouse || isBroomsticks || isHoneydukes)) {
+      const cauldronPt = gridToScreen(
+        b.gx + fp.bw * 0.5,
+        b.gy + fp.bh * 0.5,
+        cam,
+        viewW,
+        viewH,
+        elev * ELEV_PX + 28 + Math.max(fp.bw, fp.bh) * 8
+      );
+      const bubbleFill = isGreenhouse
+        ? '#34d399'
+        : isBroomsticks
+          ? '#fbbf24'
+          : '#f472b6';
+      const bubbleRim = isGreenhouse
+        ? '#065f46'
+        : isBroomsticks
+          ? '#92400e'
+          : '#9d174d';
+      const steamColor = isGreenhouse
+        ? 'rgba(167, 243, 208,'
+        : isBroomsticks
+          ? 'rgba(254, 240, 138,'
+          : 'rgba(251, 207, 232,';
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      // 2..3 sinuous aromatic steam wisps curling upward
+      const wispCount = qDepth >= 3 ? 3 : 2;
+      for (let w = 0; w < wispCount; w++) {
+        const wp = (tSec * (0.48 + qDepth * 0.06) + w / wispCount + b.gx * 0.13) % 1;
+        const wa = Math.sin(wp * Math.PI) * 0.52;
+        const wx = cauldronPt.sx + (w - (wispCount - 1) * 0.5) * 10 * z;
+        const wy = cauldronPt.sy - wp * 18 * z;
+        const curl = Math.sin(tSec * 2.6 + w * 2.1) * 5.5 * z;
+        ctx.strokeStyle = `${steamColor} ${wa.toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.3, (2.2 - wp * 0.7) * z);
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + 7 * z);
+        safeQuadCurveTo(ctx, wx + curl, wy, wx - curl * 0.5, wy - 9 * z);
+        ctx.stroke();
+      }
+
+      // 3..5 rising glossy cauldron bubbles popping near peak
+      const bubbleCount = Math.min(5, 2 + qDepth);
+      for (let k = 0; k < bubbleCount; k++) {
+        const bp = (tSec * (0.65 + qDepth * 0.08) + k / bubbleCount + b.gy * 0.19) % 1;
+        const bx = cauldronPt.sx + Math.sin(bp * 5.2 + k * 2.3) * 11 * z;
+        const by = cauldronPt.sy - bp * (24 + qDepth * 3.5) * z;
+        const bAlpha = bp > 0.82 ? Math.max(0, 1 - (bp - 0.82) / 0.18) : Math.min(1, bp * 4);
+        const br = Math.max(1.8, (2.4 + Math.sin(bp * Math.PI) * 2.6) * z);
+        ctx.globalAlpha = bAlpha * 0.92;
+        ctx.fillStyle = bubbleFill;
+        ctx.strokeStyle = bubbleRim;
+        ctx.lineWidth = Math.max(0.8, 1.1 * z);
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Specular highlight dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx - br * 0.32, by - br * 0.32, Math.max(0.6, br * 0.3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================================
+// H. MOORED RIVER OTTERY CARGO BOAT & WOODEN PIER (Ben Tau Hang Song Ottery)
+// ============================================================================
+
+const CARGO_BOAT_GX = 4.6;
+const CARGO_BOAT_GY = 27.5;
+
+function canFulfillCargoCrateBadge(sim: ParkSimulation, crate: ExpressCargoCrate): boolean {
+  if (crate.fulfilled) return false;
+  if (typeof sim.getCargoCrateStockInfo === 'function') {
+    return sim.getCargoCrateStockInfo(crate).canFulfill;
+  }
+  if (sim.state?.sandboxMode) return true;
+  if (crate.farmItemId && typeof sim.getFarmItemCount === 'function') {
+    return sim.getFarmItemCount(crate.farmItemId) >= crate.qtyRequired;
+  }
+  return (sim.state?.supply?.goods?.[crate.goodId] ?? 0) >= crate.qtyRequired;
+}
+
+function drawRiverCargoBoatDock(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number,
+  isNight: boolean
+): void {
+  const z = cam.zoom;
+  const boatPt = gridToScreen(CARGO_BOAT_GX, CARGO_BOAT_GY, cam, viewW, viewH, 0);
+
+  // Register interactive Cargo Boat hotspot at home
+  self.hotspots.push({
+    kind: 'hayday_cargo_boat',
+    id: 'hayday_river_cargo_boat',
+    sx: boatPt.sx,
+    sy: boatPt.sy - 14 * z,
+    radius: Math.max(28, 36 * z),
+    priority: 26,
+  });
+
+  if (!isOnScreen(boatPt.sx, boatPt.sy, viewW, viewH, 140)) return;
+
+  const ctx = self.ctx;
+  const tSec = now * 0.001;
+  const bankPt = gridToScreen(6.15, CARGO_BOAT_GY, cam, viewW, viewH, 0);
+  const pierTipPt = gridToScreen(5.15, CARGO_BOAT_GY, cam, viewW, viewH, 0);
+  const pierNorthBank = gridToScreen(6.15, CARGO_BOAT_GY - 0.55, cam, viewW, viewH, 0);
+  const pierSouthBank = gridToScreen(6.15, CARGO_BOAT_GY + 0.55, cam, viewW, viewH, 0);
+  const pierNorthTip = gridToScreen(5.15, CARGO_BOAT_GY - 0.55, cam, viewW, viewH, 0);
+  const pierSouthTip = gridToScreen(5.15, CARGO_BOAT_GY + 0.55, cam, viewW, viewH, 0);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // 1. Cozy Timber Pier jutting from east riverbank into Ottery Stream
+  // Water shadow beneath pier
+  ctx.fillStyle = isNight ? 'rgba(6, 20, 38, 0.45)' : 'rgba(12, 58, 72, 0.30)';
+  ctx.beginPath();
+  ctx.moveTo(pierNorthBank.sx, pierNorthBank.sy + 5 * z);
+  ctx.lineTo(pierNorthTip.sx, pierNorthTip.sy + 5 * z);
+  ctx.lineTo(pierSouthTip.sx, pierSouthTip.sy + 5 * z);
+  ctx.lineTo(pierSouthBank.sx, pierSouthBank.sy + 5 * z);
+  ctx.closePath();
+  ctx.fill();
+
+  // Timber pilings driven into river water with tiny foam rings (zero-GC inline loop)
+  for (let i = 0; i < 4; i++) {
+    const px =
+      i === 0
+        ? pierNorthTip.sx
+        : i === 1
+          ? pierSouthTip.sx
+          : i === 2
+            ? (pierNorthTip.sx + pierNorthBank.sx) * 0.5
+            : (pierSouthTip.sx + pierSouthBank.sx) * 0.5;
+    const py =
+      i === 0
+        ? pierNorthTip.sy
+        : i === 1
+          ? pierSouthTip.sy
+          : i === 2
+            ? (pierNorthTip.sy + pierNorthBank.sy) * 0.5
+            : (pierSouthTip.sy + pierSouthBank.sy) * 0.5;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+    ctx.lineWidth = Math.max(0.9, 1.1 * z);
+    ctx.beginPath();
+    safeEllipse(ctx, px, py + 7 * z, 4.5 * z, 2.0 * z, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#6b3818';
+    ctx.strokeStyle = '#3b1c0a';
+    ctx.lineWidth = Math.max(1.0, 1.3 * z);
+    ctx.beginPath();
+    safeRoundRect(ctx, px - 2.4 * z, py - 4 * z, 4.8 * z, 11.5 * z, 1.4 * z);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Plank deck surface
+  ctx.fillStyle = safeLinearGrad(
+    ctx,
+    pierNorthBank.sx,
+    pierNorthBank.sy,
+    pierSouthTip.sx,
+    pierSouthTip.sy,
+    [
+      [0, '#d89b56'],
+      [0.55, '#b87638'],
+      [1, '#925724'],
+    ],
+    '#b87638'
+  );
+  ctx.strokeStyle = '#47220b';
+  ctx.lineWidth = Math.max(1.3, 1.7 * z);
+  ctx.beginPath();
+  ctx.moveTo(pierNorthBank.sx, pierNorthBank.sy - 2 * z);
+  ctx.lineTo(pierNorthTip.sx, pierNorthTip.sy - 2 * z);
+  ctx.lineTo(pierSouthTip.sx, pierSouthTip.sy - 2 * z);
+  ctx.lineTo(pierSouthBank.sx, pierSouthBank.sy - 2 * z);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Plank slat dividers along pier
+  ctx.strokeStyle = 'rgba(63, 30, 10, 0.42)';
+  ctx.lineWidth = Math.max(0.9, 1.1 * z);
+  for (let s = 1; s <= 4; s++) {
+    const f = s / 5;
+    const x0 = pierNorthBank.sx + (pierNorthTip.sx - pierNorthBank.sx) * f;
+    const y0 = pierNorthBank.sy + (pierNorthTip.sy - pierNorthBank.sy) * f - 2 * z;
+    const x1 = pierSouthBank.sx + (pierSouthTip.sx - pierSouthBank.sx) * f;
+    const y1 = pierSouthBank.sy + (pierSouthTip.sy - pierSouthBank.sy) * f - 2 * z;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
+  // Pier lantern post on bank side + warm night lantern glow
+  const postX = bankPt.sx + 2 * z;
+  const postY = bankPt.sy - 3 * z;
+  ctx.strokeStyle = '#3f1e0a';
+  ctx.lineWidth = Math.max(1.8, 2.5 * z);
+  ctx.beginPath();
+  ctx.moveTo(postX, postY);
+  ctx.lineTo(postX, postY - 22 * z);
+  ctx.lineTo(postX - 7 * z, postY - 20 * z);
+  ctx.stroke();
+
+  const lx = postX - 7 * z;
+  const ly = postY - 17 * z;
+  if (isNight) {
+    safeRadialGlow(self, ctx, lx, ly, 24 * z, 'rgba(253, 224, 71, 0.58)');
+  }
+  ctx.fillStyle = isNight ? '#fef08a' : '#fbbf24';
+  ctx.strokeStyle = '#5c2d0c';
+  ctx.lineWidth = Math.max(1.0, 1.2 * z);
+  ctx.beginPath();
+  ctx.arc(lx, ly, Math.max(2.4, 3.3 * z), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 2. Moored Gently Bobbing Cargo Boat + Water Bow Ripples
+  const bobY = self.reducedMotion ? 0 : Math.sin(tSec * 2.6) * 2.2 * z;
+  const rockRad = self.reducedMotion ? 0 : Math.sin(tSec * 2.0 + 0.6) * 0.036;
+  const bx = boatPt.sx;
+  const by = boatPt.sy + bobY;
+
+  // Expanding water bow ripples around moored hull
+  for (let rIdx = 0; rIdx < 2; rIdx++) {
+    const rp = self.reducedMotion ? (rIdx === 0 ? 0.35 : 0.72) : (tSec * 0.42 + rIdx * 0.5) % 1;
+    const rx = (22 + rp * 15) * z;
+    const ry = rx * 0.44;
+    const ra = (1 - rp) * (isNight ? 0.28 : 0.44);
+    ctx.strokeStyle = `rgba(224, 242, 254, ${ra.toFixed(3)})`;
+    ctx.lineWidth = Math.max(1.0, 1.3 * z);
+    ctx.beginPath();
+    safeEllipse(ctx, bx, boatPt.sy + 5 * z, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Mooring rope connecting pier tip bollard to boat bow
+  ctx.strokeStyle = '#d6b482';
+  ctx.lineWidth = Math.max(1.1, 1.5 * z);
+  ctx.beginPath();
+  ctx.moveTo(pierTipPt.sx, pierTipPt.sy - 4 * z);
+  safeQuadCurveTo(ctx, (pierTipPt.sx + bx) * 0.5, (pierTipPt.sy + by) * 0.5 + 4 * z, bx + 12 * z, by - 2 * z);
+  ctx.stroke();
+
+  // Soft water hull shadow
+  ctx.fillStyle = isNight ? 'rgba(6, 18, 34, 0.48)' : 'rgba(10, 56, 70, 0.34)';
+  ctx.beginPath();
+  safeEllipse(ctx, bx, boatPt.sy + 5.5 * z, 24 * z, 10 * z, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const boatSp = safeGetSprite(self, 'vehicle_lake_boat');
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate?.(rockRad);
+  if (boatSp && boatSp.width > 0 && boatSp.height > 0) {
+    const bw = 62 * z;
+    const bh = bw * (boatSp.height / boatSp.width);
+    ctx.drawImage(boatSp, -bw * 0.5, -bh * 0.74, bw, bh);
+  } else {
+    // Fallback cozy painted wooden river barge
+    ctx.fillStyle = '#9a5422';
+    ctx.strokeStyle = '#3f1e0a';
+    ctx.lineWidth = Math.max(1.5, 2 * z);
+    ctx.beginPath();
+    ctx.moveTo(-24 * z, -2 * z);
+    ctx.lineTo(24 * z, -2 * z);
+    ctx.lineTo(16 * z, 9 * z);
+    ctx.lineTo(-16 * z, 9 * z);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (isNight) {
+    safeRadialGlow(self, ctx, bx + 14 * z, by - 10 * z, 20 * z, 'rgba(251, 191, 36, 0.48)');
+  }
+
+  // 3. 3 Crisp Miniature Crate Badges hovering cleanly above moored boat
+  const crates = sim.state?.supply?.cargoCrates ?? [];
+  const badgeCount = Math.min(3, Math.max(3, crates.length));
+  const badgeSz = Math.max(15, 17 * z);
+  const badgeStep = badgeSz + Math.max(4, 5 * z);
+  const rowBob = self.reducedMotion ? 0 : Math.sin(tSec * 3.1) * 2.0 * z;
+  const rowY = by - 34 * z + rowBob;
+  const startX = bx - ((badgeCount - 1) * badgeStep) * 0.5;
+
+  // Compact dark timber backing bar tying the 3 crate badges together
+  const barW = badgeCount * badgeStep + 8;
+  const barH = badgeSz + 6;
+  ctx.fillStyle = 'rgba(46, 22, 9, 0.82)';
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = Math.max(1.2, 1.5 * z);
+  ctx.beginPath();
+  safeRoundRect(ctx, bx - barW * 0.5, rowY - barH * 0.5, barW, barH, 6 * z);
+  ctx.fill();
+  ctx.stroke();
+
+  for (let cIdx = 0; cIdx < badgeCount; cIdx++) {
+    const crate = crates[cIdx];
+    const cxBadge = startX + cIdx * badgeStep;
+    const isFulfilled = Boolean(crate?.fulfilled);
+    const isReadyToLoad = Boolean(crate && !isFulfilled && canFulfillCargoCrateBadge(sim, crate));
+    const isHelpReq = Boolean(crate && !isFulfilled && crate.helpRequestedAt);
+
+    if (isReadyToLoad) {
+      const pulseR = badgeSz * (self.reducedMotion ? 0.78 : 0.74 + Math.sin(tSec * 5.2 + cIdx) * 0.12);
+      safeRadialGlow(self, ctx, cxBadge, rowY, pulseR, 'rgba(253, 224, 71, 0.58)');
+    }
+
+    ctx.fillStyle = isFulfilled
+      ? '#16a34a'
+      : isReadyToLoad
+        ? '#facc15'
+        : isHelpReq
+          ? '#e0f2fe'
+          : '#fef3c7';
+    ctx.strokeStyle = isFulfilled
+      ? '#dcfce7'
+      : isReadyToLoad
+        ? '#92400e'
+        : isHelpReq
+          ? '#0284c7'
+          : '#78350f';
+    ctx.lineWidth = Math.max(1.3, 1.6 * z);
+    ctx.beginPath();
+    safeRoundRect(ctx, cxBadge - badgeSz * 0.5, rowY - badgeSz * 0.5, badgeSz, badgeSz, 4 * z);
+    ctx.fill();
+    ctx.stroke();
+
+    if (isFulfilled) {
+      drawCheckmarkPath(ctx, cxBadge, rowY, badgeSz * 0.62, '#ffffff');
+    } else if (isReadyToLoad) {
+      const itemMeta = crate?.farmItemId ? getFarmItemMeta(crate.farmItemId) : null;
+      const itemSp = itemMeta ? safeGetSprite(self, itemMeta.iconKey) : undefined;
+      if (itemSp) {
+        const ico = badgeSz * 0.78;
+        ctx.drawImage(itemSp, cxBadge - ico * 0.5, rowY - ico * 0.5, ico, ico);
+      } else {
+        ctx.fillStyle = '#451a03';
+        ctx.font = `800 ${Math.max(10, Math.round(badgeSz * 0.66))}px ${FONT_FAMILY}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', cxBadge, rowY + 0.5);
+      }
+    } else {
+      ctx.fillStyle = isHelpReq ? '#0369a1' : '#78350f';
+      ctx.font = `800 ${Math.max(10, Math.round(badgeSz * 0.64))}px ${FONT_FAMILY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', cxBadge, rowY + 0.5);
+    }
+  }
+
+  // Crisp dock caption at medium/close zoom
+  if (z >= 0.72) {
+    const labelY = rowY - barH * 0.5 - 7 * z;
+    ctx.font = `800 ${Math.max(8.5, Math.round(9.5 * z))}px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(28, 18, 10, 0.88)';
+    ctx.lineWidth = 2.6;
+    ctx.strokeText?.('Tàu Hàng', bx, labelY);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillText('Tàu Hàng', bx, labelY);
+  }
+
+  ctx.restore();
+}
+
+// ============================================================================
+// I. LIVING APPLE ORCHARD (Hanging Red Apples, Blossoms & Withered Revival Sign)
+// ============================================================================
+
+const ORCHARD_APPLE_CLUSTERS: ReadonlyArray<readonly [number, number]> = [
+  [-15, -14],
+  [14, -12],
+  [-2, -23],
+  [-18, -3],
+  [16, -2],
+  [2, -8],
+  [-9, -19],
+  [9, -18],
+  [0, -1],
+];
+
+function drawLivingOrchards(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number,
+  isNight: boolean
+): void {
+  const buildings = sim.state?.buildings ?? [];
+  if (buildings.length === 0) return;
+
+  const ctx = self.ctx;
+  const z = cam.zoom;
+  const tSec = now * 0.001;
+
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (b.itemId !== 'burrow_apple_orchard' || now < b.constructEndsAt || b.awaitingUnveil) continue;
+    const item = getCatalogItem(b.itemId);
+    if (!item) continue;
+
+    const fp =
+      typeof sim.getBuildingFootprint === 'function'
+        ? sim.getBuildingFootprint(item, b.rotation)
+        : { bw: item.width, bh: item.height };
+    const elev = getElevAt(sim, b.gx, b.gy);
+    const canopyPt = gridToScreen(
+      b.gx + fp.bw * 0.5,
+      b.gy + fp.bh * 0.5,
+      cam,
+      viewW,
+      viewH,
+      elev * ELEV_PX + 28
+    );
+
+    if (b.needsTreeRevival) {
+      const bob = self.reducedMotion ? 0 : Math.sin(tSec * 4.4 + b.gx) * 3.0 * z;
+      const signX = canopyPt.sx;
+      const signY = canopyPt.sy - 20 * z + bob;
+
+      // Register orchard revival hotspot
+      self.hotspots.push({
+        kind: 'hayday_orchard_revive',
+        id: b.uid,
+        sx: signX,
+        sy: signY,
+        radius: Math.max(24, 28 * z),
+        priority: 27,
+      });
+
+      if (!isOnScreen(canopyPt.sx, canopyPt.sy, viewW, viewH, 100)) continue;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Muted autumn-withered canopy haze
+      ctx.fillStyle = 'rgba(146, 98, 46, 0.36)';
+      ctx.beginPath();
+      safeEllipse(ctx, canopyPt.sx, canopyPt.sy - 6 * z, 28 * z, 19 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(180, 125, 58, 0.24)';
+      ctx.beginPath();
+      safeEllipse(ctx, canopyPt.sx - 10 * z, canopyPt.sy - 11 * z, 16 * z, 11 * z, 0, 0, Math.PI * 2);
+      safeEllipse(ctx, canopyPt.sx + 11 * z, canopyPt.sy - 9 * z, 15 * z, 10 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2 slowly falling dry ochre leaves
+      if (!self.reducedMotion) {
+        for (let l = 0; l < 2; l++) {
+          const lp = (tSec * 0.32 + l * 0.5 + b.gx * 0.2) % 1;
+          const lx = canopyPt.sx + (l === 0 ? -10 : 10) * z + Math.sin(lp * 5.2 + l) * 7 * z;
+          const ly = canopyPt.sy - 12 * z + lp * 28 * z;
+          ctx.fillStyle = `rgba(180, 83, 9, ${(Math.sin(lp * Math.PI) * 0.8).toFixed(3)})`;
+          ctx.beginPath();
+          safeEllipse(ctx, lx, ly, 3.0 * z, 1.6 * z, lp * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Bouncing "! Cứu Cây" wooden signpost pill
+      const label = '! Cứu Cây';
+      const fontPx = Math.max(10, Math.round(11 * z));
+      ctx.font = `800 ${fontPx}px ${FONT_FAMILY}`;
+      const tw = safeMeasureTextWidth(ctx, label, fontPx * 0.58);
+      const pw = Math.max(66, Math.ceil(tw + 18));
+      const ph = Math.max(21, 23 * z);
+
+      // Little wooden stake under signpost
+      ctx.fillStyle = '#6b3818';
+      ctx.strokeStyle = '#3b1c0a';
+      ctx.lineWidth = Math.max(1.0, 1.3 * z);
+      ctx.fillRect(signX - 2.2 * z, signY + ph * 0.42, 4.4 * z, 9 * z);
+      ctx.strokeRect(signX - 2.2 * z, signY + ph * 0.42, 4.4 * z, 9 * z);
+
+      safeRadialGlow(self, ctx, signX, signY, pw * 0.52, 'rgba(245, 158, 11, 0.42)');
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = Math.max(1.8, 2.2 * z);
+      ctx.beginPath();
+      safeRoundRect(ctx, signX - pw * 0.5, signY - ph * 0.5, pw, ph, 7 * z);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#9a3412';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, signX, signY + 0.5);
+      ctx.restore();
+      continue;
+    }
+
+    if (!isOnScreen(canopyPt.sx, canopyPt.sy, viewW, viewH, 100)) continue;
+
+    // Flourishing orchard: hanging red apple clusters scaled to remaining harvests (3 - used)
+    const remaining = Math.max(0, Math.min(3, 3 - (b.orchardHarvestsUsed ?? 0)));
+    const appleCount = remaining * 3;
+    ctx.save();
+    if (appleCount > 0 && z >= 0.45) {
+      const ar = Math.max(2.1, 3.1 * z);
+      for (let a = 0; a < appleCount; a++) {
+        const off = ORCHARD_APPLE_CLUSTERS[a % ORCHARD_APPLE_CLUSTERS.length];
+        const sway = self.reducedMotion ? 0 : Math.sin(tSec * 2.1 + a * 0.9 + b.gx) * 0.8 * z;
+        const ax = canopyPt.sx + off[0] * z + sway;
+        const ay = canopyPt.sy + off[1] * z;
+
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = Math.max(0.8, 1.0 * z);
+        ctx.beginPath();
+        ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp glossy highlight on apple skin
+        ctx.fillStyle = '#fecaca';
+        ctx.beginPath();
+        ctx.arc(ax - ar * 0.3, ay - ar * 0.32, ar * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Soft drifting pink-white apple blossoms during calm daytime
+    if (!self.reducedMotion && !isNight) {
+      for (let p = 0; p < 3; p++) {
+        const bp = (tSec * 0.36 + p * 0.33 + b.gy * 0.17) % 1;
+        const px = canopyPt.sx + (p - 1) * 14 * z + Math.sin(bp * 5.0 + p * 1.8) * 8 * z;
+        const py = canopyPt.sy - 22 * z + bp * 32 * z;
+        const pa = Math.sin(bp * Math.PI) * 0.85;
+        ctx.fillStyle = p % 2 === 0 ? `rgba(251, 207, 232, ${pa.toFixed(3)})` : `rgba(255, 241, 242, ${pa.toFixed(3)})`;
+        ctx.beginPath();
+        safeEllipse(ctx, px, py, 2.6 * z, 1.5 * z, bp * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ============================================================================
+// J. PASTURE ANIMAL BIOLOGICAL CUES (Unfed Thought Bubble, Gourmet Hearts, Ready Arc)
+// ============================================================================
+
+function drawTinyHeart(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  fill: string,
+  stroke: string
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = Math.max(0.8, size * 0.18);
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.42);
+  safeQuadCurveTo(ctx, -size * 0.85, -size * 0.12, -size * 0.45, -size * 0.52);
+  safeQuadCurveTo(ctx, -size * 0.1, -size * 0.82, 0, -size * 0.28);
+  safeQuadCurveTo(ctx, size * 0.1, -size * 0.82, size * 0.45, -size * 0.52);
+  safeQuadCurveTo(ctx, size * 0.85, -size * 0.12, 0, size * 0.42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPastureBiologicalCues(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number
+): void {
+  const buildings = sim.state?.buildings ?? [];
+  if (buildings.length === 0) return;
+
+  const ctx = self.ctx;
+  const z = cam.zoom;
+  const tSec = now * 0.001;
+
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (now < b.constructEndsAt || b.awaitingUnveil || !b.pastureAnimalId) continue;
+    const item = getCatalogItem(b.itemId);
+    if (!item?.isAnimalPasturePlot) continue;
+
+    const fp =
+      typeof sim.getBuildingFootprint === 'function'
+        ? sim.getBuildingFootprint(item, b.rotation)
+        : { bw: item.width, bh: item.height };
+    const elev = getElevAt(sim, b.gx, b.gy);
+    const centerPt = gridToScreen(
+      b.gx + fp.bw * 0.5,
+      b.gy + fp.bh * 0.5,
+      cam,
+      viewW,
+      viewH,
+      elev * ELEV_PX
+    );
+    if (!isOnScreen(centerPt.sx, centerPt.sy, viewW, viewH, 100)) continue;
+
+    const isRipe = Boolean(b.pastureReadyAt && now >= b.pastureReadyAt);
+    const isGrowing = Boolean(b.pastureReadyAt && now < b.pastureReadyAt);
+
+    if (isRipe) {
+      // Warm golden shimmer arc around ready pasture
+      const rx = (fp.bw + fp.bh) * 0.25 * TILE_W * 0.44 * z;
+      const ry = (fp.bw + fp.bh) * 0.25 * TILE_H * 0.44 * z;
+      const pulse = self.reducedMotion ? 0.65 : 0.48 + Math.sin(tSec * 3.8 + b.gx) * 0.24;
+      ctx.save();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${pulse.toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.6, 2.4 * z);
+      ctx.beginPath();
+      safeEllipse(ctx, centerPt.sx, centerPt.sy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (!self.reducedMotion) {
+        const ang = tSec * 1.4 + b.gx * 1.1;
+        drawFourPointSparkle(
+          ctx,
+          centerPt.sx + Math.cos(ang) * rx,
+          centerPt.sy + Math.sin(ang) * ry,
+          Math.max(2.6, 3.8 * z),
+          '#fef08a'
+        );
+        drawFourPointSparkle(
+          ctx,
+          centerPt.sx - Math.cos(ang) * rx,
+          centerPt.sy - Math.sin(ang) * ry,
+          Math.max(2.2, 3.0 * z),
+          '#fffef2'
+        );
+      }
+      ctx.restore();
+    } else if (isGrowing && b.pastureGourmetBoost) {
+      // Bobbing tiny golden heart + sparkle accents above gourmet-fed animals
+      const abovePt = gridToScreen(
+        b.gx + fp.bw * 0.5,
+        b.gy + fp.bh * 0.5,
+        cam,
+        viewW,
+        viewH,
+        elev * ELEV_PX + 34
+      );
+      ctx.save();
+      for (let h = 0; h < 2; h++) {
+        const hp = self.reducedMotion ? 0.5 : (tSec * 0.58 + h * 0.5 + b.gx * 0.23) % 1;
+        const hx = abovePt.sx + (h === 0 ? -12 : 12) * z + Math.sin(hp * 5.0 + h) * 3 * z;
+        const hy = abovePt.sy - hp * 16 * z;
+        const ha = self.reducedMotion ? 0.9 : Math.sin(hp * Math.PI);
+        if (ha <= 0.1) continue;
+        ctx.globalAlpha = ha;
+        drawTinyHeart(ctx, hx, hy, Math.max(4.5, 5.8 * z), '#fbbf24', '#92400e');
+        if (h === 0) {
+          drawFourPointSparkle(ctx, hx + 8 * z, hy - 3 * z, Math.max(2.2, 3.0 * z), '#fef08a');
+        }
+      }
+      ctx.restore();
+    } else if (isGrowing && !b.pastureFedBoost && z >= 0.72) {
+      // Soft mini hay/clover thought bubble above unfed grazing pasture (offset right of center timer)
+      const thoughtPt = gridToScreen(
+        b.gx + fp.bw * 0.62,
+        b.gy + fp.bh * 0.44,
+        cam,
+        viewW,
+        viewH,
+        elev * ELEV_PX + 30
+      );
+      const bob = self.reducedMotion ? 0 : Math.sin(tSec * 3.0 + b.gx * 1.4) * 2.0 * z;
+      const bx = thoughtPt.sx + 18 * z;
+      const by = thoughtPt.sy - 8 * z + bob;
+      const br = Math.max(9.5, 11 * z);
+
+      ctx.save();
+      // 2 tiny trailing thought cloud dots
+      ctx.fillStyle = 'rgba(255, 253, 245, 0.92)';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(0.9, 1.1 * z);
+      ctx.beginPath();
+      ctx.arc(bx - br * 0.72, by + br * 0.95, 2.2 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx - br * 0.42, by + br * 0.65, 3.2 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Soft cream thought cloud
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny painted golden hay & green clover tuft inside bubble
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = Math.max(1.3, 1.6 * z);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx - 4 * z, by + 3.5 * z);
+      ctx.lineTo(bx - 1.5 * z, by - 4 * z);
+      ctx.moveTo(bx, by + 4 * z);
+      ctx.lineTo(bx + 1.5 * z, by - 4.2 * z);
+      ctx.moveTo(bx + 3.5 * z, by + 3.2 * z);
+      ctx.lineTo(bx + 4.5 * z, by - 2.5 * z);
+      ctx.stroke();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(bx - 2.2 * z, by + 1.8 * z, 2.1 * z, 0, Math.PI * 2);
+      ctx.arc(bx + 2.0 * z, by + 1.8 * z, 2.1 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================================
 // PUBLIC ENTRYPOINT
 // ============================================================================
 
@@ -2083,25 +3478,39 @@ export function drawHayDayDiegeticWorldOverlay(
   viewH: number,
   now: number,
   isNight: boolean,
-  swipeState?: HayDaySwipeVisualState | null
+  swipeState?: HayDaySwipeVisualState | null,
+  isWebgl2Overlay = false
 ): void {
   if (!self?.ctx || !sim?.state) return;
+
+  // F. Shared wet watered loam, cyan dew sheen, Soil Fertility Tier II-V pegs & WebGL2 Stage-1 shoots
+  drawFarmlandSoilAndWaterVisuals(self, sim, cam, viewW, viewH, now, isWebgl2Overlay);
 
   // E1. Ripe crop sunlit diagonal shimmer across visible ready farmland plots
   drawRipeCropGoldenShimmer(self, sim, cam, viewW, viewH, now);
 
+  // J. Pasture animal biological cues (unfed thought bubble, gourmet hearts, ready shimmer arc)
+  drawPastureBiologicalCues(self, sim, cam, viewW, viewH, now);
+
+  // I. Living Apple Orchards (hanging red apples, drifting blossoms, withered revival sign + hotspot)
+  drawLivingOrchards(self, sim, cam, viewW, viewH, now, isNight);
+
+  // G. Active workshop queue-depth hearth ground glow & cauldron bubbles/steam
+  drawWorkshopKineticsAndCauldrons(self, sim, cam, viewW, viewH, now, isNight);
+
   // D. Workshop Mastery Stars & Ready-Goods Rustic Display Table (active both home & visiting)
   drawWorkshopMasteryAndShelves(self, sim, cam, viewW, viewH, now, isNight);
 
-  // A, B, C. Home-only diegetic courtyard props & walking farm visitors
+  // A, B, C, H. Home-only diegetic courtyard props, walking visitors & River Ottery Cargo Boat Dock
   if (!sim.isVisitingNeighbor) {
     const anchor = resolveCourtyardAnchor(sim);
+    drawRiverCargoBoatDock(self, sim, cam, viewW, viewH, now, isNight);
     drawRoadsideStandStall(self, sim, cam, viewW, viewH, now, isNight, anchor);
     drawDailyProphetMailbox(self, sim, cam, viewW, viewH, now, isNight, anchor);
     drawWalkingFarmVisitors(self, sim, cam, viewW, viewH, now, isNight, anchor);
   }
 
-  // E2. Live curved sickle / water / seed swipe trail & pointer tool on top of everything
+  // E2. Live curved sickle / water / seed / feed / pasture_harvest swipe trail & pointer tool on top
   if (swipeState?.active) {
     drawSwipeTrailAndTool(self, swipeState, viewW, viewH, now);
   }

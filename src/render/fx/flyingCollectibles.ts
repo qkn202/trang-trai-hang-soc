@@ -24,17 +24,175 @@ const KIND_ID_MAP: Record<FlyRewardKind, number> = {
   xp: 3,
 };
 
-const KIND_PRIMARY_HEX = ['#fbbf24', '#fde047', '#38bdf8', '#a78bfa'] as const;
+const KIND_PRIMARY_HEX = ['#fbbf24', '#fde047', '#38bdf8', '#34d399'] as const;
+const KIND_RING_BRIGHT_HEX = ['#fef08a', '#fef9c3', '#7dd3fc', '#6ee7b7'] as const;
 const KIND_GLOW_RGBA = [
   'rgba(251, 191, 36, 0.45)',
   'rgba(253, 224, 71, 0.52)',
   'rgba(56, 189, 248, 0.45)',
-  'rgba(167, 139, 250, 0.45)',
+  'rgba(52, 211, 153, 0.45)',
 ] as const;
-const KIND_GLYPH = ['🪙', '🌟', '⏳', '✨'] as const;
+
+/**
+ * Draws bespoke painted Canvas2D tokens (zero raw OS emoji glyphs) so flying HUD rewards
+ * render crisply and identically across iOS Safari, Android Chrome, and Desktop.
+ */
+function drawPaintedRewardToken(
+  ctx: CanvasRenderingContext2D,
+  kId: number,
+  x: number,
+  y: number,
+  scale: number,
+  wobble = 0
+): void {
+  const r = 9.2 * scale;
+  const sheenAmp = Math.abs(wobble);
+  ctx.save();
+  ctx.translate(x, y);
+  if (wobble !== 0) {
+    ctx.rotate(wobble * 0.22);
+    if (kId === 0) {
+      // Subtle coin-spin perspective tilt in flight
+      ctx.scale(1 - sheenAmp * 0.12, 1);
+    }
+  }
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (kId === 0) {
+    // Gleaming golden Sickle coin disc with beveled bronze rim & specular sheen
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = Math.max(0.8, 1.0 * scale);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Diagonal bright rim gleam
+    ctx.fillStyle = '#fffef2';
+    ctx.beginPath();
+    ctx.arc(-r * 0.28, -r * 0.30, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kId === 1) {
+    // 5-point magic star with golden rim and sunlit ivory core
+    const outerR = r * 1.12;
+    const innerR = outerR * 0.46;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI * 0.5 + (i * Math.PI) / 5;
+      const rad = i % 2 === 0 ? outerR : innerR;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = Math.max(1.2, 1.5 * scale);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR * 0.75, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kId === 2) {
+    // Antique brass hourglass with luminous cyan time sand
+    const hw = r * 0.68;
+    const hh = r * 0.96;
+    // Glass bulbs
+    ctx.fillStyle = '#e0f2fe';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = Math.max(1.1, 1.4 * scale);
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.82, -hh * 0.78);
+    ctx.lineTo(hw * 0.82, -hh * 0.78);
+    ctx.lineTo(hw * 0.14, 0);
+    ctx.lineTo(hw * 0.82, hh * 0.78);
+    ctx.lineTo(-hw * 0.82, hh * 0.78);
+    ctx.lineTo(-hw * 0.14, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cyan sand in upper & lower bulbs
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.45, -hh * 0.44);
+    ctx.lineTo(hw * 0.45, -hh * 0.44);
+    ctx.lineTo(0, -hh * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.56, hh * 0.72);
+    ctx.lineTo(hw * 0.56, hh * 0.72);
+    ctx.lineTo(0, hh * 0.24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brass top & bottom endcaps
+    ctx.fillStyle = '#d97706';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = Math.max(1.0, 1.2 * scale);
+    ctx.fillRect(-hw, -hh, hw * 2, hh * 0.24);
+    ctx.strokeRect(-hw, -hh, hw * 2, hh * 0.24);
+    ctx.fillRect(-hw, hh * 0.76, hw * 2, hh * 0.24);
+    ctx.strokeRect(-hw, hh * 0.76, hw * 2, hh * 0.24);
+  } else {
+    // Emerald 4-point sparkle star for XP
+    const outerR = r * 1.12;
+    const innerR = outerR * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(0, -outerR);
+    ctx.lineTo(innerR, -innerR);
+    ctx.lineTo(outerR, 0);
+    ctx.lineTo(innerR, innerR);
+    ctx.lineTo(0, outerR);
+    ctx.lineTo(-innerR, innerR);
+    ctx.lineTo(-outerR, 0);
+    ctx.lineTo(-innerR, -innerR);
+    ctx.closePath();
+    ctx.fillStyle = '#34d399';
+    ctx.strokeStyle = '#065f46';
+    ctx.lineWidth = Math.max(1.2, 1.5 * scale);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ecfdf5';
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Expressive flight sheen glint modulated by wobble phase
+  if (sheenAmp > 0.08) {
+    ctx.globalAlpha = Math.min(0.88, 0.28 + sheenAmp * 0.52);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-r * 0.26 + wobble * r * 0.16, -r * 0.30, r * (0.16 + sheenAmp * 0.10), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
 
 export interface FlyingCollectiblesCallbacks {
   onArrival?: (kind: FlyRewardKind, arrivalIndex: number) => void;
+  /** Skip default WAAPI scale pulse when caller drives `.hs-hud-arrival-pop` directly. */
+  skipDefaultHudPulse?: boolean;
 }
 
 export class CrossLayerFlyingCollectibles {
@@ -147,6 +305,7 @@ export class CrossLayerFlyingCollectibles {
   private lastPulseByKind = new Map<FlyRewardKind, number>();
 
   private pulseHudTarget(kind: FlyRewardKind): void {
+    if (this.cb.skipDefaultHudPulse || this.isReducedMotion()) return;
     const el = this.root.querySelector(`[data-fly-target="${kind}"]`) as HTMLElement | null;
     if (!el) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -350,7 +509,7 @@ export class CrossLayerFlyingCollectibles {
       ctx.fill();
     }
 
-    // 2. Update & draw arrival shockwave rings
+    // 2. Update & draw arrival shockwave rings (crisp bright gold/emerald double-halo pop)
     for (let i = 0; i < MAX_RINGS; i++) {
       if (this.rActive[i] === 0) continue;
       const age = this.rAge[i]! + dt;
@@ -363,12 +522,23 @@ export class CrossLayerFlyingCollectibles {
       this.rAge[i] = age;
       const t = age / dur;
       const ease = 1 - Math.pow(1 - t, 2.2);
-      const radius = 8 + ease * 22;
-      ctx.globalAlpha = (1 - t) * 0.85;
-      ctx.strokeStyle = KIND_PRIMARY_HEX[this.rKind[i]!] ?? '#fbbf24';
-      ctx.lineWidth = 2.4 * (1 - t * 0.6);
+      const radius = 8 + ease * 26;
+      const rKind = this.rKind[i]!;
+      const rx = this.rX[i]!;
+      const ry = this.rY[i]!;
+      ctx.globalAlpha = (1 - t) * 0.94;
+      ctx.strokeStyle = KIND_PRIMARY_HEX[rKind] ?? '#fbbf24';
+      ctx.lineWidth = 2.8 * (1 - t * 0.52);
       ctx.beginPath();
-      ctx.arc(this.rX[i]!, this.rY[i]!, radius, 0, Math.PI * 2);
+      ctx.arc(rx, ry, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Bright inner gold/emerald sheen halo
+      ctx.globalAlpha = (1 - t) * (1 - t) * 0.74;
+      ctx.strokeStyle = KIND_RING_BRIGHT_HEX[rKind] ?? '#fef08a';
+      ctx.lineWidth = 1.6 * (1 - t * 0.4);
+      ctx.beginPath();
+      ctx.arc(rx, ry, radius * 0.72, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -439,18 +609,26 @@ export class CrossLayerFlyingCollectibles {
         );
       }
 
-      const scale =
-        rawT < 0.18
-          ? 0.65 + (rawT / 0.18) * 0.52
-          : 1.17 - ((rawT - 0.18) / 0.82) * 0.28;
+      // Snappy anticipation pop-in curve during first 16% (0.55 -> 1.24 -> 1.0), then gentle glide taper
+      let scale: number;
+      if (rawT < 0.1) {
+        const p = rawT / 0.1;
+        scale = 0.55 + (1.24 - 0.55) * (1 - (1 - p) * (1 - p));
+      } else if (rawT < 0.16) {
+        const p = (rawT - 0.1) / 0.06;
+        scale = 1.24 - (1.24 - 1.0) * p;
+      } else {
+        const p = (rawT - 0.16) / 0.84;
+        scale = 1.0 - p * 0.14;
+      }
+      const wobble = Math.sin(t * Math.PI * 2.5);
       ctx.globalAlpha = 1;
       ctx.fillStyle = KIND_GLOW_RGBA[kId] ?? KIND_GLOW_RGBA[0];
       ctx.beginPath();
-      ctx.arc(x, y, 12 * scale, 0, Math.PI * 2);
+      ctx.arc(x, y, 12.5 * scale, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = `${Math.round(20 * scale)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-      ctx.fillText(KIND_GLYPH[kId] ?? '🪙', x, y + 1);
+      drawPaintedRewardToken(ctx, kId, x, y, scale, wobble);
     }
 
     ctx.globalAlpha = 1;

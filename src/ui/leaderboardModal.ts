@@ -7,6 +7,11 @@ import {
 } from '../hpvn/houseCup';
 import { buildAvatarBadgeHtml, wireAvatarImgFallbacks } from './hudSocialAndTutorial';
 import {
+  FARM_MILESTONE_BANDS,
+  FARM_SCORE_ACTION_TABLE,
+  getFarmScoreSummary,
+} from '../sim/farmScoreEngine';
+import {
   ALL_LEADERBOARD_GAMES,
   fetchCloudLeaderboardEntries,
   fetchCloudOverallLeaderboardEntries,
@@ -50,7 +55,7 @@ const visitHtml = (e: LeaderboardRowEntry): string =>
     ? `<button type="button" class="hs-lb-hit" data-lb-visit="${escapeHtml(e.neighborId)}" aria-label="Thăm vườn ${escapeHtml(e.name)}"></button>`
     : '';
 
-function houseRankPtsTag(e: LeaderboardRowEntry, compact = false): string {
+function houseRankPtsTag(e: LeaderboardRowEntry, compact = false, isFarm = false): string {
   const minStages = houseCupMinStagesForPoints();
   const pts = Math.max(0, Math.floor(e.cupContributionPoints || 0));
   if (pts > 0) {
@@ -60,8 +65,9 @@ function houseRankPtsTag(e: LeaderboardRowEntry, compact = false): string {
   }
   const cur = Math.max(0, Math.floor(e.primaryValue));
   if (e.isPlayer) {
+    const unit = isFarm ? 'mốc' : 'màn';
     return compact
-      ? `<span class="hs-lb-house-need is-pod">${cur}/${minStages} màn</span>`
+      ? `<span class="hs-lb-house-need is-pod">${cur}/${minStages} ${unit}</span>`
       : `<span class="hs-lb-house-need">· ${cur}/${minStages} Cúp Nhà</span>`;
   }
   return '';
@@ -69,13 +75,13 @@ function houseRankPtsTag(e: LeaderboardRowEntry, compact = false): string {
 
 // a real podium: three blocks side by side as steps (#2 · #1 highest · #3), the rank cut into each block face with the
 // primary metric under it; the avatar stands on its block in a metal ring (#1 larger, with its house crest), the name between them
-function podiumHtml(e: LeaderboardRowEntry, place: 1 | 2 | 3, isOverall = false): string {
+function podiumHtml(e: LeaderboardRowEntry, place: 1 | 2 | 3, isOverall = false, isFarm = false): string {
   const crest = place === 1
     ? `<img class="hs-lb-crest" src="/game/trang-trai-hang-soc/sprites/crest-${escapeHtml(e.house.toLowerCase())}.webp" alt="${escapeHtml(e.house)}">`
     : '';
   const metricsHtml = isOverall
     ? `<span class="hs-lb-pts">${escapeHtml(e.primaryDisplayVi)}</span><span class="hs-lb-pod-lv">${escapeHtml(e.house)}</span>`
-    : `<span class="hs-lb-pts">${escapeHtml(e.ratingDisplayVi)}</span><span class="hs-lb-pod-lv">${escapeHtml(e.primaryDisplayVi)}</span>${houseRankPtsTag(e, true)}`;
+    : `<span class="hs-lb-pts">${escapeHtml(e.ratingDisplayVi)}</span><span class="hs-lb-pod-lv">${escapeHtml(e.primaryDisplayVi)}</span>${houseRankPtsTag(e, true, isFarm)}`;
   return `
     <li class="hs-lb-pod place-${place}${e.isPlayer ? ' is-me' : ''}" data-house="${escapeHtml(e.house)}">
       <span class="hs-lb-pod-av">${avatarHtml(e)}${crest}</span>
@@ -87,7 +93,7 @@ function podiumHtml(e: LeaderboardRowEntry, place: 1 | 2 | 3, isOverall = false)
 
 // the sub line: the house gives way, weekly stages («10 màn tuần») and House Cup contribution stay whole; the points column
 // holds weekly weighted points on weekly mode, or total stages cleared on overall mode
-function rowHtml(e: LeaderboardRowEntry, isOverall = false): string {
+function rowHtml(e: LeaderboardRowEntry, isOverall = false, isFarm = false): string {
   if (isOverall) {
     return `
     <li class="hs-lb-row${e.isPlayer ? ' is-me' : ''}" data-house="${escapeHtml(e.house)}">
@@ -105,7 +111,7 @@ function rowHtml(e: LeaderboardRowEntry, isOverall = false): string {
     <li class="hs-lb-row${e.isPlayer ? ' is-me' : ''}" data-house="${escapeHtml(e.house)}">
       <span class="hs-lb-rank">${e.rank.toLocaleString('vi-VN')}</span>
       ${avatarHtml(e)}
-      <span class="hs-lb-who">${nameHtml(e)}<span class="hs-lb-sub">${houseHtml(e)}<span class="hs-lb-lv">· ${escapeHtml(e.primaryDisplayVi)}</span>${houseRankPtsTag(e, false)}${league}</span></span>
+      <span class="hs-lb-who">${nameHtml(e)}<span class="hs-lb-sub">${houseHtml(e)}<span class="hs-lb-lv">· ${escapeHtml(e.primaryDisplayVi)}</span>${houseRankPtsTag(e, false, isFarm)}${league}</span></span>
       <span class="hs-lb-pts">${escapeHtml(e.ratingDisplayVi)}</span>
       ${visitHtml(e)}
     </li>`;
@@ -117,6 +123,7 @@ export class LeaderboardModalController {
   public onJumpToGame?: (gameId: LeaderboardGameId) => void;
   public onVisitNeighbor?: (neighborId: string) => void;
   public onOpenNeighborBook?: () => void;
+  public onEnsureMounted?: () => void;
 
   private readonly root: HTMLElement;
   private readonly sim: ParkSimulation;
@@ -162,6 +169,17 @@ export class LeaderboardModalController {
   public open(gameId?: LeaderboardGameId, scope?: LeaderboardScope): void {
     this.configure(gameId, scope);
     const dlg = this.root.querySelector('#albumDialog') as HTMLDialogElement | null;
+    if (!this.root.querySelector('#leaderboardTabMount')) {
+      this.onEnsureMounted?.();
+      if (!this.root.querySelector('#leaderboardTabMount')) {
+        const content = this.root.querySelector('#albumDialogContent') as HTMLElement | null;
+        if (content) {
+          const mount = document.createElement('div');
+          mount.id = 'leaderboardTabMount';
+          content.appendChild(mount);
+        }
+      }
+    }
     this.render();
     if (dlg && !dlg.open) {
       dlg.showModal();
@@ -191,29 +209,35 @@ export class LeaderboardModalController {
     const scope = (id: 'valley' | 'overall' | 'personal', label: string) =>
       `<button type="button" role="tab" aria-selected="${normalizedScope === id}" data-lb-scope="${id}" class="lb-scope-pill ${normalizedScope === id ? 'active' : ''}">${label}</button>`;
     const meta = LEADERBOARD_GAME_META[this.activeGameId];
+    const isFarm = this.activeGameId === 'farm';
     const weekKey = getActiveLeaderboardWeekKey(undefined, this.activeGameId);
     const schedulePill = formatHouseCupWeeklySchedulePillVi();
     const kickerHtml =
       normalizedScope === 'overall'
         ? `<div class="hs-lb-week-bar is-overall">
             <span class="hs-lb-week-key">Xếp Hạng Tổng · Top 3</span>
-            <span class="hs-lb-week-sched">Tổng màn đã chơi · Mọi thời đại</span>
+            <span class="hs-lb-week-sched">${isFarm ? 'Tổng mốc vụ mùa · Mọi thời đại' : 'Tổng màn đã chơi · Mọi thời đại'}</span>
           </div>`
         : `<div class="hs-lb-week-bar">
             <span class="hs-lb-week-key">BXH Tuần ${escapeHtml(weekKey)}</span>
             <span class="hs-lb-week-sched">${escapeHtml(schedulePill)}</span>
           </div>`;
+    const playCtaLabel = isFarm ? 'Về vườn' : 'Chơi';
     const toolbarHtml = `
       <div class="hs-lb-bar">
         <div class="lb-scope-pills" role="tablist" aria-label="Phạm vi bảng xếp hạng">${scope('valley', 'Thung Lũng')}${scope('overall', 'Xếp Hạng Tổng')}${scope('personal', 'Kỷ Lục')}</div>
-        <button id="btnLbPlayActiveGame" type="button" class="brass-btn gold-cta hs-lb-play" aria-label="Chơi ${escapeHtml(meta.shortVi)}">Chơi</button>
+        <button id="btnLbPlayActiveGame" type="button" class="brass-btn gold-cta hs-lb-play" aria-label="${escapeHtml(playCtaLabel)} ${escapeHtml(meta.shortVi)}">${playCtaLabel}</button>
       </div>
       ${kickerHtml}`;
 
+    const farmProgressHtml =
+      isFarm && normalizedScope !== 'personal' ? this.renderFarmScoreCardHtml() : '';
+
     container.innerHTML = `
       <div class="lb-shell">
-        <div class="lb-game-tabs" role="tablist" aria-label="Chọn bảng xếp hạng từng mini game">${gameTabsHtml}</div>
+        <div class="lb-game-tabs" role="tablist" aria-label="Chọn bảng xếp hạng từng môn">${gameTabsHtml}</div>
         ${toolbarHtml}
+        ${farmProgressHtml}
         ${normalizedScope === 'personal' ? this.renderRecordsHtml() : this.renderStandingHtml(normalizedScope)}
       </div>
     `;
@@ -222,17 +246,84 @@ export class LeaderboardModalController {
     this.bindEvents(container);
   }
 
+  private renderFarmScoreCardHtml(): string {
+    const fs = getFarmScoreSummary(this.sim.state);
+    const qualCls = fs.qualifiedForHouseCup ? 'is-ok' : '';
+    const qualText = fs.qualifiedForHouseCup
+      ? `✓ Đủ mốc Cúp Nhà (${fs.weeklyMilestonesCleared} mốc tuần · ${fs.weeklyWeightedScore.toLocaleString('vi-VN')} đ)`
+      : `Mốc tuần: ${fs.weeklyMilestonesCleared}/${fs.minMilestonesForHouseCup} để ghi điểm Cúp Nhà`;
+    const bandPills = FARM_MILESTONE_BANDS.map(
+      (b) =>
+        `<span class="hs-lb-farm-band">${escapeHtml(b.labelVi)}: ${b.xpRequired} XP → +${b.cupPointsPerMilestone} đ</span>`
+    ).join('');
+    const actionRows = (
+      [
+        'harvest_crop',
+        'workshop_batch',
+        'owl_order',
+        'cargo_crate',
+        'county_fair_basket',
+        'derby_task',
+        'pasture_harvest',
+        'visitor_sale',
+      ] as const
+    )
+      .map((k) => {
+        const a = FARM_SCORE_ACTION_TABLE[k];
+        return `<li class="hs-lb-farm-rule"><span>${a.emoji} ${escapeHtml(a.labelVi)}</span><strong>${escapeHtml(a.rangeNoteVi)}</strong></li>`;
+      })
+      .join('');
+    const recentHtml =
+      fs.recentLog.length > 0
+        ? `<div class="hs-lb-farm-recent">Gần đây: ${fs.recentLog
+            .slice(0, 3)
+            .map((r) => `${escapeHtml(r.labelVi)} (+${r.points} XP)`)
+            .join(' · ')}</div>`
+        : '';
+
+    return `
+      <section class="hs-lb-farm-card" aria-label="Tiến độ Mốc Vụ Mùa Nông Trại">
+        <div class="hs-lb-farm-top">
+          <div class="hs-lb-farm-title-wrap">
+            <strong class="hs-lb-farm-title">🌾 Mốc Vụ Mùa #${fs.currentMilestone}</strong>
+            <span class="hs-lb-farm-reward hs-glance-chip is-gold" title="Thưởng vượt Mốc Vụ Mùa hiện tại (+1 Sao Phép Thuật mỗi mốc)">🏆 +${fs.nextMilestoneCupPoints} đ · 🪙 +25 · 🌟 +1</span>
+          </div>
+          <span class="hs-lb-farm-xp">⭐ ${fs.milestoneXp.toLocaleString('vi-VN')}/${fs.milestoneXpRequired.toLocaleString('vi-VN')} XP</span>
+        </div>
+        <div class="hs-lb-farm-bar" role="progressbar" aria-label="Tiến độ Mốc Vụ Mùa hiện tại" aria-valuemin="0" aria-valuemax="${fs.milestoneXpRequired}" aria-valuenow="${fs.milestoneXp}">
+          <div class="hs-lb-farm-fill" style="width:${fs.milestoneProgressPct}%"></div>
+        </div>
+        <div class="hs-lb-farm-meta hs-glance-strip">
+          <span class="hs-lb-farm-qual hs-glance-chip ${qualCls}" title="${escapeHtml(qualText)}">${
+            fs.qualifiedForHouseCup
+              ? `✓ Cúp Nhà · ${fs.weeklyMilestonesCleared} mốc`
+              : `🎯 Tuần ${fs.weeklyMilestonesCleared}/${fs.minMilestonesForHouseCup} mốc`
+          }</span>
+          <span class="hs-glance-chip is-gold" title="Điểm quy đổi Cúp Nhà tuần này">🏆 ${fs.weeklyWeightedScore.toLocaleString('vi-VN')} đ</span>
+          <span class="hs-lb-farm-total hs-glance-chip" title="Tổng Mốc Vụ Mùa đã vượt mọi thời đại">🌾 Tổng ${fs.clearedMilestones.toLocaleString('vi-VN')}</span>
+        </div>
+        ${recentHtml}
+        <details class="hs-lb-farm-details">
+          <summary>📖 Cách tính điểm Nông Trại (Môn #7)</summary>
+          <div class="hs-lb-farm-bands">${bandPills}</div>
+          <ul class="hs-lb-farm-rules">${actionRows}</ul>
+        </details>
+      </section>
+    `;
+  }
+
   private renderStandingHtml(scope: 'valley' | 'overall'): string {
     const standing = this.sim.getMinigameLeaderboard(this.activeGameId, scope, 'all');
+    const isFarm = this.activeGameId === 'farm';
     if (scope === 'overall') {
       const topEntries = standing.entries.slice(0, 3);
       if (!topEntries.length) {
-        return `<p class="hs-lb-note">Chưa có học viên hoàn thành màn nào.</p>`;
+        return `<p class="hs-lb-note">${isFarm ? 'Chưa có chủ vườn nào vượt mốc vụ mùa.' : 'Chưa có học viên hoàn thành màn nào.'}</p>`;
       }
       if (topEntries.length < 3) {
-        return `<ol class="hs-lb-list">${topEntries.map((e) => rowHtml(e, true)).join('')}</ol>`;
+        return `<ol class="hs-lb-list">${topEntries.map((e) => rowHtml(e, true, isFarm)).join('')}</ol>`;
       }
-      const top = ([1, 2, 3] as const).map((place) => podiumHtml(topEntries[place - 1], place, true)).join('');
+      const top = ([1, 2, 3] as const).map((place) => podiumHtml(topEntries[place - 1], place, true, isFarm)).join('');
       return `<ol class="hs-lb-podium" aria-label="Top 3 xếp hạng tổng">${top}</ol>`;
     }
 
@@ -241,9 +332,9 @@ export class LeaderboardModalController {
       ? `<p class="hs-lb-note">Đang chờ máy chủ HPVN đồng bộ BXH Tuần ${escapeHtml(standing.weekKey)} cho các thành viên khác.</p>`
       : '';
     if (!entries.length) return legacyNote || `<p class="hs-lb-note">Chưa có học viên ghi điểm tuần này.</p>`;
-    if (entries.length < 3) return `<ol class="hs-lb-list">${entries.map((e) => rowHtml(e)).join('')}</ol>${legacyNote}`;
-    const top = ([1, 2, 3] as const).map((place) => podiumHtml(entries[place - 1], place)).join('');
-    const rest = entries.slice(3).map((e) => rowHtml(e)).join('');
+    if (entries.length < 3) return `<ol class="hs-lb-list">${entries.map((e) => rowHtml(e, false, isFarm)).join('')}</ol>${legacyNote}`;
+    const top = ([1, 2, 3] as const).map((place) => podiumHtml(entries[place - 1], place, false, isFarm)).join('');
+    const rest = entries.slice(3).map((e) => rowHtml(e, false, isFarm)).join('');
     return `<ol class="hs-lb-podium" aria-label="Top 3 tuần ${escapeHtml(standing.weekKey)}">${top}</ol>${rest ? `<ol class="hs-lb-list" start="4">${rest}</ol>` : ''}${legacyNote}`;
   }
 

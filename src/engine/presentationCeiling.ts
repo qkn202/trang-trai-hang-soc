@@ -282,6 +282,7 @@ export class ParticlePoolManager {
       ambientKind?: PooledParticleKind;
       isNightLike?: boolean;
       festivalActive?: boolean;
+      maxActive?: number;
     } = {}
   ): void {
     if (opts.reducedMotion || opts.tabHidden) {
@@ -291,22 +292,29 @@ export class ParticlePoolManager {
     const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 1 / 60));
     if (dt <= 0) return;
 
+    const spawnCap =
+      typeof opts.maxActive === 'number' && Number.isFinite(opts.maxActive)
+        ? Math.min(this.capacity, Math.max(0, Math.floor(opts.maxActive)))
+        : this.capacity - 16;
+
     this.ambientSpawnAcc += dt;
-    if (this.ambientSpawnAcc >= 0.35 && this.getActiveCount() < this.capacity - 16) {
+    if (this.ambientSpawnAcc >= 0.35) {
       this.ambientSpawnAcc = 0;
-      const ambKind: PooledParticleKind = opts.festivalActive
-        ? 'festival_lantern'
-        : opts.isNightLike
-          ? 'night_firefly'
-          : opts.ambientKind ?? 'autumn_leaf';
-      const sx = Math.random() * Math.max(320, viewW);
-      const sy =
-        ambKind === 'festival_lantern'
-          ? Math.max(240, viewH) - 18
-          : ambKind === 'night_firefly'
-            ? Math.random() * Math.max(240, viewH)
-            : 12;
-      this.spawnBurst(ambKind, sx, sy, 1, false);
+      if (this.getActiveCount() < spawnCap) {
+        const ambKind: PooledParticleKind = opts.festivalActive
+          ? 'festival_lantern'
+          : opts.isNightLike
+            ? 'night_firefly'
+            : opts.ambientKind ?? 'autumn_leaf';
+        const sx = Math.random() * Math.max(320, viewW);
+        const sy =
+          ambKind === 'festival_lantern'
+            ? Math.max(240, viewH) - 18
+            : ambKind === 'night_firefly'
+              ? Math.random() * Math.max(240, viewH)
+              : 12;
+        this.spawnBurst(ambKind, sx, sy, 1, false);
+      }
     }
 
     const margin = 80;

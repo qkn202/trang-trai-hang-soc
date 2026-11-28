@@ -1,68 +1,17 @@
 // Tách tự động từ src/sim/simulation.ts (P0.2 — tách god file theo domain).
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
-import {
-  computeExamStreakReductionSec,
-  computeRealTimeBuildSeconds,
-  FARM_CROPS,
-  FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
-  formatDurationCompactVi,
-  getCatalogItem,
-  getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
-  getStageSawtoothTag,
-  MINIGAME_CLEAR_REDUCTION_SEC,
-  PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
-} from '../data/catalog';
+import { computeExamStreakReductionSec, FARM_GOODS, getStageSawtoothTag } from '../data/catalog';
 import {
   getLevelInfo,
   getLevelTrialRequirement,
-  getNextLevelXp,
   getWinsRequiredForNextLevel,
   MAX_LEVEL,
 } from '../data/levels';
 import { HOUSES } from '../data/names';
 import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
-import {
-  createInitialMatch3State,
   getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
   getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
   HEART_REGEN_MS,
   isCandyHogwartsBossStage,
   MATCH3_BOOSTERS,
@@ -72,86 +21,23 @@ import {
   REFILL_HEARTS_GOLD_COST,
   TOTAL_MINIGAME_STAGES,
 } from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
   BuildReductionResult,
-  CatalogItem,
-  CraftedGoodId,
-  CreatureMorphVariant,
-  EscapedCreatureEntity,
-  FarmBarnState,
-  FarmCropId,
   FarmGoodId,
-  FarmItemId,
-  FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
   GameState,
-  HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
   HouseName,
-  IsoDirection,
-  LanguageQuizState,
   LeaderboardGameId,
   LeaderboardRankChange,
   LeaderboardScope,
   LevelTrialRequirement,
   Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
   MinigameLeaderboardState,
-  MinigameRescueContext,
-  PastureAnimalId,
   MinigameTrialKind,
   PhoenixTalismanDailyUsageState,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
-  NeighborSocialState,
-  OfflineReport,
-  PlacedBuilding,
   PuzzleArcadeMode,
-  QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
-  ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
-import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
+import { getLocalCalendarResetKey, getMinigameKindLabelVi } from './neighborSocial';
 import {
   buildAllPersonalRecordsSummary,
   buildMinigameLeaderboard,
@@ -174,51 +60,11 @@ import {
   applyMinigameFarmSpecialtyReward,
   MinigameFarmSpecialtyOutcome,
 } from './minigameSynergy';
+import { PuzzleRewardSpec } from './puzzleShared';
 import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
-import {
-  FARM_HARVEST_CHEST_XP,
   MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
   PHOENIX_FORGE_ELIGIBLE_GOODS,
   PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
 } from './simulationData';
 import type { ParkSimulation } from './simulation';
 
@@ -318,6 +164,7 @@ const VALID_LAST_PLAYED_MINIGAMES: ReadonlySet<LeaderboardGameId> = new Set([
   'chess',
   'blocks',
   'jigsaw',
+  'farm',
   'seedquiz',
 ]);
 
@@ -465,6 +312,9 @@ export function trialsRefillMatch3Hearts(sim: ParkSimulation): { ok: boolean; ms
     if ((sim.state.supply.goods.aged_butterbeer ?? 0) >= 1) {
       return sim.useCraftedGood('aged_butterbeer');
     }
+    if (!sim.state.sandboxMode && sim.exchangeInFlight) {
+      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+    }
     if (!sim.state.sandboxMode && sim.state.galleons < REFILL_HEARTS_GOLD_COST) {
       return {
         ok: false,
@@ -485,6 +335,9 @@ export function trialsRefillMatch3Hearts(sim: ParkSimulation): { ok: boolean; ms
 export function trialsBuyMatch3ExtraMoves(sim: ParkSimulation, levelOverride?: number): { ok: boolean; msg: string; cost: number } {
     const lv = levelOverride ?? sim.state.match3.currentLevel;
     const cost = getExtraMovesGoldCost(lv);
+    if (!sim.state.sandboxMode && sim.exchangeInFlight && cost > 0) {
+      return { ok: false, cost, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+    }
     if (!sim.state.sandboxMode && sim.state.galleons < cost) {
       return {
         ok: false,
@@ -514,6 +367,9 @@ export function trialsSpendOrBuyMatch3Booster(sim: ParkSimulation, boosterId: Ma
       sim.saveToStorage();
       sim.onUiChange?.();
       return { ok: true, msg: `Đã dùng 1 ${def.emoji} ${def.name}!` };
+    }
+    if (sim.exchangeInFlight && def.goldCost > 0) {
+      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
     }
     if (sim.state.galleons < def.goldCost) {
       return {
@@ -608,9 +464,9 @@ export function trialsGetAllPersonalLeaderboardSummaries(sim: ParkSimulation): P
     return buildAllPersonalRecordsSummary(sim.state, getAllCachedCloudLeaderboards());
 }
 
-export type MinigamePlayDisciplineId = 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw';
+export type MinigamePlayDisciplineId = 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm';
 
-/** Ghi nhận 1 ván minigame hoàn tất (thắng hoặc thua tự nhiên) để máy chủ HPVN xét mốc tối thiểu 5 ván thưởng Liên Minh. */
+/** Ghi nhận 1 ván minigame hoàn tất (thắng hoặc thua tự nhiên) hoặc 1 mốc Nông Trại để máy chủ HPVN xét mốc tối thiểu 5 ván/mốc thưởng Liên Minh. */
 export function trialsRecordMinigamePlay(
   sim: ParkSimulation,
   kind: MinigamePlayDisciplineId,
@@ -618,6 +474,9 @@ export function trialsRecordMinigamePlay(
   alreadyIncrementedCleared = false
 ): number {
   const map = (sim.state.minigamePlays ??= {});
+  if (sim.state.sandboxMode || sim.state.sandboxTainted) {
+    return Math.max(0, Math.floor(map[kind] ?? 0));
+  }
   let prev = typeof map[kind] === 'number' && Number.isFinite(map[kind])
     ? Math.max(0, Math.floor(map[kind]!))
     : -1;
@@ -635,7 +494,9 @@ export function trialsRecordMinigamePlay(
               ? Math.max(0, Math.floor(pa?.chessCleared ?? 0))
               : kind === 'blocks'
                 ? Math.max(0, Math.floor(pa?.blockCleared ?? 0))
-                : Math.max(0, Math.floor(pa?.jigsawCleared ?? 0));
+                : kind === 'farm'
+                  ? Math.max(0, Math.floor(sim.state.farmScore?.clearedMilestones ?? 0))
+                  : Math.max(0, Math.floor(pa?.jigsawCleared ?? 0));
     prev = Math.max(0, clearedNow - (alreadyIncrementedCleared ? 1 : 0));
   }
   const next = prev + 1;
@@ -652,6 +513,7 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
       sessionScore?: number;
       proofOfPlay?: ProofOfPlayEnvelope;
       completedStage?: number;
+      skipCompetitiveScore?: boolean;
     }
   ): {
     starsEarned: number;
@@ -701,10 +563,15 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
       reqBefore?.kind ??
       getLevelTrialRequirement(MAX_LEVEL + (pa.featuredWinsCount ?? 0))?.kind ??
       'match3';
+    const suppressCompetitive = Boolean(
+      sessionMetrics?.skipCompetitiveScore ||
+        sim.state.sandboxMode ||
+        sim.state.sandboxTainted
+    );
     const featuredBonusApplied = Boolean(
       isFirstClear &&
         featuredKind === 'match3' &&
-        !sim.state.sandboxMode &&
+        !suppressCompetitive &&
         !sim.isHeadmasterPreview
     );
 
@@ -768,7 +635,7 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
     sim.state.examWinStreak = examStreak;
     const streakInfo = computeExamStreakReductionSec(examStreak);
     if (streakInfo.dewPhialAwarded > 0) {
-      sim.state.morningDewPhials = Math.min(20, (sim.state.morningDewPhials ?? 0) + streakInfo.dewPhialAwarded);
+      sim.state.morningDewPhials = Math.min(99, (sim.state.morningDewPhials ?? 0) + streakInfo.dewPhialAwarded);
       sim.onToast?.(
         `🧪 Chuỗi thắng Khảo Thí ×${examStreak} (${streakInfo.multiplierLabel}): Nhận +${streakInfo.dewPhialAwarded} Bình Sương Mai (-15p có chọn lọc)!`,
         '🧪'
@@ -783,7 +650,9 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
     sim.addXp(xpEarned);
     sim.addHarvestFeastPoints(isFirstClear ? (isBossStage ? 40 : 28) : 14);
     sim.recordQuestProgress('cast_spells', undefined, 3);
-    sim.recordWeeklyDerbyProgress('minigame_win', 1);
+    if (!suppressCompetitive) {
+      sim.recordWeeklyDerbyProgress('minigame_win', 1);
+    }
     sim.checkAndToastAchievements?.();
     if (isFirstClear && (isBossStage || playedStage === MAX_MATCH3_STAGE)) {
       sim.launchFireworksShow(playedStage === MAX_MATCH3_STAGE ? 18 : 10);
@@ -803,30 +672,36 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
       1200 + playedStage * 95 + Math.max(0, Math.round(bonusCoinsFromMoves)) * 12,
       Math.round(sessionMetrics?.sessionScore ?? 0)
     );
-    const leaderboardRankUp = recordMinigameSessionResult(sim.state, 'match3', {
-      previousClearedStage: prevCleared,
-      clearedStage: m3.maxClearedLevel,
-      sessionScore: sessionPts,
-      efficiency: sessionPts,
-      streak: m3.winStreak,
-      previousRankOverride: prevLbRank,
-    });
+    const leaderboardRankUp = suppressCompetitive
+      ? undefined
+      : recordMinigameSessionResult(sim.state, 'match3', {
+          previousClearedStage: prevCleared,
+          clearedStage: m3.maxClearedLevel,
+          sessionScore: sessionPts,
+          efficiency: sessionPts,
+          streak: m3.winStreak,
+          previousRankOverride: prevLbRank,
+        });
 
     sim.audio.playLevelUp();
     if (starsEarned > 0) sim.onRewardFly?.('stars', starsEarned);
     if (goldEarned > 0) sim.onRewardFly?.('galleons', goldEarned);
     if (sandEarned > 0) sim.onRewardFly?.('sand', sandEarned);
     sim.advanceTutorialStep('earn_magic_star');
-    trialsRecordMinigamePlay(sim, 'match3', false, true);
-    if (
-      sessionMetrics?.proofOfPlay &&
-      typeof enqueueProofOfPlay === 'function' &&
-      verifyProofOfPlayEnvelope(sessionMetrics.proofOfPlay, { expectedGameId: 'match3' }).ok
-    ) {
-      enqueueProofOfPlay(sessionMetrics.proofOfPlay);
+    if (!suppressCompetitive) {
+      trialsRecordMinigamePlay(sim, 'match3', false, true);
+      if (
+        sessionMetrics?.proofOfPlay &&
+        typeof enqueueProofOfPlay === 'function' &&
+        verifyProofOfPlayEnvelope(sessionMetrics.proofOfPlay, { expectedGameId: 'match3' }).ok
+      ) {
+        enqueueProofOfPlay(sessionMetrics.proofOfPlay);
+      }
     }
     sim.saveToStorage();
-    void submitPlayerCloudLeaderboardEntry(sim.state, 'match3');
+    if (!suppressCompetitive) {
+      void submitPlayerCloudLeaderboardEntry(sim.state, 'match3');
+    }
     sim.onUiChange?.();
 
     return {
@@ -849,6 +724,9 @@ export function trialsSpendPuzzleHelperGold(sim: ParkSimulation, goldCost: numbe
     const cost = Math.max(0, Math.round(goldCost));
     if (sim.state.sandboxMode || cost === 0) {
       return { ok: true, msg: 'Đã kích hoạt trợ giúp phép thuật!' };
+    }
+    if (sim.exchangeInFlight) {
+      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
     }
     if (sim.state.galleons < cost) {
       return {
@@ -1071,6 +949,9 @@ export function trialsCraftPhoenixTalismanFromBarn(sim: ParkSimulation): { ok: b
           msg: 'Cần ít nhất 1 thành phẩm Xưởng (Bánh Táo, Bánh Bí Ngô, Mật Ong, Bia Bơ...) trong Kho Nông Sản để rèn Bùa Phượng Hoàng!',
         };
       }
+      if (sim.exchangeInFlight) {
+        return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+      }
       if (sim.state.galleons < PHOENIX_FORGE_GOLD_COST) {
         return {
           ok: false,
@@ -1104,6 +985,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
       proofOfPlay?: ProofOfPlayEnvelope;
       completedStage?: number;
       skipPlayCount?: boolean;
+      skipCompetitiveScore?: boolean;
     }
   ): {
     starsEarned: number;
@@ -1152,10 +1034,15 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
       reqBefore?.kind ??
       getLevelTrialRequirement(MAX_LEVEL + (pa.featuredWinsCount ?? 0))?.kind ??
       'match3';
+    const suppressCompetitive = Boolean(
+      sessionMetrics?.skipCompetitiveScore ||
+        sim.state.sandboxMode ||
+        sim.state.sandboxTainted
+    );
     const featuredBonusApplied = Boolean(
       isFirstClear &&
         featuredKind === mode &&
-        !sim.state.sandboxMode &&
+        !suppressCompetitive &&
         !sim.isHeadmasterPreview
     );
 
@@ -1203,7 +1090,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     sim.state.examWinStreak = examStreak;
     const streakInfo = computeExamStreakReductionSec(examStreak);
     if (streakInfo.dewPhialAwarded > 0) {
-      sim.state.morningDewPhials = Math.min(20, (sim.state.morningDewPhials ?? 0) + streakInfo.dewPhialAwarded);
+      sim.state.morningDewPhials = Math.min(99, (sim.state.morningDewPhials ?? 0) + streakInfo.dewPhialAwarded);
       sim.onToast?.(
         `🧪 Chuỗi thắng Khảo Thí ×${examStreak} (${streakInfo.multiplierLabel}): Nhận +${streakInfo.dewPhialAwarded} Bình Sương Mai (-15p có chọn lọc)!`,
         '🧪'
@@ -1257,7 +1144,9 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     sim.addXp(xpEarned);
     sim.addHarvestFeastPoints(isFirstClear ? (playedStage % 25 === 0 ? 40 : 28) : 14);
     sim.recordQuestProgress('cast_spells', undefined, 2);
-    sim.recordWeeklyDerbyProgress('minigame_win', 1);
+    if (!suppressCompetitive) {
+      sim.recordWeeklyDerbyProgress('minigame_win', 1);
+    }
     sim.checkAndToastAchievements?.();
     if (isFirstClear && (playedStage === 777 || playedStage === MAX_MINIGAME_STAGE)) {
       sim.launchFireworksShow(playedStage === MAX_MINIGAME_STAGE ? 18 : 10);
@@ -1277,7 +1166,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     });
 
     let leaderboardRankUp: LeaderboardRankChange | undefined;
-    if (isScoredMode) {
+    if (isScoredMode && !suppressCompetitive) {
       const sessionPts = Math.max(
         950 + playedStage * 80,
         Math.round(sessionMetrics?.sessionScore ?? 0)
@@ -1297,18 +1186,20 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     if (goldEarned > 0) sim.onRewardFly?.('galleons', goldEarned);
     if (sandEarned > 0) sim.onRewardFly?.('sand', sandEarned);
     sim.advanceTutorialStep('earn_magic_star');
-    if (!sessionMetrics?.skipPlayCount) {
-      trialsRecordMinigamePlay(sim, mode, false, isFirstClear);
-    }
-    if (
-      sessionMetrics?.proofOfPlay &&
-      typeof enqueueProofOfPlay === 'function' &&
-      verifyProofOfPlayEnvelope(sessionMetrics.proofOfPlay, { expectedGameId: mode }).ok
-    ) {
-      enqueueProofOfPlay(sessionMetrics.proofOfPlay);
+    if (!suppressCompetitive) {
+      if (!sessionMetrics?.skipPlayCount) {
+        trialsRecordMinigamePlay(sim, mode, false, isFirstClear);
+      }
+      if (
+        sessionMetrics?.proofOfPlay &&
+        typeof enqueueProofOfPlay === 'function' &&
+        verifyProofOfPlayEnvelope(sessionMetrics.proofOfPlay, { expectedGameId: mode }).ok
+      ) {
+        enqueueProofOfPlay(sessionMetrics.proofOfPlay);
+      }
     }
     sim.saveToStorage();
-    if (isScoredMode) {
+    if (isScoredMode && !suppressCompetitive) {
       void submitPlayerCloudLeaderboardEntry(sim.state, mode);
     }
     sim.onUiChange?.();

@@ -214,6 +214,7 @@ import {
   questsUiRenderRoadmapDialog,
   questsUiRenderSettingsDialog,
 } from './hudQuestsAndSettings';
+import { updateCountyFairLiveTimers } from './countyFairPanel';
 
 import {
   suitcaseUiOpenSuitcaseDialog,
@@ -308,6 +309,7 @@ export class GameHUD {
   public displayedSickle = -1;
   public galleonRollRaf = 0;
   public activeWorkshopTab: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy' = 'barn';
+  public activeFeastTab: 'feast' | 'fair' = 'feast';
   public selectedStandItemId: FarmItemId = 'ottery_wheat';
   public selectedStandPriceTier: 'bargain' | 'fair' | 'premium' = 'fair';
   public activeQuestTab: 'orders' | 'quests' | 'derby' = 'orders';
@@ -419,6 +421,13 @@ export class GameHUD {
       const wsDialog = this.root.querySelector('#workshopDialog') as HTMLDialogElement | null;
       if (wsDialog?.open) {
         this.updateWorkshopLiveTimers();
+      }
+      const feastDialog = this.root.querySelector('#harvestFeastDialog') as HTMLDialogElement | null;
+      if (feastDialog?.open && this.activeFeastTab === 'fair') {
+        const feastBox = this.root.querySelector('#harvestFeastDialogContent') as HTMLElement | null;
+        if (feastBox && updateCountyFairLiveTimers(feastBox, this, Date.now())) {
+          this.renderHarvestFeastDialog();
+        }
       }
       const scDialog = this.root.querySelector('#suitcaseDialog') as HTMLDialogElement | null;
       if (scDialog?.open) {
@@ -653,7 +662,7 @@ export class GameHUD {
     focusNeighborId?: string
   ): void { return socialUiOpenNeighborDialog(this, tab, focusNeighborId); }
 
-  public openHarvestFeastDialog(): void { return questsUiOpenHarvestFeastDialog(this); }
+  public openHarvestFeastDialog(tab?: 'feast' | 'fair'): void { return questsUiOpenHarvestFeastDialog(this, tab); }
 
   public refreshHarvestFeastBadges(): void { return questsUiRefreshHarvestFeastBadges(this); }
 
@@ -788,6 +797,15 @@ export class GameHUD {
           paDlg?.close();
           sqDlg?.close();
           this.openMatch3Dialog();
+        } else if (gid === 'farm') {
+          m3Dlg?.close();
+          paDlg?.close();
+          sqDlg?.close();
+          const fs = this.sim.getFarmScoreSummary();
+          this.showToast(
+            `🌾 Nông Trại · Mốc #${fs.currentMilestone} (${fs.milestoneXp}/${fs.milestoneXpRequired} XP) · Mốc tuần ${fs.weeklyMilestonesCleared}/${fs.minMilestonesForHouseCup}!`,
+            '🌾'
+          );
         } else if (gid === 'seedquiz') {
           m3Dlg?.close();
           paDlg?.close();
@@ -807,6 +825,10 @@ export class GameHUD {
       };
       modal.onOpenNeighborBook = () => {
         this.openNeighborDialog('friends');
+      };
+      modal.onEnsureMounted = () => {
+        this.activeAlbumTab = 'leaderboard';
+        this.renderAlbumDialog();
       };
       return modal;
     }).catch((err) => {
@@ -932,6 +954,15 @@ export class GameHUD {
   public openLastPlayedMinigame(): void {
     this.closeHudPopovers();
     const lastGame = this.sim.getLastPlayedMinigame();
+    if (lastGame === 'farm') {
+      const featured = this.sim.getRequiredLevelTrial()?.kind;
+      if (featured && featured !== 'match3') {
+        this.openPuzzleArcadeDialog(featured);
+      } else {
+        this.openMatch3Dialog();
+      }
+      return;
+    }
     if (lastGame === 'match3') {
       this.openMatch3Dialog();
     } else if (lastGame === 'seedquiz') {

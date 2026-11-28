@@ -361,6 +361,8 @@ export interface ScreenHotspot {
     | 'hayday_stand'
     | 'hayday_newspaper'
     | 'hayday_visitor'
+    | 'hayday_cargo_boat'
+    | 'hayday_orchard_revive'
     | 'bubble'
     | 'water_crop'
     | 'feed_pasture'

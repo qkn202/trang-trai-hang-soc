@@ -260,8 +260,13 @@ export function inspectorRenderInspector(hud: GameHUD): void {
           .join(',');
         const activeSlot = queue[0];
         const activeLeftSec = activeSlot ? Math.max(0, Math.ceil((activeSlot.endsAt - now) / 1000)) : 0;
+        const apiaryRedPct =
+          b.itemId === 'burrow_cider_apiary'
+            ? hud.sim.computeApiaryPollinationInfo(b.uid).reductionPct
+            : 0;
+        const seasonIdKey = hud.sim.getActiveSeasonFarmSynergy().seasonId;
         wsLeftText = activeSlot ? formatDurationCountdownVi(activeLeftSec) : 'Trống';
-        wsSig = `${readyGoods.join(',')}|${queue.map((q) => q.goodId).join(',')}|${recSig}`;
+        wsSig = `${readyGoods.join(',')}|${queue.map((q) => `${q.goodId}:${q.recipeId ?? ''}`).join(',')}|${hud.sim.state.morningDewPhials ?? 0}|${apiaryRedPct}|${seasonIdKey}|${recSig}`;
       }
 
       let buildSig = 'done';
@@ -389,6 +394,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
               const soilTier = hud.sim.getPlotEffectiveSoilTier(b);
               const soilMeta = getSoilTierInfo(soilTier);
               const soilUpg = hud.sim.getPlotSoilUpgradeCostInfo(b.uid);
+              const seasonSyn = hud.sim.getActiveSeasonFarmSynergy();
               const compostCount = Math.max(0, Math.floor(hud.sim.state.herbalCompost ?? 0));
               const canCompostPlot = !b.cropCompostBoost && (Boolean(hud.sim.state.sandboxMode) || compostCount >= 1);
               const soilBannerHtml = `
@@ -400,6 +406,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                   <div class="hs-stat-pills">
                     <span class="hs-stat-pill" title="Sản lượng cộng thêm mỗi vụ">🌱 +${soilMeta.yieldBonus}</span>
                     <span class="hs-stat-pill" title="Hệ số thưởng Sickle và XP khi thu hoạch">🪙 ×${soilMeta.harvestGoldXpMult.toFixed(2)}</span>
+                    <span class="hs-stat-pill hs-season-synergy-pill" title="Lợi Thế Mùa (${escapeHtml(seasonSyn.nameVi)}): ${escapeHtml(seasonSyn.cropBonusSummaryVi)}">${escapeHtml(seasonSyn.shortBadgeVi)}</span>
                     ${
                       soilMeta.rejuvenateOnRotate
                         ? `<span class="hs-stat-pill" title="Luân canh khác họ giúp hồi sức đất">🍀 Hồi đất</span>`
@@ -625,10 +632,37 @@ export function inspectorRenderInspector(hud: GameHUD): void {
               const maxSlots = hud.sim.getEffectiveWorkshopQueueCapacity(b);
               const nextExtraCost = hud.sim.getNextWorkshopExtraSlotCost(b);
               const masteryInfo = hud.sim.getWorkshopMastery(item.workshopGroupId);
-              const starSpeedMult = getWorkshopStarSpeedMultiplier(b.stars) * masteryInfo.speedMult;
+              const apiaryInfo =
+                b.itemId === 'burrow_cider_apiary'
+                  ? hud.sim.computeApiaryPollinationInfo(b.uid)
+                  : null;
+              const seasonSyn = hud.sim.getActiveSeasonFarmSynergy();
+              const seasonWsMult = hud.sim.getSeasonWorkshopSpeedMult(item.workshopGroupId);
+              const feastPerks = hud.sim.getHarvestFeastActivePerks();
+              const starSpeedMult =
+                getWorkshopStarSpeedMultiplier(b.stars) *
+                masteryInfo.speedMult *
+                (apiaryInfo?.speedMult ?? 1.0) *
+                seasonWsMult *
+                feastPerks.workshopSpeedMult;
               const masteryPct = masteryInfo.nextTarget
                 ? Math.min(100, Math.round((masteryInfo.completedCount / masteryInfo.nextTarget) * 100))
                 : 100;
+              const dewPhialsWs = Math.max(0, Math.floor(hud.sim.state.morningDewPhials ?? 0));
+              const canUseDewWs =
+                !hud.sim.isVisitingNeighbor &&
+                (dewPhialsWs > 0 || Boolean(hud.sim.state.sandboxMode));
+
+              const wsBonusPillsHtml = `
+                <div class="hs-stat-pills" style="margin-top:5px;">
+                  ${
+                    apiaryInfo
+                      ? `<span class="hs-stat-pill hs-apiary-pill ${apiaryInfo.reductionPct > 0 ? 'is-active' : ''}" title="${escapeHtml(apiaryInfo.summaryVi)}">🍯 Thụ Phấn −${apiaryInfo.reductionPct}% (${apiaryInfo.countedSources}/${apiaryInfo.maxCountedSources})</span>`
+                      : ''
+                  }
+                  <span class="hs-stat-pill hs-season-synergy-pill ${seasonWsMult < 1 ? 'is-active' : ''}" title="Lợi Thế Mùa (${escapeHtml(seasonSyn.nameVi)}): ${escapeHtml(seasonSyn.workshopBonusSummaryVi ?? seasonSyn.cropBonusSummaryVi)}">${escapeHtml(seasonSyn.shortBadgeVi)}</span>
+                </div>
+              `;
 
               const masteryStripHtml = `
                 <div class="quest-card-mini" style="margin-bottom:8px;padding:7px 9px;font-size:12px;">
@@ -644,6 +678,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                     <div class="quest-bar-fill" style="width:${masteryPct}%"></div>
                   </div>
                   <div style="font-size:11px;opacity:0.84;">${escapeHtml(masteryInfo.perkSummaryVi)}</div>
+                  ${wsBonusPillsHtml}
                 </div>
               `;
 
@@ -689,14 +724,21 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       return `<span class="ws-ing-chip ${ok ? 'ok' : 'lack'}">${escapeHtml(im.name)} ${hud.sim.state.sandboxMode ? '∞' : have}/${inp.qty}</span>`;
                     })
                     .join(' ');
+                  const chainBadgeHtml =
+                    rec.chainTier === 3
+                      ? `<span class="ws-chain-badge is-tier3" title="Công thức Chuỗi Nghệ Nhân Bậc 3: +40% Sickle/XP &amp; +2 mẻ Thông Thạo">Chuỗi Bậc 3 (+40%)</span>`
+                      : rec.chainTier === 2
+                        ? `<span class="ws-chain-badge is-tier2" title="Công thức Chuỗi Nghệ Nhân Bậc 2: +25% Sickle/XP &amp; +2 mẻ Thông Thạo">Chuỗi Bậc 2 (+25%)</span>`
+                        : '';
                   return `
                     <button
                       type="button"
-                      class="ws-recipe-card ${canCraft ? 'craftable' : ''} ${lockedRec ? 'locked' : ''}"
+                      class="ws-recipe-card ${canCraft ? 'craftable' : ''} ${lockedRec ? 'locked' : ''} ${rec.chainTier ? 'is-chain-recipe' : ''}"
                       data-ws-enqueue="${rec.id}"
                       ${altGoodHint}
                       ${lockedRec ? 'disabled' : ''}
                     >
+                      ${chainBadgeHtml}
                       <div class="ws-recipe-name">${escapeHtml(recipeTitle)}</div>
                       <div class="ws-recipe-art-wrap">
                         <img src="/game/trang-trai-hang-soc/sprites/${outMeta.iconKey}.webp" alt="${escapeHtml(recipeTitle)}" class="ws-recipe-img" />
@@ -718,13 +760,18 @@ export function inspectorRenderInspector(hud: GameHUD): void {
               const activeMeta = activeSlot ? FARM_GOODS[activeSlot.goodId] : null;
 
               const queuedSlotsHtml = Array.from({ length: Math.max(1, maxSlots - 1) }, (_, idx) => {
-                const slot = queue[idx + 1];
+                const slotIndex = idx + 1;
+                const slot = queue[slotIndex];
                 if (slot) {
                   const sMeta = FARM_GOODS[slot.goodId];
                   return `
-                    <div class="ws-slot-card filled" title="Đang chờ: ${escapeHtml(sMeta.name)}">
+                    <div class="ws-slot-card filled has-cancel" title="Đang chờ khay #${slotIndex + 1}: ${escapeHtml(sMeta.name)}">
                       <img src="/game/trang-trai-hang-soc/sprites/${sMeta.iconKey}.webp" alt="${escapeHtml(sMeta.name)}" class="ws-slot-img" />
-                      <span class="ws-check-dot">✓</span>
+                      ${
+                        !hud.sim.isVisitingNeighbor
+                          ? `<button type="button" class="ws-slot-cancel-btn" data-ws-cancel-slot="${slotIndex}" title="Huỷ khay chờ #${slotIndex + 1} — hoàn 100% nguyên liệu vào Kho Đỏ" aria-label="Huỷ khay chờ ${slotIndex + 1} (hoàn 100%)">✕ Huỷ</button>`
+                          : '<span class="ws-check-dot">✓</span>'
+                      }
                       <div class="ws-slot-bar"></div>
                     </div>
                   `;
@@ -781,7 +828,14 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       </div>
                       ${
                         activeSlot
-                          ? `<button id="btnInspSpeedSlot" type="button" class="ws-speed-pill" title="Dùng 1 Cát">⚡ 1⏳</button>`
+                          ? `<div class="ws-hearth-actions">
+                              <button id="btnInspSpeedSlot" type="button" class="ws-speed-pill" title="Dùng 1 Cát">⚡ 1⏳</button>
+                              ${
+                                canUseDewWs
+                                  ? `<button type="button" class="ws-dew-pill" data-use-morning-dew="1" title="Dùng 1 Bình Sương Mai rút ngắn 15 phút mẻ đang chế biến">🧪 Sương Mai (−15p)</button>`
+                                  : ''
+                              }
+                            </div>`
                           : ''
                       }
                     </div>
@@ -1435,6 +1489,17 @@ export function inspectorRenderInspector(hud: GameHUD): void {
       panel.querySelector('#btnInspSpeedSlot')?.addEventListener('click', () => {
         hud.sim.speedUpWorkshopSlot(b.uid);
         inspectorRenderInspector(hud);
+      });
+      panel.querySelectorAll<HTMLButtonElement>('[data-ws-cancel-slot]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const slotIdx = Number(btn.dataset.wsCancelSlot);
+          if (!Number.isInteger(slotIdx) || slotIdx < 1) return;
+          const res = hud.sim.cancelWorkshopQueueSlot(b.uid, slotIdx);
+          if (!res.ok) hud.showToast(res.msg, '⚠️');
+          inspectorRenderInspector(hud);
+          hud.refreshHeader();
+        });
       });
       panel.querySelector('#btnInspExpandWsSlot')?.addEventListener('click', () => {
         const res = hud.sim.expandWorkshopQueueSlot(b.uid);

@@ -55,7 +55,11 @@ describe('Bước 2 AAA — Bridge Save Auto-Retry, Structured Conflicts, PoP Fo
 
   it('classifies structured conflict/size codes first and falls back safely to legacy messages', () => {
     expect(classifySaveError(Object.assign(new Error('conflict'), { code: 'SESSION_REPLACED' }))).toBe('replaced');
-    expect(classifySaveError(Object.assign(new Error('x'), { code: 'functions/failed_precondition' }))).toBe('replaced');
+    expect(classifySaveError(Object.assign(new Error('x'), { code: 'functions/aborted' }))).toBe('retryable');
+    expect(classifySaveError(Object.assign(new Error('x'), { code: 'functions/failed_precondition' }))).toBe('retryable');
+    expect(
+      classifySaveError(Object.assign(new Error('Session replaced on another device'), { code: 'functions/failed_precondition' }))
+    ).toBe('replaced');
     expect(classifySaveError(Object.assign(new Error('x'), { code: 'PAYLOAD_TOO_LARGE' }))).toBe('too-big');
     expect(classifySaveError(new Error('Bạn đang chơi ở thiết bị khác'))).toBe('replaced');
     expect(classifySaveError(new Error('Save quá lớn > 1 MiB'))).toBe('too-big');

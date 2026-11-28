@@ -1,0 +1,637 @@
+/* ============================================================================
+   MẠNG FLOO (HPVNN) — 2 KHUNG CHAT ĐỘNG HUYỀN THOẠI CHUẨN RULE iOS SAFARI 16+
+   File cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
+   Keys đăng ký vào LEGENDARY_FRAMES (ShoutMessageRow.ts) & itemAppearanceKeys.json:
+     1. 'hao-quang-lung-bien'  — Hào Quang Lửng Biển (Tôm Phù Thủy Hufflepuff)
+     2. 'hoang-kim-dai-duong'  — Hoàng Kim Đại Dương (Tôm Ôm Ngọc Trai Vàng)
+
+   Ràng buộc bắt buộc đã tuân thủ 100%:
+   - @keyframes chỉ đổi opacity & transform, tiền tố bắt buộc hpvn-lg-
+   - Không infinite: mọi hiệu ứng chạy 2 lượt rồi dừng đẹp ở khung tĩnh (2 forwards)
+   - Toàn bộ animation bọc trong @media (prefers-reduced-motion: no-preference)
+   - Cấm filter, backdrop-filter, mix-blend-mode, !important, canvas, PNG, image-set
+   - Ảnh WebP phẳng < 12 KB, tải lười qua url() đúng trong selector [data-store-frame]
+   - Lớp chuyển động nằm trong .shout-lg-clip (overflow: hidden), pointer-events: none
+   - Tương thích iOS Safari 16+ (-webkit-mask + mask, -webkit-background-clip + background-clip)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   A. LỚP CHUNG CHO 2 KHUNG ĐẠI DƯƠNG HUFFLEPUFF (dùng đúng DOM .shout-lg-fx sẵn có)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'],
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] {
+  --sf-edge-width: 3px;
+  --sf-shadow: 0 8px 20px rgba(2, 10, 24, 0.42);
+  --lg-ink: #f3f9ff;
+  --lg-time: #9ec9ea;
+  --lg-link: #fde68a;
+  --lg-quote-bg: rgba(2, 12, 28, 0.56);
+  --lg-quote-border: #f59e0b;
+  --lg-quote-ink: #dbeefe;
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-bubble,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-bubble {
+  position: relative;
+  border: 0;
+  border-radius: 18px;
+  padding: 13px 56px 14px 54px;
+  background: var(--sf-paper);
+  color: var(--lg-ink);
+  box-shadow: var(--sf-shadow);
+}
+
+/* Đối xứng cho tin của mình (.is-self) và tối ưu màn hình <= 640px */
+.shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-bubble,
+.shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-bubble {
+  padding: 13px 54px 14px 56px;
+}
+
+@media (max-width: 640px) {
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-bubble,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-bubble {
+    padding: 12px 48px 13px 46px;
+  }
+
+  .shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-bubble,
+  .shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-bubble {
+    padding: 12px 46px 13px 48px;
+  }
+}
+
+/* Văn bản, giờ gửi, liên kết, trích dẫn luôn rõ trên nền đại dương sâu */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-bubble > :not(.shout-lg-fx),
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-bubble > :not(.shout-lg-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-message-time,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-message-time {
+  color: var(--lg-time);
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-message-text a,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-message-text a {
+  color: var(--lg-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-reply-quote,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-reply-quote {
+  background: var(--lg-quote-bg);
+  border-inline-start: 3px solid var(--lg-quote-border);
+  color: var(--lg-quote-ink);
+}
+
+/* Tên tác giả ánh vàng kim + bản sao .shout-lg-shine (iOS 16 prefix chuẩn) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-author-name,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-author-name {
+  position: relative;
+  display: inline-block;
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-shine,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    110deg,
+    transparent 24%,
+    #fffbeb 48%,
+    #fbbf24 56%,
+    transparent 76%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+}
+
+/* Container trang trí .shout-lg-fx (không nhận chạm, không đẩy layout) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Lớp 1: .shout-lg-aura — hào quang mềm phía sau viền vàng-cam (không dùng filter) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-aura,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 22px;
+  pointer-events: none;
+  background: var(--lg-aura-bg);
+  opacity: 0.72;
+}
+
+/* Lớp 2: .shout-lg-rim — 1 viền duy nhất vàng chuyển cam (dùng mask chuẩn iOS 16+) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-rim,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--sf-edge-width);
+  background: var(--sf-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Lớp 3: .shout-lg-clip — cắt gọn mọi hiệu ứng trượt/xoay/bong bóng trong lòng bong bóng */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-clip,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-clip {
+  position: absolute;
+  inset: 2px;
+  border-radius: 16px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Lớp 3a: .shout-lg-b — dải tia sáng mặt biển caustics & sóng vàng đáy khung */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b {
+  position: absolute;
+  inset: -12% -16%;
+  background: var(--lg-caustics-bg);
+  opacity: 0.56;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b::after,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lg-accent-glint);
+  opacity: 0.34;
+  transform: translate3d(-14%, 0, 0);
+}
+
+/* Lớp 3b: .shout-lg-band — Cúp Helga Hufflepuff góc trên-trái (đảo sang phải khi .is-self) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 46px;
+  height: 46px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transform: rotate(-7deg);
+  opacity: 0.98;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+.shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+  left: auto;
+  right: 4px;
+  transform: rotate(7deg);
+}
+
+/* Lớp 3c: .shout-lg-a — Bé Tôm Chibi góc dưới-phải (đảo sang trái khi .is-self) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  width: 48px;
+  height: 48px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transform-origin: 50% 80%;
+  transform: rotate(5deg);
+  opacity: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+.shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+  right: auto;
+  left: 3px;
+  transform: scaleX(-1) rotate(5deg);
+}
+
+@media (max-width: 640px) {
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+    width: 40px;
+    height: 40px;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Lớp 3d: .shout-lg-top — 2 chùm bong bóng Bắn Cá tròn bóng nổi từ góc Bé Tôm */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 96px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-top,
+.shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::before,
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::after,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::before,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 92px;
+  height: 112px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Chùm bong bóng đợt 1 (5 quả ngọc lam + vàng kim có chấm sáng trắng kiểu Bắn Cá) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::before,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::before {
+  background-image:
+    radial-gradient(circle 2.1px at 64px 72px, rgba(255, 255, 255, 0.98) 0 80%, transparent 100%),
+    radial-gradient(circle 6.5px at 66px 74px, rgba(224, 242, 254, 0.34) 0 56%, rgba(56, 189, 248, 0.24) 74%, rgba(224, 242, 254, 0.92) 88%, transparent 100%),
+    radial-gradient(circle 1.7px at 44px 52px, rgba(255, 255, 255, 0.98) 0 80%, transparent 100%),
+    radial-gradient(circle 5.2px at 46px 54px, rgba(254, 249, 195, 0.45) 0 56%, rgba(249, 115, 22, 0.26) 74%, rgba(254, 240, 138, 0.94) 88%, transparent 100%),
+    radial-gradient(circle 1.4px at 74px 40px, rgba(255, 255, 255, 0.96) 0 80%, transparent 100%),
+    radial-gradient(circle 4.2px at 75.5px 41.5px, rgba(186, 230, 253, 0.36) 0 56%, rgba(14, 165, 233, 0.22) 74%, rgba(224, 242, 254, 0.9) 88%, transparent 100%),
+    radial-gradient(circle 1.9px at 56px 22px, rgba(255, 255, 255, 0.98) 0 80%, transparent 100%),
+    radial-gradient(circle 5.8px at 58px 24px, rgba(167, 243, 208, 0.35) 0 56%, rgba(45, 212, 191, 0.22) 74%, rgba(224, 242, 254, 0.92) 88%, transparent 100%),
+    radial-gradient(circle 1.1px at 32px 32px, rgba(255, 255, 255, 0.94) 0 80%, transparent 100%),
+    radial-gradient(circle 3.2px at 33px 33px, rgba(254, 240, 138, 0.42) 0 56%, rgba(245, 158, 11, 0.25) 74%, rgba(254, 243, 199, 0.9) 88%, transparent 100%);
+  opacity: 0.78;
+}
+
+/* Chùm bong bóng đợt 2 (4 quả lệch pha lượn sóng chữ S) */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::after,
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::after {
+  background-image:
+    radial-gradient(circle 1.8px at 50px 80px, rgba(255, 255, 255, 0.98) 0 80%, transparent 100%),
+    radial-gradient(circle 5.5px at 52px 82px, rgba(254, 240, 138, 0.44) 0 56%, rgba(249, 115, 22, 0.28) 74%, rgba(254, 243, 199, 0.94) 88%, transparent 100%),
+    radial-gradient(circle 2.3px at 72px 58px, rgba(255, 255, 255, 0.98) 0 80%, transparent 100%),
+    radial-gradient(circle 7.2px at 74px 60px, rgba(186, 230, 253, 0.34) 0 56%, rgba(14, 165, 233, 0.22) 74%, rgba(224, 242, 254, 0.94) 88%, transparent 100%),
+    radial-gradient(circle 1.5px at 36px 42px, rgba(255, 255, 255, 0.96) 0 80%, transparent 100%),
+    radial-gradient(circle 4.4px at 37.5px 43.5px, rgba(186, 230, 253, 0.34) 0 56%, rgba(56, 189, 248, 0.24) 74%, rgba(224, 242, 254, 0.9) 88%, transparent 100%),
+    radial-gradient(circle 1.3px at 64px 16px, rgba(255, 255, 255, 0.95) 0 80%, transparent 100%),
+    radial-gradient(circle 3.8px at 65.5px 17.5px, rgba(254, 249, 195, 0.45) 0 56%, rgba(245, 158, 11, 0.24) 74%, rgba(254, 240, 138, 0.92) 88%, transparent 100%);
+  opacity: 0.56;
+}
+
+/* ----------------------------------------------------------------------------
+   B. KHUNG 1: Hào Quang Lửng Biển (`hao-quang-lung-bien`)
+   Viền vàng mật ong chuyển cam rực, nền biển sâu ánh ngọc lam + Tôm Phù Thủy
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] {
+  --sf-edge: linear-gradient(125deg, #fef08a 0%, #fbbf24 30%, #f97316 70%, #ea580c 100%);
+  --sf-paper:
+    radial-gradient(ellipse 84% 72% at 76% 6%, rgba(45, 212, 191, 0.26), transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(251, 191, 36, 0.2), transparent 48%),
+    linear-gradient(168deg, #03192c 0%, #07364f 54%, #031728 100%);
+  --lg-aura-bg: radial-gradient(ellipse 86% 90% at 50% 50%, rgba(249, 115, 22, 0.26), rgba(45, 212, 191, 0.14) 55%, transparent 78%);
+  --lg-caustics-bg:
+    repeating-linear-gradient(
+      114deg,
+      transparent 0 18px,
+      rgba(153, 246, 228, 0.08) 18px 26px,
+      transparent 26px 46px
+    ),
+    radial-gradient(ellipse 90% 24% at 50% 100%, rgba(251, 191, 36, 0.22), transparent 72%);
+  --lg-accent-glint: linear-gradient(
+    108deg,
+    transparent 34%,
+    rgba(254, 240, 138, 0.22) 49%,
+    rgba(249, 115, 22, 0.14) 54%,
+    transparent 68%
+  );
+}
+
+/* Tải lười WebP phẳng < 12 KB chỉ khi có hàng dùng khung hao-quang-lung-bien */
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-band {
+  background-image: url('./hufflepuff-cup.webp');
+}
+
+.shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-a {
+  background-image: url('./chibi-shrimp-wizard.webp');
+}
+
+/* ----------------------------------------------------------------------------
+   C. KHUNG 2: Hoàng Kim Đại Dương (`hoang-kim-dai-duong`)
+   Viền vàng kim chuyển cam cháy, nền rãnh biển Mariana sâu thẳm + Tôm Ôm Ngọc
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] {
+  --sf-edge: linear-gradient(132deg, #fff3a3 0%, #f59e0b 38%, #ea580c 76%, #c2410c 100%);
+  --sf-paper:
+    radial-gradient(ellipse 90% 68% at 22% 4%, rgba(56, 189, 248, 0.28), transparent 62%),
+    radial-gradient(circle at 86% 94%, rgba(249, 115, 22, 0.24), transparent 52%),
+    linear-gradient(164deg, #021129 0%, #07294f 52%, #020e22 100%);
+  --lg-aura-bg: radial-gradient(ellipse 88% 92% at 50% 50%, rgba(251, 191, 36, 0.26), rgba(56, 189, 248, 0.14) 58%, transparent 80%);
+  --lg-caustics-bg:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 20px,
+      rgba(125, 211, 252, 0.085) 20px 28px,
+      transparent 28px 50px
+    ),
+    radial-gradient(circle 2px at 18% 76%, rgba(254, 240, 138, 0.55) 0 45%, transparent 100%),
+    radial-gradient(circle 2.2px at 42% 24%, rgba(186, 230, 253, 0.45) 0 45%, transparent 100%);
+  --lg-accent-glint: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 243, 163, 0.24) 48%,
+    rgba(251, 146, 60, 0.16) 54%,
+    transparent 68%
+  );
+}
+
+/* Tải lười WebP phẳng < 12 KB chỉ khi có hàng dùng khung hoang-kim-dai-duong */
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+  background-image: url('./hufflepuff-cup.webp');
+}
+
+.shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+  background-image: url('./chibi-shrimp-pearl.webp');
+}
+
+/* ----------------------------------------------------------------------------
+   D. HIỆU ỨNG ĐỘNG CHUẨN RULE (chỉ opacity & transform, tiền tố hpvn-lg-, 2 forwards)
+   Bọc hoàn toàn trong @media (prefers-reduced-motion: no-preference)
+   ---------------------------------------------------------------------------- */
+@keyframes hpvn-lg-ocean-caustic {
+  0% {
+    opacity: 0.42;
+    transform: translate3d(-5%, -2%, 0);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(5%, 2%, 0);
+  }
+  100% {
+    opacity: 0.54;
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes hpvn-lg-ocean-glint {
+  0% {
+    opacity: 0;
+    transform: translate3d(-38%, 0, 0);
+  }
+  40% {
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.14;
+    transform: translate3d(38%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(44%, 0, 0);
+  }
+}
+
+@keyframes hpvn-lg-ocean-cup {
+  0% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0) rotate(-7deg) scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) rotate(-3deg) scale(1.05);
+  }
+  100% {
+    opacity: 0.98;
+    transform: translate3d(0, 0, 0) rotate(-7deg) scale(1);
+  }
+}
+
+@keyframes hpvn-lg-ocean-cup-self {
+  0% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0) rotate(7deg) scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) rotate(3deg) scale(1.05);
+  }
+  100% {
+    opacity: 0.98;
+    transform: translate3d(0, 0, 0) rotate(7deg) scale(1);
+  }
+}
+
+@keyframes hpvn-lg-ocean-shrimp {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(5deg) scale(1, 1);
+  }
+  26% {
+    transform: translate3d(0, 2px, 0) rotate(2deg) scale(1.07, 0.94);
+  }
+  52% {
+    transform: translate3d(-1px, -5px, 0) rotate(9deg) scale(0.95, 1.07);
+  }
+  78% {
+    transform: translate3d(0, -1px, 0) rotate(4deg) scale(1.02, 0.99);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(5deg) scale(1, 1);
+  }
+}
+
+@keyframes hpvn-lg-ocean-shrimp-self {
+  0% {
+    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg) scale(1, 1);
+  }
+  26% {
+    transform: scaleX(-1) translate3d(0, 2px, 0) rotate(2deg) scale(1.07, 0.94);
+  }
+  52% {
+    transform: scaleX(-1) translate3d(-1px, -5px, 0) rotate(9deg) scale(0.95, 1.07);
+  }
+  78% {
+    transform: scaleX(-1) translate3d(0, -1px, 0) rotate(4deg) scale(1.02, 0.99);
+  }
+  100% {
+    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg) scale(1, 1);
+  }
+}
+
+@keyframes hpvn-lg-ocean-bubbles-a {
+  0% {
+    opacity: 0;
+    transform: translate3d(2px, 24px, 0) scale(0.55);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translate3d(-5px, 8px, 0) scale(0.92);
+  }
+  52% {
+    opacity: 0.96;
+    transform: translate3d(5px, -16px, 0) scale(1.04);
+  }
+  84% {
+    opacity: 0.82;
+    transform: translate3d(-4px, -36px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0px, -6px, 0) scale(0.96);
+  }
+}
+
+@keyframes hpvn-lg-ocean-bubbles-b {
+  0% {
+    opacity: 0;
+    transform: translate3d(-3px, 28px, 0) scale(0.5);
+  }
+  22% {
+    opacity: 0.94;
+    transform: translate3d(6px, 10px, 0) scale(0.94);
+  }
+  58% {
+    opacity: 0.92;
+    transform: translate3d(-6px, -18px, 0) scale(1.06);
+  }
+  86% {
+    opacity: 0.74;
+    transform: translate3d(4px, -40px, 0) scale(1.12);
+  }
+  100% {
+    opacity: 0.56;
+    transform: translate3d(0px, 0px, 0) scale(0.94);
+  }
+}
+
+@keyframes hpvn-lg-ocean-shine {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12%, 0, 0);
+  }
+  35% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.25;
+    transform: translate3d(12%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b {
+    animation: hpvn-lg-ocean-caustic 4.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-b::after,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-b::after {
+    animation: hpvn-lg-ocean-glint 4.2s ease-in-out 0.3s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+    animation: hpvn-lg-ocean-cup 4.4s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-band,
+  .shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-band {
+    animation: hpvn-lg-ocean-cup-self 4.4s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+    animation: hpvn-lg-ocean-shrimp 3.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self[data-store-frame='hao-quang-lung-bien'] .shout-lg-a,
+  .shout-message-row.is-self[data-store-frame='hoang-kim-dai-duong'] .shout-lg-a {
+    animation: hpvn-lg-ocean-shrimp-self 3.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::before,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::before {
+    animation: hpvn-lg-ocean-bubbles-a 3.8s cubic-bezier(0.22, 0.61, 0.36, 1) 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-top::after,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-top::after {
+    animation: hpvn-lg-ocean-bubbles-b 4.1s cubic-bezier(0.22, 0.61, 0.36, 1) 1.1s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-shine,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-shine {
+    animation: hpvn-lg-ocean-shine 3.6s ease-in-out 0.4s 2 forwards;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   E. DỪNG NGOÀI MÀN HÌNH & TẮT Ở TRẠNG THÁI ĐẶC BIỆT (đồng bộ sẵn với 20-store-appearance.css)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-offscreen][data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+.shout-message-row[data-offscreen][data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx {
+  display: none;
+}
+
+.shout-message-row[data-offscreen][data-store-frame='hao-quang-lung-bien'] .shout-lg-shine,
+.shout-message-row[data-offscreen][data-store-frame='hoang-kim-dai-duong'] .shout-lg-shine {
+  animation-play-state: paused;
+}
+
+.shout-message-row.is-sonorus[data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+.shout-message-row.is-sonorus[data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx,
+.shout-message-row.is-prisoner-censored[data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+.shout-message-row.is-prisoner-censored[data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx,
+.shout-message-row.is-photo-stack[data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+.shout-message-row.is-photo-stack[data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx,
+[data-hide-frames='true'] .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-lg-fx,
+[data-hide-frames='true'] .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-lg-fx {
+  display: none;
+}
+
+/* Forced Colors Mode (Windows High Contrast) */
+@media (forced-colors: active) {
+  .shout-message-row[data-store-frame='hao-quang-lung-bien'] .shout-bubble,
+  .shout-message-row[data-store-frame='hoang-kim-dai-duong'] .shout-bubble {
+    border: 2px solid Highlight;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+}

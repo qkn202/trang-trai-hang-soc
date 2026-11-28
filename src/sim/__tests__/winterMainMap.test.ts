@@ -275,7 +275,11 @@ describe('Winter Christmas Main Map (Mùa Đông Chào Mừng Giáng Sinh)', () 
     );
     expect(resolvedKeys.some((k) => k.startsWith('conn:crop_plot_tilled:'))).toBe(true);
     expect(resolvedKeys.some((k) => k.startsWith('conn:burrow_animal_pasture:'))).toBe(true);
-    expect(resolvedKeys.some((k) => k === 'beast_hen' || k === 'beast_hen_peck')).toBe(true);
+    expect(
+      resolvedKeys.some(
+        (k) => k === 'beast_hen' || k === 'beast_hen_peck' || /^beast_hen_walk[1-4]$/.test(k)
+      )
+    ).toBe(true);
     expect(resolvedKeys.includes('ui_icon_egg_basket')).toBe(false);
     expect(canSpriteReceiveWinterSnowCap('conn:crop_plot_tilled:16')).toBe(false);
     expect(canSpriteReceiveWinterSnowCap('beast_hen')).toBe(false);

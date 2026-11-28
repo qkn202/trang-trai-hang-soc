@@ -4,7 +4,11 @@ import {
   prepareGpuCanvasForCapture,
   registerGpuBeforeCaptureHook,
 } from '../../hpvn/bridge';
-import { computeWebGL2AtlasBudget } from '../webgl2/webgl2WorldRenderer';
+import {
+  computeWebGL2AtlasBudget,
+  resolveWebGL2SpriteMaxDim,
+} from '../webgl2/webgl2WorldRenderer';
+import { SPRITE_KEYS } from '../../engine/spriteLoader';
 
 describe('Sprint 1 — P0 WebGL2 Mobile VRAM, DPR & Capture Invariants', () => {
   it('cuts iOS/mobile WebGL2 atlas VRAM by >60% vs legacy 256 MB while enabling 4-level mipmaps', () => {
@@ -51,5 +55,40 @@ describe('Sprint 1 — P0 WebGL2 Mobile VRAM, DPR & Capture Invariants', () => {
     expect(() => prepareGpuCanvasForCapture()).not.toThrow();
 
     registerGpuBeforeCaptureHook(null);
+  });
+
+  it('fits all 406 SPRITE_KEYS inside 4 mobile 2048x2048 atlas layers using 2-tier max-dim sizing', () => {
+    const mobile = computeWebGL2AtlasBudget(true, false);
+    const pad = 4;
+    let layer = 0;
+    let curX = pad;
+    let curY = pad;
+    let rowH = 0;
+
+    for (const key of SPRITE_KEYS) {
+      const dim = resolveWebGL2SpriteMaxDim(key, mobile.spriteMaxDim);
+      if (key.includes('_walk') || key.startsWith('beast_') || key.startsWith('ui_icon_')) {
+        expect(dim).toBeLessThanOrEqual(128);
+      }
+      if (key === 'burrow_house_canon' || key === 'molly_apple_bakery') {
+        expect(dim).toBe(256);
+      }
+      if (curX + dim + pad > mobile.atlasSize) {
+        curX = pad;
+        curY += rowH + pad;
+        rowH = 0;
+      }
+      if (curY + dim + pad > mobile.atlasSize) {
+        layer += 1;
+        curX = pad;
+        curY = pad;
+        rowH = 0;
+      }
+      curX += dim + pad;
+      rowH = Math.max(rowH, dim);
+    }
+
+    // Must fit comfortably in 4 layers (layer index 0..3) with headroom for conn:* variants
+    expect(layer).toBeLessThan(mobile.atlasLayers);
   });
 });

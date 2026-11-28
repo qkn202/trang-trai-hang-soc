@@ -10,6 +10,8 @@ import { levelBarHtml } from '../hpvn/levelBar';
 
 export const BONUS_ARCADE_CHANNEL = 'hs-bonus-arcade';
 
+const MOLLY_BOOST_ACK_TIMEOUT_MS = 3000;
+
 export interface BonusArcadeBridgeCallbacks {
   onParentRefresh: () => void;
   showToast: (msg: string, icon?: string) => void;
@@ -21,6 +23,15 @@ export interface BonusArcadeViewMarkup {
   controlsBarHtml: string;
 }
 
+type WebOriginInstance = {
+  isSameOrigin(other: unknown): boolean;
+  opaque?: boolean;
+};
+
+type WebOriginConstructor = {
+  from(value: unknown): WebOriginInstance;
+};
+
 function escapeHtml(val: unknown): string {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
@@ -30,8 +41,97 @@ function escapeHtml(val: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+export function getBonusBaseUrl(): string {
+  const raw =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL) ||
+    '/game/trang-trai-hang-soc/';
+  const trimmed = String(raw).trim() || '/';
+  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+}
+
+export function getBonusTargetOrigin(expectedHref?: string): string {
+  const href =
+    expectedHref ??
+    (typeof window !== 'undefined' && window.location ? window.location.href : '');
+  try {
+    const parsed = new URL(href);
+    if (parsed.origin && parsed.origin !== 'null') {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to window.location.origin or href below
+  }
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    window.location.origin !== 'null'
+  ) {
+    return window.location.origin;
+  }
+  return href;
+}
+
+export function isTrustedSameOriginMessage(
+  ev: Pick<MessageEvent, 'origin'>,
+  expectedHref?: string
+): boolean {
+  const href =
+    expectedHref ??
+    (typeof window !== 'undefined' && window.location ? window.location.href : '');
+  if (!href || typeof ev?.origin !== 'string' || !ev.origin || ev.origin === 'null') {
+    return false;
+  }
+
+  if ('Origin' in globalThis) {
+    const OriginCtor = (globalThis as unknown as { Origin?: WebOriginConstructor }).Origin;
+    if (OriginCtor && typeof OriginCtor.from === 'function') {
+      try {
+        const expectedOrigin = OriginCtor.from(href);
+        if (expectedOrigin.opaque) return false;
+        let eventOrigin: WebOriginInstance;
+        try {
+          eventOrigin = OriginCtor.from(ev);
+        } catch {
+          eventOrigin = OriginCtor.from(ev.origin);
+        }
+        if (eventOrigin.opaque) return false;
+        return expectedOrigin.isSameOrigin(eventOrigin);
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  try {
+    const expectedUrl = new URL(href);
+    const candidateUrl = new URL(ev.origin);
+    return (
+      expectedUrl.origin !== 'null' &&
+      candidateUrl.origin !== 'null' &&
+      candidateUrl.origin === expectedUrl.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function generateBonusBridgeToken(): string {
-  return `hsb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  const webCrypto = globalThis.crypto;
+  if (webCrypto && typeof webCrypto.randomUUID === 'function') {
+    return `hsb_${webCrypto.randomUUID().replace(/-/g, '')}`;
+  }
+  if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    webCrypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `hsb_${hex}`;
+  }
+  throw new Error('Secure Web Crypto API unavailable for bonus bridge token generation');
+}
+
+export function buildBonusArcadeTabGroupLabelHtml(labelVi: string, isBonus = false): string {
+  return `<span class="pa-tab-group-label${isBonus ? ' is-bonus' : ''}" role="presentation" aria-hidden="true">${escapeHtml(labelVi)}</span>`;
 }
 
 export function buildBonusArcadeTabsHtml(
@@ -58,19 +158,22 @@ export function buildBonusArcadeTabsHtml(
 export function buildBonusArcadeViewMarkup(
   sim: ParkSimulation,
   gameId: BonusArcadeGameId,
-  bridgeToken: string
+  bridgeToken: string,
+  iframeReady = false
 ): BonusArcadeViewMarkup {
   const st = sim.state;
   const meta = BONUS_ARCADE_META[gameId];
   const rec = sim.getBonusArcadeRecord(gameId);
   const supply = sim.getBonusArcadeMollySupply(gameId);
+  const baseUrl = getBonusBaseUrl();
   const stageHeading =
     gameId === 'suika' ? meta.titleVi : `${meta.titleVi} · Màn ${rec.unlockedStage}`;
-  const iframeSrc = `/game/trang-trai-hang-soc/minigames/${encodeURIComponent(meta.embedFile)}?embed=1&token=${encodeURIComponent(bridgeToken)}`;
+  const iframeSrc = `${baseUrl}minigames/${encodeURIComponent(meta.embedFile)}?embed=1&token=${encodeURIComponent(bridgeToken)}`;
+  const pieSpriteSrc = `${baseUrl}sprites/ui_icon_pie_ready.webp`;
 
   const renderedLevelBarHtml = levelBarHtml({
     stage: `<span id="paBonusStageText">${escapeHtml(stageHeading)}</span>`,
-    sub: `<span class="pa-bonus-specialty-badge">${escapeHtml(meta.specialtyTagVi)}</span>`,
+    sub: '',
     stats: `<span id="paBonusStatsText" class="pa-bonus-stats-text">Kỷ lục: ${rec.bestScore.toLocaleString('vi-VN')} · Thắng: ${rec.winsCount}</span>`,
   });
 
@@ -82,6 +185,7 @@ export function buildBonusArcadeViewMarkup(
               class="pa-bonus-iframe"
               src="${escapeHtml(iframeSrc)}"
               title="${escapeHtml(meta.titleVi)}"
+              sandbox="allow-scripts allow-same-origin"
               allow="autoplay"
             ></iframe>
           </div>
@@ -94,10 +198,10 @@ export function buildBonusArcadeViewMarkup(
             id="btnPaBonusMollySupply"
             type="button"
             class="pa-tool-btn gold pa-bonus-molly-btn"
-            ${!supply.ready ? 'disabled' : ''}
+            ${!supply.ready || !iframeReady ? 'disabled' : ''}
             title="${escapeHtml(`${supply.titleVi}: ${supply.descVi} (Kho: ${supply.haveQty} ${supply.itemNameVi})`)}"
           >
-            <img src="/game/trang-trai-hang-soc/sprites/ui_icon_pie_ready.webp" alt="" width="20" height="20" class="aaa-synergy-sprite" />
+            <img src="${escapeHtml(pieSpriteSrc)}" alt="" width="20" height="20" class="aaa-synergy-sprite" />
             <span class="pa-bonus-molly-copy">
               <strong>${escapeHtml(supply.titleVi)}</strong>
               <span id="paBonusMollyQty" class="pa-cost-pill">${st.sandboxMode ? '∞' : `${supply.haveQty}/${supply.qtyNeeded}`}</span>
@@ -156,6 +260,9 @@ export class BonusArcadeBridgeController {
   public activeGame: BonusArcadeGameId | null = null;
   public bridgeToken = '';
   private messageListenerAttached = false;
+  private iframeReady = false;
+  private pendingMollyBoost = false;
+  private pendingMollyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     root: HTMLElement,
@@ -170,6 +277,8 @@ export class BonusArcadeBridgeController {
   public activate(gameId: BonusArcadeGameId): string {
     this.teardownIframe();
     this.activeGame = gameId;
+    this.iframeReady = false;
+    this.clearPendingMollyBoost();
     this.bridgeToken = generateBonusBridgeToken();
     this.attachMessageListener();
     return this.bridgeToken;
@@ -182,6 +291,8 @@ export class BonusArcadeBridgeController {
 
   public teardownIframe(): void {
     this.detachMessageListener();
+    this.iframeReady = false;
+    this.clearPendingMollyBoost();
     this.bridgeToken = '';
     const frame = this.getActiveIframe();
     if (frame) {
@@ -199,7 +310,12 @@ export class BonusArcadeBridgeController {
 
   public buildViewMarkup(): BonusArcadeViewMarkup | null {
     if (!this.activeGame) return null;
-    return buildBonusArcadeViewMarkup(this.sim, this.activeGame, this.bridgeToken);
+    return buildBonusArcadeViewMarkup(
+      this.sim,
+      this.activeGame,
+      this.bridgeToken,
+      this.iframeReady
+    );
   }
 
   public bindControls(
@@ -224,29 +340,45 @@ export class BonusArcadeBridgeController {
     const gid = this.activeGame;
     if (!gid) return;
     const meta = BONUS_ARCADE_META[gid];
-    const res = this.sim.consumeBonusArcadeMollySupply(gid);
-    if (!res.ok) {
-      this.callbacks.showToast(res.msg, '🥧');
+    const supply = this.sim.getBonusArcadeMollySupply(gid);
+    if (!supply.ready) {
+      this.callbacks.showToast(
+        `Cần ${supply.qtyNeeded} ${supply.itemNameVi} trong Kho Đỏ (${supply.haveQty}/${supply.qtyNeeded})!`,
+        '🥧'
+      );
       this.refreshHeaderAndControls(gid);
       return;
     }
-    const frame = box.querySelector('#paBonusGameFrame') as HTMLIFrameElement | null;
-    if (frame?.contentWindow) {
-      frame.contentWindow.postMessage(
-        {
-          channel: BONUS_ARCADE_CHANNEL,
-          type: 'molly-boost',
-          gameId: gid,
-          token: this.bridgeToken,
-          boostKind: res.boostKind ?? meta.mollyBoostKind,
-        },
-        '*'
-      );
-    } else {
-      this.callbacks.showToast(res.msg, meta.icon);
+
+    const frame =
+      (box.querySelector('#paBonusGameFrame') as HTMLIFrameElement | null) ??
+      this.getActiveIframe();
+    if (!this.iframeReady || !frame?.contentWindow) {
+      this.callbacks.showToast('Đang tải bàn chơi...', '⏳');
+      return;
     }
+    if (this.pendingMollyBoost) return;
+
+    this.pendingMollyBoost = true;
+    this.pendingMollyTimer = setTimeout(() => {
+      this.pendingMollyBoost = false;
+      this.pendingMollyTimer = null;
+      if (this.activeGame) {
+        this.refreshHeaderAndControls(this.activeGame);
+      }
+    }, MOLLY_BOOST_ACK_TIMEOUT_MS);
+
     this.refreshHeaderAndControls(gid);
-    this.callbacks.onParentRefresh();
+    frame.contentWindow.postMessage(
+      {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'molly-boost',
+        gameId: gid,
+        token: this.bridgeToken,
+        boostKind: supply.boostKind ?? meta.mollyBoostKind,
+      },
+      getBonusTargetOrigin()
+    );
   }
 
   public syncAudio(soundEnabled?: boolean): void {
@@ -265,7 +397,24 @@ export class BonusArcadeBridgeController {
         soundEnabled: enabled,
         muted: !enabled,
       },
-      '*'
+      getBonusTargetOrigin()
+    );
+  }
+
+  public sendVisibilityPause(paused: boolean): void {
+    const gid = this.activeGame;
+    if (!gid || !this.bridgeToken) return;
+    const frame = this.getActiveIframe();
+    if (!frame?.contentWindow) return;
+    frame.contentWindow.postMessage(
+      {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'visibility-pause',
+        gameId: gid,
+        token: this.bridgeToken,
+        paused: Boolean(paused),
+      },
+      getBonusTargetOrigin()
     );
   }
 
@@ -307,12 +456,22 @@ export class BonusArcadeBridgeController {
 
     const supplyBtn = box.querySelector('#btnPaBonusMollySupply') as HTMLButtonElement | null;
     if (supplyBtn) {
-      supplyBtn.disabled = !supply.ready;
-      supplyBtn.title = `${supply.titleVi}: ${supply.descVi} (Kho: ${supply.haveQty} ${supply.itemNameVi})`;
+      supplyBtn.disabled = !supply.ready || !this.iframeReady || this.pendingMollyBoost;
+      supplyBtn.title = !this.iframeReady
+        ? 'Đang tải bàn chơi...'
+        : `${supply.titleVi}: ${supply.descVi} (Kho: ${supply.haveQty} ${supply.itemNameVi})`;
     }
     const qtyEl = box.querySelector('#paBonusMollyQty');
     if (qtyEl) {
       qtyEl.textContent = st.sandboxMode ? '∞' : `${supply.haveQty}/${supply.qtyNeeded}`;
+    }
+  }
+
+  private clearPendingMollyBoost(): void {
+    this.pendingMollyBoost = false;
+    if (this.pendingMollyTimer !== null) {
+      clearTimeout(this.pendingMollyTimer);
+      this.pendingMollyTimer = null;
     }
   }
 
@@ -333,6 +492,10 @@ export class BonusArcadeBridgeController {
   }
 
   private readonly handleMessage = (ev: MessageEvent): void => {
+    if (!isTrustedSameOriginMessage(ev)) return;
+    const frame = this.getActiveIframe();
+    if (!frame?.contentWindow || ev.source !== frame.contentWindow) return;
+
     const data = ev.data as Record<string, unknown> | null | undefined;
     if (!data || typeof data !== 'object') return;
     if (data.channel !== BONUS_ARCADE_CHANNEL) return;
@@ -340,19 +503,17 @@ export class BonusArcadeBridgeController {
     if (!gameId || data.gameId !== gameId) return;
     if (!this.bridgeToken || data.token !== this.bridgeToken) return;
 
-    const frame = this.getActiveIframe();
-    if (frame && frame.contentWindow && ev.source && ev.source !== frame.contentWindow) return;
-
     const meta = BONUS_ARCADE_META[gameId];
     const type = String(data.type ?? '');
 
     if (type === 'ready') {
+      this.iframeReady = true;
       const rec = this.sim.getBonusArcadeRecord(gameId);
       const reducedMotion = Boolean(
         typeof window !== 'undefined' &&
           window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       );
-      frame?.contentWindow?.postMessage(
+      frame.contentWindow.postMessage(
         {
           channel: BONUS_ARCADE_CHANNEL,
           type: 'init',
@@ -363,8 +524,9 @@ export class BonusArcadeBridgeController {
           soundEnabled: Boolean(this.sim.audio.enabled),
           reducedMotion,
         },
-        '*'
+        getBonusTargetOrigin()
       );
+      this.refreshHeaderAndControls(gameId);
       return;
     }
 
@@ -402,11 +564,24 @@ export class BonusArcadeBridgeController {
     }
 
     if (type === 'boost-applied') {
-      const msgVi =
-        typeof data.msgVi === 'string' && data.msgVi.trim()
-          ? data.msgVi.trim()
-          : `${meta.mollyBoostTitleVi}: ${meta.mollyBoostDescVi}`;
-      this.callbacks.showToast(msgVi, meta.icon);
+      this.clearPendingMollyBoost();
+      if (data.ok === true) {
+        const res = this.sim.consumeBonusArcadeMollySupply(gameId);
+        const msgVi =
+          typeof data.msgVi === 'string' && data.msgVi.trim()
+            ? data.msgVi.trim()
+            : res.msg || `${meta.mollyBoostTitleVi}: ${meta.mollyBoostDescVi}`;
+        this.refreshHeaderAndControls(gameId);
+        this.callbacks.showToast(msgVi, meta.icon);
+        this.callbacks.onParentRefresh();
+      } else {
+        const msgVi =
+          typeof data.msgVi === 'string' && data.msgVi.trim()
+            ? data.msgVi.trim()
+            : 'Chỉ dùng vật phẩm Bà Molly khi ván đang diễn ra!';
+        this.refreshHeaderAndControls(gameId);
+        this.callbacks.showToast(msgVi, '🥧');
+      }
     }
   };
 }

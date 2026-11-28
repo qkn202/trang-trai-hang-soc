@@ -4,73 +4,100 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#381b0c" />
-  <title>Vườn Thủ Hang Sóc — PvZ Fusion 2026</title>
+  <title>Vườn Thủ Hang Sóc — Thảo Dược Học Hogwarts &amp; Vườn Nhà Weasley</title>
   <link rel="preload" href="../fonts/be-vietnam-pro-700-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../fonts/be-vietnam-pro-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../fonts/fonts.css" />
   <style>
     /* =====================================================================
-       TRANG TRẠI HANG SÓC — EXACT PALETTE TOKENS (--hs-* & --farm-*)
+       HARRY POTTER × TRANG TRẠI HANG SÓC — HERBOLOGY & BURROW GARDEN TOKENS
        ===================================================================== */
     :root {
       color-scheme: light;
       /* Official HPVN & Hang Sóc tokens */
       --hs-paper: #fdf4dc;
-      --hs-paper-2: #f6e4b8;
+      --hs-paper-2: #f4dfae;
       --hs-ink: #4a2c16;
-      --hs-ink-soft: #7a5638;
+      --hs-ink-soft: #714b2d;
       --hs-cream: #fff6dc;
-      --hs-wood: #381b0c;
+      --hs-wood: #331709;
       --hs-wood-2: #6e391c;
       --hs-brass: #b07d43;
       --hs-brass-bright: #f4c668;
-      --hs-gold-bright: #ffe484;
+      --hs-gold-bright: #ffe694;
       --hs-gold: #f5b301;
-      --hs-gold-deep: #c98a00;
-      --hs-forest: #142620;
-      --hs-forest-2: #24483f;
-      --hs-ok: #22780f;
-      --hs-ok-bg: #e7f9d4;
-      --hs-bad: #b93822;
-      --hs-bad-bg: #fff1ed;
-      --hs-shade: rgba(74, 44, 22, 0.34);
+      --hs-gold-deep: #c48200;
+      --hs-forest: #172b22;
+      --hs-forest-2: #26483b;
+      --hs-ok: #1f6f10;
+      --hs-ok-bg: #e8f8d6;
+      --hs-bad: #a82818;
+      --hs-bad-bg: #fff0ea;
+      --hs-shade: rgba(58, 28, 12, 0.38);
 
-      --farm-wood-darkest: #381b0c;
-      --farm-wood-dark: #4f2813;
-      --farm-wood-mid: #6e391c;
-      --farm-wood-warm: #874925;
-      --farm-wood-well: #3f1f0e;
+      --farm-wood-darkest: #2a1207;
+      --farm-wood-dark: #4c2410;
+      --farm-wood-mid: #6b3519;
+      --farm-wood-warm: #8c4b24;
+      --farm-wood-well: #37190a;
       --farm-brass-bright: #f4c668;
       --farm-brass-mid: #d4963b;
       --farm-brass-dark: #8c5919;
-      --farm-sheet-top: #fffcf4;
-      --farm-sheet-bot: #f4e2bc;
-      --farm-sheet-well: #ecd4a4;
-      --farm-sheet-border: #cfa66b;
-      --farm-ink-title: #4a240d;
-      --farm-ink-body: #633416;
+      --farm-sheet-top: #fffdf5;
+      --farm-sheet-bot: #f2dda9;
+      --farm-sheet-well: #e9cf98;
+      --farm-sheet-border: #c99d5e;
+      --farm-ink-title: #431e0a;
+      --farm-ink-body: #5e3114;
       --farm-crimson-top: #c92a22;
-      --farm-crimson-mid: #a61919;
-      --farm-crimson-bot: #7a1414;
+      --farm-crimson-mid: #9c1a16;
+      --farm-crimson-bot: #6c1010;
       --farm-fire-core: #fff6a6;
       --farm-fire-mid: #ff851b;
       --farm-fire-deep: #9c2206;
-      --farm-shadow-deep: rgba(34, 16, 5, 0.52);
+      --farm-shadow-deep: rgba(24, 10, 4, 0.58);
 
-      /* Derived semantic translucencies (zero hardcoded hex outside :root) */
-      --pvz-vignette-top: rgba(34, 18, 8, 0.42);
-      --pvz-vignette-bot: rgba(20, 12, 6, 0.64);
-      --pvz-backdrop-dim: rgba(28, 14, 5, 0.72);
+      /* Hogwarts 4-House Ribbon & Herbology Packet Tokens */
+      --hp-gryff: #a61c1c;
+      --hp-huff: #e8a815;
+      --hp-rav: #1d4e89;
+      --hp-slyth: #1a663d;
+      --hp-house-ribbon: linear-gradient(
+        90deg,
+        var(--hp-gryff) 0% 25%,
+        var(--hp-huff) 25% 50%,
+        var(--hp-rav) 50% 75%,
+        var(--hp-slyth) 75% 100%
+      );
+      --hp-parchment-glow: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 232, 0.72), transparent 72%);
+      --hp-mahogany-top: #5e2f16;
+      --hp-mahogany-mid: #3e1d0d;
+      --hp-mahogany-bot: #271107;
+      --hp-brass-stud: radial-gradient(circle at 35% 35%, #fff6cf 0%, #e7b552 55%, #7c4c14 100%);
+      --hp-disabled-bg: #583a27;
+      --hp-disabled-ink: #efe0c6;
+      --hp-disabled-border: #9c7650;
+      --seed-sun: #e5a310;
+      --seed-pea: #2e8b3c;
+      --seed-nut: #c7691c;
+      --seed-ice: #2a8ac0;
+      --seed-fire: #c42b22;
+      --seed-sonic: #7b3fb8;
+
+      /* Derived semantic translucencies */
+      --pvz-vignette-top: rgba(30, 18, 8, 0.34);
+      --pvz-vignette-bot: rgba(18, 10, 5, 0.56);
+      --pvz-backdrop-dim: rgba(24, 12, 5, 0.74);
       --pvz-shadow-hard: rgba(20, 9, 3, 0.65);
       --pvz-shadow-soft: rgba(18, 8, 3, 0.42);
       --pvz-inset-light: rgba(255, 246, 220, 0.38);
-      --pvz-track-bg: rgba(56, 27, 12, 0.24);
+      --pvz-track-bg: rgba(44, 20, 8, 0.85);
       --pvz-chip-bg: rgba(176, 125, 67, 0.16);
       --pvz-chip-border: rgba(176, 125, 67, 0.48);
       --pvz-cd-curtain: rgba(34, 16, 5, 0.66);
-      --pvz-selected-ring: rgba(245, 179, 1, 0.62);
-      --pvz-overdrive-ring: rgba(74, 210, 90, 0.62);
-      --pvz-danger-ring: rgba(255, 133, 27, 0.58);
+      --pvz-selected-ring: rgba(245, 179, 1, 0.68);
+      --pvz-overdrive-ring: rgba(74, 210, 90, 0.64);
+      --pvz-danger-ring: rgba(255, 133, 27, 0.62);
       --pvz-emerald-top: #2f8f33;
       --pvz-emerald-mid: #1f6b24;
       --pvz-emerald-bot: #154d19;
@@ -124,7 +151,7 @@
     }
 
     /* =====================================================================
-       FULLSCREEN HANG SÓC CONSERVATORY SHELL
+       FULLSCREEN HOGWARTS HERBOLOGY × HANG SÓC GARDEN SHELL
        ===================================================================== */
     .hs-pvz-shell {
       position: relative;
@@ -141,26 +168,45 @@
       background:
         linear-gradient(180deg, var(--pvz-vignette-top) 0%, var(--pvz-vignette-bot) 100%),
         url('../paintings/jigsaw_herbology_conservatory.webp') center center / cover no-repeat;
-      box-shadow: inset 0 0 0 3px var(--farm-brass-bright);
+      box-shadow:
+        inset 0 0 0 2.5px var(--farm-brass-bright),
+        inset 0 0 22px rgba(24, 10, 4, 0.5);
       overflow: hidden;
     }
 
     /* =====================================================================
-       TOP FOREST HEADER BAR (FIXED COMPACT HEIGHT — ZERO LAYOUT SHIFT)
+       TOP CARVED MAHOGANY & HOGWARTS 4-HOUSE HEADER BAR
        ===================================================================== */
     .hs-pvz-header {
+      position: relative;
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 6px;
-      padding: 5px 10px;
-      border-radius: 13px;
-      background: linear-gradient(180deg, var(--hs-forest-2) 0%, var(--hs-forest) 100%);
+      padding: 6px 11px 8px;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse 65% 90% at 18% 0%, rgba(255, 224, 132, 0.16), transparent 65%),
+        linear-gradient(180deg, var(--hp-mahogany-top) 0%, var(--hp-mahogany-mid) 56%, var(--hp-mahogany-bot) 100%);
       border: 2px solid var(--farm-brass-bright);
-      box-shadow: 0 3px 0 var(--hs-wood), 0 6px 16px var(--farm-shadow-deep);
+      box-shadow:
+        0 3px 0 var(--farm-wood-darkest),
+        0 7px 18px var(--farm-shadow-deep),
+        inset 0 1px 0 rgba(255, 246, 220, 0.28);
       color: var(--hs-cream);
+      overflow: hidden;
+    }
+
+    .hs-pvz-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 3px;
+      background: var(--hp-house-ribbon);
+      opacity: 0.92;
+      pointer-events: none;
     }
 
     .hs-pvz-brand {
@@ -191,7 +237,8 @@
       font-size: 16px;
       font-weight: 800;
       line-height: 1.15;
-      color: var(--hs-cream);
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1.5px 0 var(--farm-wood-darkest);
       text-wrap: balance;
       letter-spacing: -0.01em;
     }
@@ -199,7 +246,8 @@
     .hs-pvz-sub {
       font-size: 11px;
       font-weight: 600;
-      color: var(--farm-brass-bright);
+      color: var(--hs-cream);
+      opacity: 0.88;
       line-height: 1.2;
     }
 
@@ -207,11 +255,12 @@
     .hs-pvz-modes {
       display: inline-flex;
       align-items: stretch;
-      gap: 2px;
-      padding: 2px;
+      gap: 3px;
+      padding: 2.5px;
       border-radius: 11px;
       border: 1.5px solid var(--hs-brass);
-      background: var(--hs-wood);
+      background: var(--farm-wood-darkest);
+      box-shadow: inset 0 2px 5px rgba(10, 4, 1, 0.55);
     }
 
     .hs-pvz-mode-btn {
@@ -219,7 +268,7 @@
       min-inline-size: var(--target-size);
       padding: 0 11px;
       border: 0;
-      border-radius: 9px;
+      border-radius: 8px;
       background: transparent;
       color: var(--hs-cream);
       font-family: inherit;
@@ -230,9 +279,14 @@
       transition: background-color 0.14s ease, color 0.14s ease;
     }
 
+    .hs-pvz-mode-btn:hover:not([aria-selected="true"]) {
+      background: rgba(244, 198, 104, 0.16);
+    }
+
     .hs-pvz-mode-btn[aria-selected="true"] {
-      background: var(--hs-gold);
-      color: var(--hs-ink);
+      background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
+      color: var(--farm-ink-title);
+      box-shadow: 0 1.5px 0 var(--farm-brass-dark);
     }
 
     /* Header Action Buttons */
@@ -260,18 +314,23 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
       transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease;
     }
 
-    .hs-pvz-btn:active {
+    .hs-pvz-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .hs-pvz-btn:active:not(:disabled) {
       transform: translateY(1.5px);
     }
 
     .hs-pvz-btn.is-gold {
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 65%, var(--hs-gold-deep) 100%);
-      border-color: var(--hs-wood);
+      border-color: var(--farm-wood-darkest);
       color: var(--farm-ink-title);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
 
     .hs-pvz-btn.is-active {
@@ -281,9 +340,12 @@
     }
 
     .hs-pvz-btn.is-almanac {
-      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
-      border-color: var(--farm-brass-mid);
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border-color: var(--farm-brass-bright);
       color: var(--farm-ink-title);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
 
     .hs-pvz-btn img {
@@ -294,7 +356,7 @@
     }
 
     /* =====================================================================
-       PARCHMENT RIBBON BAR (SUN + STAGE + WAVE FLAGS + SCORE — FIXED HEIGHT)
+       ILLUMINATED WEASLEY PARCHMENT RIBBON (SUN + WAX SEAL STAGE + WAVE FLAGS)
        ===================================================================== */
     .hs-pvz-ribbon {
       flex: none;
@@ -303,11 +365,16 @@
       justify-content: space-between;
       gap: 8px;
       min-block-size: 42px;
-      padding: 4px 10px;
-      border-radius: 11px;
-      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      padding: 4px 11px;
+      border-radius: 12px;
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
       border: 2px solid var(--hs-brass);
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow:
+        0 3px 0 var(--farm-wood-darkest),
+        0 6px 14px rgba(24, 10, 4, 0.32),
+        inset 0 0 0 1.5px rgba(255, 252, 238, 0.65);
       font-variant-numeric: tabular-nums;
     }
 
@@ -324,14 +391,14 @@
       gap: 5px;
       min-inline-size: 86px;
       min-block-size: 32px;
-      padding: 2px 10px;
+      padding: 2px 11px;
       border-radius: 999px;
       border: 2px solid var(--farm-brass-dark);
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
       color: var(--farm-ink-title);
       font-size: 14px;
       font-weight: 800;
-      box-shadow: 0 2px 0 var(--hs-wood);
+      box-shadow: 0 2px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.65);
       transition: transform 0.14s ease;
     }
 
@@ -350,13 +417,16 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: var(--hs-wood);
-      color: var(--farm-brass-bright);
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 28%, var(--farm-crimson-top) 0%, var(--farm-crimson-mid) 62%, var(--farm-crimson-bot) 100%);
+      border: 1.5px solid var(--farm-brass-bright);
+      color: var(--hs-gold-bright);
       font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
+      box-shadow: 0 2px 0 var(--farm-wood-darkest);
+      text-shadow: 0 1px 1px rgba(24, 6, 4, 0.72);
     }
 
     .hs-pvz-stage-nav {
@@ -542,12 +612,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-mid) 52%, var(--farm-wood-dark) 100%);
+      padding: 7px;
+      border-radius: 17px;
+      background:
+        var(--hp-brass-stud) 5px 5px / 7px 7px no-repeat,
+        var(--hp-brass-stud) calc(100% - 5px) 5px / 7px 7px no-repeat,
+        var(--hp-brass-stud) 5px calc(100% - 5px) / 7px 7px no-repeat,
+        var(--hp-brass-stud) calc(100% - 5px) calc(100% - 5px) / 7px 7px no-repeat,
+        linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-mid) 52%, var(--farm-wood-dark) 100%);
       border: 2.5px solid var(--farm-brass-bright);
       box-shadow:
-        0 5px 0 var(--hs-wood),
+        0 5px 0 var(--farm-wood-darkest),
         0 14px 32px var(--farm-shadow-deep),
         inset 0 2px 0 var(--pvz-inset-light);
       overflow: hidden;
@@ -583,7 +658,7 @@
     }
 
     /* =====================================================================
-       FIXED-HEIGHT SEED & TOOLS DOCK (ZERO LAYOUT SHIFT)
+       FIXED-HEIGHT HERBOLOGY SEED PACKETS & TOOLS DOCK (ZERO LAYOUT SHIFT)
        ===================================================================== */
     .hs-pvz-dock {
       flex: none;
@@ -594,9 +669,14 @@
       height: 86px;
       padding: 6px 8px;
       border-radius: 14px;
-      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
-      border: 2.5px solid var(--hs-brass);
-      box-shadow: 0 4px 0 var(--hs-wood), 0 10px 22px var(--farm-shadow-deep);
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border: 2.5px solid var(--farm-brass-bright);
+      box-shadow:
+        0 4px 0 var(--farm-wood-darkest),
+        0 10px 22px var(--farm-shadow-deep),
+        inset 0 0 0 1.5px rgba(176, 125, 67, 0.36);
     }
 
     .hs-pvz-seeds {
@@ -615,17 +695,36 @@
       justify-content: center;
       gap: 1px;
       min-block-size: var(--target-size);
-      padding: 4px 5px 3px;
+      padding: 7px 5px 3px;
       border-radius: 11px;
       border: 2px solid var(--hs-brass);
-      background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-bot) 100%);
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-bot) 100%);
       color: var(--hs-ink);
       font-family: inherit;
       cursor: pointer;
       overflow: hidden;
-      box-shadow: 0 2.5px 0 var(--hs-wood);
+      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.72);
       transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
     }
+
+    /* Color-coded Hogwarts Herbology botanical ribbon along top edge of each seed packet */
+    .hs-pvz-seed::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: var(--seed-accent, var(--hs-brass));
+      pointer-events: none;
+    }
+
+    .hs-pvz-seed[data-seed="sunflower"] { --seed-accent: var(--seed-sun); }
+    .hs-pvz-seed[data-seed="peashooter"] { --seed-accent: var(--seed-pea); }
+    .hs-pvz-seed[data-seed="wallnut"] { --seed-accent: var(--seed-nut); }
+    .hs-pvz-seed[data-seed="snowpea"] { --seed-accent: var(--seed-ice); }
+    .hs-pvz-seed[data-seed="fireflower"] { --seed-accent: var(--seed-fire); }
+    .hs-pvz-seed[data-seed="mandrake"] { --seed-accent: var(--seed-sonic); }
 
     .hs-pvz-seed:hover:not(:disabled) {
       transform: translateY(-2px);
@@ -639,24 +738,24 @@
     .hs-pvz-seed.is-selected {
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-paper) 100%);
       border-color: var(--hs-gold-deep);
-      box-shadow: 0 0 0 3px var(--pvz-selected-ring), 0 3px 0 var(--hs-wood);
+      box-shadow: 0 0 0 3px var(--pvz-selected-ring), 0 3px 0 var(--farm-wood-darkest);
       transform: translateY(-2px);
     }
 
     .hs-pvz-seed.is-unaffordable {
-      opacity: 0.58;
-      filter: grayscale(0.35);
+      opacity: 0.72;
+      filter: saturate(0.55);
     }
 
     .hs-pvz-seed.is-cooling {
-      opacity: 0.76;
+      opacity: 0.82;
     }
 
     .hs-pvz-seed-key {
       position: absolute;
-      top: 3px;
+      top: 5px;
       left: 5px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
       color: var(--hs-ink-soft);
       line-height: 1;
@@ -665,9 +764,9 @@
 
     .hs-pvz-seed-fuse-dot {
       position: absolute;
-      top: 3px;
+      top: 4px;
       right: 5px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 800;
       color: var(--hs-gold-deep);
       opacity: 0;
@@ -809,9 +908,22 @@
     }
 
     .hs-pvz-tool:disabled {
-      opacity: 0.48;
+      background: var(--hp-disabled-bg);
+      border-color: var(--hp-disabled-border);
+      color: var(--hp-disabled-ink);
+      opacity: 0.84;
       cursor: not-allowed;
-      filter: grayscale(0.35);
+      box-shadow: none;
+    }
+
+    @media (forced-colors: active) {
+      .hs-pvz-header, .hs-pvz-ribbon, .hs-pvz-dock, .hs-pvz-board-frame, .hs-pvz-seed, .hs-pvz-tool, .hs-pvz-btn {
+        border: 2px solid ButtonText;
+        box-shadow: none;
+      }
+      .hs-pvz-mode-btn[aria-selected="true"], .hs-pvz-seed.is-selected {
+        border: 2px solid Highlight;
+      }
     }
 
     @media (pointer: coarse) {
@@ -854,14 +966,26 @@
 
     .hs-pvz-dlg-head {
       flex: none;
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 16px;
-      background: linear-gradient(180deg, var(--hs-forest-2) 0%, var(--hs-forest) 100%);
+      padding: 12px 16px 14px;
+      background:
+        radial-gradient(ellipse 75% 90% at 50% 0%, rgba(255, 228, 132, 0.18), transparent 70%),
+        linear-gradient(180deg, var(--hp-mahogany-top) 0%, var(--hp-mahogany-mid) 56%, var(--hp-mahogany-bot) 100%);
       border-bottom: 2px solid var(--farm-brass-bright);
-      color: var(--hs-cream);
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1.5px 0 var(--farm-wood-darkest);
+    }
+
+    .hs-pvz-dlg-head::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 3px;
+      background: var(--hp-house-ribbon);
     }
 
     .hs-pvz-dlg-head h2 {
@@ -1508,25 +1632,25 @@
 </head>
 <body>
   <main class="hs-pvz-shell">
-    <!-- Top Hang Sóc Forest Header -->
+    <!-- Top Hang Sóc Mahogany & Hogwarts Header -->
     <header class="hs-pvz-header">
       <div class="hs-pvz-brand">
-        <img src="../sprites/ui_icon_crop_hedge_sunflower.webp" alt="" width="28" height="28" />
+        <img src="../paintings/pvz/plant_sunflower_idle1.webp" alt="" width="28" height="28" />
         <div class="hs-pvz-title-wrap">
           <h1 class="hs-pvz-title">Vườn Thủ Hang Sóc</h1>
-          <span class="hs-pvz-sub">PvZ Fusion 2026 · Lai Tạo Thực Vật Phép Thuật</span>
+          <span class="hs-pvz-sub">Thảo Dược Học Hogwarts · Lai Tạo Cây Phép Nhà Weasley</span>
         </div>
       </div>
 
       <div class="hs-pvz-modes" role="tablist" aria-label="Chọn chế độ chơi">
-        <button id="btnModeAdv" type="button" role="tab" aria-selected="true" class="hs-pvz-mode-btn">Màn 1–10</button>
-        <button id="btnModeEndless" type="button" role="tab" aria-selected="false" class="hs-pvz-mode-btn">Vô Tận</button>
+        <button id="btnModeAdv" type="button" role="tab" aria-selected="true" class="hs-pvz-mode-btn">Bảo Vệ 1–10</button>
+        <button id="btnModeEndless" type="button" role="tab" aria-selected="false" class="hs-pvz-mode-btn">Đêm Vô Tận</button>
       </div>
 
       <div class="hs-pvz-actions">
-        <button id="btnAlmanac" type="button" class="hs-pvz-btn is-almanac" title="Mở Sổ Lai Tạo 9 công thức">
+        <button id="btnAlmanac" type="button" class="hs-pvz-btn is-almanac" title="Mở Sổ Thảo Dược 9 bí kíp lai tạo">
           <img src="../sprites/res_clover_luck.webp" alt="" />
-          <span>Sổ Lai Tạo</span>
+          <span>Sổ Thảo Dược</span>
         </button>
         <button id="btnSpeed" type="button" class="hs-pvz-btn" aria-pressed="false" title="Đổi tốc độ 1× / 2×">1×</button>
         <button id="btnPause" type="button" class="hs-pvz-btn" aria-pressed="false" title="Tạm dừng (Phím Space)">Tạm dừng</button>
@@ -1585,10 +1709,10 @@
             <span>Tinh Hoa</span>
             <span id="uiPfQty" class="tool-sub">1 / 3</span>
           </button>
-          <button id="btnShovel" type="button" class="hs-pvz-tool" title="Đào bỏ cây, hoàn trả 50% Nắng (Phím Q)">
+          <button id="btnShovel" type="button" class="hs-pvz-tool" title="Nhổ bỏ cây bằng Liềm Bạc, hoàn trả 50% Ánh Dương (Phím Q)">
             <span class="hs-pvz-tool-key">Q</span>
             <img src="../sprites/ui_icon_golden_sickle.webp" alt="" />
-            <span>Xẻng</span>
+            <span>Liềm Bạc</span>
             <span class="tool-sub">Hoàn 50%</span>
           </button>
         </div>
@@ -1598,10 +1722,10 @@
     <div id="srAnnounce" class="sr-only" aria-live="polite"></div>
   </main>
 
-  <!-- Native <dialog>: Fusion Almanac (Sổ Lai Tạo) -->
+  <!-- Native <dialog>: Hogwarts Herbology Fusion Grimoire (Sổ Thảo Dược) -->
   <dialog id="almanacDialog" class="hs-pvz-dialog is-wide" aria-labelledby="almanacTitle">
     <header class="hs-pvz-dlg-head">
-      <h2 id="almanacTitle">Sổ Lai Tạo Hang Sóc — 9 Công Thức</h2>
+      <h2 id="almanacTitle">Sổ Thảo Dược Lai Tạo — 9 Bí Kíp Hang Sóc</h2>
       <span id="uiCraftedCount" class="hs-pvz-dlg-sub">Đã tạo: 0 / 9</span>
     </header>
     <div class="hs-pvz-dlg-body">
@@ -1623,7 +1747,7 @@
     </header>
     <div class="hs-pvz-dlg-body">
       <p id="uiResultMsg" class="hs-pvz-dlg-note">
-        Khu vườn Hang Sóc đã được bảo vệ an toàn trước lũ Yêu Tinh!
+        Khu vườn Hang Sóc đã được bảo vệ an toàn trước các phản diện Hắc Ám!
       </p>
       <div class="hs-pvz-score-grid">
         <div class="hs-pvz-metric">
@@ -1668,6 +1792,45 @@
       document.body.classList.add('is-embed');
     }
 
+    function getSafeTargetOrigin() {
+      if (window.location.origin && window.location.origin !== 'null') {
+        return window.location.origin;
+      }
+      return window.location.href;
+    }
+
+    function isTrustedParentMessage(ev) {
+      if (!ev || ev.source !== window.parent) return false;
+      if (typeof ev.origin !== 'string' || !ev.origin || ev.origin === 'null') return false;
+      if ('Origin' in globalThis && typeof globalThis.Origin?.from === 'function') {
+        try {
+          const expected = globalThis.Origin.from(window.location.href);
+          if (expected.opaque) return false;
+          let incoming;
+          try {
+            incoming = globalThis.Origin.from(ev);
+          } catch {
+            incoming = globalThis.Origin.from(ev.origin);
+          }
+          if (incoming.opaque) return false;
+          return expected.isSameOrigin(incoming);
+        } catch {
+          return false;
+        }
+      }
+      try {
+        const expectedUrl = new URL(window.location.href);
+        const incomingUrl = new URL(ev.origin);
+        return (
+          expectedUrl.origin !== 'null' &&
+          incomingUrl.origin !== 'null' &&
+          incomingUrl.origin === expectedUrl.origin
+        );
+      } catch {
+        return false;
+      }
+    }
+
     function postToParent(payload) {
       if (!IS_EMBED || !window.parent || window.parent === window) return;
       try {
@@ -1676,7 +1839,7 @@
           gameId: GAME_ID,
           token: EMBED_TOKEN,
           ...payload,
-        }, '*');
+        }, getSafeTargetOrigin());
       } catch {
         // Ignore cross-origin postMessage errors gracefully
       }
@@ -1686,76 +1849,99 @@
     const COLS = 9;
     const STORAGE_KEY = 'hs_pvz_fusion_2026_v1';
 
+    const PVZ_SPRITE_DIR = '../paintings/pvz';
+
     const SPRITE_PATHS = {
-      sunflower: '../sprites/ui_icon_crop_hedge_sunflower.webp',
-      peashooter: '../sprites/ui_icon_crop_golden_corn.webp',
-      wallnut: '../sprites/ui_icon_crop_garden_pumpkin.webp',
-      snowpea: '../sprites/ui_icon_crop_yule_snowdrop.webp',
-      fireflower: '../sprites/ui_icon_crop_phoenix_fireflower.webp',
-      mandrake: '../sprites/ui_icon_crop_baby_mandrake.webp',
+      sunflower: `${PVZ_SPRITE_DIR}/plant_sunflower_idle1.webp`,
+      peashooter: `${PVZ_SPRITE_DIR}/plant_peashooter_idle1.webp`,
+      wallnut: `${PVZ_SPRITE_DIR}/plant_wallnut_idle1.webp`,
+      snowpea: `${PVZ_SPRITE_DIR}/plant_snowpea_idle1.webp`,
+      fireflower: `${PVZ_SPRITE_DIR}/plant_fireflower_idle1.webp`,
+      mandrake: `${PVZ_SPRITE_DIR}/plant_mandrake_idle1.webp`,
       sun: '../sprites/m3_icon_star.webp',
       shovel: '../sprites/ui_icon_golden_sickle.webp',
       clover: '../sprites/res_clover_luck.webp',
       bomb: '../sprites/m3_sp_bomb.webp',
-      gnome: '../sprites/guest_ron_gnome.webp',
+      gnome: `${PVZ_SPRITE_DIR}/villain_basic_walk1.webp`,
       barrel: '../sprites/m3_obs_box_1.webp',
+      apple: '../sprites/ui_icon_crop_burrow_apple.webp',
     };
+
+    // Register all 64 bespoke 2.5D frame-by-frame Canon Harry Potter animation sprites (6 HP plants x 4 + 5 HP villains x 8)
+    for (const [pid, frames] of [
+      ['sunflower', ['idle1', 'idle2', 'action1', 'action2']],
+      ['peashooter', ['idle1', 'idle2', 'shoot1', 'shoot2']],
+      ['wallnut', ['idle1', 'idle2', 'crack1', 'crack2']],
+      ['snowpea', ['idle1', 'idle2', 'shoot1', 'shoot2']],
+      ['fireflower', ['idle1', 'idle2', 'shoot1', 'shoot2']],
+      ['mandrake', ['idle1', 'idle2', 'shoot1', 'shoot2']],
+    ]) {
+      for (const f of frames) {
+        SPRITE_PATHS[`plant_${pid}_${f}`] = `${PVZ_SPRITE_DIR}/plant_${pid}_${f}.webp`;
+      }
+    }
+    for (const g of ['basic', 'bucket', 'barrel', 'sprinter', 'boss']) {
+      for (let i = 1; i <= 4; i++) {
+        SPRITE_PATHS[`villain_${g}_walk${i}`] = `${PVZ_SPRITE_DIR}/villain_${g}_walk${i}.webp`;
+        SPRITE_PATHS[`villain_${g}_attack${i}`] = `${PVZ_SPRITE_DIR}/villain_${g}_attack${i}.webp`;
+      }
+    }
 
     const BASE_SEEDS = [
       {
         id: 'sunflower',
-        name: 'Hoa Mặt Trời',
-        short: 'Mặt Trời',
+        name: 'Hoa Bươm Bướm',
+        short: 'Bươm Bướm',
         cost: 50,
         cd: 5.5,
         hp: 300,
         sprite: 'sunflower',
         role: 'sun',
-        desc: 'Tạo 25 Nắng đều đặn để trồng & lai tạo.'
+        desc: 'Bụi Hoa Bươm Bướm Hogwarts tỏa 25 Nắng đều đặn để trồng & lai tạo.'
       },
       {
         id: 'peashooter',
-        name: 'Đậu Bắp Phép',
-        short: 'Đậu Bắp',
+        name: 'Xúc Tu Độc',
+        short: 'Xúc Tu Độc',
         cost: 100,
         cd: 4.8,
         hp: 300,
         sprite: 'peashooter',
         role: 'shooter',
-        desc: 'Bắn hạt bắp phép tốc độ cao theo hàng.'
+        desc: 'Cây Xúc Tu Độc phun cầu nhựa độc tốc độ cao theo hàng.'
       },
       {
         id: 'wallnut',
-        name: 'Bí Ngô Giáp',
-        short: 'Bí Ngô',
+        name: 'Bẫy Quỷ',
+        short: 'Bẫy Quỷ',
         cost: 50,
         cd: 10.5,
         hp: 1250,
         sprite: 'wallnut',
         role: 'wall',
-        desc: 'Tường phòng thủ máu dày chặn Yêu Tinh.'
+        desc: 'Búi dây leo ma thuật máu dày trói chân & chặn phản diện Hắc Ám.'
       },
       {
         id: 'snowpea',
-        name: 'Bông Tuyết Băng',
-        short: 'Tuyết',
+        name: 'Hoa Sói Độc',
+        short: 'Sói Độc',
         cost: 125,
         cd: 5.8,
         hp: 300,
         sprite: 'snowpea',
         role: 'shooter',
-        desc: 'Bắn đạn băng làm chậm Yêu Tinh 50%.'
+        desc: 'Hoa Ô Đầu sương giá bắn tia băng làm chậm phản diện 50%.'
       },
       {
         id: 'fireflower',
-        name: 'Hoa Lửa Phượng',
-        short: 'Hoa Lửa',
+        name: 'Bụi Hạt Lửa',
+        short: 'Hạt Lửa',
         cost: 150,
         cd: 7.2,
         hp: 320,
         sprite: 'fireflower',
         role: 'shooter',
-        desc: 'Bắn cầu lửa nổ lan gây cháy nhiều mục tiêu.'
+        desc: 'Bụi Hạt Lửa Hogwarts phóng cầu lửa nổ lan gây cháy nhiều mục tiêu.'
       },
       {
         id: 'mandrake',
@@ -1766,100 +1952,100 @@
         hp: 440,
         sprite: 'mandrake',
         role: 'sonic',
-        desc: 'Phát sóng âm tầm gần gây sát thương + đẩy lùi!'
+        desc: 'Củ Nhân Sâm Hogwarts gào thét tầm gần gây sát thương + đẩy lùi!'
       }
     ];
 
     const PLANT_DEFS = {
-      // Base 6
-      sunflower:  { id: 'sunflower',  name: 'Hoa Mặt Trời',         tier: 1, hp: 300,  invested: 50,  sprites: ['sunflower'],                    aura: '#f5b301', role: 'sun' },
-      peashooter: { id: 'peashooter', name: 'Đậu Bắp Phép',         tier: 1, hp: 300,  invested: 100, sprites: ['peashooter'],                   aura: '#7fd13b', role: 'shooter' },
-      wallnut:    { id: 'wallnut',    name: 'Bí Ngô Giáp',          tier: 1, hp: 1250, invested: 50,  sprites: ['wallnut'],                      aura: '#e08924', role: 'wall' },
-      snowpea:    { id: 'snowpea',    name: 'Bông Tuyết Băng',      tier: 1, hp: 300,  invested: 125, sprites: ['snowpea'],                      aura: '#5ed3ff', role: 'shooter' },
-      fireflower: { id: 'fireflower', name: 'Hoa Lửa Phượng',       tier: 1, hp: 320,  invested: 150, sprites: ['fireflower'],                   aura: '#ff6c24', role: 'shooter' },
+      // Base 6 Canon Harry Potter Herbology Plants
+      sunflower:  { id: 'sunflower',  name: 'Hoa Bươm Bướm',        tier: 1, hp: 300,  invested: 50,  sprites: ['sunflower'],                    aura: '#f5b301', role: 'sun' },
+      peashooter: { id: 'peashooter', name: 'Xúc Tu Độc',           tier: 1, hp: 300,  invested: 100, sprites: ['peashooter'],                   aura: '#7fd13b', role: 'shooter' },
+      wallnut:    { id: 'wallnut',    name: 'Bẫy Quỷ',              tier: 1, hp: 1250, invested: 50,  sprites: ['wallnut'],                      aura: '#58b842', role: 'wall' },
+      snowpea:    { id: 'snowpea',    name: 'Hoa Sói Độc',          tier: 1, hp: 300,  invested: 125, sprites: ['snowpea'],                      aura: '#5ed3ff', role: 'shooter' },
+      fireflower: { id: 'fireflower', name: 'Bụi Hạt Lửa',          tier: 1, hp: 320,  invested: 150, sprites: ['fireflower'],                   aura: '#ff6c24', role: 'shooter' },
       mandrake:   { id: 'mandrake',   name: 'Nhân Sâm Hét',         tier: 1, hp: 440,  invested: 75,  sprites: ['mandrake'],                     aura: '#9c78ff', role: 'sonic' },
 
-      // 9 Signature Fusions
-      sunshooter:    { id: 'sunshooter',    name: 'Mặt Trời Bắn Tia',      tier: 2, hp: 500,  invested: 150, sprites: ['sunflower', 'peashooter'],  aura: '#ffd447', role: 'hybrid_sun_shoot' },
-      twin_gatling:  { id: 'twin_gatling',  name: 'Đại Bác Đậu Đôi',       tier: 2, hp: 480,  invested: 200, sprites: ['peashooter', 'peashooter'], aura: '#a8e84d', role: 'shooter' },
-      pyro_pea:      { id: 'pyro_pea',      name: 'Đậu Hỏa Long',          tier: 2, hp: 520,  invested: 250, sprites: ['peashooter', 'fireflower'], aura: '#ff5d1a', role: 'shooter' },
-      frost_pea:     { id: 'frost_pea',     name: 'Đậu Băng Giá',          tier: 2, hp: 500,  invested: 225, sprites: ['peashooter', 'snowpea'],    aura: '#4ee2ff', role: 'shooter' },
-      inferno_nut:   { id: 'inferno_nut',   name: 'Bí Ngô Gai Lửa',        tier: 2, hp: 1850, invested: 200, sprites: ['wallnut', 'fireflower'],    aura: '#ff4818', role: 'wall' },
-      solar_nut:     { id: 'solar_nut',     name: 'Bí Ngô Hoàng Kim',      tier: 2, hp: 1700, invested: 100, sprites: ['wallnut', 'sunflower'],     aura: '#ffe052', role: 'wall_sun' },
-      quake_nut:     { id: 'quake_nut',     name: 'Bí Ngô Chấn Địa',       tier: 2, hp: 1900, invested: 125, sprites: ['wallnut', 'mandrake'],      aura: '#b68cff', role: 'wall' },
-      thermal_nova:  { id: 'thermal_nova',  name: 'Cầu Sấm Hơi Nước',      tier: 2.5, hp: 580, invested: 275, sprites: ['fireflower', 'snowpea'],    aura: '#7ef2ff', role: 'shooter' },
-      solar_phoenix: { id: 'solar_phoenix', name: 'Phượng Hoàng Mặt Trời', tier: 3, hp: 780,  invested: 300, sprites: ['sunflower', 'peashooter', 'fireflower'], aura: '#ffbe2e', role: 'titan' },
+      // 9 Signature Hogwarts Herbology Fusions
+      sunshooter:    { id: 'sunshooter',    name: 'Bươm Bướm Xúc Tu',     tier: 2, hp: 500,  invested: 150, sprites: ['sunflower', 'peashooter'],  aura: '#ffd447', role: 'hybrid_sun_shoot' },
+      twin_gatling:  { id: 'twin_gatling',  name: 'Song Xúc Tu Độc',      tier: 2, hp: 480,  invested: 200, sprites: ['peashooter', 'peashooter'], aura: '#a8e84d', role: 'shooter' },
+      pyro_pea:      { id: 'pyro_pea',      name: 'Xúc Tu Hỏa Long',      tier: 2, hp: 520,  invested: 250, sprites: ['peashooter', 'fireflower'], aura: '#ff5d1a', role: 'shooter' },
+      frost_pea:     { id: 'frost_pea',     name: 'Xúc Tu Sói Băng',      tier: 2, hp: 500,  invested: 225, sprites: ['peashooter', 'snowpea'],    aura: '#4ee2ff', role: 'shooter' },
+      inferno_nut:   { id: 'inferno_nut',   name: 'Bẫy Quỷ Hạt Lửa',      tier: 2, hp: 1850, invested: 200, sprites: ['wallnut', 'fireflower'],    aura: '#ff4818', role: 'wall' },
+      solar_nut:     { id: 'solar_nut',     name: 'Bẫy Quỷ Ánh Dương',    tier: 2, hp: 1700, invested: 100, sprites: ['wallnut', 'sunflower'],     aura: '#ffe052', role: 'wall_sun' },
+      quake_nut:     { id: 'quake_nut',     name: 'Bẫy Quỷ Nhân Sâm',     tier: 2, hp: 1900, invested: 125, sprites: ['wallnut', 'mandrake'],      aura: '#b68cff', role: 'wall' },
+      thermal_nova:  { id: 'thermal_nova',  name: 'Sói Băng Hạt Lửa',     tier: 2.5, hp: 580, invested: 275, sprites: ['fireflower', 'snowpea'],    aura: '#7ef2ff', role: 'shooter' },
+      solar_phoenix: { id: 'solar_phoenix', name: 'Thần Thảo Phượng Hoàng', tier: 3, hp: 780,  invested: 300, sprites: ['sunflower', 'peashooter', 'fireflower'], aura: '#ffbe2e', role: 'titan' },
     };
 
     const FUSION_RECIPES = [
       {
         result: 'sunshooter',
-        a: 'sunflower', aLabel: 'Hoa Mặt Trời',
-        b: 'peashooter', bLabel: 'Đậu Bắp Phép',
+        a: 'sunflower', aLabel: 'Hoa Bươm Bướm',
+        b: 'peashooter', bLabel: 'Xúc Tu Độc',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Vừa sản xuất 25 Nắng đều đặn, vừa bắn cặp hạt năng lượng vàng theo hàng.'
+        desc: 'Vừa tỏa 25 Nắng đều đặn, vừa bắn cặp cầu năng lượng vàng theo hàng.'
       },
       {
         result: 'twin_gatling',
-        a: 'peashooter', aLabel: 'Đậu Bắp Phép',
-        b: 'peashooter', bLabel: 'Đậu Bắp Phép',
+        a: 'peashooter', aLabel: 'Xúc Tu Độc',
+        b: 'peashooter', bLabel: 'Xúc Tu Độc',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Đại bác hai nòng xả loạt 2 viên siêu nhanh, xuyên phá đội hình cực gắt.'
+        desc: 'Hai đầu Xúc Tu xả loạt 2 viên nhựa độc siêu nhanh, xuyên phá đội hình cực gắt.'
       },
       {
         result: 'pyro_pea',
-        a: 'peashooter', aLabel: 'Đậu Bắp Phép',
-        b: 'fireflower', bLabel: 'Hoa Lửa Phượng',
+        a: 'peashooter', aLabel: 'Xúc Tu Độc',
+        b: 'fireflower', bLabel: 'Bụi Hạt Lửa',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Bắn cầu hỏa long rực cháy, nổ lan 3×3 kèm thiêu đốt kéo dài.'
+        desc: 'Phóng cầu hỏa long rực cháy, nổ lan 3×3 kèm thiêu đốt kéo dài.'
       },
       {
         result: 'frost_pea',
-        a: 'peashooter', aLabel: 'Đậu Bắp Phép',
-        b: 'snowpea', bLabel: 'Bông Tuyết Băng',
+        a: 'peashooter', aLabel: 'Xúc Tu Độc',
+        b: 'snowpea', bLabel: 'Hoa Sói Độc',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Bắn mũi tên băng xuyên tối đa 3 mục tiêu, làm chậm 55% trong 4,5 giây.'
+        desc: 'Bắn mũi tên băng Sói Độc xuyên tối đa 3 mục tiêu, làm chậm 55% trong 4,5 giây.'
       },
       {
         result: 'inferno_nut',
-        a: 'wallnut', aLabel: 'Bí Ngô Giáp',
-        b: 'fireflower', bLabel: 'Hoa Lửa Phượng',
+        a: 'wallnut', aLabel: 'Bẫy Quỷ',
+        b: 'fireflower', bLabel: 'Bụi Hạt Lửa',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Giáp dày 1.850 máu, phản sát thương lửa mỗi cú cắn & nổ bom 3×3 khi vỡ!'
+        desc: 'Dây leo lửa dày 1.850 máu, phản sát thương bỏng mỗi đòn đánh & nổ bom 3×3 khi vỡ!'
       },
       {
         result: 'solar_nut',
-        a: 'wallnut', aLabel: 'Bí Ngô Giáp',
-        b: 'sunflower', bLabel: 'Hoa Mặt Trời',
+        a: 'wallnut', aLabel: 'Bẫy Quỷ',
+        b: 'sunflower', bLabel: 'Hoa Bươm Bướm',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Giáp hoàng kim 1.700 máu, tự sinh 25 Nắng định kỳ và rơi 25 Nắng khi bị cắn!'
+        desc: 'Bẫy Quỷ hoàng kim 1.700 máu, tự sinh 25 Nắng định kỳ và rơi 25 Nắng khi bị tấn công!'
       },
       {
         result: 'quake_nut',
-        a: 'wallnut', aLabel: 'Bí Ngô Giáp',
+        a: 'wallnut', aLabel: 'Bẫy Quỷ',
         b: 'mandrake', bLabel: 'Nhân Sâm Hét',
         tierTag: 'Bậc 2',
         kind: 'normal',
-        desc: 'Giáp chấn địa 1.900 máu, định kỳ dậm sóng địa chấn 3×3 hất văng Yêu Tinh!'
+        desc: 'Bẫy Quỷ chấn địa 1.900 máu, định kỳ dậm sóng âm 3×3 hất văng phản diện Hắc Ám!'
       },
       {
         result: 'thermal_nova',
-        a: 'fireflower', aLabel: 'Hoa Lửa Phượng',
-        b: 'snowpea', bLabel: 'Bông Tuyết Băng',
+        a: 'fireflower', aLabel: 'Bụi Hạt Lửa',
+        b: 'snowpea', bLabel: 'Hoa Sói Độc',
         tierTag: 'Siêu Lai',
         kind: 'super',
         desc: 'Bắn luân phiên cầu Lửa & Băng; kích nổ Sốc Nhiệt hơi nước cực mạnh kèm choáng!'
       },
       {
         result: 'solar_phoenix',
-        a: 'sunshooter', aLabel: 'Mặt Trời Bắn Tia (Bậc 2)',
-        b: 'fireflower', bLabel: 'Hoa Lửa Phượng',
+        a: 'sunshooter', aLabel: 'Bươm Bướm Xúc Tu (Bậc 2)',
+        b: 'fireflower', bLabel: 'Bụi Hạt Lửa',
         tierTag: 'Bậc 3 Thần Thoại',
         kind: 'titan',
         desc: 'Rơi đôi 50 Nắng và bắn thiên thạch mặt trời xuyên thủng cả 3 hàng cùng lúc!'
@@ -1886,11 +2072,11 @@
     }
 
     const INVADER_TYPES = {
-      basic:    { id: 'basic',    name: 'Yêu Tinh Vườn',         hp: 195,  speed: 0.34, dps: 46, score: 60,  scale: 1.00 },
-      bucket:   { id: 'bucket',   name: 'Yêu Tinh Xô Gỗ',        hp: 440,  speed: 0.32, dps: 52, score: 110, scale: 1.04 },
-      barrel:   { id: 'barrel',   name: 'Yêu Tinh Giáp Thùng',   hp: 840,  speed: 0.25, dps: 64, score: 180, scale: 1.12 },
-      sprinter: { id: 'sprinter', name: 'Yêu Tinh Chạy Nước Rút',hp: 225,  speed: 0.64, dps: 56, score: 130, scale: 0.96 },
-      boss:     { id: 'boss',     name: 'Trùm Yêu Tinh Khổng Lồ',hp: 2100, speed: 0.19, dps: 130,score: 900, scale: 1.48, isBoss: true },
+      basic:    { id: 'basic',    name: 'Lucius Malfoy',        hp: 195,  speed: 0.34, dps: 46, score: 60,  scale: 1.02 },
+      bucket:   { id: 'bucket',   name: 'Dolores Umbridge',     hp: 440,  speed: 0.32, dps: 52, score: 110, scale: 1.00 },
+      barrel:   { id: 'barrel',   name: 'Fenrir Greyback',      hp: 840,  speed: 0.25, dps: 64, score: 180, scale: 1.15 },
+      sprinter: { id: 'sprinter', name: 'Bellatrix Lestrange',  hp: 225,  speed: 0.64, dps: 56, score: 130, scale: 1.00 },
+      boss:     { id: 'boss',     name: 'Chúa Tể Voldemort',    hp: 2100, speed: 0.19, dps: 130,score: 900, scale: 1.48, isBoss: true },
     };
 
     // 10 handcrafted Adventure stages (2–3 escalating waves + final wave Boss)
@@ -2080,6 +2266,16 @@
             tone(523.25, 659.25, 0.12, 'triangle', 0.16);
           }
           return muted;
+        },
+        suspend() {
+          if (ctx && ctx.state === 'running') {
+            ctx.suspend().catch(() => {});
+          }
+        },
+        resume() {
+          if (!muted && ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
         },
         dispose() {
           if (ctx) {
@@ -2341,149 +2537,216 @@
       const { w, h, dpr, boardX, boardY, tileW, tileH, cartBayW, hedgeW } = layout;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // 1. Deep cozy sunlit meadow base
-      const bgGrad = c.createLinearGradient(0, 0, 0, h);
-      bgGrad.addColorStop(0, '#496e2c');
-      bgGrad.addColorStop(0.5, '#3b5c23');
-      bgGrad.addColorStop(1, '#2c461a');
+      // 1. Rich sunlit Burrow cottage meadow → Forbidden Forest twilight depth gradient
+      const bgGrad = c.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#5a7830');
+      bgGrad.addColorStop(0.55, '#3b5c23');
+      bgGrad.addColorStop(1, '#182b18');
       c.fillStyle = bgGrad;
       c.fillRect(0, 0, w, h);
 
-      // Subtle top timber garden border & bottom soil path
       const lawnLeft = boardX - cartBayW;
       const lawnRight = boardX + COLS * tileW + hedgeW;
       const lawnTop = boardY;
       const lawnBot = boardY + ROWS * tileH;
 
-      // Cobblestone Hang Sóc Cart Apron (left side)
+      // 1b. Hiên Đá Hang Sóc (Warm Weasley Cottage Flagstone Veranda on left)
       const apronGrad = c.createLinearGradient(lawnLeft, 0, boardX, 0);
-      apronGrad.addColorStop(0, '#7c6549');
-      apronGrad.addColorStop(0.65, '#9d8461');
-      apronGrad.addColorStop(1, '#6f593f');
+      apronGrad.addColorStop(0, '#6a4b32');
+      apronGrad.addColorStop(0.45, '#9d7d56');
+      apronGrad.addColorStop(1, '#6f5336');
       c.fillStyle = apronGrad;
-      c.fillRect(lawnLeft, lawnTop, cartBayW, ROWS * tileH);
+      c.fillRect(0, lawnTop, boardX, ROWS * tileH);
 
-      // Cobble lines in apron
-      c.strokeStyle = 'rgba(56, 27, 12, 0.28)';
-      c.lineWidth = 1;
+      // Individual warm cottage flagstones with mossy mortar joints
       for (let r = 0; r < ROWS; r++) {
-        const y = boardY + r * tileH;
+        const ry = boardY + r * tileH;
+        const stones = [
+          [lawnLeft + 3, ry + 4, cartBayW * 0.44, tileH * 0.41, '#b6986d'],
+          [lawnLeft + cartBayW * 0.50, ry + 5, cartBayW * 0.43, tileH * 0.38, '#a6875d'],
+          [lawnLeft + 4, ry + tileH * 0.50, cartBayW * 0.36, tileH * 0.42, '#a28258'],
+          [lawnLeft + cartBayW * 0.44, ry + tileH * 0.49, cartBayW * 0.49, tileH * 0.43, '#b89b72'],
+        ];
+        for (const [sx, sy, sw, sh, fill] of stones) {
+          c.fillStyle = fill;
+          c.beginPath();
+          c.roundRect(sx, sy, Math.max(8, sw), Math.max(8, sh), 5);
+          c.fill();
+          c.strokeStyle = 'rgba(46, 26, 12, 0.34)';
+          c.lineWidth = 1.2;
+          c.stroke();
+          // Warm sunlit stone highlight
+          c.fillStyle = 'rgba(255, 246, 214, 0.22)';
+          c.fillRect(sx + 3, sy + 2, Math.max(4, sw - 6), 2);
+        }
+        // Subtle moss specks between flagstones
+        c.fillStyle = 'rgba(92, 138, 44, 0.38)';
         c.beginPath();
-        c.moveTo(lawnLeft, y);
-        c.lineTo(boardX, y);
-        c.stroke();
-        // Brick accents
-        c.fillStyle = 'rgba(255, 244, 212, 0.14)';
-        c.fillRect(lawnLeft + 4, y + 5, cartBayW * 0.45, tileH * 0.35);
-        c.fillRect(lawnLeft + cartBayW * 0.42, y + tileH * 0.52, cartBayW * 0.48, tileH * 0.36);
+        c.arc(lawnLeft + cartBayW * 0.47, ry + tileH * 0.47, 3.2, 0, Math.PI * 2);
+        c.fill();
       }
 
-      // Wood curb separating cart bay & grass
-      c.fillStyle = '#5c3318';
-      c.fillRect(boardX - 4, lawnTop - 2, 5, ROWS * tileH + 4);
-      c.fillStyle = '#cfa66b';
-      c.fillRect(boardX - 2, lawnTop - 2, 1.5, ROWS * tileH + 4);
+      // Warm golden Burrow porch candlelight spilling softly from left doorway
+      const porchGlow = c.createLinearGradient(0, 0, boardX + tileW * 0.9, 0);
+      porchGlow.addColorStop(0, 'rgba(255, 198, 88, 0.32)');
+      porchGlow.addColorStop(0.55, 'rgba(255, 216, 128, 0.10)');
+      porchGlow.addColorStop(1, 'rgba(255, 216, 128, 0)');
+      c.fillStyle = porchGlow;
+      c.fillRect(0, lawnTop, boardX + tileW * 0.9, ROWS * tileH);
 
-      // Right woodland spawn strip (where gnomes emerge)
-      const rightGrad = c.createLinearGradient(boardX + COLS * tileW, 0, lawnRight + 24, 0);
-      rightGrad.addColorStop(0, '#4c732c');
-      rightGrad.addColorStop(0.55, '#3b5c22');
-      rightGrad.addColorStop(1, '#263d15');
-      c.fillStyle = rightGrad;
-      c.fillRect(boardX + COLS * tileW, lawnTop, w - (boardX + COLS * tileW), ROWS * tileH);
+      // Carved oak garden curb with brass rivets separating veranda & meadow
+      c.fillStyle = '#4e2812';
+      c.fillRect(boardX - 5, lawnTop - 2, 6, ROWS * tileH + 4);
+      c.fillStyle = '#e5b860';
+      c.fillRect(boardX - 2.5, lawnTop - 2, 2, ROWS * tileH + 4);
 
-      // 2. 5x9 Alternating Sunlit Hang Sóc Grass Tiles
+      // 2. 5x9 Sunlit Hang Sóc English Cottage Meadow Lawn
       for (let r = 0; r < ROWS; r++) {
         for (let col = 0; col < COLS; col++) {
           const x = boardX + col * tileW;
           const y = boardY + r * tileH;
           const alt = (r + col) % 2 === 0;
+          // Gently shifts from warm sunlit gold-green near the Burrow to deeper woodland green near Forbidden Forest
+          const forestFade = col / (COLS - 1);
           const g = c.createLinearGradient(x, y, x, y + tileH);
           if (alt) {
-            g.addColorStop(0, '#85b948');
-            g.addColorStop(1, '#73a63b');
+            g.addColorStop(0, forestFade > 0.65 ? '#71a43f' : '#8ec14c');
+            g.addColorStop(1, forestFade > 0.65 ? '#5c8f32' : '#78ab3c');
           } else {
-            g.addColorStop(0, '#72a73c');
-            g.addColorStop(1, '#619331');
+            g.addColorStop(0, forestFade > 0.65 ? '#619335' : '#7cb041');
+            g.addColorStop(1, forestFade > 0.65 ? '#4e7d28' : '#679932');
           }
           c.fillStyle = g;
           c.fillRect(x, y, tileW + 0.5, tileH + 0.5);
 
-          // Soft sunlit top bevel & subtle grass seam
-          c.fillStyle = 'rgba(255, 248, 214, 0.08)';
+          // Soft sunlit top bevel & subtle meadow furrow seam
+          c.fillStyle = 'rgba(255, 250, 218, 0.1)';
           c.fillRect(x + 1, y + 1, tileW - 2, 2);
-          c.strokeStyle = 'rgba(42, 72, 20, 0.16)';
+          c.strokeStyle = 'rgba(34, 62, 18, 0.18)';
           c.lineWidth = 1;
           c.strokeRect(x + 0.5, y + 0.5, tileW - 1, tileH - 1);
 
-          // Tiny grass tufts & cozy Hang Sóc wildflowers
+          // Lush grass blade clusters, tiny clovers & Burrow daisies
           const h1 = hash2(col * 3 + 1, r * 5 + 2);
           const h2 = hash2(col * 7 + 4, r * 2 + 9);
-          c.strokeStyle = alt ? 'rgba(65, 110, 26, 0.42)' : 'rgba(54, 92, 22, 0.42)';
-          c.lineWidth = 1.2;
-          const tx = x + tileW * (0.2 + h1 * 0.6);
-          const ty = y + tileH * (0.25 + h2 * 0.55);
+          const h3 = hash2(col * 11 + 3, r * 7 + 5);
+          c.strokeStyle = alt ? 'rgba(54, 98, 22, 0.44)' : 'rgba(42, 78, 18, 0.44)';
+          c.lineWidth = 1.3;
+          const tx = x + tileW * (0.18 + h1 * 0.62);
+          const ty = y + tileH * (0.28 + h2 * 0.52);
           c.beginPath();
-          c.moveTo(tx, ty);
-          c.lineTo(tx - 3, ty - 5);
-          c.moveTo(tx, ty);
-          c.lineTo(tx + 2.5, ty - 6);
+          c.moveTo(tx, ty); c.lineTo(tx - 3.5, ty - 5.5);
+          c.moveTo(tx, ty); c.lineTo(tx + 0.5, ty - 6.5);
+          c.moveTo(tx, ty); c.lineTo(tx + 3.8, ty - 4.5);
           c.stroke();
 
-          if (h1 > 0.72) {
+          if (h1 > 0.62) {
             const fx = x + tileW * (0.16 + h2 * 0.68);
-            const fy = y + tileH * (0.18 + h1 * 0.62);
-            c.fillStyle = h2 > 0.5 ? 'rgba(255, 240, 148, 0.72)' : 'rgba(255, 250, 232, 0.65)';
-            c.beginPath();
-            c.arc(fx, fy, 2.2, 0, Math.PI * 2);
-            c.fill();
+            const fy = y + tileH * (0.18 + h3 * 0.62);
+            c.fillStyle = h2 > 0.45 ? 'rgba(255, 245, 178, 0.82)' : 'rgba(255, 252, 240, 0.78)';
+            for (let p = 0; p < 4; p++) {
+              const pa = (p * Math.PI) / 2;
+              c.beginPath();
+              c.arc(fx + Math.cos(pa) * 2.1, fy + Math.sin(pa) * 2.1, 1.5, 0, Math.PI * 2);
+              c.fill();
+            }
             c.fillStyle = '#e59a16';
             c.beginPath();
-            c.arc(fx, fy, 0.9, 0, Math.PI * 2);
+            c.arc(fx, fy, 1.3, 0, Math.PI * 2);
             c.fill();
           }
         }
       }
 
-      // 3. Cozy wooden fence posts along top & bottom lawn borders
-      const postStep = Math.max(36, tileW * 0.85);
-      // Top rail
-      c.fillStyle = '#5c3116';
-      c.fillRect(0, Math.max(0, lawnTop - 10), w, 8);
+      // 3. Bìa Rừng Cấm (Forbidden Forest Misty Twilight Woodland Border on right)
+      const forestStartX = boardX + COLS * tileW;
+      const rightGrad = c.createLinearGradient(forestStartX, 0, w, 0);
+      rightGrad.addColorStop(0, '#3e6626');
+      rightGrad.addColorStop(0.45, '#1f3b1e');
+      rightGrad.addColorStop(1, '#0e1d16');
+      c.fillStyle = rightGrad;
+      c.fillRect(forestStartX, lawnTop, w - forestStartX, ROWS * tileH);
+
+      // Multi-layered gnarled pine & twilight canopy clusters + glowing forest fireflies
+      for (let r = 0; r < ROWS; r++) {
+        const bx = forestStartX + hedgeW * 0.52;
+        const by = boardY + (r + 0.5) * tileH;
+        // Deep indigo-emerald shadow canopy
+        c.fillStyle = 'rgba(14, 30, 22, 0.85)';
+        c.beginPath();
+        c.arc(bx + 12, by - tileH * 0.24, tileH * 0.34, 0, Math.PI * 2);
+        c.arc(bx + 16, by + tileH * 0.18, tileH * 0.36, 0, Math.PI * 2);
+        c.fill();
+        // Mid woodland evergreen layer
+        c.fillStyle = 'rgba(34, 72, 34, 0.82)';
+        c.beginPath();
+        c.arc(bx + 7, by - tileH * 0.22, tileH * 0.24, 0, Math.PI * 2);
+        c.arc(bx + 10, by + tileH * 0.14, tileH * 0.26, 0, Math.PI * 2);
+        c.fill();
+        // Moonlit emerald rim highlights
+        c.fillStyle = 'rgba(116, 182, 92, 0.32)';
+        c.beginPath();
+        c.arc(bx + 4, by - tileH * 0.26, tileH * 0.14, 0, Math.PI * 2);
+        c.fill();
+        // Glowing Forbidden Forest golden firefly
+        const ffX = forestStartX + hedgeW * (0.24 + hash2(r, 9) * 0.45);
+        const ffY = by + (hash2(r, 3) - 0.5) * tileH * 0.5;
+        const ffGlow = c.createRadialGradient(ffX, ffY, 0.5, ffX, ffY, 8);
+        ffGlow.addColorStop(0, 'rgba(255, 246, 166, 0.92)');
+        ffGlow.addColorStop(0.5, 'rgba(245, 198, 72, 0.32)');
+        ffGlow.addColorStop(1, 'rgba(245, 198, 72, 0)');
+        c.fillStyle = ffGlow;
+        c.beginPath();
+        c.arc(ffX, ffY, 8, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 4. Carved Hang Sóc Oak Fence + Hanging Brass Hogwarts Garden Lanterns
+      const postStep = Math.max(46, tileW * 1.0);
+      // Top & bottom oak rails
+      c.fillStyle = '#4e2711';
+      c.fillRect(0, Math.max(0, lawnTop - 11), w, 9);
       c.fillStyle = '#8b512b';
-      c.fillRect(0, Math.max(0, lawnTop - 10), w, 3);
-      // Bottom rail
-      c.fillStyle = '#4c2711';
-      c.fillRect(0, lawnBot + 2, w, 8);
+      c.fillRect(0, Math.max(0, lawnTop - 11), w, 3);
+      c.fillStyle = '#3d1d0c';
+      c.fillRect(0, lawnBot + 2, w, 9);
       c.fillStyle = '#7c4522';
       c.fillRect(0, lawnBot + 2, w, 2.5);
 
-      for (let px = lawnLeft + 8; px < lawnRight + 20; px += postStep) {
-        c.fillStyle = '#6e391c';
-        c.fillRect(px - 4, Math.max(0, lawnTop - 14), 8, 14);
-        c.fillStyle = '#cfa66b';
-        c.fillRect(px - 3, Math.max(0, lawnTop - 14), 6, 2.5);
+      let postIdx = 0;
+      for (let px = lawnLeft + 14; px < lawnRight + 10; px += postStep) {
+        // Oak post + forged brass cap
+        c.fillStyle = '#683418';
+        c.fillRect(px - 4.5, Math.max(0, lawnTop - 15), 9, 15);
+        c.fillStyle = '#f4c668';
+        c.fillRect(px - 3.5, Math.max(0, lawnTop - 15), 7, 3);
+
+        // Every 2nd post hangs a warm glowing Hogwarts brass garden lantern!
+        if (postIdx % 2 === 1 && px < forestStartX) {
+          const ly = Math.max(4, lawnTop - 4);
+          const lGlow = c.createRadialGradient(px, ly + 4, 1, px, ly + 6, 26);
+          lGlow.addColorStop(0, 'rgba(255, 244, 174, 0.65)');
+          lGlow.addColorStop(0.45, 'rgba(255, 196, 72, 0.22)');
+          lGlow.addColorStop(1, 'rgba(255, 196, 72, 0)');
+          c.fillStyle = lGlow;
+          c.beginPath();
+          c.arc(px, ly + 6, 26, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#fff5b8';
+          c.strokeStyle = '#6e391c';
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.roundRect(px - 3.5, ly - 1, 7, 8, 2);
+          c.fill();
+          c.stroke();
+        }
+        postIdx++;
       }
 
-      // Right bush clusters along spawn border
-      for (let r = 0; r < ROWS; r++) {
-        const bx = boardX + COLS * tileW + hedgeW * 0.65;
-        const by = boardY + (r + 0.5) * tileH;
-        c.fillStyle = 'rgba(30, 56, 18, 0.65)';
-        c.beginPath();
-        c.arc(bx + 8, by - tileH * 0.22, tileH * 0.28, 0, Math.PI * 2);
-        c.arc(bx + 12, by + tileH * 0.16, tileH * 0.30, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = 'rgba(78, 126, 42, 0.45)';
-        c.beginPath();
-        c.arc(bx + 5, by - tileH * 0.25, tileH * 0.16, 0, Math.PI * 2);
-        c.fill();
-      }
-
-      // Warm golden corner glow from morning conservatory sun
-      const sunWash = c.createRadialGradient(0, 0, 10, 0, 0, w * 0.65);
-      sunWash.addColorStop(0, 'rgba(255, 240, 178, 0.16)');
-      sunWash.addColorStop(1, 'rgba(255, 240, 178, 0)');
+      // Warm morning sun wash over Hang Sóc garden
+      const sunWash = c.createRadialGradient(0, 0, 10, 0, 0, w * 0.68);
+      sunWash.addColorStop(0, 'rgba(255, 238, 168, 0.2)');
+      sunWash.addColorStop(1, 'rgba(255, 238, 168, 0)');
       c.fillStyle = sunWash;
       c.fillRect(0, 0, w, h);
     }
@@ -2502,8 +2765,10 @@
       plantFood: 1,
       maxPlantFood: 3,
       speedMult: 1,
+      started: false,
       paused: false,
       pauseBeforeDialog: false,
+      pausedBeforeHidden: false,
       ended: false,
       victory: false,
 
@@ -2727,7 +2992,9 @@
       state.score = 0;
       state.fusionsCount = 0;
       state.plantFood = 1;
+      state.started = true;
       state.paused = false;
+      state.pausedBeforeHidden = false;
       state.ended = false;
       state.victory = false;
       state.selectedSeed = null;
@@ -2791,6 +3058,8 @@
         age: 0,
         popScale: 1.28,
         recoil: 0,
+        animFlash: 0,
+        sunAnim: 0,
         hitFlash: 0,
         actionTimer: typeId === 'sunflower' ? 4.2 : 0.6,
         sunTimer: (typeId === 'sunshooter' || typeId === 'solar_nut' || typeId === 'solar_phoenix') ? 5.2 : 0,
@@ -3087,10 +3356,16 @@
         z.burnDps = Math.max(z.burnDps, 16);
       }
 
-      // Visual armor break burst (bucket / barrel)
+      // Visual shield/rage phase burst (Umbridge Ministry Decree barrier / Fenrir werewolf frenzy)
       if (!z.armorBroken && (z.type === 'bucket' || z.type === 'barrel') && z.hp <= z.maxHp * 0.42) {
         z.armorBroken = true;
-        spawnParticles(z.col, z.row + 0.35, 14, '#b87a3d', 2.4, 4.5, 0.6);
+        if (z.type === 'bucket') {
+          spawnParticles(z.col, z.row + 0.35, 14, '#ff7ec4', 2.4, 4.5, 0.6);
+          spawnParticles(z.col, z.row + 0.35, 8, '#ffd86b', 2.1, 3.8, 0.5);
+        } else {
+          spawnParticles(z.col, z.row + 0.35, 14, '#ff6834', 2.5, 4.6, 0.6);
+          spawnParticles(z.col, z.row + 0.35, 8, '#a6b8cc', 2.0, 3.6, 0.5);
+        }
         sfx.hit(true);
       }
 
@@ -3104,12 +3379,13 @@
       z.dead = true;
       state.score += z.score;
       syncScoreToParent(false);
-      spawnParticles(z.col, z.row + 0.45, z.isBoss ? 36 : 12, z.isBoss ? '#ffd858' : '#d6a468', z.isBoss ? 3.5 : 2.1, z.isBoss ? 5.5 : 4, 0.65);
+      spawnParticles(z.col, z.row + 0.45, z.isBoss ? 38 : 14, z.isBoss ? '#6effa2' : '#2c3d38', z.isBoss ? 3.5 : 2.2, z.isBoss ? 5.5 : 4.2, 0.68);
+      spawnParticles(z.col, z.row + 0.45, z.isBoss ? 18 : 6, '#58ff9a', z.isBoss ? 2.8 : 1.7, z.isBoss ? 4.4 : 3.2, 0.52);
 
       if (z.isBoss) {
         addShake(9, 0.45);
-        addRing(z.col, z.row + 0.5, 2.5, '#ffe484', 6, 0.7);
-        addFloat(z.col, z.row + 0.15, '👑 HẠ GỤC TRÙM! +900', '#ffe484', 17);
+        addRing(z.col, z.row + 0.5, 2.5, '#72ffaa', 6, 0.7);
+        addFloat(z.col, z.row + 0.15, '👑 ĐÁNH BẠI VOLDEMORT! +900', '#ffe484', 17);
         sfx.boom(true);
         // Drop celebratory sun shower
         for (let i = 0; i < 4; i++) {
@@ -3177,8 +3453,10 @@
         hasPlantFood: Boolean(spec.hasPlantFood),
         armorBroken: false,
         walkPhase: Math.random() * Math.PI * 2,
+        lastStepIdx: 0,
         eating: false,
         biteTimer: 0,
+        bossSlamAnim: 0,
         hitFlash: 0,
         chillTimer: 0,
         chillFactor: 1,
@@ -3192,7 +3470,7 @@
       if (spec.isWaveStart) {
         state.waveIndex = spec.wave;
         state.waveBannerText = spec.isFinalWave
-          ? (state.mode === 'adventure' ? '⚠ ĐỢT CUỐI — YÊU TINH ĐỔ BỘ!' : `⚠ ĐỢT ${state.endlessWave} — ĐỢT TRÙM!`)
+          ? (state.mode === 'adventure' ? '⚠ ĐỢT CUỐI — ĐẠI QUÂN HẮC ÁM ĐỔ BỘ!' : `⚠ ĐỢT ${state.endlessWave} — ĐỢT CHÚA TỂ HẮC ÁM!`)
           : `Đợt ${spec.wave + 1} đang tiến vào vườn!`;
         state.waveBannerTimer = 2.6;
         sfx.wave(false);
@@ -3200,7 +3478,7 @@
       }
       if (spec.isBossEntry || def.isBoss) {
         state.stageHadBoss = true;
-        state.waveBannerText = '👑 TRÙM YÊU TINH KHỔNG LỒ XUẤT HIỆN!';
+        state.waveBannerText = '👑 CHÚA TỂ VOLDEMORT & NAGINI XUẤT HIỆN!';
         state.waveBannerTimer = 3.2;
         addShake(6, 0.35);
         sfx.wave(true);
@@ -3324,6 +3602,8 @@
           p.age += dt;
           if (p.popScale > 1) p.popScale = Math.max(1, p.popScale - dt * 2.2);
           if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 4.5);
+          if (p.animFlash > 0) p.animFlash = Math.max(0, p.animFlash - dt);
+          if (p.sunAnim > 0) p.sunAnim = Math.max(0, p.sunAnim - dt);
           if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
           if (p.biteSunCd > 0) p.biteSunCd = Math.max(0, p.biteSunCd - dt);
 
@@ -3343,6 +3623,7 @@
             if (p.actionTimer <= 0) {
               p.actionTimer = 10.2;
               p.popScale = 1.18;
+              p.sunAnim = 0.56;
               spawnOrb('sun', c + 0.5, r + 0.38, c + 0.5 + (Math.random() - 0.5) * 0.7, r + 0.62, 25);
             }
           } else if (p.type === 'sunshooter' || p.type === 'solar_nut' || p.type === 'solar_phoenix') {
@@ -3350,6 +3631,7 @@
             if (p.sunTimer <= 0) {
               p.sunTimer = p.type === 'sunshooter' ? 9.2 : p.type === 'solar_nut' ? 10.5 : 9.4;
               p.popScale = 1.16;
+              p.sunAnim = 0.56;
               const orbs = p.type === 'solar_phoenix' ? 2 : 1;
               for (let k = 0; k < orbs; k++) {
                 spawnOrb('sun', c + 0.5, r + 0.35, c + 0.5 + (Math.random() - 0.5) * 0.9, r + 0.62, 25);
@@ -3364,6 +3646,7 @@
               p.burstLeft--;
               p.burstTimer = 0.11;
               p.recoil = 0.24;
+              p.animFlash = 0.32;
               if (p.type === 'sunshooter') {
                 fireProjectile(r, c + 0.78, 'solar', 25, { speed: 6.8 });
                 sfx.shoot('pea');
@@ -3432,6 +3715,7 @@
           continue;
         }
         if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
+        if (z.bossSlamAnim > 0) z.bossSlamAnim = Math.max(0, z.bossSlamAnim - dt);
         if (z.chillTimer > 0) {
           z.chillTimer = Math.max(0, z.chillTimer - dt);
           if (z.chillTimer <= 0) z.chillFactor = 1;
@@ -3487,7 +3771,24 @@
         } else {
           z.eating = false;
           z.col -= z.speed * speedScale * dt;
-          z.walkPhase += dt * (4.8 + z.speed * 7) * speedScale;
+          // Lock walk-cycle cadence strictly to ground travel speed so boots never ice-skate!
+          const strideRate = z.type === 'sprinter' ? 13.5 : z.isBoss ? 14.0 : 15.2;
+          z.walkPhase += dt * z.speed * speedScale * strideRate;
+          const stepIdx = Math.floor(z.walkPhase / Math.PI);
+          if (stepIdx !== z.lastStepIdx) {
+            z.lastStepIdx = stepIdx;
+            if (z.col < COLS + 0.1 && z.col > 0) {
+              spawnParticles(
+                z.col + 0.12,
+                z.row + 0.84,
+                z.isBoss ? 3 : 1,
+                z.isBoss ? '#c69a63' : '#d8f09c',
+                z.isBoss ? 1.4 : 0.7,
+                z.isBoss ? 3.2 : 2.0,
+                0.28
+              );
+            }
+          }
         }
 
         // Boss periodic ground stomp pulse
@@ -3495,6 +3796,7 @@
           z.bossSlamTimer -= dt * speedScale;
           if (z.bossSlamTimer <= 0) {
             z.bossSlamTimer = 7.5;
+            z.bossSlamAnim = 0.68;
             addShake(5, 0.22);
             addRing(z.col, z.row + 0.55, 1.35, '#ff9a3c', 3.5, 0.42);
             // Damages adjacent plant in front slightly
@@ -3614,6 +3916,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.32;
             p.recoil = 0.22;
+            p.animFlash = 0.36;
             fireProjectile(row, col + 0.78, 'pea', 27, { speed: 6.6 });
             sfx.shoot('pea');
           } else p.actionTimer = 0.2;
@@ -3623,6 +3926,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.42;
             p.recoil = 0.22;
+            p.animFlash = 0.38;
             fireProjectile(row, col + 0.78, 'ice', 25, { speed: 6.4, chill: 0.50, chillDur: 4.2 });
             sfx.shoot('ice');
           } else p.actionTimer = 0.2;
@@ -3632,6 +3936,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.82;
             p.recoil = 0.28;
+            p.animFlash = 0.42;
             fireProjectile(row, col + 0.78, 'fire', 42, { speed: 5.8, splash: 1.05, splashDmg: 22, burn: 12 });
             sfx.shoot('fire');
           } else p.actionTimer = 0.2;
@@ -3641,6 +3946,7 @@
           if (hasInvaderAhead(row, col, 2.45)) {
             p.actionTimer = 2.1;
             p.popScale = 1.32;
+            p.animFlash = 0.58;
             addRing(col + 0.75, row + 0.5, 2.3, '#b894ff', 3.5, 0.38);
             spawnParticles(col + 0.85, row + 0.5, 10, '#d2b8ff', 2.4, 3.6, 0.4);
             sfx.shoot('sonic');
@@ -3657,6 +3963,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.35;
             p.recoil = 0.24;
+            p.animFlash = 0.36;
             fireProjectile(row, col + 0.78, 'solar', 25, { speed: 6.8 });
             p.burstLeft = 1;
             p.burstTimer = 0.13;
@@ -3668,6 +3975,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 0.90;
             p.recoil = 0.26;
+            p.animFlash = 0.32;
             fireProjectile(row, col + 0.78, 'pea', 29, { speed: 7.2 });
             p.burstLeft = 1;
             p.burstTimer = 0.11;
@@ -3679,6 +3987,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.32;
             p.recoil = 0.30;
+            p.animFlash = 0.40;
             fireProjectile(row, col + 0.78, 'pyro', 54, { speed: 6.2, splash: 1.35, splashDmg: 34, burn: 16 });
             sfx.shoot('fire');
           } else p.actionTimer = 0.2;
@@ -3688,6 +3997,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.12;
             p.recoil = 0.24;
+            p.animFlash = 0.38;
             fireProjectile(row, col + 0.78, 'frost_pierce', 36, { speed: 7.4, pierce: 3, chill: 0.45, chillDur: 4.6 });
             sfx.shoot('ice');
           } else p.actionTimer = 0.2;
@@ -3697,6 +4007,7 @@
           if (hasInvaderNear3x3(row, col, 2.15)) {
             p.actionTimer = 3.1;
             p.popScale = 1.28;
+            p.animFlash = 0.56;
             addShake(4.2, 0.2);
             addRing(col + 0.5, row + 0.5, 2.05, '#c59cff', 4, 0.46);
             spawnParticles(col + 0.5, row + 0.7, 14, '#b894ff', 2.2, 4, 0.45);
@@ -3714,6 +4025,7 @@
           if (hasInvaderAhead(row, col)) {
             p.actionTimer = 1.08;
             p.recoil = 0.28;
+            p.animFlash = 0.38;
             p.altToggle = !p.altToggle;
             const thermal = p.altToggle ? 'fire' : 'ice';
             fireProjectile(row, col + 0.78, thermal === 'fire' ? 'thermal_fire' : 'thermal_ice', 46, {
@@ -3733,6 +4045,7 @@
             p.actionTimer = 1.22;
             p.recoil = 0.34;
             p.popScale = 1.20;
+            p.animFlash = 0.44;
             for (const dr of [-1, 0, 1]) {
               const nr = row + dr;
               if (nr >= 0 && nr < ROWS) {
@@ -3748,6 +4061,7 @@
     function runOverdriveTick(p) {
       const { row, col } = p;
       p.recoil = 0.25;
+      p.animFlash = 0.22;
       switch (p.type) {
         case 'peashooter':
         case 'twin_gatling':
@@ -3876,7 +4190,7 @@
         if (plant.type === 'inferno_nut') {
           addShake(8, 0.36);
           detonateSplash(plant.col + 0.5, plant.row, 1.85, 310, 'pyro', '#ff4d18', true);
-          addFloat(plant.col + 0.5, plant.row + 0.25, '💥 BÍ NGÔ BÙNG NỔ!', '#ffb86b', 15);
+          addFloat(plant.col + 0.5, plant.row + 0.25, '💥 BẪY QUỶ BÙNG NỔ!', '#ffb86b', 15);
           sfx.boom(true);
         }
       }
@@ -3934,8 +4248,8 @@
       uiResultMsg.textContent = isWin
         ? (state.stage >= STAGES.length
             ? 'Xuất sắc! Bạn đã chinh phục trọn vẹn cả 10 màn Vườn Thủ Hang Sóc — thử sức ngay chế độ Vô Tận!'
-            : 'Lũ Yêu Tinh đã bị quét sạch khỏi Hang Sóc! Sẵn sàng cho thử thách mới với nhiều cây Lai Tạo hơn nhé.')
-        : 'Yêu Tinh đã đột nhập vào hiên nhà Hang Sóc! Hãy thử lai tạo Bí Ngô Chấn Địa hoặc Đậu Hỏa Long để giữ hàng.';
+            : 'Các phản diện Hắc Ám đã bị đánh tan khỏi Hang Sóc! Sẵn sàng cho thử thách mới với nhiều cây Lai Tạo hơn nhé.')
+        : 'Phản diện Hắc Ám đã đột nhập vào hiên nhà Hang Sóc! Hãy thử lai tạo Bẫy Quỷ Nhân Sâm hoặc Xúc Tu Hỏa Long để giữ hàng.';
 
       uiResScore.textContent = state.score.toLocaleString('vi-VN');
       uiResBest.textContent = bestVal.toLocaleString('vi-VN');
@@ -4125,61 +4439,94 @@
       const { tileW, tileH } = layout;
       for (const cart of state.carts) {
         if (cart.state === 'gone') continue;
-        const pos = gridToPx(cart.col, cart.row + 0.55);
-        const w = tileW * 0.62;
-        const h = tileH * 0.44;
+        const pos = gridToPx(cart.col, cart.row + 0.56);
+        const w = tileW * 0.64;
+        const h = tileH * 0.46;
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Soft shadow
-        ctx.fillStyle = 'rgba(24, 12, 4, 0.35)';
+        // Ground contact shadow
+        ctx.fillStyle = 'rgba(24, 12, 4, 0.38)';
         ctx.beginPath();
-        ctx.ellipse(0, h * 0.42, w * 0.56, h * 0.22, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, h * 0.42, w * 0.58, h * 0.22, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cozy Hang Sóc Wooden Apple Cart body
-        ctx.fillStyle = '#6e391c';
+        // Heap of real hand-painted Hang Sóc apples nested inside the oak cart!
+        if (sprites.apple?.complete && sprites.apple.naturalWidth > 0) {
+          const as = h * 0.62;
+          drawSpriteCentered('apple', -w * 0.18, -h * 0.44, as);
+          drawSpriteCentered('apple', w * 0.16, -h * 0.42, as);
+          drawSpriteCentered('apple', 0, -h * 0.52, as * 1.04);
+        } else {
+          const appleColors = ['#c92a22', '#e03c2c', '#e8a815'];
+          for (let i = -1; i <= 1; i++) {
+            ctx.fillStyle = appleColors[i + 1];
+            ctx.beginPath();
+            ctx.arc(i * w * 0.2, -h * 0.42, h * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Shaded 2.5D Weasley Oak Cart body with horizontal plank grooves
+        const bodyGrad = ctx.createLinearGradient(0, -h * 0.4, 0, h * 0.26);
+        bodyGrad.addColorStop(0, '#96542a');
+        bodyGrad.addColorStop(0.55, '#6b3519');
+        bodyGrad.addColorStop(1, '#3d1c0c');
+        ctx.fillStyle = bodyGrad;
         ctx.strokeStyle = '#f4c668';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(-w * 0.48, -h * 0.42, w * 0.96, h * 0.64, 6);
+        ctx.roundRect(-w * 0.48, -h * 0.36, w * 0.94, h * 0.58, 6);
         ctx.fill();
         ctx.stroke();
 
-        // Pile of bright Hang Sóc apples inside cart
-        const appleColors = ['#d93226', '#f24c36', '#e0a924'];
-        for (let i = -1; i <= 1; i++) {
-          ctx.fillStyle = appleColors[i + 1];
-          ctx.beginPath();
-          ctx.arc(i * w * 0.22, -h * 0.42, h * 0.22, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Front brass bumper plow
-        ctx.fillStyle = '#f4c668';
+        // Plank divider seam + brass studs
+        ctx.strokeStyle = 'rgba(34, 14, 4, 0.55)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(w * 0.44, -h * 0.3);
-        ctx.lineTo(w * 0.64, h * 0.16);
-        ctx.lineTo(w * 0.42, h * 0.22);
+        ctx.moveTo(-w * 0.45, -h * 0.08);
+        ctx.lineTo(w * 0.44, -h * 0.08);
+        ctx.stroke();
+
+        // Front brass plow + warm glowing nose lantern
+        ctx.fillStyle = '#f4c668';
+        ctx.strokeStyle = '#381b0c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.43, -h * 0.26);
+        ctx.lineTo(w * 0.65, h * 0.14);
+        ctx.lineTo(w * 0.42, h * 0.20);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
 
-        // Wooden spoke wheels
-        for (const wx of [-w * 0.28, w * 0.26]) {
+        ctx.fillStyle = '#fff5b8';
+        ctx.beginPath();
+        ctx.arc(w * 0.48, -h * 0.16, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wooden spoked cart wheels with brass rims
+        for (const wx of [-w * 0.28, w * 0.24]) {
           ctx.save();
-          ctx.translate(wx, h * 0.26);
+          ctx.translate(wx, h * 0.24);
           ctx.rotate(cart.wheelRot);
-          ctx.fillStyle = '#381b0c';
-          ctx.strokeStyle = '#d4963b';
-          ctx.lineWidth = 2;
+          ctx.fillStyle = '#331709';
+          ctx.strokeStyle = '#e5b860';
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(0, 0, h * 0.24, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+          ctx.strokeStyle = '#b07d43';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(-h * 0.18, 0); ctx.lineTo(h * 0.18, 0);
           ctx.moveTo(0, -h * 0.18); ctx.lineTo(0, h * 0.18);
           ctx.stroke();
+          ctx.fillStyle = '#ffe694';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
 
@@ -4187,22 +4534,105 @@
       }
     }
 
+    function resolvePlantSpriteKey(partKey, p, subIdx = 0) {
+      const phaseTime = state.time + p.uid * 0.73 + subIdx * 0.42;
+
+      if (partKey === 'wallnut') {
+        const hpRatio = p.hp / Math.max(1, p.maxHp);
+        if (hpRatio <= 0.34) return 'plant_wallnut_crack2';
+        if (hpRatio <= 0.67) return 'plant_wallnut_crack1';
+        // Cheerful periodic blink on pristine pumpkin
+        const blinkCycle = phaseTime % 3.4;
+        return blinkCycle > 2.85 ? 'plant_wallnut_idle2' : 'plant_wallnut_idle1';
+      }
+
+      if (partKey === 'sunflower') {
+        if (p.sunAnim > 0.32) return 'plant_sunflower_action1';
+        if (p.sunAnim > 0) return 'plant_sunflower_action2';
+        const sunRem = p.type === 'sunflower' ? p.actionTimer : p.sunTimer;
+        if (sunRem > 0 && sunRem <= 0.55) return 'plant_sunflower_action1';
+        if (p.overdrive > 0) {
+          return Math.floor(phaseTime * 7) % 2 === 0 ? 'plant_sunflower_action1' : 'plant_sunflower_action2';
+        }
+        return Math.floor(phaseTime * 1.45) % 2 === 0 ? 'plant_sunflower_idle1' : 'plant_sunflower_idle2';
+      }
+
+      // Offensive shooters & sonic Mandrake (`peashooter`, `snowpea`, `fireflower`, `mandrake`)
+      const isThermalInactive =
+        p.type === 'thermal_nova' &&
+        ((partKey === 'fireflower' && !p.altToggle) || (partKey === 'snowpea' && p.altToggle));
+      const isTwinDelayed = p.type === 'twin_gatling' && subIdx === 1 && p.burstLeft > 0;
+
+      if (!isThermalInactive && !isTwinDelayed) {
+        if (p.overdrive > 0) {
+          return Math.floor(phaseTime * 10) % 2 === 0
+            ? `plant_${partKey}_shoot2`
+            : `plant_${partKey}_shoot1`;
+        }
+        if (p.animFlash > 0.14) return `plant_${partKey}_shoot2`;
+        if (p.animFlash > 0) return `plant_${partKey}_shoot1`;
+        // Brief anticipation inhale right before firing when an invader is in lane!
+        if (
+          p.actionTimer > 0 &&
+          p.actionTimer <= 0.24 &&
+          (partKey === 'mandrake'
+            ? hasInvaderAhead(p.row, p.col, 2.45)
+            : hasInvaderAhead(p.row, p.col))
+        ) {
+          return `plant_${partKey}_shoot1`;
+        }
+      }
+
+      return Math.floor(phaseTime * 1.8) % 2 === 0
+        ? `plant_${partKey}_idle1`
+        : `plant_${partKey}_idle2`;
+    }
+
+    function drawSpriteBottomCentered(key, fallbackKey, x, bottomY, size) {
+      const img =
+        (sprites[key]?.complete && sprites[key].naturalWidth > 0 ? sprites[key] : null) ||
+        (sprites[fallbackKey]?.complete && sprites[fallbackKey].naturalWidth > 0 ? sprites[fallbackKey] : null);
+      if (img) {
+        const aspect = img.naturalWidth / img.naturalHeight;
+        let dw = size, dh = size;
+        if (aspect > 1) dh = size / aspect;
+        else dw = size * aspect;
+        ctx.drawImage(img, x - dw * 0.5, bottomY - dh, dw, dh);
+      } else {
+        drawSpriteCentered(fallbackKey, x, bottomY - size * 0.5, size);
+      }
+    }
+
+    function drawSpriteBottomByHeight(key, fallbackKey, x, bottomY, targetH) {
+      const img =
+        (sprites[key]?.complete && sprites[key].naturalWidth > 0 ? sprites[key] : null) ||
+        (sprites[fallbackKey]?.complete && sprites[fallbackKey].naturalWidth > 0 ? sprites[fallbackKey] : null);
+      if (img) {
+        const dh = targetH;
+        const dw = targetH * (img.naturalWidth / img.naturalHeight);
+        ctx.drawImage(img, x - dw * 0.5, bottomY - dh, dw, dh);
+      } else {
+        drawSpriteCentered(fallbackKey, x, bottomY - targetH * 0.5, targetH);
+      }
+    }
+
     function drawPlant(p) {
       const def = PLANT_DEFS[p.type];
       const { tileW, tileH } = layout;
       const center = gridToPx(p.col + 0.5, p.row + 0.55);
-      const sway = Math.sin(state.time * 3.4 + p.uid) * 0.04;
-      const baseSize = Math.min(tileW, tileH) * 0.78;
-      const scaleX = p.popScale * (1 - p.recoil * 0.18) * (1 + sway * 0.5);
-      const scaleY = p.popScale * (1 + p.recoil * 0.12) * (1 - sway * 0.5);
+      const sway = Math.sin(state.time * 3.1 + p.uid) * 0.032;
+      const baseSize = Math.min(tileW, tileH) * 0.84;
+      const scaleX = p.popScale * (1 - p.recoil * 0.13) * (1 + sway * 0.4);
+      const scaleY = p.popScale * (1 + p.recoil * 0.10) * (1 - sway * 0.4);
+      const footY = baseSize * 0.37;
 
       ctx.save();
-      ctx.translate(center.x - p.recoil * tileW * 0.09, center.y);
+      ctx.translate(center.x - p.recoil * tileW * 0.06, center.y);
 
       // Ground contact shadow
       ctx.fillStyle = 'rgba(22, 34, 10, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(0, baseSize * 0.34, baseSize * 0.42, baseSize * 0.15, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, baseSize * 0.34, baseSize * 0.42, baseSize * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Fusion Tier Aura / Golden Base Ring
@@ -4253,25 +4683,29 @@
         ctx.fill();
       }
 
-      // Plant Sprite(s) — distinct composite visuals for every single Fusion!
+      // Plant Animated Sprite(s) — root-anchored for lifelike sway, charge-up, shooting & pumpkin cracking!
       ctx.save();
+      ctx.translate(0, footY);
       ctx.scale(scaleX, scaleY);
       ctx.rotate(sway);
 
       if (p.type === 'twin_gatling') {
-        drawSpriteCentered('peashooter', -baseSize * 0.16, -baseSize * 0.06, baseSize * 0.80);
-        drawSpriteCentered('peashooter', baseSize * 0.18, -baseSize * 0.02, baseSize * 0.80);
+        drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 0), 'peashooter', -baseSize * 0.16, -baseSize * 0.04, baseSize * 0.80);
+        drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 1), 'peashooter', baseSize * 0.18, 0, baseSize * 0.80);
       } else if (p.type === 'solar_phoenix') {
-        // Tier 3 Titan: Sunflower halo behind + Fireflower wings + Golden Corn core
-        drawSpriteCentered('sunflower', -baseSize * 0.18, -baseSize * 0.14, baseSize * 0.76);
-        drawSpriteCentered('fireflower', baseSize * 0.20, -baseSize * 0.12, baseSize * 0.76);
-        drawSpriteCentered('peashooter', 0, baseSize * 0.05, baseSize * 0.82);
+        // Tier 3 Titan: Animated Flutterby Bush + Fire Seed Bush + Venomous Tentacula core
+        drawSpriteBottomByHeight(resolvePlantSpriteKey('sunflower', p, 0), 'sunflower', -baseSize * 0.18, -baseSize * 0.10, baseSize * 0.74);
+        drawSpriteBottomByHeight(resolvePlantSpriteKey('fireflower', p, 1), 'fireflower', baseSize * 0.20, -baseSize * 0.08, baseSize * 0.74);
+        drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 2), 'peashooter', 0, baseSize * 0.02, baseSize * 0.78);
       } else if (def.sprites.length === 2) {
-        // Tier 2 Dual-Sprite Composite
-        drawSpriteCentered(def.sprites[0], -baseSize * 0.14, -baseSize * 0.04, baseSize * 0.84);
-        drawSpriteCentered(def.sprites[1], baseSize * 0.18, -baseSize * 0.12, baseSize * 0.68);
+        // Tier 2 Dual-Sprite Animated Composite
+        const s0 = def.sprites[0];
+        const s1 = def.sprites[1];
+        drawSpriteBottomByHeight(resolvePlantSpriteKey(s0, p, 0), s0, -baseSize * 0.14, 0, baseSize * 0.82);
+        drawSpriteBottomByHeight(resolvePlantSpriteKey(s1, p, 1), s1, baseSize * 0.18, -baseSize * 0.06, baseSize * 0.70);
       } else {
-        drawSpriteCentered(def.sprites[0], 0, -baseSize * 0.04, baseSize * 0.94);
+        const s0 = def.sprites[0];
+        drawSpriteBottomByHeight(resolvePlantSpriteKey(s0, p, 0), s0, 0, 0, baseSize * 0.94);
       }
 
       // Wallnut / Shield Brass Rim if fortified
@@ -4279,15 +4713,15 @@
         ctx.strokeStyle = '#ffe484';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.04, baseSize * 0.44, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.42, baseSize * 0.44, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       // Bite white flash
       if (p.hitFlash > 0) {
-        ctx.fillStyle = 'rgba(255, 245, 220, 0.48)';
+        ctx.fillStyle = 'rgba(255, 245, 220, 0.42)';
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.04, baseSize * 0.42, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.42, baseSize * 0.40, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -4295,7 +4729,7 @@
       // Fusion Tier Crown / Star Badge
       if (def.tier >= 2) {
         const badgeTxt = def.tier >= 3 ? '★★★' : def.tier === 2.5 ? '✦✦' : '★★';
-        const by = -baseSize * 0.46;
+        const by = -baseSize * 0.50;
         ctx.fillStyle = def.tier >= 3 ? '#7a1414' : '#381b0c';
         ctx.strokeStyle = '#f4c668';
         ctx.lineWidth = 1.4;
@@ -4332,18 +4766,60 @@
 
     function drawInvader(z) {
       const { tileW, tileH } = layout;
-      const pos = gridToPx(z.col, z.row + 0.56);
-      const baseSize = Math.min(tileW, tileH) * 0.80 * z.scale;
-      const bob = z.eating ? Math.sin(z.biteTimer * 18) * 3.5 : Math.abs(Math.sin(z.walkPhase)) * 4.5;
-      const tilt = z.eating ? -0.14 * Math.abs(Math.sin(z.biteTimer * 18)) : Math.sin(z.walkPhase) * 0.08;
+      const pos = gridToPx(z.col, z.row + 0.58);
+      const baseSize = Math.min(tileW, tileH) * 0.88 * z.scale;
+      const footY = baseSize * 0.36;
+
+      // Each named Harry Potter villain keeps their own bespoke 8-frame sprite set!
+      const archetype = z.type;
+
+      let spriteKey;
+      let bob = 0;
+      let lungeX = 0;
+      let tilt = 0;
+      let sqX = 1;
+      let sqY = 1;
+
+      if (z.isBoss && z.bossSlamAnim > 0) {
+        // Voldemort periodic AoE Avada Kedavra ground-slam: Raise Elder Wand -> SMASH -> shockwave -> recover
+        const slamProg = 1 - z.bossSlamAnim / 0.68;
+        const slamIdx = slamProg < 0.28 ? 1 : slamProg < 0.56 ? 2 : slamProg < 0.78 ? 3 : 4;
+        spriteKey = `villain_boss_attack${slamIdx}`;
+        bob = slamIdx === 1 ? 5.5 : 0;
+        sqX = slamIdx === 2 ? 1.06 : 1;
+        sqY = slamIdx === 2 ? 0.95 : 1;
+      } else if (z.eating) {
+        // True 4-frame Villain Attack loop (Serpent Cane / Decree Hex / Werewolf Claws / Cruciatus / Avada)
+        const biteProg = Math.min(0.999, Math.max(0, z.biteTimer / 0.45));
+        const atkIdx = (Math.floor(biteProg * 4) & 3) + 1;
+        spriteKey = `villain_${archetype}_attack${atkIdx}`;
+        lungeX = -Math.sin(biteProg * Math.PI) * 3.5;
+        tilt = -Math.sin(biteProg * Math.PI) * 0.04;
+        bob = atkIdx === 2 ? 1.4 : 0;
+        sqX = atkIdx === 3 ? 1.03 : 1;
+        sqY = atkIdx === 3 ? 0.97 : 1;
+      } else {
+        // True 4-frame stride walk cycle synced strictly to ground velocity (zero sliding!)
+        const strideCycles = z.walkPhase / (Math.PI * 2);
+        const walkIdx = (Math.floor(strideCycles * 4) & 3) + 1;
+        spriteKey = `villain_${archetype}_walk${walkIdx}`;
+        const liftSin = Math.abs(Math.sin(z.walkPhase));
+        const bobAmp = z.type === 'sprinter' ? 4.4 : z.isBoss ? 2.4 : 2.8;
+        bob = liftSin * bobAmp;
+        tilt = Math.sin(z.walkPhase) * (z.type === 'sprinter' ? 0.048 : 0.025);
+        const sq = (liftSin - 0.5) * 0.045;
+        sqX = 1 - sq;
+        sqY = 1 + sq;
+      }
 
       ctx.save();
       ctx.translate(pos.x, pos.y);
 
-      // Contact shadow
-      ctx.fillStyle = 'rgba(20, 14, 6, 0.38)';
+      // Ground contact shadow (scales subtly with stride bounce)
+      const shScale = Math.max(0.76, 1 - bob / 24);
+      ctx.fillStyle = 'rgba(12, 16, 14, 0.42)';
       ctx.beginPath();
-      ctx.ellipse(0, baseSize * 0.35, baseSize * 0.36, baseSize * 0.13, 0, 0, Math.PI * 2);
+      ctx.ellipse(lungeX * 0.5, footY - 1, baseSize * 0.36 * shScale, baseSize * 0.12 * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Golden Tinh Hoa Carrier Aura!
@@ -4360,112 +4836,77 @@
       }
 
       ctx.save();
-      ctx.translate(0, -bob);
+      ctx.translate(lungeX, footY - bob);
       ctx.rotate(tilt);
+      ctx.scale(sqX, sqY);
 
-      // Sprinter speed lines
+      // Bellatrix manic Cruciatus emerald-crimson speed streaks behind heels
       if (z.type === 'sprinter' && !z.eating) {
-        ctx.strokeStyle = 'rgba(255, 232, 160, 0.7)';
+        ctx.strokeStyle = 'rgba(92, 255, 152, 0.62)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(baseSize * 0.32, -baseSize * 0.12); ctx.lineTo(baseSize * 0.62, -baseSize * 0.12);
-        ctx.moveTo(baseSize * 0.36, baseSize * 0.05);  ctx.lineTo(baseSize * 0.68, baseSize * 0.05);
+        ctx.moveTo(baseSize * 0.34, -baseSize * 0.52); ctx.lineTo(baseSize * 0.68, -baseSize * 0.52);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 92, 76, 0.52)';
+        ctx.beginPath();
+        ctx.moveTo(baseSize * 0.38, -baseSize * 0.34); ctx.lineTo(baseSize * 0.72, -baseSize * 0.34);
         ctx.stroke();
       }
 
-      // Gnome base sprite (flipped to face left toward house)
-      ctx.save();
-      ctx.scale(-1, 1);
-      drawSpriteCentered('gnome', 0, -baseSize * 0.06, baseSize * 0.94);
-      ctx.restore();
+      // Fenrir Greyback feral moon-rage aura when wounded below 42% HP
+      if (z.type === 'barrel' && z.armorBroken) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 10 + z.uid);
+        const rg = ctx.createRadialGradient(0, -baseSize * 0.45, 4, 0, -baseSize * 0.45, baseSize * 0.58);
+        rg.addColorStop(0, `rgba(255, 92, 38, ${0.28 + pulse * 0.16})`);
+        rg.addColorStop(1, 'rgba(255, 64, 24, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(0, -baseSize * 0.45, baseSize * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      // Archetype Armor / Accessories
+      // Bespoke Playrix 2.5D animated Canon Harry Potter Villain sprite (natively facing LEFT!)
+      drawSpriteBottomByHeight(spriteKey, `villain_${archetype}_walk1`, 0, 0, baseSize * 1.08);
+
+      // Dolores Umbridge shimmering rose-gold Ministry Educational Decree barrier (shatters at <=42% HP!)
       if (z.type === 'bucket' && !z.armorBroken) {
-        // Wooden Farm Pail Helmet with brass hoops
-        ctx.save();
-        ctx.translate(0, -baseSize * 0.34);
-        ctx.fillStyle = '#8b512b';
-        ctx.strokeStyle = '#381b0c';
-        ctx.lineWidth = 1.6;
+        const shPulse = 0.5 + 0.5 * Math.sin(state.time * 6 + z.uid);
+        ctx.strokeStyle = `rgba(255, 182, 224, ${0.58 + shPulse * 0.25})`;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(-baseSize * 0.20, baseSize * 0.12);
-        ctx.lineTo(-baseSize * 0.14, -baseSize * 0.16);
-        ctx.lineTo(baseSize * 0.14, -baseSize * 0.16);
-        ctx.lineTo(baseSize * 0.20, baseSize * 0.12);
-        ctx.closePath();
-        ctx.fill();
+        ctx.arc(0, -baseSize * 0.48, baseSize * 0.48, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = '#f4c668';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-baseSize * 0.18, 0);
-        ctx.lineTo(baseSize * 0.18, 0);
-        ctx.stroke();
-        ctx.restore();
-      } else if (z.type === 'barrel' && !z.armorBroken) {
-        // Heavy Oak Barrel Armor using verified m3_obs_box_1.webp!
-        drawSpriteCentered('barrel', -baseSize * 0.16, baseSize * 0.04, baseSize * 0.62);
-      } else if (z.type === 'sprinter') {
-        // Crimson Headband + Flowing Tail
-        ctx.fillStyle = '#c92a22';
-        ctx.fillRect(-baseSize * 0.22, -baseSize * 0.28, baseSize * 0.44, baseSize * 0.09);
-        ctx.beginPath();
-        ctx.moveTo(baseSize * 0.20, -baseSize * 0.25);
-        ctx.lineTo(baseSize * 0.44, -baseSize * 0.30 + Math.sin(state.time * 16) * 4);
-        ctx.lineTo(baseSize * 0.40, -baseSize * 0.17 + Math.sin(state.time * 16) * 4);
-        ctx.closePath();
-        ctx.fill();
-      } else if (z.isBoss) {
-        // Giant Boss: Oak Barrel Shield + Royal Golden Spiked Crown!
-        drawSpriteCentered('barrel', -baseSize * 0.24, baseSize * 0.08, baseSize * 0.56);
-        ctx.save();
-        ctx.translate(0, -baseSize * 0.44);
-        ctx.fillStyle = '#f5b301';
-        ctx.strokeStyle = '#381b0c';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-baseSize * 0.22, baseSize * 0.08);
-        ctx.lineTo(-baseSize * 0.24, -baseSize * 0.14);
-        ctx.lineTo(-baseSize * 0.08, -baseSize * 0.03);
-        ctx.lineTo(0, -baseSize * 0.19);
-        ctx.lineTo(baseSize * 0.08, -baseSize * 0.03);
-        ctx.lineTo(baseSize * 0.24, -baseSize * 0.14);
-        ctx.lineTo(baseSize * 0.22, baseSize * 0.08);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
       }
 
       // Elemental status overlays (Chill / Burn / Stun / Hit flash)
       if (z.chillTimer > 0) {
-        ctx.fillStyle = 'rgba(104, 224, 255, 0.35)';
+        ctx.fillStyle = 'rgba(104, 224, 255, 0.32)';
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.04, baseSize * 0.40, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.44, baseSize * 0.40, 0, Math.PI * 2);
         ctx.fill();
       }
       if (z.burnTimer > 0) {
-        ctx.fillStyle = 'rgba(255, 118, 30, 0.34)';
+        ctx.fillStyle = 'rgba(255, 118, 30, 0.32)';
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.02, baseSize * 0.38, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.42, baseSize * 0.38, 0, Math.PI * 2);
         ctx.fill();
       }
       if (z.stunTimer > 0) {
         ctx.fillStyle = '#aaf8ff';
         ctx.font = '800 13px "Be Vietnam Pro", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚡', 0, -baseSize * 0.48);
+        ctx.fillText('⚡', 0, -baseSize * 0.92);
       }
       if (z.hitFlash > 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.04, baseSize * 0.42, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.44, baseSize * 0.40, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Tinh Hoa mini clover marker above carrier
       if (z.hasPlantFood) {
-        drawSpriteCentered('clover', baseSize * 0.24, -baseSize * 0.42, baseSize * 0.34);
+        drawSpriteCentered('clover', baseSize * 0.24, -baseSize * 0.86, baseSize * 0.34);
       }
 
       ctx.restore();
@@ -4719,9 +5160,9 @@
 
       const ratio = Math.max(0, boss.hp / boss.maxHp);
       const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
-      grad.addColorStop(0, '#c92a22');
-      grad.addColorStop(0.6, '#ff681c');
-      grad.addColorStop(1, '#f5b301');
+      grad.addColorStop(0, '#0f5c34');
+      grad.addColorStop(0.6, '#22a858');
+      grad.addColorStop(1, '#e8c448');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.roundRect(bx, by, barW * ratio, barH, 7);
@@ -4731,7 +5172,7 @@
       ctx.font = '800 11px "Be Vietnam Pro", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`👑 TRÙM YÊU TINH KHỔNG LỒ · ${Math.ceil(boss.hp)} / ${boss.maxHp}`, bx + barW * 0.5, by + barH * 0.5 + 0.5);
+      ctx.fillText(`👑 CHÚA TỂ VOLDEMORT · ${Math.ceil(boss.hp)} / ${boss.maxHp}`, bx + barW * 0.5, by + barH * 0.5 + 0.5);
       ctx.restore();
     }
 
@@ -4748,7 +5189,10 @@
       const bx = (layout.w - pw) * 0.5;
       const by = layout.h * 0.42 - ph * 0.5;
 
-      ctx.fillStyle = 'rgba(20, 38, 32, 0.92)';
+      const bg = ctx.createLinearGradient(0, by, 0, by + ph);
+      bg.addColorStop(0, 'rgba(94, 47, 22, 0.95)');
+      bg.addColorStop(1, 'rgba(42, 18, 7, 0.95)');
+      ctx.fillStyle = bg;
       ctx.strokeStyle = '#f4c668';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -4756,7 +5200,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#ffe484';
+      ctx.fillStyle = '#ffe694';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(state.waveBannerText, layout.w * 0.5, by + ph * 0.5 + 1, pw - 16);
@@ -4889,7 +5333,7 @@
 
     function updateContextTip() {
       if (state.tool === 'shovel') {
-        uiContextTip.innerHTML = '<strong>Xẻng:</strong> Chạm vào cây cần đào để hoàn 50% Nắng.';
+        uiContextTip.innerHTML = '<strong>Liềm Bạc:</strong> Chạm vào cây cần nhổ để hoàn 50% Ánh Dương.';
       } else if (state.tool === 'plantfood') {
         uiContextTip.innerHTML = '<strong>Tinh Hoa:</strong> Chạm bất kỳ cây nào để Siêu Nạp 3 giây!';
       } else if (state.selectedSeed) {
@@ -5201,17 +5645,28 @@
     });
 
     /* =====================================================================
-       RESIZE OBSERVER & 60FPS RAF LOOP
+       RESIZE OBSERVER + WINDOW RESIZE FALLBACK & 60FPS RAF LOOP
        ===================================================================== */
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const cr = entry.contentRect;
-        if (cr.width > 0 && cr.height > 0) {
-          computeLayout(cr.width, cr.height);
-        }
+    const handleWindowResize = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        computeLayout(rect.width, rect.height);
       }
-    });
-    ro.observe(canvas);
+    };
+    window.addEventListener('resize', handleWindowResize);
+
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const cr = entry.contentRect;
+          if (cr.width > 0 && cr.height > 0) {
+            computeLayout(cr.width, cr.height);
+          }
+        }
+      });
+      ro.observe(canvas);
+    }
 
     let lastTs = 0;
     function loop(ts) {
@@ -5273,6 +5728,15 @@
     }
 
     function applyMollySunSurge() {
+      if (!state.started || state.ended || state.victory || resultDialog.open) {
+        postToParent({
+          type: 'boost-applied',
+          ok: false,
+          boostKind: 'sun_surge',
+          msgVi: 'Chỉ dùng vật phẩm Bà Molly khi ván đang diễn ra!',
+        });
+        return;
+      }
       addSun(250, true);
       for (const s of BASE_SEEDS) {
         state.cooldowns[s.id] = 0;
@@ -5305,12 +5769,34 @@
       });
     }
 
+    function setVisibilityPaused(hidden) {
+      if (hidden) {
+        if (!state.ended && !state.paused) {
+          state.pausedBeforeHidden = true;
+          state.paused = true;
+          syncHudAll();
+        }
+        sfx.suspend();
+      } else {
+        lastTs = 0;
+        if (state.pausedBeforeHidden) {
+          state.pausedBeforeHidden = false;
+          if (!state.ended && !almanacDialog.open && !resultDialog.open) {
+            state.paused = false;
+            syncHudAll();
+          }
+        }
+        sfx.resume();
+      }
+    }
+
     function handleBridgeMessage(ev) {
+      if (!isTrustedParentMessage(ev)) return;
       const msg = ev && ev.data;
       if (!msg || typeof msg !== 'object') return;
       if (msg.channel !== BRIDGE_CHANNEL) return;
       if (msg.gameId && msg.gameId !== GAME_ID) return;
-      if (EMBED_TOKEN && msg.token && msg.token !== EMBED_TOKEN) return;
+      if (EMBED_TOKEN && msg.token !== EMBED_TOKEN) return;
 
       if (msg.type === 'init') {
         const rec = (msg.state && typeof msg.state === 'object')
@@ -5372,13 +5858,26 @@
         return;
       }
 
+      if (msg.type === 'visibility-pause') {
+        setVisibilityPaused(Boolean(msg.paused));
+        return;
+      }
+
       if (msg.type === 'molly-boost' && msg.boostKind === 'sun_surge') {
         applyMollySunSurge();
       }
     }
 
+    document.addEventListener('visibilitychange', () => {
+      setVisibilityPaused(document.hidden);
+    });
     window.addEventListener('message', handleBridgeMessage);
-    window.addEventListener('pagehide', () => sfx.dispose());
+    window.addEventListener('pagehide', () => {
+      setVisibilityPaused(true);
+      ro?.disconnect();
+      window.removeEventListener('resize', handleWindowResize);
+      sfx.dispose();
+    });
 
     // Bootstrap
     loadAllSprites();

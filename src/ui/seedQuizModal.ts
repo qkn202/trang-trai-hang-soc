@@ -955,9 +955,16 @@ export class SeedQuizModalController {
         </div>
       `;
     } else if (gameKind !== 'pic_pairs') {
+      const hasPictureAnswerCards =
+        gameKind === 'word_flashcard' ||
+        gameKind === 'bubble_pop' ||
+        Boolean(ch.choiceSprites && ch.choiceSprites.length > 0);
+      const promptVisualHtml = hasPictureAnswerCards
+        ? `<span class="sq-prompt-badge" aria-hidden="true">📜</span>`
+        : `<img src="${heroSprite}" alt="" class="sq-prompt-img" />`;
       heroBannerHtml = `
         <div class="sq-prompt-row">
-          <img src="${heroSprite}" alt="" class="sq-prompt-img" />
+          ${promptVisualHtml}
           <div class="sq-prompt-copy">
             <strong class="sq-prompt-word">${escapeHtml(heroShortVi)}</strong>
             ${isAnswered && heroPh ? `<span class="sq-prompt-ph">[${escapeHtml(heroPh)}]</span>` : ''}

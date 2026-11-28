@@ -26,6 +26,12 @@ import {
   WINTER_VALLEY_CHRISTMAS_SPOTS,
 } from '../engine/rendererShared';
 import { resolveCatalogPropSpriteKey } from '../engine/spriteLoader';
+import {
+  createBeastLocomotionPose,
+  evaluateBeastLocomotion,
+  getBeastAnimationSet,
+  resolveSanctuaryBeastBaseKey,
+} from '../engine/beastLocomotion';
 import { getHarmonizedSpriteScale } from './spriteLightingProfile';
 import { computeWorkshopKineticState } from './workshopKinetics';
 import type { ParkSimulation } from '../sim/simulation';
@@ -37,6 +43,7 @@ import {
   WeatherKind,
 } from '../types/game';
 import type { SkeletalEntityPose } from './spine/spineAdapter';
+import { getNamedSpineBundle, SpineBundleGroup } from './spine/spineSkeletonRuntime';
 
 export const TERRAIN_STRIDE = 8; // [wx, wy, r, g, b, pathKind, elev, seed]
 export const WATER_STRIDE = 6;   // [wx, wy, shoreMask, depthFactor, unlocked, seed]
@@ -50,7 +57,44 @@ const MAX_SCENE_INSTANCES = 2048;
 const MAX_GRASS_CAPACITY = 8000;
 const MAX_LIGHT_SLOTS = 16;
 const MAX_INTERACTOR_SLOTS = 16;
-const MAX_PARTICLE_INSTANCES = 200;
+export const MAX_PARTICLE_INSTANCES = 320;
+const MAX_CHIMNEY_EMITTERS = 24;
+const CHIMNEY_STRIDE = 4; // [wx, wy, seed, queueDepth] (0 = cozy idle cottage woodsmoke, 1..5 = active workshop queue depth)
+const BEAST_POSE_SCRATCH = createBeastLocomotionPose();
+const COTTAGE_CHIMNEY_IDS: ReadonlySet<string> = new Set([
+  'burrow_house_canon',
+  'molly_apple_bakery',
+  'burrow_broomsticks_canon',
+  'burrow_honeydukes_canon',
+  'three_broomsticks',
+  'hagrid_pumpkin_hut',
+  'hagrid_bowtruckle',
+  'owlery_elf_hut',
+]);
+
+// Pre-allocated static isometric farmland cluster layouts (0 per-frame GC allocations, back-to-front sorted by y)
+const FARMLAND_CLUSTER_9: ReadonlyArray<readonly [number, number, number]> = (() => {
+  const uv = [0.24, 0.5, 0.76] as const;
+  const pts: Array<[number, number, number]> = [];
+  let idx = 0;
+  for (let i = 0; i < uv.length; i++) {
+    for (let j = 0; j < uv.length; j++) {
+      const u = uv[i];
+      const v = uv[j];
+      pts.push([(u - v) * 0.455, -0.4888 + (u + v - 1.0) * 0.395, idx++]);
+    }
+  }
+  pts.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return pts;
+})();
+
+const FARMLAND_CLUSTER_5: ReadonlyArray<readonly [number, number, number]> = [
+  [0.0, -0.4888 - 0.52 * 0.395, 0],   // back corner (0.24, 0.24)
+  [-0.2366, -0.4888, 2],               // left corner (0.24, 0.76)
+  [0.2366, -0.4888, 6],                // right corner (0.76, 0.24)
+  [0.0, -0.4888, 4],                   // center (0.5, 0.5)
+  [0.0, -0.4888 + 0.52 * 0.395, 8],    // front corner (0.76, 0.76)
+];
 
 export interface SpriteAtlasHandle {
   id: number;
@@ -178,7 +222,23 @@ export interface GameplayRenderOverlay {
   shakeY?: number;
 }
 
-const MAX_SKELETAL_SLOTS = 32;
+const SPINE_WORKSHOP_OVERLAY_KEYS: ReadonlySet<string> = new Set([
+  'molly_apple_bakery',
+  'burrow_cider_apiary',
+  'burrow_self_knitting_loom',
+  'burrow_windmill_canon',
+  'burrow_broomsticks_canon',
+  'burrow_reed_pond_mill',
+]);
+const SPINE_BEAST_SKIN_BY_SPRITE: Readonly<Record<string, string>> = {
+  beast_hen: 'hen',
+  beast_sheep: 'sheep',
+  beast_cow: 'cow',
+  beast_puffskein: 'puffskein',
+  beast_niffler: 'niffler',
+  beast_phoenix: 'phoenix',
+};
+const MAX_SKELETAL_SLOTS = 72;
 
 interface TopoSceneSlot {
   rxMin: number;
@@ -215,6 +275,7 @@ interface ExtraOverlaySprite {
   pivotY: number;
   alpha: number;
   tintFlag: SceneTintFlag;
+  shadowScale: number;
   emissiveBoost: number;
   phaseSeed: number;
 }
@@ -275,7 +336,10 @@ export class WorldRenderSnapshotCollector {
   // Reusable per-frame scratch maps & cached reduced-motion state (0 allocation per frame)
   private readonly buildingByUidScratch = new Map<string, PlacedBuilding>();
   private cachedReducedMotion: boolean | null = null;
-  private reducedMotionBound = false;
+  private reducedMotionMq: MediaQueryList | null = null;
+  private readonly handleReducedMotionChange = (ev: MediaQueryListEvent): void => {
+    this.cachedReducedMotion = ev.matches;
+  };
 
   private isReducedMotion(): boolean {
     if (this.cachedReducedMotion === null) {
@@ -284,14 +348,17 @@ export class WorldRenderSnapshotCollector {
           ? window.matchMedia?.('(prefers-reduced-motion: reduce)')
           : undefined;
       this.cachedReducedMotion = Boolean(mq?.matches);
-      if (mq && !this.reducedMotionBound) {
-        this.reducedMotionBound = true;
-        mq.addEventListener?.('change', (ev) => {
-          this.cachedReducedMotion = ev.matches;
-        });
+      if (mq && !this.reducedMotionMq) {
+        this.reducedMotionMq = mq;
+        mq.addEventListener?.('change', this.handleReducedMotionChange);
       }
     }
     return this.cachedReducedMotion;
+  }
+
+  public destroy(): void {
+    this.reducedMotionMq?.removeEventListener?.('change', this.handleReducedMotionChange);
+    this.reducedMotionMq = null;
   }
 
   public get terrainRevision(): number {
@@ -310,6 +377,8 @@ export class WorldRenderSnapshotCollector {
     { length: MAX_SKELETAL_SLOTS },
     () => ({
       villagerId: 'molly' as ValleyVillagerId,
+      bundleGroup: 'villagers' as SpineBundleGroup,
+      skinId: undefined,
       wx: 0,
       wy: 0,
       drawW: 0,
@@ -328,6 +397,8 @@ export class WorldRenderSnapshotCollector {
     { length: MAX_SKELETAL_SLOTS },
     () => ({
       villagerId: 'molly' as ValleyVillagerId,
+      bundleGroup: 'villagers' as SpineBundleGroup,
+      skinId: undefined,
       wx: 0,
       wy: 0,
       drawW: 0,
@@ -344,7 +415,7 @@ export class WorldRenderSnapshotCollector {
   );
   public skeletalCount = 0;
 
-  private readonly chimneyEmitters = new Float32Array(12 * 3); // [wx, wy, seed]
+  private readonly chimneyEmitters = new Float32Array(MAX_CHIMNEY_EMITTERS * CHIMNEY_STRIDE); // [wx, wy, seed, queueDepth]
   public chimneyCount = 0;
 
   public readonly lightData = new Float32Array(MAX_LIGHT_SLOTS * LIGHT_STRIDE);
@@ -355,6 +426,12 @@ export class WorldRenderSnapshotCollector {
 
   public readonly particleData = new Float32Array(MAX_PARTICLE_INSTANCES * PARTICLE_STRIDE);
   public particleCount = 0;
+
+  // Pillar 4: Zero-allocation world-space snow / rain-mud footprint ring buffer [wx, wy, angleRad, spawnedMs]
+  private readonly footprintRing = new Float32Array(32 * 4);
+  private footprintCursor = 0;
+  private footprintCount = 0;
+  private readonly lastFootprintPosByVillager = new Map<string, { wx: number; wy: number; at: number }>();
 
   public period: 'dawn' | 'day' | 'dusk' | 'night' = 'day';
   public weatherKind: WeatherKind = 'sunny';
@@ -400,6 +477,7 @@ export class WorldRenderSnapshotCollector {
     pivotY: 0,
     alpha: 1,
     tintFlag: 0,
+    shadowScale: 0,
     emissiveBoost: 0,
     phaseSeed: 0,
   }));
@@ -674,10 +752,15 @@ export class WorldRenderSnapshotCollector {
 
     // Scatter GPU instanced painterly multi-blade tufts & cozy wildflowers in natural organic clumps
     // (leaving smooth velvety mowed lawn clearings between lush clover/tuft pillows — zero mechanical stubble!)
-    const targetGrass = Math.min(MAX_GRASS_CAPACITY, Math.max(0, maxGrassInstances));
+    // In Yule winter snow, keep open drifts clean & sculpted with sparse frosted spruce wisps and ultra-rare frost blooms.
+    const isWinterGrass = yuleActive || seasonId === 'winter';
+    const rawTargetGrass = Math.min(MAX_GRASS_CAPACITY, Math.max(0, maxGrassInstances));
+    const targetGrass = isWinterGrass ? Math.round(rawTargetGrass * 0.28) : rawTargetGrass;
     let gCount = 0;
     if (grassEligibleTiles.length > 0 && targetGrass > 0) {
-      const maxPerClumpTile = Math.max(2, Math.min(5, Math.ceil((targetGrass * 1.65) / grassEligibleTiles.length)));
+      const maxPerClumpTile = isWinterGrass
+        ? 2
+        : Math.max(2, Math.min(5, Math.ceil((targetGrass * 1.65) / grassEligibleTiles.length)));
       for (let i = 0; i < grassEligibleTiles.length && gCount < targetGrass; i++) {
         const [twx, twy, tSeed] = grassEligibleTiles[i];
         const isoY = twy * 1.9;
@@ -685,9 +768,10 @@ export class WorldRenderSnapshotCollector {
           Math.sin(twx * 0.017 + isoY * 0.015) +
           Math.cos(twx * 0.026 - isoY * 0.021) +
           0.55 * Math.sin(twx * 0.051 + isoY * 0.043);
-        // Open lawn clearings stay clean & velvety; lush patches get grouped multi-blade tufts & daisies
-        if (clumpField < -0.05) {
-          if (hash2d(i * 19, 311) > 0.90 && gCount < targetGrass) {
+        // Open lawn clearings & snowdrifts stay clean and velvety; sheltered clusters get soft tufts
+        const clumpThreshold = isWinterGrass ? 0.42 : -0.05;
+        if (clumpField < clumpThreshold) {
+          if (!isWinterGrass && hash2d(i * 19, 311) > 0.90 && gCount < targetGrass) {
             const ox = (hash2d(i * 7, 41) - 0.5) * (TILE_W * 0.45);
             const oy = (hash2d(i * 11, 83) - 1.0) * (TILE_H * 0.45);
             const gi = gCount * GRASS_STRIDE;
@@ -702,11 +786,13 @@ export class WorldRenderSnapshotCollector {
           continue;
         }
 
-        const densityFrac = Math.min(1, (clumpField + 0.05) / 1.85);
+        const densityFrac = Math.min(1, (clumpField - clumpThreshold) / (isWinterGrass ? 1.45 : 1.85));
         const tuftCount = Math.max(1, Math.round(1 + densityFrac * (maxPerClumpTile - 1)));
         const anchorU = 0.25 + hash2d(i * 5, 67) * 0.5;
         const anchorV = 0.25 + hash2d(i * 9, 131) * 0.5;
-        const patchHasBlooms = clumpField > 0.58 && hash2d(i * 17, 257) > 0.42;
+        const patchHasBlooms = isWinterGrass
+          ? clumpField > 1.08 && hash2d(i * 17, 257) > 0.85
+          : clumpField > 0.58 && hash2d(i * 17, 257) > 0.42;
 
         for (let k = 0; k < tuftCount && gCount < targetGrass; k++) {
           const s1 = hash2d(i * 13 + k * 7, 91);
@@ -715,11 +801,14 @@ export class WorldRenderSnapshotCollector {
           const v = Math.max(0.08, Math.min(0.92, anchorV + (s2 - 0.5) * 0.58));
           const ox = (u - v) * (TILE_W * 0.42);
           const oy = (u + v - 1.0) * (TILE_H * 0.42);
-          const isFlower = patchHasBlooms && hash2d(i + k * 31, 409) > 0.56 ? 1.0 : 0.0;
+          const isFlower =
+            patchHasBlooms && hash2d(i + k * 31, 409) > (isWinterGrass ? 0.78 : 0.56) ? 1.0 : 0.0;
           const gi = gCount * GRASS_STRIDE;
           this.grassData[gi] = twx + ox;
           this.grassData[gi + 1] = twy + oy;
-          this.grassData[gi + 2] = (isFlower > 0.5 ? 8.2 : 7.2) + hash2d(i * 3 + k, 53) * 4.4;
+          this.grassData[gi + 2] = isWinterGrass
+            ? (isFlower > 0.5 ? 6.4 : 5.6) + hash2d(i * 3 + k, 53) * 2.8
+            : (isFlower > 0.5 ? 8.2 : 7.2) + hash2d(i * 3 + k, 53) * 4.4;
           this.grassData[gi + 3] = hash2d(i * 23 + k * 17, 509);
           this.grassData[gi + 4] = (s1 * 6.28318 + s2 * 3.14159) % 6.28318;
           this.grassData[gi + 5] = isFlower;
@@ -775,6 +864,72 @@ export class WorldRenderSnapshotCollector {
     const viewRot = cam.viewRot ?? 0;
     const cutaway = Boolean(sim.state.settings.cutawayMode);
     const reducedMotion = this.isReducedMotion();
+    const beastsSpineReady = !reducedMotion && getNamedSpineBundle('beasts').ready;
+    const emitSpineBeastSlot = (
+      baseKey: string,
+      wx: number,
+      wy: number,
+      bwPx: number,
+      bhPx: number,
+      effFlipX: boolean,
+      isWalking: boolean,
+      walkPhase: number,
+      greetWave: number,
+      phaseSeed: number,
+      rx0: number,
+      ry0: number,
+      rbw: number,
+      rbh: number,
+      depth: number,
+      spriteId: number
+    ): boolean => {
+      if (!beastsSpineReady || slotCount >= MAX_SCENE_INSTANCES || rawSkelCount >= MAX_SKELETAL_SLOTS) {
+        return false;
+      }
+      const skinId = SPINE_BEAST_SKIN_BY_SPRITE[baseKey];
+      if (!skinId) return false;
+      const skelIdx = rawSkelCount++;
+      const sp = this.rawSkeletalPoses[skelIdx];
+      sp.villagerId = 'molly';
+      sp.bundleGroup = 'beasts';
+      sp.skinId = skinId;
+      sp.wx = wx;
+      sp.wy = wy;
+      sp.drawW = effFlipX ? -bwPx : bwPx;
+      sp.drawH = bhPx;
+      sp.spriteId = spriteId;
+      sp.walkPhase = walkPhase;
+      sp.isWalking = isWalking;
+      sp.facingLeft = effFlipX;
+      sp.alpha = 1.0;
+      sp.greetWave = greetWave;
+      sp.tendingLean = 0;
+      sp.phaseSeed = phaseSeed;
+
+      const bs = this.slots[slotCount++];
+      bs.rxMin = rx0 + rbw - 0.12;
+      bs.ryMin = ry0 + rbh - 0.12;
+      bs.rxMax = rx0 + rbw - 0.02;
+      bs.ryMax = ry0 + rbh - 0.02;
+      bs.depth = depth;
+      bs.wx = wx;
+      bs.wy = wy;
+      bs.drawW = sp.drawW;
+      bs.drawH = bhPx;
+      bs.spriteId = spriteId;
+      bs.swayAmp = 0;
+      bs.rotRad = 0;
+      bs.pivotY = 0;
+      bs.alpha = 0;
+      bs.tintFlag = 0;
+      bs.skeletalPoseIdx = skelIdx;
+      bs.shadowScale = 0;
+      bs.emissiveBoost = 0;
+      bs.phaseSeed = phaseSeed;
+      bs.extraCount = 0;
+      bs.extraStart = 0;
+      return true;
+    };
     const invZoom = 1 / Math.max(0.15, cam.zoom);
     const marginW = (viewW * 0.5 + 380) * invZoom;
     const marginH = (viewH * 0.5 + 420) * invZoom;
@@ -1027,21 +1182,26 @@ export class WorldRenderSnapshotCollector {
             ? 3
             : 0;
 
-      // Parity with Canvas2D: tactile squash-and-stretch + construction completion elastic pop!
+      // Parity with Canvas2D: 460ms volume-preserving elastic squash-and-stretch + ready pulse + workshop chug!
       let squashSx = 1;
       let squashSy = 1;
       let popScale = 1;
       let popLiftY = 0;
+      let craftBreathX = wsKin.scaleX;
+      let craftBreathY = wsKin.scaleY;
+      let readyBreathX = 1;
+      let readyBreathY = 1;
       if (!reducedMotion) {
         const squashStarted = overlay?.squashMap?.get(b.uid);
         if (squashStarted !== undefined) {
-          const st = (nowMs - squashStarted) / 380;
-          if (st >= 1 || st < 0) {
+          const elapsed = nowMs - squashStarted;
+          if (elapsed >= 460 || elapsed < 0) {
             overlay?.squashMap?.delete(b.uid);
           } else {
-            const wave = Math.sin(st * Math.PI * 3.2) * Math.exp(-st * 4.2) * 0.14;
-            squashSx = 1 + wave;
-            squashSy = 1 - wave * 0.88;
+            const st = elapsed / 460;
+            const amp = 0.145 * Math.exp(-5.4 * st) * Math.sin(st * Math.PI * 3.0);
+            squashSx = 1 + amp;
+            squashSy = 1 / (1 + amp * 0.92);
           }
         }
         const popStarted = overlay?.completionPopMap?.get(b.uid);
@@ -1055,6 +1215,26 @@ export class WorldRenderSnapshotCollector {
             popLiftY = pt < 0.36 ? Math.sin((pt / 0.36) * Math.PI) * 14 : 0;
           }
         }
+        if (wsKin.isActive) {
+          const chugPhase = wsKin.pulsePhase;
+          const chugWave = Math.sin(chugPhase) * 0.032 + Math.sin(chugPhase * 2.0 + 0.45) * 0.0055;
+          craftBreathX = 1 + chugWave;
+          craftBreathY = 1 / (1 + chugWave * 1.04);
+        }
+        if (!underConstruction && !b.awaitingUnveil && !b.isBrokenDown) {
+          const isReadyToCollect =
+            (b.readyBubbles ?? 0) > 0 ||
+            Boolean(b.readyFarmGoods && b.readyFarmGoods.length > 0) ||
+            Boolean(item.isFarmlandPlot && b.cropId && b.cropReadyAt && nowMs >= b.cropReadyAt) ||
+            Boolean(item.isAnimalPasturePlot && b.pastureAnimalId && b.pastureReadyAt && nowMs >= b.pastureReadyAt);
+          if (isReadyToCollect) {
+            const readyPhase = nowMs * 0.0026 + b.gx * 1.93 + b.gy * 2.71;
+            const readyAmp = wsKin.isActive ? 0.008 : 0.016;
+            const readyWave = Math.sin(readyPhase) * readyAmp;
+            readyBreathX = 1 - readyWave * 0.88;
+            readyBreathY = 1 + readyWave;
+          }
+        }
       }
 
       const s = this.slots[slotCount++];
@@ -1065,8 +1245,8 @@ export class WorldRenderSnapshotCollector {
       s.depth = rx0 + rbw + ry0 + rbh - 0.05;
       s.wx = worldCx;
       s.wy = worldBottomY + 4.0 - popLiftY;
-      const effDrawW = drawW * wsKin.scaleX * squashSx * popScale;
-      const effDrawH = drawH * wsKin.scaleY * squashSy * popScale;
+      const effDrawW = drawW * craftBreathX * readyBreathX * squashSx * popScale;
+      const effDrawH = drawH * craftBreathY * readyBreathY * squashSy * popScale;
       s.drawW = flipX ? -effDrawW : effDrawW;
       s.drawH = effDrawH;
       s.spriteId = spHandle.id;
@@ -1090,12 +1270,27 @@ export class WorldRenderSnapshotCollector {
       s.extraStart = extraCountTotal;
       s.extraCount = 0;
 
-      if (!underConstruction && wsKin.smokeIntensity > 0 && this.chimneyCount < 12) {
-        const cb = this.chimneyCount * 3;
-        this.chimneyEmitters[cb] = worldCx + drawW * 0.14;
-        this.chimneyEmitters[cb + 1] = worldBottomY - drawH * 0.82;
-        this.chimneyEmitters[cb + 2] = s.phaseSeed;
-        this.chimneyCount++;
+      if (!underConstruction && !b.isBrokenDown && !reducedMotion && this.chimneyCount < MAX_CHIMNEY_EMITTERS) {
+        if (wsKin.smokeIntensity > 0) {
+          const qDepth = Math.min(5, Math.max(1, b.workshopQueue?.length ?? 1));
+          const cb = this.chimneyCount * CHIMNEY_STRIDE;
+          this.chimneyEmitters[cb] =
+            item.id === 'burrow_house_canon' ? worldCx - drawW * 0.04 : worldCx + drawW * 0.14;
+          this.chimneyEmitters[cb + 1] = worldBottomY - drawH * 0.80;
+          this.chimneyEmitters[cb + 2] = s.phaseSeed;
+          this.chimneyEmitters[cb + 3] = qDepth;
+          this.chimneyCount++;
+        } else if (COTTAGE_CHIMNEY_IDS.has(item.id)) {
+          // Parity with Canvas2D: gentle idle cottage woodsmoke curls from The Burrow, Bakery, Three Broomsticks & Hagrid's Hut
+          const cb = this.chimneyCount * CHIMNEY_STRIDE;
+          this.chimneyEmitters[cb] =
+            item.id === 'burrow_house_canon' ? worldCx - drawW * 0.04 : worldCx + drawW * 0.14;
+          this.chimneyEmitters[cb + 1] =
+            worldBottomY - drawH * (item.id === 'burrow_house_canon' ? 0.92 : 0.82);
+          this.chimneyEmitters[cb + 2] = s.phaseSeed;
+          this.chimneyEmitters[cb + 3] = 0; // 0 = cozy idle cottage woodsmoke (3 curls)
+          this.chimneyCount++;
+        }
       }
 
       // Enchanted Construction Hammer Overlay
@@ -1114,6 +1309,7 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = 0.95;
           ex.tintFlag = 0;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 0.85;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
@@ -1135,10 +1331,65 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = 1.0;
           ex.tintFlag = 0;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 1.15;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
         }
+      }
+
+      // Pillar 3: Articulated Spine 2D kinetic overlay for active/ready core workshops (hearth flame, bees, needles, foam & ready beacon)
+      if (
+        !underConstruction &&
+        !b.awaitingUnveil &&
+        !b.isBrokenDown &&
+        !reducedMotion &&
+        SPINE_WORKSHOP_OVERLAY_KEYS.has(item.id) &&
+        (wsKin.isActive || (b.readyFarmGoods && b.readyFarmGoods.length > 0)) &&
+        slotCount < MAX_SCENE_INSTANCES &&
+        rawSkelCount < MAX_SKELETAL_SLOTS
+      ) {
+        const wsSkelIdx = rawSkelCount++;
+        const sp = this.rawSkeletalPoses[wsSkelIdx];
+        const hasReady = Boolean(b.readyFarmGoods && b.readyFarmGoods.length > 0);
+        sp.villagerId = 'molly';
+        sp.bundleGroup = 'workshops';
+        sp.skinId = item.id;
+        sp.wx = worldCx;
+        sp.wy = worldBottomY + 4.0 - popLiftY;
+        sp.drawW = flipX ? -effDrawW : effDrawW;
+        sp.drawH = effDrawH;
+        sp.spriteId = spHandle.id;
+        sp.walkPhase = (nowMs * 0.0052 + s.phaseSeed) % (Math.PI * 2);
+        sp.isWalking = wsKin.isActive;
+        sp.facingLeft = flipX;
+        sp.alpha = s.alpha;
+        sp.greetWave = hasReady ? 0.55 + 0.45 * Math.sin(nowMs * 0.005 + s.phaseSeed) : 0;
+        sp.tendingLean = 0;
+        sp.phaseSeed = s.phaseSeed;
+
+        const wsSlot = this.slots[slotCount++];
+        wsSlot.rxMin = rx0 + rbw - 0.14;
+        wsSlot.ryMin = ry0 + rbh - 0.14;
+        wsSlot.rxMax = rx0 + rbw - 0.01;
+        wsSlot.ryMax = ry0 + rbh - 0.01;
+        wsSlot.depth = s.depth + 0.04;
+        wsSlot.wx = sp.wx;
+        wsSlot.wy = sp.wy;
+        wsSlot.drawW = sp.drawW;
+        wsSlot.drawH = sp.drawH;
+        wsSlot.spriteId = spHandle.id;
+        wsSlot.swayAmp = 0;
+        wsSlot.rotRad = 0;
+        wsSlot.pivotY = 0;
+        wsSlot.alpha = 0;
+        wsSlot.tintFlag = 0;
+        wsSlot.skeletalPoseIdx = wsSkelIdx;
+        wsSlot.shadowScale = 0;
+        wsSlot.emissiveBoost = 0;
+        wsSlot.phaseSeed = s.phaseSeed;
+        wsSlot.extraCount = 0;
+        wsSlot.extraStart = 0;
       }
 
       // Attach spinning windmill sails / waterwheel rotor & active workshop crafting emblem
@@ -1158,6 +1409,7 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = s.alpha;
           ex.tintFlag = buildingTint;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 0.1;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
@@ -1177,6 +1429,7 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = s.alpha;
           ex.tintFlag = buildingTint;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 0.05;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
@@ -1207,181 +1460,369 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = 0.9 * s.alpha;
           ex.tintFlag = 0;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 0.65;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
         }
       }
 
-      // Attach swaying 2.5D crop icons on growing/ready farmland plots
+      // Attach lush 3x3 (LOD: 9 clusters when zoom >= 0.68, 5 clusters zoomed out) swaying 2.5D crop bushes on farmland plots
       if (!underConstruction && item.isFarmlandPlot && b.cropId && plotGrowRatio >= 0.45) {
         const cropMeta = FARM_CROPS[b.cropId];
         const cropHandle = cropMeta ? sprites.resolve(cropMeta.iconKey) : undefined;
         if (cropHandle) {
-          const growthScale = plotGrowRatio >= 1 ? 1.0 : 0.68 + plotGrowRatio * 0.32;
-          const offsets: ReadonlyArray<[number, number]> = [
-            [-11, -13],
-            [11, -13],
-            [0, -6],
-          ];
-          for (let cIdx = 0; cIdx < offsets.length && extraCountTotal < this.extras.length; cIdx++) {
+          const isRipe = plotGrowRatio >= 1;
+          const growthScale = isRipe
+            ? 1.0
+            : 0.56 + Math.max(0, Math.min(1, (plotGrowRatio - 0.45) / 0.55)) * 0.38;
+          const useDenseCluster = cam.zoom >= 0.68 && extraCountTotal < MAX_SCENE_INSTANCES - 480;
+          const clusterGrid = useDenseCluster ? FARMLAND_CLUSTER_9 : FARMLAND_CLUSTER_5;
+          let baseScaleMult = 0.285;
+          if (
+            b.cropId === 'garden_pumpkin' ||
+            b.cropId === 'crisp_cabbage' ||
+            b.cropId === 'ruby_strawberry' ||
+            b.cropId === 'dew_blueberry' ||
+            b.cropId === 'blush_peony' ||
+            b.cropId === 'honey_carrot'
+          ) {
+            baseScaleMult = 0.295;
+          } else if (
+            b.cropId === 'burrow_apple' ||
+            b.cropId === 'golden_corn' ||
+            b.cropId === 'ruby_tomato' ||
+            b.cropId === 'hedge_sunflower'
+          ) {
+            baseScaleMult = 0.305;
+          } else if (b.cropId === 'baby_mandrake') {
+            baseScaleMult = 0.275;
+          }
+          const lodScaleBoost = useDenseCluster ? 1.0 : 1.12;
+          const baseClW = drawW * baseScaleMult * growthScale * lodScaleBoost;
+          const aspect = cropHandle.height / Math.max(1, cropHandle.width);
+          const isHeavyGroundCrop =
+            b.cropId === 'garden_pumpkin' ||
+            b.cropId === 'crisp_cabbage' ||
+            b.cropId === 'baby_mandrake' ||
+            b.cropId === 'glow_mushroom';
+          const clusterSway = reducedMotion ? 0 : isHeavyGroundCrop ? 0.95 : 2.85;
+          const seedHash = b.gx * 7 + b.gy * 13;
+          const baseBottomY = worldBottomY + 4.0;
+
+          for (let cIdx = 0; cIdx < clusterGrid.length && extraCountTotal < this.extras.length; cIdx++) {
+            const pt = clusterGrid[cIdx];
+            const pIdx = pt[2];
+            const tuftJitter = 0.94 + (((pIdx * 7 + Math.abs(seedHash)) % 5) * 0.025);
+            const clW = baseClW * tuftJitter;
+            const clH = clW * aspect;
+            const jx = (hash2d(b.gx * 13 + pIdx, b.gy * 7 + 3) - 0.5) * 3.4;
+            const jy = (hash2d(b.gx * 5 + 11, b.gy * 17 + pIdx) - 0.5) * 2.0;
+
             const ex = this.extras[extraCountTotal++];
-            const cSize = 23 * growthScale;
-            ex.wx = worldCx + offsets[cIdx][0];
-            ex.wy = worldBottomY + offsets[cIdx][1];
-            ex.drawW = cSize;
-            ex.drawH = cSize * (cropHandle.height / cropHandle.width);
+            ex.wx = worldCx + pt[0] * drawW + jx;
+            ex.wy = baseBottomY + pt[1] * drawH + clH * 0.1 + jy;
+            ex.drawW = clW * squashSx * (isRipe ? readyBreathX : 1);
+            ex.drawH = clH * squashSy * (isRipe ? readyBreathY : 1);
             ex.spriteId = cropHandle.id;
-            ex.swayAmp = 2.6;
+            ex.swayAmp = clusterSway;
             ex.rotRad = 0;
             ex.pivotY = 0;
             ex.alpha = 1.0;
             ex.tintFlag = 0;
+            ex.shadowScale = 0.55;
             ex.emissiveBoost = cropMeta?.nocturnalGlowColor ? 1.15 : 0.08;
-            ex.phaseSeed = s.phaseSeed + cIdx * 1.9;
+            ex.phaseSeed = s.phaseSeed + pIdx * 0.65;
             s.extraCount++;
           }
         }
       }
 
-      // Attach live roaming 2-frame livestock & magical beasts inside Connectable Animal Pastures (`burrow_animal_pasture`)!
+      // Attach live roaming 4-frame walking livestock & magical beasts inside Connectable Animal Pastures (`burrow_animal_pasture`)!
       if (!underConstruction && item.isAnimalPasturePlot && b.pastureAnimalId) {
         const animalMeta = PASTURE_ANIMALS[b.pastureAnimalId];
         if (animalMeta) {
           const mergedHoriz = (plotConnMask & ((1 << 2) | (1 << 3) | (1 << 6) | (1 << 7))) !== 0;
           const mergedVert = (plotConnMask & ((1 << 0) | (1 << 1) | (1 << 4) | (1 << 5))) !== 0;
-          const spanX = drawW * (mergedHoriz ? 0.30 : 0.20);
+          const spanX = drawW * (mergedHoriz ? 0.30 : 0.21);
           const spanY = drawH * (mergedVert ? 0.14 : 0.09);
           const baseScale =
             b.pastureAnimalId === 'daisy_cow' ||
             b.pastureAnimalId === 'silver_hippogriff' ||
             b.pastureAnimalId === 'shadow_thestral' ||
-            b.pastureAnimalId === 'moon_unicorn'
+            b.pastureAnimalId === 'moon_unicorn' ||
+            b.pastureAnimalId === 'vn_noel_brocade_calf'
               ? 48
-              : b.pastureAnimalId === 'ottery_sheep'
+              : b.pastureAnimalId === 'ottery_sheep' ||
+                  b.pastureAnimalId === 'yule_holly_unicorn' ||
+                  b.pastureAnimalId === 'vn_noel_bac_ha_dog'
                 ? 44
-                : 38;
-          const tickApprox = Math.floor(nowMs / 16.67);
+                : 39;
           const baseBottomY = worldBottomY + 4.0;
           const pastureRipe = Boolean(b.pastureReadyAt && nowMs >= b.pastureReadyAt);
           const isNightDoze = this.period === 'night' && !pastureRipe;
-          const roamSpeedMult = isNightDoze ? 0.25 : 1.0;
+          const baseKey = animalMeta.spritePair[0];
+          const animSet = getBeastAnimationSet(baseKey);
 
           for (let idx = 0; idx < 2 && extraCountTotal < this.extras.length; idx++) {
-            const useAction =
-              !reducedMotion &&
-              !isNightDoze &&
-              Math.floor((tickApprox + b.gx * 11 + b.gy * 17 + idx * 29) / 42) % 2 === 1;
-            const spKey = animalMeta.spritePair[useAction ? 1 : 0];
-            const animalHandle =
-              sprites.resolve(spKey) ?? sprites.resolve(animalMeta.spritePair[0]);
+            const seed = b.gx * 19.3 + b.gy * 31.7 + idx * 53.1;
+            const pose = evaluateBeastLocomotion(
+              baseKey,
+              nowMs,
+              seed,
+              spanX,
+              spanY,
+              isNightDoze,
+              reducedMotion,
+              BEAST_POSE_SCRATCH
+            );
+            const resolvedPrimary = sprites.resolve(pose.spriteKey);
+            const animalHandle = resolvedPrimary ?? sprites.resolve(baseKey);
             if (!animalHandle) continue;
 
-            const phase =
-              nowMs * (idx === 0 ? 0.00144 : 0.00114) * roamSpeedMult +
-              b.gx * 1.9 +
-              b.gy * 1.3 +
-              idx * 2.6;
-            const ax =
-              worldCx + Math.sin(phase) * spanX + (idx === 0 ? -drawW * 0.06 : drawW * 0.09);
-            const hop =
-              reducedMotion || isNightDoze
-                ? 0
-                : Math.abs(Math.sin(nowMs * 0.0066 + idx * 1.7 + b.gx)) * 2.4;
-            const dozeBreath =
-              !reducedMotion && isNightDoze
-                ? Math.sin(nowMs * 0.0016 + b.gx * 1.3 + idx * 2.1) * 0.022
-                : 0;
-            const ay =
-              baseBottomY -
-              drawH * (idx === 0 ? 0.44 : 0.32) +
-              Math.cos(phase * 0.85) * spanY -
-              hop;
-            const szScale = idx === 0 ? 1.0 : 0.82;
-            const bwPx = baseScale * szScale * (1 - dozeBreath * 0.7);
-            const bhPx = baseScale * szScale * (animalHandle.height / animalHandle.width) * (1 + dozeBreath);
-            const facingLeft = Math.cos(phase) < 0;
+            const effFlipX = resolvedPrimary
+              ? pose.flipX
+              : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+            const anchorX = worldCx + (idx === 0 ? -drawW * 0.05 : drawW * 0.07);
+            const anchorY = baseBottomY - drawH * (idx === 0 ? 0.43 : 0.31);
+            const szScale = idx === 0 ? 1.0 : 0.84;
+            const bwPx = baseScale * szScale * pose.scaleX;
+            const bhPx =
+              baseScale * szScale * (animalHandle.height / animalHandle.width) * pose.scaleY;
+            const beastWx = anchorX + pose.offsetX;
+            const beastWy = anchorY + pose.offsetY - pose.liftY;
+            if (
+              emitSpineBeastSlot(
+                baseKey,
+                beastWx,
+                beastWy,
+                bwPx,
+                bhPx,
+                effFlipX,
+                pose.isWalking,
+                pose.strideCyclePhase * Math.PI * 2,
+                pastureRipe ? 0.65 : 0,
+                s.phaseSeed + idx * 1.7,
+                rx0,
+                ry0,
+                rbw,
+                rbh,
+                s.depth + 0.025 + idx * 0.004,
+                animalHandle.id
+              )
+            ) {
+              continue;
+            }
 
             const ex = this.extras[extraCountTotal++];
-            ex.wx = ax;
-            ex.wy = ay;
-            ex.drawW = facingLeft ? -bwPx : bwPx;
+            ex.wx = beastWx;
+            ex.wy = beastWy;
+            ex.drawW = effFlipX ? -bwPx : bwPx;
             ex.drawH = bhPx;
             ex.spriteId = animalHandle.id;
             ex.swayAmp = 0;
-            ex.rotRad = 0;
+            ex.rotRad = pose.rotRad;
             ex.pivotY = 0;
             ex.alpha = 1.0;
             ex.tintFlag = 0;
-            ex.emissiveBoost = b.pastureAnimalId === 'moon_unicorn' ? 0.55 : 0.10;
+            ex.shadowScale = pose.shadowScale;
+            ex.emissiveBoost =
+              b.pastureAnimalId === 'moon_unicorn' || b.pastureAnimalId === 'yule_star_phoenix'
+                ? 0.55
+                : 0.10;
             ex.phaseSeed = s.phaseSeed + idx * 1.7;
             s.extraCount++;
           }
         }
       }
 
-      // Attach roaming 2-frame Magical Beasts inside Creature Sanctuaries (`hippogriff_glade`, `unicorn_glade`, etc.) & Lake Boats!
+      // Attach live 4-frame walking hens inside `burrow_chicken_coop` and walking puffskein + scurrying niffler inside `burrow_puffskein_pasture`!
+      if (
+        !underConstruction &&
+        (item.id === 'burrow_chicken_coop' || item.id === 'burrow_puffskein_pasture')
+      ) {
+        const ruralBeasts: ReadonlyArray<{
+          baseKey: string;
+          scale: number;
+          offXFrac: number;
+          offYFrac: number;
+        }> =
+          item.id === 'burrow_chicken_coop'
+            ? [{ baseKey: 'beast_hen', scale: 36, offXFrac: 0.02, offYFrac: 0.34 }]
+            : [
+                { baseKey: 'beast_puffskein', scale: 35, offXFrac: -0.07, offYFrac: 0.42 },
+                { baseKey: 'beast_niffler', scale: 36, offXFrac: 0.08, offYFrac: 0.30 },
+              ];
+        const baseBottomY = worldBottomY + 4.0;
+        const isNightDoze = this.period === 'night';
+        const spanX = drawW * (item.id === 'burrow_puffskein_pasture' ? 0.22 : 0.18);
+        const spanY = drawH * 0.09;
+
+        for (let rIdx = 0; rIdx < ruralBeasts.length && extraCountTotal < this.extras.length; rIdx++) {
+          const rb = ruralBeasts[rIdx];
+          const animSet = getBeastAnimationSet(rb.baseKey);
+          const seed = b.gx * 29.7 + b.gy * 17.3 + rIdx * 47.9;
+          const pose = evaluateBeastLocomotion(
+            rb.baseKey,
+            nowMs,
+            seed,
+            spanX,
+            spanY,
+            isNightDoze,
+            reducedMotion,
+            BEAST_POSE_SCRATCH
+          );
+          const resolvedPrimary = sprites.resolve(pose.spriteKey);
+          const beastHandle = resolvedPrimary ?? sprites.resolve(rb.baseKey);
+          if (!beastHandle) continue;
+
+          const effFlipX = resolvedPrimary
+            ? pose.flipX
+            : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+          const bwPx = rb.scale * pose.scaleX;
+          const bhPx = rb.scale * (beastHandle.height / beastHandle.width) * pose.scaleY;
+          const ruralWx = worldCx + drawW * rb.offXFrac + pose.offsetX;
+          const ruralWy = baseBottomY - drawH * rb.offYFrac + pose.offsetY - pose.liftY;
+          if (
+            emitSpineBeastSlot(
+              rb.baseKey,
+              ruralWx,
+              ruralWy,
+              bwPx,
+              bhPx,
+              effFlipX,
+              pose.isWalking,
+              pose.strideCyclePhase * Math.PI * 2,
+              (b.readyFarmGoods?.length ?? 0) > 0 || (b.readyBubbles ?? 0) > 0 ? 0.55 : 0,
+              s.phaseSeed + rIdx * 1.9,
+              rx0,
+              ry0,
+              rbw,
+              rbh,
+              s.depth + 0.028 + rIdx * 0.004,
+              beastHandle.id
+            )
+          ) {
+            continue;
+          }
+
+          const ex = this.extras[extraCountTotal++];
+          ex.wx = ruralWx;
+          ex.wy = ruralWy;
+          ex.drawW = effFlipX ? -bwPx : bwPx;
+          ex.drawH = bhPx;
+          ex.spriteId = beastHandle.id;
+          ex.swayAmp = 0;
+          ex.rotRad = pose.rotRad;
+          ex.pivotY = 0;
+          ex.alpha = 1.0;
+          ex.tintFlag = 0;
+          ex.shadowScale = pose.shadowScale;
+          ex.emissiveBoost = 0.08;
+          ex.phaseSeed = s.phaseSeed + rIdx * 1.9;
+          s.extraCount++;
+        }
+      }
+
+      // Attach roaming 4-frame walking/flying Magical Beasts inside Creature Sanctuaries (`hippogriff_glade`, `unicorn_glade`, etc.) & Lake Boats!
       if (!underConstruction && item.isCreatureHabitat && !item.isRuralFarmstead && !b.isEscaped) {
-        const beastPair: [string, string] | null =
-          item.id === 'hippogriff_glade'
-            ? ['beast_hippogriff', 'beast_hippogriff_bow']
-            : item.id === 'thestral_grove'
-              ? ['beast_thestral', 'beast_thestral_wings']
-              : item.id === 'unicorn_glade'
-                ? ['beast_unicorn', 'beast_unicorn_prance']
-                : item.id === 'phoenix_perch'
-                  ? ['beast_phoenix', 'beast_phoenix_soar']
-                  : item.id === 'dragon_lair'
-                    ? ['beast_dragon', 'beast_dragon_roar']
-                    : item.id === 'hagrid_bowtruckle'
-                      ? null
-                      : ['beast_niffler', 'beast_niffler_play'];
-        if (beastPair && extraCountTotal < this.extras.length) {
-          const tickApprox = Math.floor(nowMs / 16.67);
-          const usePose = Math.floor((tickApprox + b.gx * 13 + b.gy * 7) / 48) % 2 === 1;
-          const beastHandle =
-            sprites.resolve(beastPair[usePose ? 1 : 0]) ?? sprites.resolve(beastPair[0]);
+        const baseKey = resolveSanctuaryBeastBaseKey(item.id);
+        if (baseKey && extraCountTotal < this.extras.length) {
+          const animSet = getBeastAnimationSet(baseKey);
+          const spanX = drawW * 0.24;
+          const spanY = drawH * 0.10;
+          const baseBottomY = worldBottomY + 4.0;
+          const parentSeed = b.gx * 23.1 + b.gy * 17.9 + 5.0;
+          const pose = evaluateBeastLocomotion(
+            baseKey,
+            nowMs,
+            parentSeed,
+            spanX,
+            spanY,
+            false,
+            reducedMotion,
+            BEAST_POSE_SCRATCH
+          );
+          const resolvedPrimary = sprites.resolve(pose.spriteKey);
+          const beastHandle = resolvedPrimary ?? sprites.resolve(baseKey);
           if (beastHandle) {
             const stageScale =
-              b.creatureStage === 'baby' ? 0.58 : b.creatureStage === 'legendary' ? 1.05 : 0.84;
-            const phase = nowMs * 0.00192 + b.gx * 2.1 + b.gy;
-            const roamX = worldCx + Math.sin(phase) * drawW * 0.22;
-            const hopY = Math.abs(Math.sin(nowMs * 0.0072 + b.gx)) * 3.5;
-            const baseBottomY = worldBottomY + 4.0;
-            const roamY = baseBottomY - drawH * 0.22 - hopY;
-            const bwPx = 38 * stageScale;
-            const bhPx = bwPx * (beastHandle.height / beastHandle.width);
-            const ex = this.extras[extraCountTotal++];
-            ex.wx = roamX;
-            ex.wy = roamY;
-            ex.drawW = Math.cos(phase) < 0 ? -bwPx : bwPx;
-            ex.drawH = bhPx;
-            ex.spriteId = beastHandle.id;
-            ex.swayAmp = 0;
-            ex.rotRad = 0;
-            ex.pivotY = 0;
-            ex.alpha = 1.0;
-            ex.tintFlag = 0;
-            ex.emissiveBoost =
-              b.creatureMorph === 'radiant' || b.creatureMorph === 'mystic' ? 0.85 : 0.14;
-            ex.phaseSeed = s.phaseSeed;
-            s.extraCount++;
+              b.creatureStage === 'baby' ? 0.60 : b.creatureStage === 'legendary' ? 1.08 : 0.88;
+            const effFlipX = resolvedPrimary
+              ? pose.flipX
+              : pose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+            const bwPx = 42 * stageScale * pose.scaleX;
+            const bhPx = 42 * stageScale * (beastHandle.height / beastHandle.width) * pose.scaleY;
+            const sancWx = worldCx + pose.offsetX;
+            const sancWy = baseBottomY - drawH * 0.22 + pose.offsetY - pose.liftY;
+            const usedSpineSanctuary = emitSpineBeastSlot(
+              baseKey,
+              sancWx,
+              sancWy,
+              bwPx,
+              bhPx,
+              effFlipX,
+              pose.isWalking,
+              pose.strideCyclePhase * Math.PI * 2,
+              (b.readyBubbles ?? 0) > 0 ? 0.6 : 0,
+              s.phaseSeed,
+              rx0,
+              ry0,
+              rbw,
+              rbh,
+              s.depth + 0.03,
+              beastHandle.id
+            );
+            if (!usedSpineSanctuary) {
+              const ex = this.extras[extraCountTotal++];
+              ex.wx = sancWx;
+              ex.wy = sancWy;
+              ex.drawW = effFlipX ? -bwPx : bwPx;
+              ex.drawH = bhPx;
+              ex.spriteId = beastHandle.id;
+              ex.swayAmp = 0;
+              ex.rotRad = pose.rotRad;
+              ex.pivotY = 0;
+              ex.alpha = 1.0;
+              ex.tintFlag = 0;
+              ex.shadowScale = pose.shadowScale;
+              ex.emissiveBoost =
+                b.creatureMorph === 'radiant' || b.creatureMorph === 'mystic' ? 0.85 : 0.14;
+              ex.phaseSeed = s.phaseSeed;
+              s.extraCount++;
+            }
 
             if (b.hasBabyOffspring && extraCountTotal < this.extras.length) {
-              const babyPhase = phase - 0.9;
-              const babyW = 22;
-              const babyH = babyW * (beastHandle.height / beastHandle.width);
+              // Baby follows parent 650ms behind on the exact same trail!
+              const babyPose = evaluateBeastLocomotion(
+                baseKey,
+                Math.max(0, nowMs - 650),
+                parentSeed,
+                spanX * 0.92,
+                spanY * 0.92,
+                false,
+                reducedMotion,
+                BEAST_POSE_SCRATCH
+              );
+              const babyPrimary = sprites.resolve(babyPose.spriteKey);
+              const babyHandle = babyPrimary ?? beastHandle;
+              const babyFlipX = babyPrimary
+                ? babyPose.flipX
+                : babyPose.facingLeft !== (animSet?.idleFacingLeft ?? false);
+              const babyW = 24 * babyPose.scaleX;
+              const babyH = 24 * (babyHandle.height / babyHandle.width) * babyPose.scaleY;
               const babyEx = this.extras[extraCountTotal++];
-              babyEx.wx = worldCx + Math.sin(babyPhase) * drawW * 0.2;
-              babyEx.wy = baseBottomY - drawH * 0.16 - Math.abs(Math.cos(nowMs * 0.0096)) * 3.0;
-              babyEx.drawW = Math.cos(babyPhase) < 0 ? -babyW : babyW;
+              babyEx.wx = worldCx + babyPose.offsetX;
+              babyEx.wy = baseBottomY - drawH * 0.16 + babyPose.offsetY - babyPose.liftY;
+              babyEx.drawW = babyFlipX ? -babyW : babyW;
               babyEx.drawH = babyH;
-              babyEx.spriteId = beastHandle.id;
+              babyEx.spriteId = babyHandle.id;
               babyEx.swayAmp = 0;
-              babyEx.rotRad = 0;
+              babyEx.rotRad = babyPose.rotRad;
               babyEx.pivotY = 0;
               babyEx.alpha = 1.0;
               babyEx.tintFlag = 0;
+              babyEx.shadowScale = babyPose.shadowScale;
               babyEx.emissiveBoost = 0.14;
               babyEx.phaseSeed = s.phaseSeed + 2.3;
               s.extraCount++;
@@ -1407,6 +1848,7 @@ export class WorldRenderSnapshotCollector {
             ex.pivotY = 0;
             ex.alpha = 1.0;
             ex.tintFlag = 0;
+            ex.shadowScale = 0.55;
             ex.emissiveBoost = 0.25;
             ex.phaseSeed = s.phaseSeed + i;
             s.extraCount++;
@@ -1448,6 +1890,7 @@ export class WorldRenderSnapshotCollector {
           ex.pivotY = 0.5;
           ex.alpha = 0.98;
           ex.tintFlag = 0;
+          ex.shadowScale = 0.0;
           ex.emissiveBoost = 1.18;
           ex.phaseSeed = s.phaseSeed;
           s.extraCount++;
@@ -1545,16 +1988,17 @@ export class WorldRenderSnapshotCollector {
               );
             }
           } else if (wsKin.isActive) {
-            const furnaceFlicker = 0.9 + Math.sin(nowMs * 0.009 + b.gx * 1.7) * 0.1;
+            const qDepth = Math.min(5, Math.max(1, b.workshopQueue?.length ?? 1));
+            const furnaceFlicker = 0.9 + Math.sin(nowMs * (0.008 + qDepth * 0.0014) + b.gx * 1.7) * 0.1;
             pushLightCandidate(
               worldCx,
               worldBottomY - 12,
               36,
-              150,
+              138 + qDepth * 14,
               1.0,
               0.68,
               0.24,
-              0.75 * furnaceFlicker
+              (0.62 + qDepth * 0.13) * furnaceFlicker
             );
           }
         }
@@ -1562,7 +2006,7 @@ export class WorldRenderSnapshotCollector {
     }
 
     // 3. Open-Valley Riverside Flora & Winter Christmas Welcome Landmarks
-    const isWinterScene = this.seasonId === 'winter';
+    const isWinterScene = this.seasonId === 'winter' || this.weatherKind === 'snow';
     const activeFloraSpots = isWinterScene ? WINTER_VALLEY_CHRISTMAS_SPOTS : VALLEY_FLORA_SPOTS;
     for (const [fgx, fgy, spriteKey, scale, flipX] of activeFloraSpots) {
       if (slotCount >= MAX_SCENE_INSTANCES) break;
@@ -1635,7 +2079,7 @@ export class WorldRenderSnapshotCollector {
     // 3b. Build-Mode / Move-Mode Ghost Preview (Valid Emerald = tintFlag 1, Invalid Crimson = tintFlag 2)
     if (overlay?.hoverTile && slotCount < MAX_SCENE_INSTANCES) {
       const movingBuilding = overlay.movingBuildingUid
-        ? sim.state.buildings.find((x) => x.uid === overlay.movingBuildingUid)
+        ? buildingByUid.get(overlay.movingBuildingUid)
         : undefined;
       const ghostItem =
         overlay.selectedCatalogItem ??
@@ -1655,7 +2099,7 @@ export class WorldRenderSnapshotCollector {
           const worldBottomY = (rx0 + rbw + ry0 + rbh) * (TILE_H * 0.5) - elev * ELEV_PX;
           const isNonSquare = ghostItem.width !== ghostItem.height;
           const isConnectable = Boolean(ghostItem.connectableGroup);
-          const scaleMult = ghostItem.spriteScale ?? (isNonSquare ? 1.0 : 1.05);
+          const scaleMult = getHarmonizedSpriteScale(ghostItem);
           const drawW = (bw + bh) * (TILE_W * 0.5) * scaleMult;
           const drawH = drawW * (gHandle.height / gHandle.width);
           const flipX = shouldFlipBuildingSprite(gRot, viewRot, isNonSquare, isConnectable);
@@ -1704,6 +2148,32 @@ export class WorldRenderSnapshotCollector {
       if (iso.wx < minWx || iso.wx > maxWx || wy < minWy || wy > maxWy) continue;
 
       const isWalking = v.state === 'walking';
+      if (
+        isWalking &&
+        !reducedMotion &&
+        (this.weatherKind === 'snow' || this.seasonId === 'winter' || this.weatherKind === 'rain' || this.weatherKind === 'storm')
+      ) {
+        const prevFp = this.lastFootprintPosByVillager.get(v.id);
+        const dxFp = prevFp ? iso.wx - prevFp.wx : 999;
+        const dyFp = prevFp ? wy - prevFp.wy : 999;
+        if (!prevFp || (dxFp * dxFp + dyFp * dyFp >= 256 && nowMs - prevFp.at >= 420)) {
+          const angle = prevFp ? Math.atan2(dyFp, dxFp) + Math.PI * 0.5 : (v.facingLeft ? -0.45 : 0.45);
+          const fBase = this.footprintCursor * 4;
+          this.footprintRing[fBase] = iso.wx;
+          this.footprintRing[fBase + 1] = wy;
+          this.footprintRing[fBase + 2] = angle;
+          this.footprintRing[fBase + 3] = nowMs;
+          this.footprintCursor = (this.footprintCursor + 1) % 32;
+          if (this.footprintCount < 32) this.footprintCount++;
+          if (prevFp) {
+            prevFp.wx = iso.wx;
+            prevFp.wy = wy;
+            prevFp.at = nowMs;
+          } else {
+            this.lastFootprintPosByVillager.set(v.id, { wx: iso.wx, wy, at: nowMs });
+          }
+        }
+      }
       const useWalkPose = isWalking && Math.floor(v.walkPhase * 1.4) % 2 === 1;
       const spHandle = sprites.resolve(useWalkPose ? v.walkSprite : v.idleSprite) ?? sprites.resolve(v.idleSprite);
       if (!spHandle) continue;
@@ -1721,6 +2191,8 @@ export class WorldRenderSnapshotCollector {
         skelIdx = rawSkelCount++;
         const sp = this.rawSkeletalPoses[skelIdx];
         sp.villagerId = v.id;
+        sp.bundleGroup = 'villagers';
+        sp.skinId = v.id;
         sp.wx = iso.wx;
         sp.wy = wy - hop;
         sp.drawW = v.facingLeft ? -drawW : drawW;
@@ -1964,6 +2436,8 @@ export class WorldRenderSnapshotCollector {
         const srcPose = this.rawSkeletalPoses[s.skeletalPoseIdx];
         const dstPose = this.skeletalPoses[dstIdx];
         dstPose.villagerId = srcPose.villagerId;
+        dstPose.bundleGroup = srcPose.bundleGroup ?? 'villagers';
+        dstPose.skinId = srcPose.skinId;
         dstPose.wx = srcPose.wx;
         dstPose.wy = srcPose.wy;
         dstPose.drawW = srcPose.drawW;
@@ -2009,7 +2483,7 @@ export class WorldRenderSnapshotCollector {
         this.sceneData[eb + 6] = ex.rotRad;
         this.sceneData[eb + 7] = ex.pivotY;
         this.sceneData[eb + 8] = ex.alpha + ex.tintFlag * 2.0;
-        this.sceneData[eb + 9] = 0.0; // overlays don't cast separate ground shadow
+        this.sceneData[eb + 9] = ex.shadowScale;
         this.sceneData[eb + 10] = ex.emissiveBoost;
         this.sceneData[eb + 11] = ex.phaseSeed;
         outCount++;
@@ -2057,25 +2531,40 @@ export class WorldRenderSnapshotCollector {
     const isRainOrFog =
       this.weatherKind === 'rain' || this.weatherKind === 'storm' || this.weatherKind === 'fog';
     const isSnow = !isRainOrFog && (this.weatherKind === 'snow' || this.seasonId === 'winter');
-    const chimneyParticles = Math.min(48, this.chimneyCount * 4);
-    const maxWeather = Math.max(0, MAX_PARTICLE_INSTANCES - chimneyParticles);
-    const rawWeatherCount = isRainOrFog ? 0 : isSnow ? 140 : isNightLike ? 130 : 80;
+    let chimneyBudgetNeeded = 0;
+    for (let c = 0; c < this.chimneyCount; c++) {
+      const rawQ = this.chimneyEmitters[c * CHIMNEY_STRIDE + 3];
+      if (rawQ <= 0) {
+        chimneyBudgetNeeded += 3;
+      } else {
+        const qDepth = Math.min(5, Math.max(1, rawQ));
+        chimneyBudgetNeeded += Math.min(7, Math.max(4, Math.round(3 + qDepth)));
+      }
+    }
+    const chimneyParticles = Math.min(128, chimneyBudgetNeeded);
+    const maxWeather = Math.max(0, MAX_PARTICLE_INSTANCES - chimneyParticles - this.footprintCount);
+    const rawWeatherCount = isRainOrFog ? 0 : isSnow ? 190 : isNightLike ? 160 : 110;
     const weatherCount = Math.min(rawWeatherCount, maxWeather);
     const zoomSafe = Math.max(0.42, cam.zoom);
     const spanX = Math.max(920, 780 / zoomSafe);
     const spanY = Math.max(580, 500 / zoomSafe);
     const snowZoomComp = 1 / Math.max(0.65, Math.min(1.25, cam.zoom));
+    const isSpringDay = !isNightLike && !isSnow && !isRainOrFog && this.seasonId === 'spring';
+    const isAutumnDay = !isNightLike && !isSnow && !isRainOrFog && this.seasonId === 'autumn';
 
     for (let i = 0; i < weatherCount; i++) {
       const s1 = hash2d(i, 17);
       const s2 = hash2d(i, 89);
       const s3 = hash2d(i, 233);
       // Wrap smoothly around camera focus in world space
-      const fallSpeed = 38 + s2 * 34;
+      const isSeasonalLeaf = (isSpringDay || isAutumnDay) && i % 3 === 0;
+      const fallSpeed = isSeasonalLeaf ? 22 + s2 * 18 : 38 + s2 * 34;
       const driftX = isSnow
         ? t * (14 + s1 * 10) + Math.sin(t * (0.85 + s3 * 0.55) + i) * 26
-        : Math.sin(t * 0.65 + i * 1.7) * 38;
-      const driftY = isSnow
+        : isSeasonalLeaf
+          ? t * (18 + s1 * 14) + Math.sin(t * (1.2 + s3 * 0.6) + i) * 32
+          : Math.sin(t * 0.65 + i * 1.7) * 38;
+      const driftY = isSnow || isSeasonalLeaf
         ? t * fallSpeed
         : -t * 12 + Math.cos(t * 0.8 + i * 1.3) * 24;
       const rawWx = s1 * spanX * 2 + driftX;
@@ -2094,6 +2583,12 @@ export class WorldRenderSnapshotCollector {
         this.particleData[base + 3] = (s3 + t * (0.07 + s1 * 0.06)) % 1.0;
         this.particleData[base + 4] = s1;
         this.particleData[base + 5] = 0.80 + 0.18 * s2;
+      } else if (isSeasonalLeaf) {
+        // Painterly Spring blossom petals (3.0) & Autumn maple leaves (4.0) from fx_particle_atlas.webp!
+        this.particleData[base + 2] = (2.8 + s3 * 2.2) * snowZoomComp;
+        this.particleData[base + 3] = isAutumnDay ? 4.0 : 3.0;
+        this.particleData[base + 4] = (s3 + t * (0.22 + s1 * 0.18)) % 1.0;
+        this.particleData[base + 5] = 0.72 + 0.22 * s2;
       } else {
         const pulse = 0.45 + 0.55 * Math.sin(t * (2.2 + s3 * 2.0) + i * 3.1);
         this.particleData[base + 2] = (2.6 + s3 * 4.2) * pulse;
@@ -2112,20 +2607,44 @@ export class WorldRenderSnapshotCollector {
     }
 
     let outCount = weatherCount;
+    // Emit fading snow/rain villager footprints (vColor = [-2.0, alpha, angleRad])
+    for (let f = 0; f < this.footprintCount && outCount < MAX_PARTICLE_INSTANCES; f++) {
+      const fb = f * 4;
+      const ageMs = nowMs - this.footprintRing[fb + 3];
+      if (ageMs < 0 || ageMs > 7500) continue;
+      const alpha = (1 - ageMs / 7500) * 0.34;
+      if (alpha <= 0.015) continue;
+      const base = outCount * PARTICLE_STRIDE;
+      this.particleData[base] = this.footprintRing[fb];
+      this.particleData[base + 1] = this.footprintRing[fb + 1];
+      this.particleData[base + 2] = 4.6;
+      this.particleData[base + 3] = -2.0;
+      this.particleData[base + 4] = alpha;
+      this.particleData[base + 5] = this.footprintRing[fb + 2];
+      outCount++;
+    }
     for (let c = 0; c < this.chimneyCount; c++) {
-      const cb = c * 3;
+      const cb = c * CHIMNEY_STRIDE;
       const eWx = this.chimneyEmitters[cb];
       const eWy = this.chimneyEmitters[cb + 1];
       const seed = this.chimneyEmitters[cb + 2];
-      for (let p = 0; p < 4 && outCount < MAX_PARTICLE_INSTANCES; p++) {
-        const life = (t * 0.55 + p * 0.25 + seed * 0.17) % 1.0;
+      const rawQ = this.chimneyEmitters[cb + 3];
+      const isIdleCottage = rawQ <= 0;
+      const qDepth = isIdleCottage ? 0 : Math.min(5, Math.max(1, rawQ));
+      const puffCount = isIdleCottage ? 3 : Math.min(7, Math.max(4, Math.round(3 + qDepth)));
+      const riseSpeed = isIdleCottage ? 0.34 : 0.42 + qDepth * 0.11;
+      const riseHeight = isIdleCottage ? 22 : 26 + qDepth * 6;
+      const alphaPeak = isIdleCottage ? 0.28 : 0.34 + qDepth * 0.05;
+      const warmth = isIdleCottage ? 0.32 : 0.52 + qDepth * 0.09;
+      for (let p = 0; p < puffCount && outCount < MAX_PARTICLE_INSTANCES; p++) {
+        const life = (t * riseSpeed + p / puffCount + seed * 0.17) % 1.0;
         const base = outCount * PARTICLE_STRIDE;
-        this.particleData[base] = eWx + Math.sin(t * 1.8 + seed + p * 1.6) * (3 + life * 8);
-        this.particleData[base + 1] = eWy - life * 34;
-        this.particleData[base + 2] = 4.5 + life * 7.5;
+        this.particleData[base] = eWx + Math.sin(t * (1.6 + qDepth * 0.18) + seed + p * 1.6) * (3 + life * (7 + qDepth * 1.2));
+        this.particleData[base + 1] = eWy - life * riseHeight;
+        this.particleData[base + 2] = (isIdleCottage ? 3.2 : 4.2) + life * (isIdleCottage ? 4.8 : 6.5 + qDepth * 0.85);
         this.particleData[base + 3] = -1.0;
-        this.particleData[base + 4] = Math.sin(life * Math.PI) * 0.46;
-        this.particleData[base + 5] = 0.65;
+        this.particleData[base + 4] = Math.sin(life * Math.PI) * alphaPeak;
+        this.particleData[base + 5] = warmth;
         outCount++;
       }
     }

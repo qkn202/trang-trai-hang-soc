@@ -1,5 +1,6 @@
 import './styles/fonts.css';
 import './styles/main.css';
+import './styles/hpvnPolishAndDialogs.css';
 import './styles/puzzleArcade.css';
 import './styles/puzzleArcadeBonus.css';
 import './styles/hudAndMatch3.css';
@@ -285,18 +286,29 @@ async function bootstrap(): Promise<void> {
   let directGpuCanvas: HTMLCanvasElement | null = null;
   let directGpuSettings: import('./render/core/renderDevice').GpuMockSettings | null = null;
   let gpuInitFailed = false;
+  let gpuPointerTrackingEnabled = false;
   const gpuPointerClient = { x: 0, y: 0, moved: false };
   const ptrWorldScratch = { wx: 0, wy: 0, active: false };
+  const ZERO_WORLD_SHAKE = { x: 0, y: 0 };
+
+  // Cached canvas bounding rect refreshed on resize/orientationchange (eliminates forced reflow on every pointermove)
+  let cachedCanvasRect: { left: number; top: number; width: number; height: number } | null = null;
+  const invalidateCanvasRect = () => {
+    cachedCanvasRect = null;
+  };
+  const getCachedCanvasRect = () => {
+    if (!cachedCanvasRect || cachedCanvasRect.width <= 0 || cachedCanvasRect.height <= 0) {
+      const r = canvas.getBoundingClientRect();
+      cachedCanvasRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+    return cachedCanvasRect;
+  };
+  window.addEventListener('resize', invalidateCanvasRect, { passive: true });
+  window.addEventListener('orientationchange', invalidateCanvasRect, { passive: true });
+  window.visualViewport?.addEventListener('resize', invalidateCanvasRect, { passive: true });
+
   const bindGpuPointerTracking = () => {
-    window.addEventListener(
-      'pointermove',
-      (ev) => {
-        gpuPointerClient.x = ev.clientX;
-        gpuPointerClient.y = ev.clientY;
-        gpuPointerClient.moved = true;
-      },
-      { passive: true }
-    );
+    gpuPointerTrackingEnabled = true;
   };
 
   try {
@@ -647,7 +659,9 @@ async function bootstrap(): Promise<void> {
               ? 'caro'
               : rawGame === 'fish' || rawGame === 'fishing' || rawGame === 'banca'
                 ? 'chess'
-                : rawGame;
+                : rawGame === 'nongtrai' || rawGame === 'derby' || rawGame === 'vuon'
+                  ? 'farm'
+                  : rawGame;
     const validGame: LeaderboardGameId | undefined =
       mappedGame === 'match3' ||
       mappedGame === 'caro' ||
@@ -655,6 +669,7 @@ async function bootstrap(): Promise<void> {
       mappedGame === 'chess' ||
       mappedGame === 'blocks' ||
       mappedGame === 'jigsaw' ||
+      mappedGame === 'farm' ||
       mappedGame === 'seedquiz'
         ? mappedGame
         : undefined;
@@ -880,6 +895,7 @@ async function bootstrap(): Promise<void> {
       });
     }
     const pt = gridToScreen(info.gx, info.gy, cam, canvas.clientWidth, canvas.clientHeight, 36);
+    renderer.triggerSquash(info.uid);
     renderer.triggerRibbonUnveilPop(info.uid, pt.sx, pt.sy);
     hud.showRibbonUnveilBanner(info);
     haptic('levelup');
@@ -895,9 +911,55 @@ async function bootstrap(): Promise<void> {
       });
     }
   };
+  const hudArrivalPopAt = new WeakMap<HTMLElement, number>();
+  const triggerHudArrivalPop = (el: HTMLElement | null): void => {
+    if (!el || renderer.reducedMotion) return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const lastAt = hudArrivalPopAt.get(el) ?? 0;
+    if (nowMs - lastAt < 90) return;
+    hudArrivalPopAt.set(el, nowMs);
+    el.classList.remove('hs-hud-arrival-pop');
+    void el.offsetWidth;
+    el.classList.add('hs-hud-arrival-pop');
+  };
+  const resolveHudArrivalTarget = (
+    kind: 'galleons' | 'stars' | 'sand' | 'xp' | 'barn'
+  ): HTMLElement | null => {
+    if (kind === 'barn') {
+      return hud.root.querySelector('#chipHudBarn') as HTMLElement | null;
+    }
+    if (kind === 'galleons') {
+      return (hud.root.querySelector('#chipHudSickle') ??
+        hud.root.querySelector('[data-fly-target="galleons"]')) as HTMLElement | null;
+    }
+    if (kind === 'stars') {
+      return hud.root.querySelector('[data-fly-target="stars"]') as HTMLElement | null;
+    }
+    if (kind === 'sand') {
+      return hud.root.querySelector('[data-fly-target="sand"]') as HTMLElement | null;
+    }
+    return (hud.root.querySelector('#chipHudLevel') ??
+      hud.root.querySelector('[data-fly-target="xp"]')) as HTMLElement | null;
+  };
+
+  let barnArrivalSeq = 0;
+  renderer.onBarnHarvestFlightArrive = () => {
+    triggerHudArrivalPop(resolveHudArrivalTarget('barn'));
+    audio.playHudArrivalClink('barn', barnArrivalSeq++);
+  };
+
   const flyingCollectibles = new CrossLayerFlyingCollectibles(hud.root, {
-    onArrival: (_kind, idx) => {
-      audio.playFlyTick(idx);
+    skipDefaultHudPulse: true,
+    onArrival: (kind, idx) => {
+      triggerHudArrivalPop(resolveHudArrivalTarget(kind));
+      audio.playHudArrivalClink(kind, idx);
       if (idx === 0) haptic('light');
     },
   });
@@ -1090,6 +1152,10 @@ async function bootstrap(): Promise<void> {
     if (!sim.state.sandboxMode && sim.getPlantableSeedCount(seedCropId) <= 0) {
       hud.activeSeedCropId = null;
     }
+    const sowPt = getPlotScreenCenter(b);
+    renderer.triggerSquash(b.uid);
+    sim.audio.playSwipeSowNote(0, computeStereoPan(sowPt.sx));
+    renderer.juiceFx.emitSeedScatter(sowPt.sx, sowPt.sy);
     if (hud.seedTrayOpen) {
       hud.seedTrayOpen = false;
       hud.renderSeedTray();
@@ -1138,6 +1204,9 @@ async function bootstrap(): Promise<void> {
       }
       return false;
     }
+    const pasturePt = getPlotScreenCenter(b);
+    renderer.triggerSquash(b.uid);
+    sim.audio.playSwipeSowNote(0, computeStereoPan(pasturePt.sx));
     if (hud.pastureTrayOpen) {
       hud.pastureTrayOpen = false;
       hud.renderPastureTray();
@@ -1312,9 +1381,19 @@ async function bootstrap(): Promise<void> {
           2
         );
         renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#fde047');
+        renderer.juiceFx.emitSwipeHarvestChaff(pt.sx, pt.sy, 90, -35);
       } else if (mode === 'water_crop') {
         sim.audio.playSwipeSowNote(comboIndex, pan);
         renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#38bdf8');
+        renderer.juiceFx.emitWaterSplash(pt.sx, pt.sy);
+      } else if (mode === 'harvest_pasture') {
+        sim.audio.playSwipeHarvestNote(comboIndex, pan);
+        renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#fde047');
+        renderer.juiceFx.emitSwipeHarvestChaff(pt.sx, pt.sy, 85, -35, '#fef08a');
+      } else if (mode === 'feed_pasture') {
+        sim.audio.playSwipeSowNote(comboIndex, pan);
+        renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#facc15');
+        renderer.juiceFx.emitSeedScatter(pt.sx, pt.sy, 6);
       }
       renderer.triggerSquash(uid);
       renderer.notifyJuice('harvest', pt.sx, pt.sy);
@@ -1395,6 +1474,37 @@ async function bootstrap(): Promise<void> {
     };
   };
 
+  const emitPlacementDustAtGrid = (
+    gx: number,
+    gy: number,
+    item: CatalogItem | undefined,
+    rot: 0 | 1 | 2 | 3
+  ): void => {
+    const { bw, bh } = item ? sim.getBuildingFootprint(item, rot) : { bw: 1, bh: 1 };
+    const elev = sim.grid[gy]?.[gx]?.elevation ?? 0;
+    const pt = gridToScreen(
+      gx + bw * 0.5,
+      gy + bh * 0.5,
+      cam,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      elev * ELEV_PX + 6
+    );
+    renderer.juiceFx.emitBuildDustPuff(pt.sx, pt.sy, Math.max(28, (bw + bh) * 14));
+  };
+
+  const computeSwipeVelocity = (
+    points: HayDaySwipeVisualState['points'] | undefined
+  ): { vx: number; vy: number } => {
+    if (!points || points.length < 2) return { vx: 90, vy: -35 };
+    const last = points[points.length - 1];
+    const prev = points[Math.max(0, points.length - 3)];
+    const dtSec = Math.max(0.016, (last.at - prev.at) / 1000);
+    const vx = Math.max(-420, Math.min(420, (last.sx - prev.sx) / dtSec));
+    const vy = Math.max(-420, Math.min(420, (last.sy - prev.sy) / dtSec));
+    return Math.hypot(vx, vy) < 18 ? { vx: 90, vy: -35 } : { vx, vy };
+  };
+
   const isEligibleFarmlandForHayDayTool = (
     b: PlacedBuilding | undefined,
     tool: HayDayRadialToolKind,
@@ -1404,6 +1514,23 @@ async function bootstrap(): Promise<void> {
     if (!b || nowMs < b.constructEndsAt || b.awaitingUnveil) return false;
     if (sweptUids?.has(b.uid)) return false;
     const it = getCatalogItem(b.itemId);
+    if (tool === 'feed') {
+      return Boolean(
+        it?.isAnimalPasturePlot &&
+          b.pastureAnimalId &&
+          b.pastureReadyAt &&
+          nowMs < b.pastureReadyAt &&
+          !b.pastureFedBoost
+      );
+    }
+    if (tool === 'pasture_harvest') {
+      return Boolean(
+        it?.isAnimalPasturePlot &&
+          b.pastureAnimalId &&
+          b.pastureReadyAt &&
+          nowMs >= b.pastureReadyAt
+      );
+    }
     if (!it?.isFarmlandPlot) return false;
     if (tool === 'sickle') {
       return Boolean(b.cropId && b.cropReadyAt && nowMs >= b.cropReadyAt);
@@ -1434,7 +1561,14 @@ async function bootstrap(): Promise<void> {
     let bestDist = Infinity;
     for (let i = renderer.hotspots.length - 1; i >= 0; i--) {
       const hs = renderer.hotspots[i];
-      if (hs.kind !== 'building' && hs.kind !== 'bubble' && hs.kind !== 'water_crop') continue;
+      if (
+        hs.kind !== 'building' &&
+        hs.kind !== 'bubble' &&
+        hs.kind !== 'water_crop' &&
+        hs.kind !== 'feed_pasture'
+      ) {
+        continue;
+      }
       const dist = Math.hypot(sx - hs.sx, sy - hs.sy);
       if (dist <= Math.max(hs.radius * 1.35, 36) && dist < bestDist) {
         const cand = sim.state.buildings.find((x) => x.uid === hs.id);
@@ -1463,7 +1597,9 @@ async function bootstrap(): Promise<void> {
     b: PlacedBuilding,
     tool: HayDayRadialToolKind,
     cropId: FarmCropId | null,
-    comboIndex: number
+    comboIndex: number,
+    vx = 90,
+    vy = -35
   ): { ok: boolean; stopSwipe: boolean; needSeedAcquire?: boolean; plotUid?: string } => {
     const plotPt = getPlotScreenCenter(b);
     const pan = computeStereoPan(plotPt.sx);
@@ -1491,6 +1627,7 @@ async function bootstrap(): Promise<void> {
         2
       );
       renderer.juiceFx.spawnHarvestBurstRing(plotPt.sx, plotPt.sy, '#fde047');
+      renderer.juiceFx.emitSwipeHarvestChaff(plotPt.sx, plotPt.sy, vx, vy);
       renderer.triggerSquash(b.uid);
       haptic('light');
       return { ok: true, stopSwipe: false };
@@ -1500,6 +1637,34 @@ async function bootstrap(): Promise<void> {
       if (!res.ok) return { ok: false, stopSwipe: false };
       sim.audio.playSwipeSowNote(comboIndex, pan);
       renderer.juiceFx.spawnHarvestBurstRing(plotPt.sx, plotPt.sy, '#38bdf8');
+      renderer.juiceFx.emitWaterSplash(plotPt.sx, plotPt.sy);
+      renderer.triggerSquash(b.uid);
+      haptic('light');
+      return { ok: true, stopSwipe: false };
+    }
+    if (tool === 'feed') {
+      const res = sim.feedAnimalPasture(b.uid);
+      if (!res.ok) return { ok: false, stopSwipe: false };
+      sim.audio.playSwipeSowNote(comboIndex, pan);
+      renderer.juiceFx.spawnHarvestBurstRing(plotPt.sx, plotPt.sy, '#facc15');
+      renderer.juiceFx.emitSeedScatter(plotPt.sx, plotPt.sy, 6);
+      renderer.triggerSquash(b.uid);
+      haptic('light');
+      return { ok: true, stopSwipe: false };
+    }
+    if (tool === 'pasture_harvest') {
+      const res = sim.harvestAnimalPasture(b.uid);
+      if (!res.ok) {
+        const nowMs = Date.now();
+        if (nowMs - lastPastureWarnAt > 1200) {
+          lastPastureWarnAt = nowMs;
+          hud.showToast(res.msg, '🐾');
+        }
+        return { ok: false, stopSwipe: true };
+      }
+      sim.audio.playSwipeHarvestNote(comboIndex, pan);
+      renderer.juiceFx.spawnHarvestBurstRing(plotPt.sx, plotPt.sy, '#fde047');
+      renderer.juiceFx.emitSwipeHarvestChaff(plotPt.sx, plotPt.sy, vx, vy, '#fef08a');
       renderer.triggerSquash(b.uid);
       haptic('light');
       return { ok: true, stopSwipe: false };
@@ -1519,6 +1684,7 @@ async function bootstrap(): Promise<void> {
     }
     sim.audio.playSwipeSowNote(comboIndex, pan);
     renderer.juiceFx.spawnHarvestBurstRing(plotPt.sx, plotPt.sy, '#4ade80');
+    renderer.juiceFx.emitSeedScatter(plotPt.sx, plotPt.sy);
     renderer.triggerSquash(b.uid);
     haptic('light');
     const outOfSeeds = !sim.state.sandboxMode && sim.getPlantableSeedCount(cropId) <= 0;
@@ -1555,7 +1721,7 @@ async function bootstrap(): Promise<void> {
     finishCareSweep();
     isDraggingCam = false;
     isPointerDown = false;
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const sx = startClientX - rect.left;
     const sy = startClientY - rect.top;
     const nowMs = Date.now();
@@ -1627,10 +1793,15 @@ async function bootstrap(): Promise<void> {
   };
 
   window.addEventListener('pointermove', (e) => {
+    if (gpuPointerTrackingEnabled) {
+      gpuPointerClient.x = e.clientX;
+      gpuPointerClient.y = e.clientY;
+      gpuPointerClient.moved = true;
+    }
     const swipe = activeHayDaySwipe;
     if (!swipe) return;
     if (typeof e.pointerId === 'number' && e.pointerId !== swipe.pointerId) return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
     const nowMs = Date.now();
@@ -1663,7 +1834,8 @@ async function bootstrap(): Promise<void> {
     );
     if (!hitB) return;
     swipe.sweptUids.add(hitB.uid);
-    const res = applyHayDayToolToPlot(hitB, swipe.tool, swipe.cropId, swipe.comboCount);
+    const vel = computeSwipeVelocity(swipe.points);
+    const res = applyHayDayToolToPlot(hitB, swipe.tool, swipe.cropId, swipe.comboCount, vel.vx, vel.vy);
     if (res.ok) {
       swipe.comboCount++;
       if (renderer.hayDaySwipeVisual) {
@@ -1754,6 +1926,42 @@ async function bootstrap(): Promise<void> {
       hud.showToast(res.msg, '🦉');
       hud.refreshAll();
     },
+    onFeedPastureGourmet: (pastureUid) => {
+      hayDayOverlayCamSnap = null;
+      const res = sim.feedAnimalPastureGourmet(pastureUid);
+      if (res.ok) {
+        const b = sim.state.buildings.find((x) => x.uid === pastureUid);
+        renderer.triggerSquash(pastureUid);
+        if (b) {
+          const pt = getPlotScreenCenter(b);
+          sim.audio.playSwipeSowNote(3, computeStereoPan(pt.sx));
+          renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#facc15');
+          renderer.juiceFx.emitSeedScatter(pt.sx, pt.sy, 8);
+        }
+        haptic('light');
+      }
+      hud.showToast(res.msg, res.ok ? '🌽' : '🧺');
+      hud.inspectSelection = null;
+      hud.refreshAll();
+    },
+    onReviveOrchard: (orchardUid) => {
+      hayDayOverlayCamSnap = null;
+      const res = sim.reviveFruitTree(orchardUid);
+      if (res.ok) {
+        const b = sim.state.buildings.find((x) => x.uid === orchardUid);
+        renderer.triggerSquash(orchardUid);
+        if (b) {
+          const pt = getPlotScreenCenter(b);
+          sim.audio.playWorkshopCollectNote(2, computeStereoPan(pt.sx));
+          renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#4ade80');
+          renderer.juiceFx.emitSeedScatter(pt.sx, pt.sy, 9);
+        }
+        haptic('light');
+      }
+      hud.showToast(res.msg, res.ok ? '🍎' : '🌿');
+      hud.inspectSelection = null;
+      hud.refreshAll();
+    },
   });
 
   const SNAP_NEIGHBOR_OFFSETS: ReadonlyArray<[number, number]> = [
@@ -1798,7 +2006,7 @@ async function bootstrap(): Promise<void> {
     item: CatalogItem,
     rot: 0 | 1 | 2 | 3
   ): { gx: number; gy: number } | null => {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const viewW = rect.width || window.innerWidth || 1280;
     const viewH = rect.height || window.innerHeight || 720;
     const focus = screenToGrid(viewW * 0.5, viewH * 0.5, cam, viewW, viewH, sim.grid);
@@ -1910,7 +2118,7 @@ async function bootstrap(): Promise<void> {
   hud.onSelectCatalogItem = (item) => {
     hud.pendingTouchTile = null;
     hud.refreshTouchConfirmBar();
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const viewW = rect.width || window.innerWidth || 1280;
     const viewH = rect.height || window.innerHeight || 720;
     if (isDragPaintableItem(item)) {
@@ -1992,6 +2200,7 @@ async function bootstrap(): Promise<void> {
     introGlide = null;
     camDirector.cancel();
     centerCameraOnGrid(cam, target.gx + bw * 0.5, target.gy + bh * 0.5);
+    emitPlacementDustAtGrid(target.gx, target.gy, placedItem, rot);
     hud.pendingTouchTile = null;
     if (!isRepeatableCatalogItem(placedItem)) {
       hud.selectedCatalogItem = null;
@@ -2019,6 +2228,7 @@ async function bootstrap(): Promise<void> {
         hud.showToast(res.reason ?? 'Không thể đặt tại ô này!', '⚠️');
         return;
       }
+      emitPlacementDustAtGrid(gx, gy, mIt, hud.rotation);
       if (hud.moveKeepActiveAfterDrop) {
         hud.movingBuildingUid = null;
         hud.pendingTouchTile = null;
@@ -2043,6 +2253,7 @@ async function bootstrap(): Promise<void> {
         sim.placeItem(placedItem, gx, gy, hud.rotation)
       );
       if (!placedOk) return;
+      emitPlacementDustAtGrid(gx, gy, placedItem, hud.rotation);
       hud.recordRecentDecorItem(placedItem.id);
       if (isRepeatableCatalogItem(placedItem) && canStillAffordAnotherPlacement(placedItem)) {
         const nextSpot = findBestPreviewSpotNearCamera(placedItem, hud.rotation);
@@ -2115,11 +2326,6 @@ async function bootstrap(): Promise<void> {
   window.addEventListener('blur', () => {
     keysPressed.clear();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      keysPressed.clear();
-    }
-  });
 
   canvas.addEventListener('pointermove', (e) => {
     if (activePointers.has(e.pointerId)) {
@@ -2127,7 +2333,7 @@ async function bootstrap(): Promise<void> {
     }
     if (activeHayDaySwipe) return;
 
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
 
     // Handle 2-finger Pinch-to-Zoom!
     if (activePointers.size >= 2) {
@@ -2167,7 +2373,11 @@ async function bootstrap(): Promise<void> {
         if (hs.kind === 'bubble' && Math.hypot(sx - hs.sx, sy - hs.sy) <= hs.radius) {
           const hb = sim.state.buildings.find((x) => x.uid === hs.id);
           const hItem = hb ? getCatalogItem(hb.itemId) : undefined;
-          if (hItem?.isFarmlandPlot || (hb?.readyFarmGoods && hb.readyFarmGoods.length > 0)) {
+          if (
+            hItem?.isFarmlandPlot ||
+            hItem?.isAnimalPasturePlot ||
+            (hb?.readyFarmGoods && hb.readyFarmGoods.length > 0)
+          ) {
             continue;
           }
           sim.harvestBuildingBubble(hs.id);
@@ -2361,7 +2571,7 @@ async function bootstrap(): Promise<void> {
     sim.beginBuildStroke();
 
     if (e.button !== 0 && e.button !== 2) return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
     const gPos = screenToGrid(sx, sy, cam, rect.width, rect.height, sim.grid);
@@ -2519,6 +2729,8 @@ async function bootstrap(): Promise<void> {
                 hs.kind === 'hayday_visitor' ||
                 hs.kind === 'hayday_stand' ||
                 hs.kind === 'hayday_newspaper' ||
+                hs.kind === 'hayday_cargo_boat' ||
+                hs.kind === 'hayday_orchard_revive' ||
                 hs.kind === 'bubble') &&
               Math.hypot(sx - hs.sx, sy - hs.sy) <= hs.radius
           );
@@ -2763,7 +2975,7 @@ async function bootstrap(): Promise<void> {
       hud.renderPastureTray();
       hud.refreshFloatingBanner();
     }
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
     const gPos = screenToGrid(sx, sy, cam, rect.width, rect.height, sim.grid);
@@ -2859,6 +3071,7 @@ async function bootstrap(): Promise<void> {
           hud.showToast(res.reason ?? 'Không thể đặt tại ô này!', '⚠️');
           return;
         }
+        emitPlacementDustAtGrid(finalMoveGx, finalMoveGy, mIt, hud.rotation);
         if (hud.moveKeepActiveAfterDrop) {
           hud.movingBuildingUid = null;
           hud.pendingTouchTile = null;
@@ -2952,6 +3165,7 @@ async function bootstrap(): Promise<void> {
         sim.placeItem(placedItem, targetTile.gx, targetTile.gy, hud.rotation)
       );
       if (!placedOk) return;
+      emitPlacementDustAtGrid(targetTile.gx, targetTile.gy, placedItem, hud.rotation);
       hud.recordRecentDecorItem(placedItem.id);
       hud.pendingTouchTile = null;
       if (!isRepeatableCatalogItem(placedItem)) {
@@ -2973,6 +3187,8 @@ async function bootstrap(): Promise<void> {
       'neighbor_help',
       'home_lantern',
       'unveil_building',
+      'hayday_orchard_revive',
+      'hayday_cargo_boat',
       'hayday_visitor',
       'hayday_stand',
       'hayday_newspaper',
@@ -3108,6 +3324,31 @@ async function bootstrap(): Promise<void> {
           hud.refreshAll();
           return;
         }
+        if (best.kind === 'hayday_orchard_revive') {
+          hud.clearBuildToolModes();
+          hud.closeSeedTray();
+          hud.closePastureTray();
+          hud.inspectSelection = null;
+          sim.audio.playClick();
+          hayDayOverlay.openOrchardRevivePopover(best.id, rect.left + best.sx, rect.top + best.sy);
+          snapshotOverlayCam();
+          hud.refreshAll();
+          return;
+        }
+        if (best.kind === 'hayday_cargo_boat') {
+          hayDayOverlay.close();
+          hayDayOverlayCamSnap = null;
+          hud.clearBuildToolModes();
+          hud.closeSeedTray();
+          hud.closePastureTray();
+          hud.inspectSelection = null;
+          sim.audio.playClick();
+          // Defer past pointerup/click so native <dialog closedby="any"> does not immediately light-dismiss on the canvas click
+          window.setTimeout(() => {
+            hud.openWorkshopDialog('cargo');
+          }, 0);
+          return;
+        }
         if (best.kind === 'hayday_visitor') {
           hud.clearBuildToolModes();
           hud.closeSeedTray();
@@ -3165,12 +3406,37 @@ async function bootstrap(): Promise<void> {
             hud.closeSeedTray();
             hud.closePastureTray();
             hud.inspectSelection = null;
+            renderer.triggerSquash(bubbleB.uid);
+            sim.audio.playTactileWoodTap();
             hayDayOverlay.openPlotWheel(bubbleB.uid, e.clientX, e.clientY);
             snapshotOverlayCam();
             hud.refreshAll();
             return;
           }
+          if (
+            !sim.isVisitingNeighbor &&
+            !sim.strollModeActive &&
+            !hud.activeSeedCropId &&
+            !hud.activePastureAnimalId &&
+            bubbleB &&
+            bubbleItem?.isAnimalPasturePlot &&
+            bubbleB.pastureAnimalId &&
+            bubbleB.pastureReadyAt &&
+            Date.now() >= bubbleB.pastureReadyAt
+          ) {
+            hud.clearBuildToolModes();
+            hud.closeSeedTray();
+            hud.closePastureTray();
+            hud.inspectSelection = null;
+            renderer.triggerSquash(bubbleB.uid);
+            sim.audio.playTactileWoodTap();
+            hayDayOverlay.openPastureWheel(bubbleB.uid, e.clientX, e.clientY);
+            snapshotOverlayCam();
+            hud.refreshAll();
+            return;
+          }
           const prevGoods = bubbleB?.readyFarmGoods ? [...bubbleB.readyFarmGoods] : [];
+          renderer.triggerSquash(best.id);
           sim.harvestBuildingBubble(best.id);
           if (bubbleB && prevGoods.length > 0) {
             emitWorkshopCollectJuice(
@@ -3206,6 +3472,7 @@ async function bootstrap(): Promise<void> {
             !waterB.cropWateredBoost
           ) {
             renderer.triggerSquash(best.id);
+            sim.audio.playTactileWoodTap();
             hud.clearBuildToolModes();
             hud.closeSeedTray();
             hud.closePastureTray();
@@ -3220,6 +3487,7 @@ async function bootstrap(): Promise<void> {
           if (res.ok) {
             sim.audio.playSwipeSowNote(0, computeStereoPan(best.sx));
             renderer.juiceFx.spawnHarvestBurstRing(best.sx, best.sy, '#38bdf8');
+            renderer.juiceFx.emitWaterSplash(best.sx, best.sy);
             renderer.notifyJuice('harvest', best.sx, best.sy);
           } else {
             hud.showToast(res.msg, '💧');
@@ -3229,9 +3497,38 @@ async function bootstrap(): Promise<void> {
           return;
         }
         if (best.kind === 'feed_pasture') {
+          const feedB = sim.state.buildings.find((x) => x.uid === best.id);
+          const feedItem = feedB ? getCatalogItem(feedB.itemId) : undefined;
+          if (
+            !sim.isVisitingNeighbor &&
+            !sim.strollModeActive &&
+            !hud.activeSeedCropId &&
+            !hud.activePastureAnimalId &&
+            !hud.selectedCatalogItem &&
+            !hud.bulldozerActive &&
+            !hud.pincerActive &&
+            !hud.moveModeActive &&
+            feedB &&
+            feedItem?.isAnimalPasturePlot &&
+            Date.now() >= feedB.constructEndsAt &&
+            feedB.pastureAnimalId
+          ) {
+            renderer.triggerSquash(best.id);
+            sim.audio.playTactileWoodTap();
+            hud.clearBuildToolModes();
+            hud.closeSeedTray();
+            hud.closePastureTray();
+            hud.inspectSelection = null;
+            hayDayOverlay.openPastureWheel(feedB.uid, e.clientX, e.clientY);
+            snapshotOverlayCam();
+            hud.refreshAll();
+            return;
+          }
           renderer.triggerSquash(best.id);
           const res = sim.feedAnimalPasture(best.id);
           if (res.ok) {
+            sim.audio.playSwipeSowNote(0, computeStereoPan(best.sx));
+            renderer.juiceFx.emitSeedScatter(best.sx, best.sy, 6);
             renderer.notifyJuice('harvest', best.sx, best.sy);
           } else {
             hud.showToast(res.msg, '🌾');
@@ -3262,29 +3559,13 @@ async function bootstrap(): Promise<void> {
           const b = sim.state.buildings.find((x) => x.uid === best.id);
           if (b) {
             if (!sim.isVisitingNeighbor && b.awaitingUnveil) {
+              renderer.triggerSquash(b.uid);
               sim.unveilBuilding(b.uid);
               hud.inspectSelection = null;
               hud.refreshAll();
               return;
             }
-            const bItemEarly = getCatalogItem(b.itemId);
-            const isRipeCropHarvest = Boolean(
-              !sim.isVisitingNeighbor &&
-                bItemEarly?.isFarmlandPlot &&
-                b.cropId &&
-                b.cropReadyAt &&
-                Date.now() >= b.cropReadyAt
-            );
-            const isRipePastureHarvest = Boolean(
-              !sim.isVisitingNeighbor &&
-                bItemEarly?.isAnimalPasturePlot &&
-                b.pastureAnimalId &&
-                b.pastureReadyAt &&
-                Date.now() >= b.pastureReadyAt
-            );
-            if (!isRipeCropHarvest && !isRipePastureHarvest) {
-              renderer.triggerSquash(best.id);
-            }
+            renderer.triggerSquash(best.id);
             if (sim.isVisitingNeighbor) {
               const helpSt = sim.getVisitedBuildingHelpStatus(b);
               if (helpSt.canHelp) {
@@ -3341,8 +3622,10 @@ async function bootstrap(): Promise<void> {
                 }
                 if (sowRes.ok) {
                   const pt = getPlotScreenCenter(b);
+                  renderer.triggerSquash(b.uid);
                   sim.audio.playSwipeSowNote(0, computeStereoPan(pt.sx));
                   renderer.juiceFx.spawnHarvestBurstRing(pt.sx, pt.sy, '#4ade80');
+                  renderer.juiceFx.emitSeedScatter(pt.sx, pt.sy);
                 }
                 hud.showToast(sowRes.msg, sowRes.ok ? '🌱' : '🪙');
                 hud.inspectSelection = null;
@@ -3357,6 +3640,7 @@ async function bootstrap(): Promise<void> {
                 if (!b.cropId && prevPendingSowPlotUid === b.uid) {
                   hayDayOverlay.close();
                   hayDayOverlayCamSnap = null;
+                  sim.audio.playTactileWoodTap();
                   hud.inspectSelection = { kind: 'building', uid: b.uid };
                   hud.refreshAll();
                   return;
@@ -3365,6 +3649,7 @@ async function bootstrap(): Promise<void> {
                 hud.closeSeedTray();
                 hud.closePastureTray();
                 hud.inspectSelection = null;
+                sim.audio.playTactileWoodTap();
                 hayDayOverlay.openPlotWheel(b.uid, e.clientX, e.clientY);
                 snapshotOverlayCam();
                 hud.refreshAll();
@@ -3383,33 +3668,42 @@ async function bootstrap(): Promise<void> {
                 return;
               }
               if (!b.cropId) {
+                sim.audio.playTactileWoodTap();
                 hud.openSeedTray(undefined, b.uid);
                 return;
               }
             } else if (
               bItem?.isAnimalPasturePlot &&
               b.pastureAnimalId &&
-              b.pastureReadyAt &&
-              Date.now() >= b.pastureReadyAt
+              Date.now() >= b.constructEndsAt
             ) {
-              sim.harvestAnimalPasture(b.uid);
-              hud.inspectSelection = null;
-              hud.refreshAll();
-              return;
-            } else if (
-              bItem?.isAnimalPasturePlot &&
-              b.pastureAnimalId &&
-              b.pastureReadyAt &&
-              Date.now() < b.pastureReadyAt &&
-              !b.pastureFedBoost
-            ) {
-              const feedRes = sim.feedAnimalPasture(b.uid);
-              if (feedRes.ok) {
-                renderer.notifyJuice('harvest', best.sx, best.sy);
+              if (
+                !sim.strollModeActive &&
+                !hud.activeSeedCropId &&
+                !hud.activePastureAnimalId
+              ) {
+                hud.clearBuildToolModes();
+                hud.closeSeedTray();
+                hud.closePastureTray();
+                hud.inspectSelection = null;
+                sim.audio.playTactileWoodTap();
+                hayDayOverlay.openPastureWheel(b.uid, e.clientX, e.clientY);
+                snapshotOverlayCam();
+                hud.refreshAll();
+                return;
               }
-              hud.inspectSelection = null;
-              hud.refreshAll();
-              return;
+              if (b.pastureReadyAt && Date.now() >= b.pastureReadyAt) {
+                applyHayDayToolToPlot(b, 'pasture_harvest', null, 0);
+                hud.inspectSelection = null;
+                hud.refreshAll();
+                return;
+              }
+              if (b.pastureReadyAt && Date.now() < b.pastureReadyAt && !b.pastureFedBoost) {
+                applyHayDayToolToPlot(b, 'feed', null, 0);
+                hud.inspectSelection = null;
+                hud.refreshAll();
+                return;
+              }
             } else if (
               bItem?.isAnimalPasturePlot &&
               !b.pastureAnimalId &&
@@ -3417,13 +3711,19 @@ async function bootstrap(): Promise<void> {
             ) {
               if (hud.activePastureAnimalId) {
                 const stockRes = sim.stockAnimalOnPasture(b.uid, hud.activePastureAnimalId);
+                if (stockRes.ok) {
+                  renderer.triggerSquash(b.uid);
+                  sim.audio.playSwipeSowNote(0, computeStereoPan(best.sx));
+                }
                 hud.showToast(stockRes.msg, stockRes.ok ? '🐾' : '🪙');
                 hud.inspectSelection = null;
                 hud.refreshAll();
               } else if (prevPendingStockPastureUid === b.uid) {
+                sim.audio.playTactileWoodTap();
                 hud.inspectSelection = { kind: 'building', uid: b.uid };
                 hud.refreshAll();
               } else {
+                sim.audio.playTactileWoodTap();
                 hud.openPastureTray(undefined, b.uid);
               }
               return;
@@ -3438,13 +3738,15 @@ async function bootstrap(): Promise<void> {
                   best.sy
                 );
               }
+            } else {
+              sim.audio.playTactileWoodTap();
             }
           }
           hud.clearBuildToolModes();
           hud.closeSeedTray();
           hud.closePastureTray();
           hud.inspectSelection = { kind: 'building', uid: best.id };
-          const cRect = canvas.getBoundingClientRect();
+          const cRect = getCachedCanvasRect();
           if (best.sy > cRect.height - 190) {
             cam.y += (best.sy - (cRect.height - 210)) / cam.zoom;
           }
@@ -3493,7 +3795,7 @@ async function bootstrap(): Promise<void> {
       }
       introGlide = null;
       camDirector.cancel();
-      const rect = canvas.getBoundingClientRect();
+      const rect = getCachedCanvasRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
 
@@ -3590,8 +3892,9 @@ async function bootstrap(): Promise<void> {
     }
   };
   syncOpenDialogFlags();
+  let dlgObserver: MutationObserver | null = null;
   if (typeof MutationObserver !== 'undefined') {
-    const dlgObserver = new MutationObserver(() => {
+    dlgObserver = new MutationObserver(() => {
       syncOpenDialogFlags();
     });
     for (const d of allModalDialogs) {
@@ -3604,6 +3907,8 @@ async function bootstrap(): Promise<void> {
   let lastWorldRenderMs = 0;
   let fullscreenBgSimAccumSec = 0;
   let soundscapeAccumSec = 0.25;
+  let lastDprStepDownMs = 0;
+  const DPR_UPWARD_COOLDOWN_MS = 5000;
   const minimapWrapEl = hud.root.querySelector('#minimapWrap') as HTMLElement | null;
 
   function frame(now: number): void {
@@ -3625,11 +3930,21 @@ async function bootstrap(): Promise<void> {
       if (minimapFrame % 90 === 0 && minimapFrame > 0) {
         const health = telemetry.getHealthReport();
         const targetFps = minFrameMs > 0 ? 30 : 60;
-        renderer.adaptiveDprCap = computeAdaptiveDprCap(
+        const nextCap = computeAdaptiveDprCap(
           health.p5LowFps,
           isTouchDevice,
           targetFps
         );
+        if (nextCap < renderer.adaptiveDprCap) {
+          renderer.adaptiveDprCap = nextCap;
+          lastDprStepDownMs = now;
+        } else if (
+          nextCap > renderer.adaptiveDprCap &&
+          now - lastDprStepDownMs >= DPR_UPWARD_COOLDOWN_MS
+        ) {
+          renderer.adaptiveDprCap = nextCap;
+          lastDprStepDownMs = now;
+        }
       }
     }
 
@@ -3928,6 +4243,7 @@ async function bootstrap(): Promise<void> {
             directGpuCanvas.style.display = wantWebgl2 ? 'block' : 'none';
           }
           if (wantWebgl2) {
+            renderer.releaseGroundCache();
             canvas.style.position = 'relative';
             canvas.style.zIndex = '1';
             canvas.style.background = 'transparent';
@@ -3974,7 +4290,7 @@ async function bootstrap(): Promise<void> {
           } else {
             ptrWorldScratch.active = false;
           }
-          const worldShake = gpuMode === 'webgl2' ? renderer.tickJuice(dt) : { x: 0, y: 0 };
+          const worldShake = gpuMode === 'webgl2' ? renderer.tickJuice(dt) : ZERO_WORLD_SHAKE;
           gpuWorldRenderer.renderFrame(
             sim,
             cam,
@@ -4067,6 +4383,7 @@ async function bootstrap(): Promise<void> {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      keysPressed.clear();
       if (mainRafId) {
         cancelAnimationFrame(mainRafId);
         mainRafId = 0;
@@ -4086,6 +4403,19 @@ async function bootstrap(): Promise<void> {
 
   const saveNow = () => { sim.saveToStorage(); void flushFarmSave(); };
   window.addEventListener('pagehide', saveNow);
+  window.addEventListener('pagehide', (ev) => {
+    if (!ev.persisted) {
+      if (mainRafId) {
+        cancelAnimationFrame(mainRafId);
+        mainRafId = 0;
+      }
+      dlgObserver?.disconnect();
+      dlgObserver = null;
+      gpuWorldRenderer?.destroy();
+      gpuWorldRenderer = null;
+      renderer.destroy();
+    }
+  });
   window.addEventListener('beforeunload', saveNow);
 
 }

@@ -39,6 +39,14 @@ import {
   TILE_H,
   TILE_W,
 } from './isometric';
+import {
+  createBeastLocomotionPose,
+  evaluateMovingBeastPose,
+  getBeastAnimationSet,
+  resolveEscapedSpeciesBaseKey,
+} from './beastLocomotion';
+
+const ESCAPED_BEAST_POSE_SCRATCH = createBeastLocomotionPose();
 import { SpriteRegistry } from './spriteLoader';
 import type { SkeletalEntityPose } from '../render/spine/spineAdapter';
 import {
@@ -323,18 +331,19 @@ export function entitiesSortDrawablesTopological(self: IsometricRenderer, items:
 
     const ordered: TopologicalDrawCmd[] = [];
     const emitted = new Uint8Array(n);
+    let head = 0;
 
-    while (ready.length > 0) {
-      const cur = ready.shift()!;
+    while (head < ready.length) {
+      const cur = ready[head++];
       emitted[cur] = 1;
       ordered.push(items[cur]);
       for (let k = start[cur]; k < start[cur + 1]; k++) {
         const nxt = next[k];
         inDeg[nxt]--;
         if (inDeg[nxt] === 0) {
-          // Binary insert by tie-breaker depth
+          // Binary insert by tie-breaker depth within active slice [head..ready.length)
           const d = items[nxt].depth;
-          let lo = 0;
+          let lo = head;
           let hi = ready.length;
           while (lo < hi) {
             const mid = (lo + hi) >> 1;
@@ -412,37 +421,33 @@ export function entitiesDrawEscapedCreature(self: IsometricRenderer, id: string,
     ctx.ellipse(sx, sy - 3 * zoom, pulse * zoom, pulse * 0.55 * zoom, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    const hop = Math.abs(Math.sin(self.tick * 0.22)) * 6 * zoom;
-    const poseOn = !self.reducedMotion && Math.floor(self.tick / 18) % 2 === 1;
-    const spKey =
-      species === 'dragon'
-        ? poseOn
-          ? 'beast_dragon_roar'
-          : 'beast_dragon'
-        : species === 'hippogriff'
-          ? poseOn
-            ? 'beast_hippogriff_bow'
-            : 'beast_hippogriff'
-          : species === 'unicorn'
-            ? poseOn
-              ? 'beast_unicorn_prance'
-              : 'beast_unicorn'
-            : species === 'thestral'
-              ? poseOn
-                ? 'beast_thestral_wings'
-                : 'beast_thestral'
-              : species === 'phoenix'
-                ? poseOn
-                  ? 'beast_phoenix_soar'
-                  : 'beast_phoenix'
-                : poseOn
-                  ? 'beast_niffler_play'
-                  : 'beast_niffler';
-    const sp = self.sprites.get(spKey);
+    const baseKey = resolveEscapedSpeciesBaseKey(species);
+    const animSet = getBeastAnimationSet(baseKey);
+    const walkPhase = self.tick * 0.24;
+    const wantsLeft = Math.sin(self.tick * 0.04) < 0;
+    const pose = evaluateMovingBeastPose(
+      baseKey,
+      walkPhase,
+      true,
+      wantsLeft,
+      self.reducedMotion,
+      ESCAPED_BEAST_POSE_SCRATCH
+    );
+    const primarySp = self.sprites.get(pose.spriteKey);
+    const sp = primarySp ?? self.sprites.get(baseKey);
+    const effFlipX = primarySp
+      ? pose.flipX
+      : wantsLeft !== (animSet?.idleFacingLeft ?? false);
+    const hop = pose.liftY * zoom;
     if (sp) {
-      const h = 32 * zoom;
-      const w = h * (sp.width / sp.height);
-      ctx.drawImage(sp, sx - w * 0.5, sy - h - hop, w, h);
+      const h = 34 * zoom * pose.scaleY;
+      const w = 34 * zoom * (sp.width / sp.height) * pose.scaleX;
+      ctx.save();
+      ctx.translate(sx, sy - hop);
+      if (pose.rotRad !== 0) ctx.rotate(pose.rotRad);
+      if (effFlipX) ctx.scale(-1, 1);
+      ctx.drawImage(sp, -w * 0.5, -h, w, h);
+      ctx.restore();
     }
 
     ctx.font = '700 12px "Be Vietnam Pro", sans-serif';
@@ -613,8 +618,53 @@ export function entitiesDrawValleyVillager(self: IsometricRenderer,
     }
 }
 
+const MAX_GLOW_STAMP_CACHE = 48;
+const GLOW_STAMP_SIZE = 64;
+const glowStampCache = new Map<string, HTMLCanvasElement>();
+
+function getOrCreateRadialGlowStamp(color: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = glowStampCache.get(color);
+  if (cached) return cached;
+  try {
+    const c = document.createElement('canvas');
+    c.width = GLOW_STAMP_SIZE;
+    c.height = GLOW_STAMP_SIZE;
+    const gctx = c.getContext('2d');
+    if (!gctx || typeof gctx.createRadialGradient !== 'function') return null;
+    const half = GLOW_STAMP_SIZE * 0.5;
+    const g = gctx.createRadialGradient(half, half, 1, half, half, half);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, GLOW_STAMP_SIZE, GLOW_STAMP_SIZE);
+    if (glowStampCache.size >= MAX_GLOW_STAMP_CACHE) {
+      const oldestKey = glowStampCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        const evicted = glowStampCache.get(oldestKey);
+        if (evicted) {
+          evicted.width = 1;
+          evicted.height = 1;
+        }
+        glowStampCache.delete(oldestKey);
+      }
+    }
+    glowStampCache.set(color, c);
+    return c;
+  } catch {
+    return null;
+  }
+}
+
 export function entitiesDrawRadialGlow(self: IsometricRenderer, x: number, y: number, r: number, color: string): void {
     if (r <= 1) return;
+    if (typeof self.ctx.drawImage === 'function') {
+      const stamp = getOrCreateRadialGlowStamp(color);
+      if (stamp) {
+        self.ctx.drawImage(stamp, x - r, y - r, r * 2, r * 2);
+        return;
+      }
+    }
     const g = self.ctx.createRadialGradient(x, y, 1, x, y, r);
     g.addColorStop(0, color);
     g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -790,10 +840,11 @@ export function entitiesDrawWeatherParticles(self: IsometricRenderer,
       ctx.strokeStyle = isStorm ? 'rgba(226, 232, 240, 0.52)' : 'rgba(186, 230, 253, 0.45)';
       ctx.lineWidth = isStorm ? 1.5 : 1.2;
       ctx.beginPath();
+      const fScale = self.frameTimeScale || 1;
       for (let i = 0; i < count; i++) {
         const r = self.rainStreaks[i];
-        r.y = (r.y + r.speed * (isStorm ? 1.35 : 1.0)) % 1;
-        r.x = (r.x - r.speed * 0.22 + 1) % 1;
+        r.y = (r.y + r.speed * (isStorm ? 1.35 : 1.0) * fScale) % 1;
+        r.x = (r.x - r.speed * 0.22 * fScale + 1) % 1;
         const rx = r.x * viewW;
         const ry = r.y * viewH;
         ctx.moveTo(rx, ry);
@@ -832,7 +883,7 @@ export function entitiesDrawWeatherParticles(self: IsometricRenderer,
       ctx.fillStyle = `rgba(248, 250, 252, ${self.lightningFlashAlpha})`;
       ctx.fillRect(0, 0, viewW, viewH);
       ctx.restore();
-      self.lightningFlashAlpha *= 0.84;
+      self.lightningFlashAlpha *= Math.pow(0.84, self.frameTimeScale || 1);
     }
 
     // 3. Snowflakes, Winter Crystal Dust, Sunlit Dandelion Pollen Motes & Golden Nighttime Fireflies
@@ -867,7 +918,7 @@ export function entitiesDrawWeatherParticles(self: IsometricRenderer,
 
     if (!isSnow && !isGentleWinterSnow && !showFireflies && !showSunPollen) return;
 
-    const dpr = typeof window !== 'undefined' ? Math.min(2.5, window.devicePixelRatio || 1) : 1;
+    const dpr = Math.min(2.5, self.dpr || 1);
     const particleBudget = computeWeatherParticleBudget(dpr, Math.max(viewW, self.canvas.width));
     const rawLimit = Math.min(self.particles.length, particleBudget);
     const particleLimit = isGentleWinterSnow
@@ -875,6 +926,7 @@ export function entitiesDrawWeatherParticles(self: IsometricRenderer,
       : showSunPollen && !showFireflies
         ? Math.min(28, rawLimit)
         : rawLimit;
+    const fScale = self.frameTimeScale || 1;
 
     ctx.save();
     for (let i = 0; i < particleLimit; i++) {
@@ -886,9 +938,9 @@ export function entitiesDrawWeatherParticles(self: IsometricRenderer,
         : isGentleWinterSnow
           ? 0.82
           : 1.05;
-      p.y = (p.y + (fallingSnow ? p.vy * snowSpeedMult : -p.vy * 0.45) + 1) % 1;
+      p.y = (p.y + (fallingSnow ? p.vy * snowSpeedMult : -p.vy * 0.45) * fScale + 1) % 1;
       const swayAmp = fallingSnow ? (isForegroundBokehFlake ? 0.0011 : 0.00075) : 0.0005;
-      p.x = (p.x + p.vx + Math.sin(self.tick * 0.02 + p.r + i * 0.7) * swayAmp + 1) % 1;
+      p.x = (p.x + (p.vx + Math.sin(self.tick * 0.02 + p.r + i * 0.7) * swayAmp) * fScale + 1) % 1;
 
       if (fallingSnow) {
         const sx = p.x * viewW;
@@ -1248,84 +1300,270 @@ export function entitiesDrawAndTickOwlPostEvent(self: IsometricRenderer,
         const groundScreen = gridToScreen(curGx, curGy, cam, viewW, viewH, 0);
 
         if (owlScreen.sx >= -90 && owlScreen.sx <= viewW + 90 && owlScreen.sy >= -90 && owlScreen.sy <= viewH + 90) {
+          const isWinter =
+            typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
+          const flap = self.reducedMotion ? 0.3 : Math.sin(now * 0.018);
+          const shadowExpand = 1 + Math.abs(flap) * 0.16;
+
           ctx.save();
-          // Soft gliding shadow on the sunlit meadow below
-          ctx.fillStyle = 'rgba(42, 64, 32, 0.18)';
+          // Soft volumetric gliding shadow on snow / sunlit meadow below
+          ctx.fillStyle = isNight
+            ? 'rgba(10, 18, 36, 0.24)'
+            : isWinter
+              ? 'rgba(62, 92, 134, 0.17)'
+              : 'rgba(42, 64, 32, 0.18)';
           ctx.beginPath();
-          ctx.ellipse(groundScreen.sx, groundScreen.sy, 14 * zoom, 6.5 * zoom, -0.2, 0, Math.PI * 2);
+          if (typeof ctx.ellipse === 'function') {
+            ctx.ellipse(
+              groundScreen.sx,
+              groundScreen.sy,
+              14.5 * zoom * shadowExpand,
+              6.2 * zoom,
+              -0.2,
+              0,
+              Math.PI * 2
+            );
+          } else {
+            ctx.arc(groundScreen.sx, groundScreen.sy, 10 * zoom, 0, Math.PI * 2);
+          }
           ctx.fill();
 
-          const flap = self.reducedMotion ? 0.3 : Math.sin(now * 0.018);
           ctx.translate(owlScreen.sx, owlScreen.sy);
           const s = Math.max(0.75, zoom * 0.95);
-          ctx.scale(s, s);
+          ctx.scale?.(s, s);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
 
-          // Carried parcel before drop
+          const mkLinGrad = (
+            x0: number,
+            y0: number,
+            x1: number,
+            y1: number,
+            stops: ReadonlyArray<readonly [number, string]>,
+            fallback: string
+          ): string | CanvasGradient => {
+            if (typeof ctx.createLinearGradient !== 'function') return fallback;
+            try {
+              const g = ctx.createLinearGradient(x0, y0, x1, y1);
+              for (const [o, c] of stops) g.addColorStop(o, c);
+              return g;
+            } catch {
+              return fallback;
+            }
+          };
+
+          // Subtle golden envelope gleam & carried Hogwarts letter parcel before drop
           if (!self.owlFlight.dropped && !sim.isHeadmasterPreview) {
-            ctx.fillStyle = '#fdf4dc';
-            ctx.strokeStyle = '#4a2c16';
-            ctx.lineWidth = 1.8;
+            entitiesDrawRadialGlow(self, 0, 11.5, 13, 'rgba(254, 240, 138, 0.42)');
+            ctx.fillStyle = mkLinGrad(
+              -6,
+              7,
+              6,
+              16,
+              [
+                [0, '#fffdf5'],
+                [0.65, '#f8ebd0'],
+                [1, '#e6ce9f'],
+              ],
+              '#fdf4dc'
+            );
+            ctx.strokeStyle = 'rgba(107, 75, 50, 0.78)';
+            ctx.lineWidth = 0.85;
             ctx.beginPath();
-            ctx.roundRect(-6, 7, 12, 9, 2.5);
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(-6, 7, 12, 8.5, 2.2);
+            } else if (typeof ctx.rect === 'function') {
+              ctx.rect(-6, 7, 12, 8.5);
+            } else {
+              ctx.moveTo(-6, 7);
+              ctx.lineTo?.(6, 7);
+              ctx.lineTo?.(6, 15.5);
+              ctx.lineTo?.(-6, 15.5);
+              ctx.closePath?.();
+            }
             ctx.fill();
             ctx.stroke();
+
+            // Scarlet ribbon + golden wax seal gleam
             ctx.strokeStyle = '#c83e37';
+            ctx.lineWidth = 1.05;
             ctx.beginPath();
-            ctx.moveTo(0, 7);
-            ctx.lineTo(0, 16);
+            ctx.moveTo(0, 7.2);
+            ctx.lineTo(0, 15.3);
+            ctx.moveTo(-5.6, 11.2);
+            ctx.lineTo(5.6, 11.2);
             ctx.stroke();
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(0, 11.2, 1.55, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(-0.45, 10.8, 0.55, 0, Math.PI * 2);
+            ctx.fill();
           }
 
-          // Back wing
-          ctx.fillStyle = '#eef2f6';
-          ctx.strokeStyle = '#4a2c16';
-          ctx.lineWidth = 2;
+          // Layered back wing (cool misty-dove feather shading + delicate sepia feather tips)
+          ctx.fillStyle = mkLinGrad(
+            -4,
+            -12 * flap - 4,
+            -26,
+            4,
+            [
+              [0, '#f4f0e8'],
+              [0.55, '#dfe6f0'],
+              [1, '#c3d0e0'],
+            ],
+            '#dfe6f0'
+          );
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.62)';
+          ctx.lineWidth = 0.85;
           ctx.beginPath();
-          ctx.moveTo(-4, -2);
-          ctx.quadraticCurveTo(-22, -16 * flap - 6, -28, -10 * flap + 2);
-          ctx.quadraticCurveTo(-16, 4, -3, 3);
+          ctx.moveTo(-3, -2);
+          ctx.quadraticCurveTo(-19, -15 * flap - 6, -27, -9 * flap + 1.5);
+          ctx.quadraticCurveTo(-21, -2 * flap + 3.5, -14, 2.8);
+          ctx.quadraticCurveTo(-8, 4.2, -2.5, 2.8);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Plump storybook snowy owl body & head
-          ctx.fillStyle = '#fffdf7';
+          // Soft fanned snowy tail feathers
+          ctx.fillStyle = mkLinGrad(
+            -10,
+            0,
+            -19,
+            6,
+            [
+              [0, '#faf5ea'],
+              [1, '#d8e0eb'],
+            ],
+            '#ece8df'
+          );
           ctx.beginPath();
-          ctx.ellipse(0, 1, 11, 8.5, 0.15, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(8, -4, 6.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Front wing
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(2, 0);
-          ctx.quadraticCurveTo(-12, -20 * flap - 8, -20, -13 * flap + 4);
-          ctx.quadraticCurveTo(-6, 7, 4, 4);
+          ctx.moveTo(-8, 0.5);
+          ctx.quadraticCurveTo(-15.5, 2.2, -18.5, 5.2);
+          ctx.quadraticCurveTo(-13.5, 6.2, -7.5, 4.4);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Warm amber eyes & tiny beak
+          // Volumetric plump Snowy Owl body (warm sunlit ivory crown -> parchment cream -> cool under-belly shadow)
+          ctx.fillStyle = mkLinGrad(
+            0,
+            -8,
+            0,
+            10,
+            [
+              [0, '#ffffff'],
+              [0.52, '#faf4e8'],
+              [1, '#d5dee9'],
+            ],
+            '#faf4e8'
+          );
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.68)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          if (typeof ctx.ellipse === 'function') {
+            ctx.ellipse(0, 1, 11.2, 8.2, 0.14, 0, Math.PI * 2);
+          } else {
+            ctx.arc(0, 1, 9.4, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+
+          // Subtle snowy-owl sepia breast feather flecks
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.34)';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(-3.5, 2.2);
+          ctx.lineTo(-1.2, 2.8);
+          ctx.moveTo(0.8, 3.6);
+          ctx.lineTo(3.0, 3.9);
+          ctx.moveTo(-5.2, 4.5);
+          ctx.lineTo(-3.1, 4.9);
+          ctx.stroke();
+
+          // Rounded snowy owl head with warm crown highlight & soft sepia rim
+          ctx.fillStyle = mkLinGrad(
+            6,
+            -11,
+            11,
+            2,
+            [
+              [0, '#ffffff'],
+              [0.65, '#fcf7ec'],
+              [1, '#dde4ee'],
+            ],
+            '#fffdf7'
+          );
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.68)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.arc(8.2, -3.8, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Layered volumetric front wing (sunlit ivory leading edge -> warm parchment coverts -> fine sepia feather tips)
+          ctx.fillStyle = mkLinGrad(
+            2,
+            -16 * flap - 6,
+            -18,
+            6,
+            [
+              [0, '#ffffff'],
+              [0.58, '#f8f1e2'],
+              [1, '#d7e0ec'],
+            ],
+            '#ffffff'
+          );
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.72)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(2.4, -0.4);
+          ctx.quadraticCurveTo(-11, -19 * flap - 7.5, -20.5, -12.5 * flap + 3.2);
+          ctx.quadraticCurveTo(-14.5, -3.5 * flap + 5.6, -7.2, 5.2);
+          ctx.quadraticCurveTo(-1.5, 6.0, 4.2, 3.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Delicate sepia primary wing-tip feather accents (#6b4b32)
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.56)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(-14.5, -9.2 * flap + 1.8);
+          ctx.lineTo(-18.2, -11.2 * flap + 3.0);
+          ctx.moveTo(-10.8, -5.8 * flap + 2.8);
+          ctx.lineTo(-14.4, -7.4 * flap + 4.0);
+          ctx.moveTo(-6.8, -2.6 * flap + 3.4);
+          ctx.lineTo(-9.8, -3.6 * flap + 4.4);
+          ctx.stroke();
+
+          // Expressive warm amber eyes with white catchlight & sculpted golden-ochre beak
           ctx.fillStyle = '#f59e0b';
           ctx.beginPath();
-          ctx.arc(10.5, -4.8, 1.7, 0, Math.PI * 2);
+          ctx.arc(10.6, -4.5, 1.65, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#4a2c16';
           ctx.beginPath();
-          ctx.arc(10.8, -4.8, 0.8, 0, Math.PI * 2);
+          ctx.arc(10.9, -4.5, 0.82, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#d97706';
+          ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.moveTo(14, -4);
-          ctx.lineTo(17.5, -2.5);
-          ctx.lineTo(13.8, -1.5);
+          ctx.arc(10.35, -5.0, 0.42, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#d97706';
+          ctx.strokeStyle = 'rgba(107, 75, 50, 0.65)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(13.6, -3.9);
+          ctx.lineTo(17.2, -2.5);
+          ctx.lineTo(13.6, -1.5);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
 
           ctx.restore();
         }

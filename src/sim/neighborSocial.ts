@@ -1,5 +1,5 @@
 import { getCatalogItem } from '../data/catalog';
-import { ZONES } from '../data/zones';
+import { GRID_SIZE, ZONES } from '../data/zones';
 import {
   CatalogItem,
   FarmCropId,
@@ -193,9 +193,108 @@ export function clearNeighborSocialExtrasCache(): void {
   neighborSocialExtrasByCanonicalId.clear();
 }
 
+const PERSISTENCE_EMERGENCY_COMPACT_BYTES = 850_000;
+const MAX_SUDOKU_UNDO_STACK_PERSISTED = 15;
+
+function measureUtf8Bytes(str: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(str).length;
+  }
+  return str.length * 2;
+}
+
+function isValidGridCoordKey(key: string): boolean {
+  const m = /^(\d+),(\d+)$/.exec(key);
+  if (!m) return false;
+  const gx = Number(m[1]);
+  const gy = Number(m[2]);
+  return Number.isInteger(gx) && Number.isInteger(gy) && gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE;
+}
+
+function pruneTileOverridesForPersistence(
+  raw: GameState['tileOverrides'] | undefined
+): GameState['tileOverrides'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: GameState['tileOverrides'] = {};
+  for (const [key, ov] of Object.entries(raw)) {
+    if (!ov || typeof ov !== 'object' || !isValidGridCoordKey(key)) continue;
+    const clean: TileOverrideData = {};
+    if (ov.terrain) clean.terrain = ov.terrain;
+    if (ov.path && ov.path !== 'none') clean.path = ov.path;
+    if (typeof ov.elevation === 'number' && Number.isFinite(ov.elevation) && ov.elevation > 0) {
+      clean.elevation = Math.min(3, Math.round(ov.elevation));
+    }
+    if (ov.coasterTrack) clean.coasterTrack = true;
+    if (ov.zooFence) clean.zooFence = true;
+    if (ov.hasLitter) clean.hasLitter = true;
+    if (Object.keys(clean).length > 0) {
+      out[key] = clean;
+    }
+  }
+  return out;
+}
+
+function prunePlotSoilStateForPersistence(
+  raw: GameState['plotSoilState'],
+  buildings: PlacedBuilding[]
+): GameState['plotSoilState'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const farmlandCoords = new Set<string>();
+  for (const b of buildings) {
+    const it = getCatalogItem(b.itemId);
+    if (it?.isFarmlandPlot) {
+      farmlandCoords.add(`${b.gx},${b.gy}`);
+    }
+  }
+  const out: NonNullable<GameState['plotSoilState']> = {};
+  for (const [k, entry] of Object.entries(raw)) {
+    if (!entry || typeof entry !== 'object' || !isValidGridCoordKey(k)) continue;
+    if (!farmlandCoords.has(k)) continue;
+    const hasCustomTier = typeof entry.soilTier === 'number' && entry.soilTier > 1;
+    const hasFatigue = typeof entry.fatigueStep === 'number' && entry.fatigueStep > 0;
+    const hasFamily = Boolean(entry.lastFamily);
+    if (!hasCustomTier && !hasFatigue && !hasFamily) continue;
+    out[k] = entry;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function trimQuizSrsBoxesForCompaction(
+  quiz: GameState['languageQuiz'],
+  maxSrsPerLang: number,
+  maxRecentPerLang: number
+): GameState['languageQuiz'] {
+  if (!quiz || !quiz.profiles) return quiz;
+  const nextProfiles = { ...quiz.profiles };
+  for (const [lang, prof] of Object.entries(quiz.profiles)) {
+    if (!prof || typeof prof !== 'object') continue;
+    const recentIds = Array.isArray(prof.recentIds) ? prof.recentIds.slice(-maxRecentPerLang) : [];
+    let srsBoxes = prof.srsBoxes;
+    if (srsBoxes && typeof srsBoxes === 'object') {
+      const entries = Object.entries(srsBoxes);
+      if (entries.length > maxSrsPerLang) {
+        const learning = entries
+          .filter(([, v]) => (v?.box ?? 1) < 5)
+          .sort((a, b) => (a[1]?.dueAtTurn ?? 0) - (b[1]?.dueAtTurn ?? 0));
+        const mastered = entries
+          .filter(([, v]) => (v?.box ?? 1) >= 5)
+          .sort((a, b) => (b[1]?.dueAtTurn ?? 0) - (a[1]?.dueAtTurn ?? 0));
+        srsBoxes = Object.fromEntries([...learning, ...mastered].slice(0, maxSrsPerLang));
+      }
+    }
+    nextProfiles[lang as keyof typeof nextProfiles] = {
+      ...prof,
+      recentIds,
+      srsBoxes,
+    };
+  }
+  return { ...quiz, profiles: nextProfiles };
+}
+
 /**
- * Tách bản đồ bạn bè nặng (`valleyBuildings` / `valleyTileOverrides`) sang bộ nhớ đệm phiên chạy
- * và gộp bảo toàn `unknownBuildings` trước khi serialize bản lưu (tránh HTTP 413 & trần 1 MiB).
+ * Tách bản đồ bạn bè nặng (`valleyBuildings` / `valleyTileOverrides`) sang bộ nhớ đệm phiên chạy,
+ * dọn dữ liệu rác (`tileOverrides`, `plotSoilState`, session chết, `undoStack`), gộp bảo toàn `unknownBuildings`,
+ * và nén đa tầng khẩn cấp khi vượt 850 KB để tránh vĩnh viễn chạm trần `MAX_SAVE_BYTES` (1 MiB).
  */
 export function prepareGameStateForPersistence(state: GameState): GameState {
   const baseBuildings = Array.isArray(state.buildings) ? state.buildings : [];
@@ -229,14 +328,151 @@ export function prepareGameStateForPersistence(state: GameState): GameState {
     }
   }
 
-  if (mergedBuildings === state.buildings && slimSocial === state.neighborSocial) {
-    return state;
+  // 1. Prune empty/default/out-of-bounds tileOverrides & orphaned plotSoilState
+  const prunedTileOverrides = pruneTileOverridesForPersistence(state.tileOverrides);
+  const prunedPlotSoilState = prunePlotSoilStateForPersistence(state.plotSoilState, mergedBuildings);
+
+  // 2. Strip dead legacy chessSession/caroSession when arcadeDisciplineRev >= 2 & cap sudokuSession.undoStack <= 15
+  let nextPuzzleArcade = state.puzzleArcade;
+  if (nextPuzzleArcade && typeof nextPuzzleArcade === 'object') {
+    let paChanged = false;
+    let nextCaro = nextPuzzleArcade.caroSession;
+    let nextChess = nextPuzzleArcade.chessSession;
+    let nextSudoku = nextPuzzleArcade.sudokuSession;
+    if ((nextPuzzleArcade.arcadeDisciplineRev ?? 0) >= 2) {
+      // Strip dead legacy caroSession/chessSession once superseded by minesSession/fishingSession or mismatched stage
+      if (
+        nextCaro !== null &&
+        nextCaro !== undefined &&
+        (Boolean(nextPuzzleArcade.minesSession) ||
+          (typeof nextCaro.stage === 'number' && nextCaro.stage !== nextPuzzleArcade.caroStage))
+      ) {
+        nextCaro = null;
+        paChanged = true;
+      }
+      if (
+        nextChess !== null &&
+        nextChess !== undefined &&
+        (Boolean(nextPuzzleArcade.fishingSession) ||
+          (typeof nextChess.stage === 'number' && nextChess.stage !== nextPuzzleArcade.chessStage))
+      ) {
+        nextChess = null;
+        paChanged = true;
+      }
+    }
+    if (
+      nextSudoku &&
+      Array.isArray(nextSudoku.undoStack) &&
+      nextSudoku.undoStack.length > MAX_SUDOKU_UNDO_STACK_PERSISTED
+    ) {
+      nextSudoku = {
+        ...nextSudoku,
+        undoStack: nextSudoku.undoStack.slice(-MAX_SUDOKU_UNDO_STACK_PERSISTED),
+      };
+      paChanged = true;
+    }
+    if (paChanged) {
+      nextPuzzleArcade = {
+        ...nextPuzzleArcade,
+        caroSession: nextCaro,
+        chessSession: nextChess,
+        sudokuSession: nextSudoku,
+      };
+    }
   }
-  return {
+
+  let compacted: GameState = {
     ...state,
     buildings: mergedBuildings,
+    tileOverrides: prunedTileOverrides,
+    plotSoilState: prunedPlotSoilState,
     neighborSocial: slimSocial,
+    puzzleArcade: nextPuzzleArcade,
   };
+
+  // 3. Emergency multi-stage compactor when serialized UTF-8 byte length exceeds 850 KB
+  if (measureUtf8Bytes(JSON.stringify(compacted)) <= PERSISTENCE_EMERGENCY_COMPACT_BYTES) {
+    return compacted;
+  }
+
+  // Stage 1: trim logs/feed, regenerable newspaper/visitors, and recent quiz IDs
+  compacted = {
+    ...compacted,
+    dailyProphetNewspaper: undefined,
+    farmVisitors: undefined,
+    farmScore: compacted.farmScore
+      ? { ...compacted.farmScore, recentLog: (compacted.farmScore.recentLog ?? []).slice(0, 2) }
+      : undefined,
+    neighborSocial: compacted.neighborSocial
+      ? {
+          ...compacted.neighborSocial,
+          activityLog: (compacted.neighborSocial.activityLog ?? []).slice(0, 5),
+        }
+      : undefined,
+    languageQuiz: trimQuizSrsBoxesForCompaction(compacted.languageQuiz, 300, 50),
+  };
+  if (measureUtf8Bytes(JSON.stringify(compacted)) <= PERSISTENCE_EMERGENCY_COMPACT_BYTES) {
+    return compacted;
+  }
+
+  // Stage 2: drop inactive minigame sessions, cap SRS boxes further, trim preset pathMaps
+  const activeMode = compacted.puzzleArcade?.activeMode;
+  const stage2Presets = compacted.layoutPresets
+    ? (Object.fromEntries(
+        Object.entries(compacted.layoutPresets).map(([k, v]) => [
+          k,
+          v ? { ...v, pathMap: undefined } : v,
+        ])
+      ) as GameState['layoutPresets'])
+    : undefined;
+  compacted = {
+    ...compacted,
+    layoutPresets: stage2Presets,
+    match3: compacted.match3 ? { ...compacted.match3, activeSession: null } : compacted.match3,
+    puzzleArcade: compacted.puzzleArcade
+      ? {
+          ...compacted.puzzleArcade,
+          caroSession: null,
+          chessSession: null,
+          sudokuSession: activeMode === 'sudoku' ? compacted.puzzleArcade.sudokuSession : null,
+          minesSession: activeMode === 'caro' ? compacted.puzzleArcade.minesSession : null,
+          fishingSession: activeMode === 'chess' ? compacted.puzzleArcade.fishingSession : null,
+          onetSession: activeMode === 'blocks' ? compacted.puzzleArcade.onetSession : null,
+          jigsawSession: activeMode === 'jigsaw' ? compacted.puzzleArcade.jigsawSession : null,
+        }
+      : compacted.puzzleArcade,
+    languageQuiz: trimQuizSrsBoxesForCompaction(compacted.languageQuiz, 150, 20),
+  };
+  if (measureUtf8Bytes(JSON.stringify(compacted)) <= PERSISTENCE_EMERGENCY_COMPACT_BYTES) {
+    return compacted;
+  }
+
+  // Stage 3: drop remaining volatile sessions, logs, excess neighbors & SRS entries to stay strictly under 1 MiB
+  compacted = {
+    ...compacted,
+    farmScore: compacted.farmScore ? { ...compacted.farmScore, recentLog: [] } : undefined,
+    puzzleArcade: compacted.puzzleArcade
+      ? {
+          ...compacted.puzzleArcade,
+          sudokuSession: null,
+          caroSession: null,
+          chessSession: null,
+          minesSession: null,
+          fishingSession: null,
+          onetSession: null,
+          jigsawSession: null,
+        }
+      : compacted.puzzleArcade,
+    neighborSocial: compacted.neighborSocial
+      ? {
+          ...compacted.neighborSocial,
+          activityLog: [],
+          neighbors: (compacted.neighborSocial.neighbors ?? []).slice(0, 25),
+        }
+      : undefined,
+    languageQuiz: trimQuizSrsBoxesForCompaction(compacted.languageQuiz, 50, 10),
+  };
+  return compacted;
 }
 
 export const MAX_DAILY_FRIEND_HELPS = 5;
@@ -987,7 +1223,7 @@ export function resolveHpvnAvatarSrc(
 ): string {
   if (typeof url !== 'string' || !url.trim()) return '';
   const trimmed = url.trim();
-  if (!/^(\/|https?:\/\/|data:image\/)/i.test(trimmed)) return '';
+  if (!/^(\/|https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(trimmed)) return '';
   for (const prefix of HPVN_STORAGE_BUCKET_PREFIXES) {
     if (trimmed.startsWith(`${prefix}/`)) {
       return `${siteOrigin}/media${trimmed.slice(prefix.length)}`;

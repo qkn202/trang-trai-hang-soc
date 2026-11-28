@@ -11,21 +11,22 @@ Có **hai nhóm người làm việc song song** trên repo này:
 | Nhóm | Phạm vi | Không được đụng |
 |---|---|---|
 | **Agent / developer** | Toàn bộ `src/`, `public/paintings/`, `tools/`, config, build | — |
-| **Artist (người vẽ asset)** | **Chỉ** `public/sprites/*.png` | Mọi thứ trong `src/`, `tools/`, `dist/`, config |
+| **Artist (người vẽ asset)** | **Chỉ** `public/sprites/*.webp` | Mọi thứ trong `src/`, `tools/`, `dist/`, config |
 
 ### Nếu bạn là artist
-- Đọc [`ASSETS.md`](ASSETS.md) — toàn bộ style guide **Canon Hang Sóc × Playrix Township 2.5D Cozy Farm** (cùng quy chuẩn Plinth-Free), bảng màu, quy tắc kích thước, danh mục **172 sprite**.
-- Chỉ ghi đè file PNG trong `public/sprites/`, **giữ nguyên tên file**.
-- Chạy `node tools/validate-sprites.mjs` trước khi bàn giao (`172/172` sprite hợp lệ).
+- Đọc [`ASSETS.md`](ASSETS.md) — toàn bộ style guide **Canon Hang Sóc × Playrix Township 2.5D Cozy Farm** (cùng quy chuẩn Plinth-Free), bảng màu, quy tắc kích thước, danh mục **425 sprite WebP** (`public/sprites/*.webp`).
+- Chỉ ghi đè file WebP trong `public/sprites/`, **giữ nguyên tên file**.
+- Chạy `node tools/validate-sprites.mjs` trước khi bàn giao.
 - Xem trước hậu kỳ viền nâu tuỳ chọn bằng `python3 tools/preview-toon.py <file.png> out.png`.
 - **Không sửa** `src/engine/spriteLoader.ts` (danh sách key), `src/data/catalog.ts`, hay bất kỳ file `.ts` nào.
 - Nếu cần thêm sprite mới: báo lại để agent thêm key vào loader, không tự thêm.
 
 ### Nếu bạn là agent/dev
 - Được sửa mọi thứ trong `src/`.
-- **Không** sửa `public/sprites/*.png` (asset do artist lo) — trừ khi được yêu cầu rõ ràng.
+- **Không** sửa `public/sprites/*.webp` (asset do artist lo) — trừ khi được yêu cầu rõ ràng.
 - Không đổi tên file trong `public/sprites/`.
 - Khi thêm sprite mới: thêm key vào `SPRITE_KEYS` (`src/engine/spriteLoader.ts`) **và** thêm vào `REQUIRED` trong `tools/validate-sprites.mjs` (cập nhật cả `ASSETS.md`).
+- Base path phát hành trên HPVN: `/game/trang-trai-hang-soc/` (mọi đường dẫn asset tĩnh dùng `/game/trang-trai-hang-soc/sprites/<key>.webp` hoặc helper `iconHtml()` trong `src/hpvn/emoji.ts`).
 
 ---
 
@@ -38,11 +39,12 @@ congviengiaitri/
 ├── vitest.config.ts           # Cấu hình kiểm thử tự động Vitest
 ├── src/
 │   ├── main.ts                # Bootstrap, input loop, camera, build/place/unveil/greet logic, URL debug
-│   ├── styles/main.css        # Toàn bộ UI chrome, HUD 5 cụm neo Township, 5 sảnh khảo thí fullscreen, Học Viện Thần Chú & Đại Tiệc Mùa Gặt (tokens ở :root)
+│   ├── hpvn/                  # Cầu nối HPVN (/game/trang-trai-hang-soc/), safe-area host insets, bộ lọc emoji → sprite WebP (emoji.ts) & thanh màn chơi
+│   ├── styles/                # Tách CSS theo domain: main.css (< 8.500 dòng, tokens ở :root), hudAndMatch3.css, minigameHalls.css, puzzleArcadeBonus.css, leaderboardModal.css, hayDayDiegetic.css
 │   ├── engine/
 │   │   ├── isometric.ts       # Toạ độ lưới ↔ pixel, phép chiếu isometric, xoay 90°
 │   │   ├── renderer.ts        # Vẽ thung lũng sống động: cánh cối xay & guồng nước xoay, giàn giáo & băng khánh thành, dân làng đi dạo, ruộng 4 giai đoạn, mask12
-│   │   ├── spriteLoader.ts    # Nạp + cache 172 sprite 100% Plinth-Free, ghép rào liền mạch mask12, mipmap 0.5x, 1-bit alpha hit-test
+│   │   ├── spriteLoader.ts    # Nạp + cache 425 sprite WebP 100% Plinth-Free, ghép rào liền mạch mask12, mipmap 0.5x, 1-bit alpha hit-test
 │   │   ├── groundBlend.ts     # Hoà chân tường công trình tự nhiên vào thảm cỏ nắng ấm (PLINTH_KEYS rỗng 0 mục)
 │   │   ├── toon.ts            # Hậu kỳ tuỳ chọn Sunlit Storybook (mặc định tắt để giữ chất sơn 2.5D Playrix)
 │   │   ├── waterOutlines.ts   # Tách viền bờ hồ: loop bờ nước + Catmull-Rom + lớp bọt/sand
@@ -54,19 +56,21 @@ congviengiaitri/
 │   ├── sim/
 │   │   ├── simulation.ts      # Nguồn sự thật: Sao Phép Thuật, giờ xây & Lễ Cắt Băng Khánh Thành, Đại Tiệc Mùa Gặt 30 bậc, dân làng đi dạo, Kho Đỏ, Đơn Cú, xưởng, ruộng
 │   │   ├── neighborSocial.ts  # Sổ Hàng Xóm, thăm thung lũng 72×72, trợ giúp vườn/Đơn Cú & Giải Cứu Khảo Thí 1 lần/ngày/bạn
-│   │   ├── minigameLeaderboard.ts # Bảng xếp hạng riêng cho từng mini game (6 môn: Toàn Thung Lũng, Bạn Bè, Kỷ Lục Cá Nhân & đồng bộ Cloud KV)
+│   │   ├── minigameLeaderboard.ts # Bảng xếp hạng & Cúp 4 Nhà gồm 7 môn tính điểm (6 mini game: Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + Môn #7 Nông Trại / Mốc Vụ Mùa)
 │   │   ├── coaster.ts         # Đường ray & vị trí toa tàu phụ trợ
-│   │   ├── match3Engine.ts    # Engine Gác Xép Bùa Gặt Honeydukes 777 màn (trái cây, chong chóng, hũ mứt, sáp ong lan & Đại Trùm Mốc)
-│   │   ├── puzzleArcadeEngine.ts # Engine 4×777 màn + Đại Trùm Mốc + Gương Chiếu Hậu Pháp Thuật (Ngũ Ấn Đạo Tặc, Ma Trận Cửu Bảo Bối, Cờ Phù Thủy, Khảm Đá Cổ Ngữ)
-│   │   ├── chessAi.worker.ts  # Dedicated Web Worker chạy tìm kiếm AI Cờ Phù Thủy không khoá luồng chính
+│   │   ├── match3Engine.ts    # Engine Gác Xép Bùa Gặt Honeydukes (trái cây, chong chóng, hũ mứt, sáp ong lan & Đại Trùm Mốc)
+│   │   ├── puzzleArcadeEngine.ts # Engine Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép) + 3 Bonus Arcade (Khảm Ngọc, Hợp Quả, Vườn Thủ)
+│   │   ├── chessAi.worker.ts  # Dedicated Web Worker chạy tìm kiếm AI không khoá luồng chính
 │   │   ├── languageQuizEngine.ts # Engine Học Viện Thần Chú Đa Ngữ 5 bộ môn, Leitner 5-Box SRS & Web Speech TTS
 │   │   ├── zooAndBackstage.ts # Hệ sinh thái đồng cỏ thú phép & che chắn hậu cần
-│   │   └── __tests__/         # Unit & integration tests cho simulation, kinh tế sao, đường cong giờ xây, Đại Trùm Mốc, Web Worker cờ, Đại Tiệc 30 bậc, SRS & Leaderboard
+│   │   └── __tests__/         # Unit & integration tests cho simulation, kinh tế sao, Đại Tiệc, Cúp 4 Nhà, Bonus Arcade, SRS & Leaderboard
 │   ├── ui/
-│   │   ├── hud.ts             # HUD Township 5 cụm neo, Lễ Cắt Băng Khánh Thành, Đại Tiệc Mùa Gặt 30 bậc, 60 Nhiệm Vụ 10 Chương, Bà Molly, Sổ Hàng Xóm, Túi Hạt, Kho Đỏ
-│   │   ├── leaderboardModal.ts # Giao diện Top-Layer Bảng Xếp Hạng riêng cho cả 6 mini game (Bục Top 3, bảng responsive & Kỷ Lục 6 Môn)
-│   │   ├── match3Modal.ts     # Giao diện fullscreen Gác Xép Bùa Gặt Honeydukes (777 màn, Đại Trùm Mốc, tia phép Bezier cong & hit-stop 35ms)
-│   │   ├── puzzleArcadeModal.ts # Giao diện fullscreen Đại Sảnh Khảo Thí 4 môn (AI Worker, Đại Trùm Mốc, Gương Chiếu Hậu Pháp Thuật, tia Bezier)
+│   │   ├── hud.ts             # Điều phối HUD chính, tách domain sang hudShell.ts, hudHeaderAndDock.ts, hudQuestsAndSettings.ts, hudFarmAndWorkshop.ts, hudSocialAndTutorial.ts
+│   │   ├── hayDayRadialWheel.ts # Vòng công cụ gieo/thu hoạch & popover thăm vườn/cây ăn quả trên canvas
+│   │   ├── countyFairPanel.ts # Bảng Hội Chợ Mùa Gặt & tem điểm danh 7 ngày
+│   │   ├── leaderboardModal.ts # Bảng Xếp Hạng 7 môn Cúp 4 Nhà (gắn trong tab BXH của #albumDialog: Bục Top 3, Mốc Vụ Mùa & Kỷ Lục Cá Nhân)
+│   │   ├── match3Modal.ts     # Giao diện fullscreen Gác Xép Bùa Gặt Honeydukes
+│   │   ├── puzzleArcadeModal.ts # Giao diện fullscreen Đại Sảnh Khảo Thí + 3 Bonus Arcade (Khảm Ngọc / Hợp Quả / Vườn Thủ qua bonusArcadeBridge.ts)
 │   │   ├── seedQuizModal.ts   # Giao diện Học Viện Thần Chú Đa Ngữ nhận hạt 0G, giảm giờ xây & Sổ Tay Cổ Ngữ (SRS Lexicon Codex)
 │   │   ├── cloudSave.ts       # Cloud save (sync 60s, /api/save) + upload/download an toàn offline → backend Cloudflare Worker (server/)
 │   │   ├── analytics.ts       # Telemetry sự kiện batch (lỗi, hiệu năng, win-rate) gửi /api/track
@@ -76,17 +80,17 @@ congviengiaitri/
 │   │   ├── installPrompt.ts   # PWA install-prompt tuỳ biến (chặn trước beforeinstallprompt, nút cài thủ công)
 │   │   ├── haptics.ts         # Haptic nhẹ qua navigator.vibrate (guarded — không crash Safari/desktop)
 │   │   └── accessibility.ts   # A11y: live-region announce + mirror trạng thái nông trại cho screen reader
-│   ├── data/                  # Nội dung tĩnh: catalog, zones, levels, quests (60 nhiệm vụ 10 chương + 30 bậc Đại Tiệc), match3Levels, chessTacticsPack, quizPacks/{en,ko,zh,es,ja}…
-│   └── types/game.ts          # Toàn bộ type dùng chung (FarmCropId, FarmGoodId, PastureAnimalId, VillagerId, HarvestFeastState, LeitnerSRS…)
+│   ├── data/                  # Nội dung tĩnh: catalog, zones, levels, quests, match3Levels, quizPacks/{en,ko,zh,es,ja}…
+│   └── types/game.ts          # Toàn bộ type dùng chung (FarmCropId, FarmGoodId, BonusArcadeGameId, LeaderboardGameId, HarvestFeastState, LeitnerSRS…)
 ├── public/
-│   ├── sprites/               # 172 sprite PNG 100% Plinth-Free — ARTIST SỞ HỮU
-│   ├── paintings/             # 13 tranh nền JPG (5 sảnh fullscreen + 8 tranh phong cảnh) & 23 PNG quân cờ/bảo bối/ấn sáp (chess/, sudoku/, caro/)
-│   ├── audio/                 # 5 nhạc nền MP3 adaptive + 1 sfx_atlas.mp3 vật lý (nước tưới, quân cờ đá, vỡ thùng gỗ, cắt băng)
+│   ├── sprites/               # 425 sprite WebP 100% Plinth-Free — ARTIST SỞ HỮU
+│   ├── paintings/             # Tranh nền & quân cờ/bảo bối/ấn sáp (chess/, sudoku/, caro/)
+│   ├── audio/                 # 5 nhạc nền MP3 adaptive + 1 sfx_atlas.mp3 vật lý
 │   ├── fonts/                 # Font .woff2 tự host đầy đủ dấu tiếng Việt & Latin (Be Vietnam Pro + Playfair Display)
 │   ├── icons/                 # Biểu tượng PWA
-│   └── sw.js / offline.html   # Service Worker v5 cache ngoại tuyến (kể cả font .woff2 & audio) + trang fallback offline
+│   └── sw.js / offline.html   # Service Worker cache ngoại tuyến + trang fallback offline
 ├── tools/
-│   ├── validate-sprites.mjs   # Kiểm tra 172 sprite (artist + agent)
+│   ├── validate-sprites.mjs   # Kiểm tra bộ sprite WebP (artist + agent)
 │   ├── preview-toon.py        # Xem trước hậu kỳ Sunlit Storybook toon
 │   ├── make-bgm.py            # Sinh 5 bản nhạc nền MP3 (python3 + numpy)
 │   └── make-sfx.py            # Sinh sfx_atlas.mp3 âm thanh vật lý chân thực (python3 + numpy)
@@ -124,7 +128,7 @@ main.ts
 
 ### Sprite pipeline
 ```
-public/sprites/<key>.png
+public/sprites/<key>.webp
    └─► spriteLoader.loadAll()
         ├─► toon.toonSprite()              ← tuỳ chọn (mặc định toonEnabled = false; luôn bỏ qua m3_*, ui_icon_*)
         ├─► groundBlend.applyGroundBlend() ← làm dịu rìa đáy công trình tiệp vào nền cỏ (luôn chạy, kể cả chế độ mặc định)
@@ -159,8 +163,10 @@ public/sprites/<key>.png
 
 ### CSS
 - **Mọi màu mới phải lấy từ token ở `:root`** (`src/styles/main.css`). Không hardcode hex mới rải rác.
-- Giữ nguyên cấu trúc class hiện có — `hud.ts` dựng HTML bằng chuỗi, đổi tên class sẽ hỏng layout.
-- Có breakpoint sẵn: `960px` / `740px` / `720px` / `560px` / `max-height: 520px` / `pointer: coarse`.
+- Giữ `src/styles/main.css` dưới ngưỡng `< 8.500` dòng (các phần lớn tách vào `hudAndMatch3.css`, `minigameHalls.css`, `puzzleArcadeBonus.css`, `leaderboardModal.css`, `hayDayDiegetic.css`).
+- Giữ nguyên cấu trúc class hiện có — `hud*.ts` dựng HTML bằng chuỗi, đổi tên class sẽ hỏng layout.
+- Dùng `var(--host-inset-*, 0px)` và `--hpvn-bottom` thay vì raw `env(safe-area-inset-*)` để tránh double-offset trong khung nhúng HPVN.
+- Có breakpoint sẵn: `960px` / `740px` / `720px` / `560px` / `max-height: 520px` / `pointer: coarse` / `forced-colors: active` / `prefers-reduced-motion: reduce`.
 
 ### Ngôn ngữ & Phông chữ
 - Nội dung tiếng Việt. Tên gọi trong UI giữ nguyên tiếng Việt có dấu.
@@ -178,7 +184,7 @@ npm run test:watch   # chạy Vitest chế độ theo dõi liên tục
 npm run build        # tsc + vite build → dist/ (kèm kiểm tra tách chunk quiz-*.js)
 npm run preview      # xem bản build sản xuất
 
-node tools/validate-sprites.mjs                    # kiểm tra 172 sprite
+node tools/validate-sprites.mjs                    # kiểm tra 425 sprite WebP
 python3 tools/preview-toon.py in.png out.png       # xem trước hậu kỳ toon tuỳ chọn
 python3 tools/make-sfx.py                          # sinh lại sfx_atlas.mp3 âm thanh vật lý
 ```
@@ -226,8 +232,8 @@ Dev server hỗ trợ query param để kiểm tra nhanh:
 | `B` | Vali bảo tồn sinh vật |
 | `N` | Sổ Hàng Xóm & Tương Trợ Thung Lũng |
 | `J` | Gác Xép Bùa Gặt Honeydukes (`777` màn) |
-| `K` | Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (`4 × 777` màn: Ngũ Ấn Đạo Tặc, Ma Trận Cửu Bảo Bối, Cờ Phù Thủy, Khảm Đá Cổ Ngữ) |
-| `L` | Bảng Xếp Hạng Riêng Từng Mini Game (`6` môn: Toàn Thung Lũng, Bạn Bè & Kỷ Lục Cá Nhân) |
+| `K` | Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + 3 Bonus Arcade: Khảm Ngọc, Hợp Quả, Vườn Thủ) |
+| `L` | Bảng Xếp Hạng & Cúp 4 Nhà (`7` môn tính điểm: 6 mini game + Nông Trại / Mốc Vụ Mùa) |
 | `P` | Chế độ chụp ảnh |
 
 ---
@@ -236,9 +242,9 @@ Dev server hỗ trợ query param để kiểm tra nhanh:
 
 1. Đọc [`ASSETS.md`](ASSETS.md) đầy đủ (đặc biệt quy tắc **Plinth-Free — không vẽ đế đất/bệ gỗ dưới chân công trình** và không chừa mảng trắng khép kín bên trong hàng rào/kẽ tay).
 2. Vẽ theo style guide **Canon Hang Sóc × Playrix Township 2.5D** + bảng màu ấm đồng quê.
-3. Xuất PNG RGBA, nền trong suốt, đúng kích thước theo nhóm.
-4. `node tools/validate-sprites.mjs` phải không báo lỗi (`172/172` sprite hợp lệ).
-5. Nén ≤ 300KB: `pngquant -f 4 --strip`.
+3. Xuất WebP RGBA nền trong suốt (từ PNG nguồn), đúng kích thước theo nhóm trong `public/sprites/*.webp`.
+4. `node tools/validate-sprites.mjs` phải không báo lỗi.
+5. Nén gọn nhẹ trước khi đưa vào `public/sprites/*.webp`.
 6. Bàn giao: danh sách file đã đổi + ảnh preview trên nền cỏ xanh.
 
 **Không cần** (và không được phép) chỉnh sửa file TypeScript nào.

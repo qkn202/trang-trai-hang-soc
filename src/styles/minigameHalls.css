@@ -191,19 +191,21 @@
 }
 
 /* Scroll-driven inline edge fade hints on bounded horizontal HUD strips */
-@supports (animation-timeline: scroll()) {
-  .bottom-bar,
-  .secondary-map-tools-bar,
-  .seed-tray-scroll {
-    --hud-fade-size: 18px;
-    scroll-padding-inline: var(--hud-fade-size);
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to right, black, transparent) 0 0 / var(--hud-fade-start) 100% no-repeat no-clip,
-      linear-gradient(to right, transparent, black) 100% 0 / var(--hud-fade-end) 100% no-repeat no-clip;
-    animation: hudRevealFadeStart linear both, hudHideFadeEnd linear both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--hud-fade-size), calc(100% - var(--hud-fade-size)) 100%;
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .bottom-bar,
+    .secondary-map-tools-bar,
+    .seed-tray-scroll {
+      --hud-fade-size: 18px;
+      scroll-padding-inline: var(--hud-fade-size);
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--hud-fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--hud-fade-end) 100% no-repeat no-clip;
+      animation: hudRevealFadeStart linear both, hudHideFadeEnd linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--hud-fade-size), calc(100% - var(--hud-fade-size)) 100%;
+    }
   }
 }
 
@@ -544,20 +546,7 @@ body:has(.hud-shell-root.hud-compact-rolled) .legal-trigger-btn {
 /* ============================================================
    P4 — Platform & Accessibility (Font Scale, High Contrast, Keyboard Focus)
    ============================================================ */
-html[data-font-scale='125'] {
-  font-size: 125%;
-}
-
-html[data-font-scale='150'] {
-  font-size: 150%;
-}
-
-html[data-high-contrast='true'] {
-  --surface-panel: var(--surface-panel-solid);
-  --ink-soft: var(--ink);
-  --ring-outline: 3.5px;
-}
-
+/* Font scale & high contrast tokens are defined unlayered in main.css (:root / html[data-*]) */
 html[data-kb-focus='true'] :focus-visible {
   outline: 3px solid var(--focus-color);
   outline-offset: 2px;
@@ -2040,16 +2029,16 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
   }
 
   .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
-    bottom: calc(98px + max(6px, env(safe-area-inset-bottom, 0px)));
+    bottom: calc(98px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
     width: calc(100dvw - 16px);
   }
 
   .bottom-dock-wrap.ts-build-sheet {
-    bottom: calc(100px + max(6px, env(safe-area-inset-bottom, 0px)));
+    bottom: calc(100px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   }
 
   .ips-install-btn {
-    bottom: calc(102px + max(6px, env(safe-area-inset-bottom, 0px)));
+    bottom: calc(114px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   }
 }
 
@@ -2200,6 +2189,20 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
   .bottom-bar {
     display: flex;
     overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-round-orb-btn,
+  .ts-card-btn,
+  .hg-round-btn,
+  .hg-menu-node,
+  .hg-hero-play-btn {
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .hud-round-orb-btn:hover,
+  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn:hover {
+    transform: none;
   }
 }
 

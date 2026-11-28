@@ -2,219 +2,27 @@
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
 import {
-  computeRealTimeBuildSeconds,
   FARM_CROPS,
   FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
   formatDurationCompactVi,
   getBuildingEffectiveCycleSec,
   getCatalogItem,
-  getFarmItemMeta,
   getMinRemainingBuildFloorSec,
   PASTURE_ANIMALS,
   TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
 import { HOUSES } from '../data/names';
 import { getJigsawValleyAuraMultiplier } from './minigameSynergy';
 import {
   advanceHayDayHarvestDropMeter,
   recordWorkshopMasteryBatch,
 } from './hayDayFarming';
-import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { CRAFT_RECIPES } from '../data/synergiesAndSupply';
+import { getBondIncomeMultiplier, getCompendiumMasteryBonusPct, MORPH_INFO } from '../data/suitcase';
+import { getItemPuzzleStarCost, getUpgradePuzzleStarCost, MAX_MINIGAME_STAGE } from '../data/match3Levels';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
-import {
-  BuildReductionResult,
-  CatalogItem,
-  CraftedGoodId,
-  CreatureMorphVariant,
-  EscapedCreatureEntity,
-  FarmBarnState,
-  FarmCropId,
-  FarmGoodId,
-  FarmItemId,
-  FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
-  GameState,
-  HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
-  HouseName,
-  IsoDirection,
-  LanguageQuizState,
-  LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
-  Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
-  MinigameRescueContext,
-  PastureAnimalId,
-  MinigameTrialKind,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
-  NeighborSocialState,
-  OfflineReport,
-  PlacedBuilding,
-  PuzzleArcadeMode,
-  QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
-  ZoneId,
-} from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
-import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
-  evaluateBackstageShielding,
-  evaluateHabitatBiome,
-  getBuildingGates,
-  traceQueueSlots,
-} from './zooAndBackstage';
-import {
-  FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
-} from './simulationData';
+import { BuildReductionResult, CatalogItem, PlacedBuilding } from '../types/game';
+import { getItemPriceBounds, getUpgradeCost, starIncomeMultiplier } from './simulationData';
 export {
   createCanonFarmOwlOrder,
   createInitialFarmBarnState,
@@ -233,27 +41,6 @@ export {
 } from './simulationData';
 export { FARM_HARVEST_CHEST_XP } from './simulationData';
 export type { ValleyVillagerProfile } from './simulationData';
-import {
-  farmEnsureFarmBarn,
-  farmGetBarnTotalUsed,
-  farmGetFarmItemCount,
-  farmAddFarmItemToBarn,
-  farmConsumeFarmItemFromBarn,
-  farmUpgradeFarmBarn,
-  farmSellFarmItemFromBarn,
-  farmEnsureLanguageQuiz,
-  farmGetSeedCount,
-  farmAddCropSeeds,
-  farmBuyCropSeedWithGold,
-  farmCompleteSeedLanguageQuizAttempt,
-  farmPlantCropOnPlot,
-  farmWaterCropPlot,
-  farmHarvestCropPlot,
-  farmStockAnimalOnPasture,
-  farmFeedAnimalPasture,
-  farmHarvestAnimalPasture,
-  farmClearAnimalFromPasture,
-} from './simulationFarm';
 import type { ParkSimulation } from './simulation';
 import { tickRoadsideStandBuyers } from './roadsideStandAndEvents';
 
@@ -329,6 +116,9 @@ export function economyUpgradeBuildingStar(sim: ParkSimulation, uid: string): { 
         ok: false,
         msg: `Cần ${starCost} 🌟 Sao Phép Thuật để nâng lên ${b.stars + 1}★ — Hãy vượt thêm các màn Giải Đố (1–${MAX_MINIGAME_STAGE})!`,
       };
+    }
+    if (!sim.state.sandboxMode && sim.exchangeInFlight && cost > 0) {
+      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
     }
     if (!sim.state.sandboxMode && sim.state.galleons < cost) {
       return { ok: false, msg: `Cần ${cost} Sickle để nâng lên ${b.stars + 1}★` };
@@ -671,6 +461,9 @@ export function economyGetBuildingProductionPerCycle(sim: ParkSimulation, b: Pla
       xpMult *= 1.35;
     }
 
+    // [P2-2] Soft-cap extreme composite passive multipliers (<= 18x) to prevent runaway passive inflation
+    mult = Math.min(18, mult);
+
     return {
       galleons: Math.max(1, Math.round(item.baseIncome * mult)),
       xp: Math.max(1, Math.round(item.xpPerCollect * starIncomeMultiplier(b.stars) * xpMult)),
@@ -690,6 +483,7 @@ export function economyTickProductionToTimestamp(
     if (!skipRoadsideStand) {
       tickRoadsideStandBuyers(sim, now, silent);
       sim.tickTrashedOwlOrders(now);
+      sim.tickMultitaskBoard?.(now);
     }
     // Check Workshop Brewing cauldron completion!
     const activeBrew = sim.state.supply?.activeBrew;
@@ -787,17 +581,32 @@ export function economyTickProductionToTimestamp(
         while (b.workshopQueue.length > 0 && now >= b.workshopQueue[0].endsAt) {
           const doneSlot = b.workshopQueue.shift()!;
           const gMeta = FARM_GOODS[doneSlot.goodId];
-          const mastery = item.workshopGroupId
+          const chainTier = doneSlot.chainTier;
+          const chainBonusMult = chainTier === 3 ? 1.4 : chainTier === 2 ? 1.25 : 1.0;
+          let mastery = item.workshopGroupId
             ? recordWorkshopMasteryBatch(sim, item.workshopGroupId, item.name, silent)
             : null;
+          if (chainTier && item.workshopGroupId) {
+            mastery = recordWorkshopMasteryBatch(sim, item.workshopGroupId, item.name, silent);
+          }
           b.readyFarmGoods = [...(b.readyFarmGoods ?? []), doneSlot.goodId];
           b.readyBubbles = Math.min(8, b.readyBubbles + 1);
-          const goldMult = mastery?.goldMult ?? 1;
-          const xpMult = mastery?.xpMult ?? 1;
+          const goldMult = (mastery?.goldMult ?? 1) * chainBonusMult;
+          const xpMult = (mastery?.xpMult ?? 1) * chainBonusMult;
           b.storedSickle += Math.max(8, Math.round(gMeta.sellValue * 0.45 * goldMult));
           b.storedXp += Math.max(1, Math.round(gMeta.xp * xpMult));
           advanceHayDayHarvestDropMeter(sim, 1, b.gx + item.width * 0.5, b.gy + item.height * 0.5);
           sim.recordWeeklyDerbyProgress('workshop_batch', 1, now);
+          sim.recordMultitaskProgress?.('workshop_craft', 1, now);
+          if (chainTier) {
+            sim.recordMultitaskProgress?.('chain_craft', 1, now);
+          }
+          sim.recordFarmScoreAction('workshop_batch', {
+            pointsOverride: chainTier && chainTier >= 2 ? 20 : 14,
+            labelOverrideVi: `Ra lò ${gMeta.name}`,
+            nowMs: now,
+            silentToast: silent,
+          });
           finishedAnySlot = true;
           if (!silent) {
             sim.audio.playHarvestBubble();

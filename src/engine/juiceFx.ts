@@ -40,7 +40,8 @@ export class ScreenShake {
   public tick(dt = 1 / 60): ShakeOffset {
     if (this.reducedMotion || this.intensity <= 0.001) {
       this.intensity = 0;
-      this.offset = { x: 0, y: 0 };
+      this.offset.x = 0;
+      this.offset.y = 0;
       return this.offset;
     }
 
@@ -51,10 +52,8 @@ export class ScreenShake {
     const nx = Math.sin(this.phase * 1.7) * 0.65 + Math.cos(this.phase * 0.8) * 0.35;
     const ny = Math.cos(this.phase * 1.5) * 0.65 + Math.sin(this.phase * 1.1) * 0.35;
 
-    this.offset = {
-      x: nx * this.intensity,
-      y: ny * this.intensity,
-    };
+    this.offset.x = nx * this.intensity;
+    this.offset.y = ny * this.intensity;
 
     // Exponential frame decay (default 0.9/frame)
     const decayStep = dt > 0 ? Math.pow(this.decay, dt * 60) : this.decay;
@@ -62,7 +61,8 @@ export class ScreenShake {
 
     if (this.intensity < 0.1) {
       this.intensity = 0;
-      this.offset = { x: 0, y: 0 };
+      this.offset.x = 0;
+      this.offset.y = 0;
     }
 
     return this.offset;
@@ -912,11 +912,316 @@ export const MicroFX = {
   },
 };
 
+export type MicroJuiceShape = 'chaff' | 'seed' | 'droplet' | 'dust';
+
+export interface MicroJuiceParticle {
+  active: boolean;
+  shape: MicroJuiceShape;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  gravity: number;
+  drag: number;
+  size: number;
+  growRate: number;
+  rotation: number;
+  vRot: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+const CHAFF_ACCENTS = ['#fde047', '#f59e0b', '#fef08a', '#86efac'] as const;
+const SEED_COLORS = ['#78350f', '#a16207', '#4ade80', '#92400e', '#d97706'] as const;
+const WATER_DROP_COLORS = ['#38bdf8', '#7dd3fc', '#bae6fd', '#e0f2fe'] as const;
+const BUILD_DUST_COLORS = ['#fef3c7', '#e7d5b5', '#d6c29f', '#f5ead6'] as const;
+
+/**
+ * Zero-GC pooled tactile micro-juice particle system for Hay Day 2026 interactions:
+ * directional swipe chaff, seed scatter, water splash droplets, and building dust puffs.
+ */
+export class MicroJuiceFX {
+  public readonly pool: MicroJuiceParticle[] = [];
+  public reducedMotion = false;
+  private cursor = 0;
+
+  constructor(poolSize = 120, reducedMotion = false) {
+    this.reducedMotion = reducedMotion;
+    for (let i = 0; i < poolSize; i++) {
+      this.pool.push({
+        active: false,
+        shape: 'chaff',
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        gravity: 0,
+        drag: 0.96,
+        size: 5,
+        growRate: 0,
+        rotation: 0,
+        vRot: 0,
+        color: '#fde047',
+        life: 0,
+        maxLife: 0.5,
+      });
+    }
+  }
+
+  private acquireSlot(): MicroJuiceParticle {
+    for (let i = 0; i < this.pool.length; i++) {
+      const idx = (this.cursor + i) % this.pool.length;
+      if (!this.pool[idx].active) {
+        this.cursor = (idx + 1) % this.pool.length;
+        return this.pool[idx];
+      }
+    }
+    const slot = this.pool[this.cursor];
+    this.cursor = (this.cursor + 1) % this.pool.length;
+    return slot;
+  }
+
+  public emitSwipeHarvestChaff(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    accentColor = '#fde047'
+  ): number {
+    if (this.reducedMotion) return 0;
+    const mag = Math.hypot(vx, vy);
+    const dirX = mag > 0.001 ? vx / mag : 0.82;
+    const dirY = mag > 0.001 ? vy / mag : -0.57;
+    const baseSpeed = Math.min(260, Math.max(95, mag * 0.45 + 115));
+    const count = 9;
+    for (let i = 0; i < count; i++) {
+      const p = this.acquireSlot();
+      const fan = ((i - 4) / 4) * 0.65;
+      const cos = Math.cos(fan);
+      const sin = Math.sin(fan);
+      const fx = dirX * cos - dirY * sin;
+      const fy = dirX * sin + dirY * cos;
+      const spd = baseSpeed * (0.68 + ((i * 37) % 10) * 0.065);
+      p.active = true;
+      p.shape = 'chaff';
+      p.x = x + ((i % 3) - 1) * 5;
+      p.y = y + (((i >> 1) % 3) - 1) * 4;
+      p.vx = fx * spd;
+      p.vy = fy * spd - 45 - (i % 3) * 18;
+      p.gravity = 290;
+      p.drag = 0.93;
+      p.size = 5.5 + (i % 3) * 1.8;
+      p.growRate = 0;
+      p.rotation = Math.atan2(p.vy, p.vx);
+      p.vRot = (i % 2 === 0 ? 1 : -1) * (5.5 + (i % 4) * 1.6);
+      p.color = i % 3 === 0 ? accentColor : CHAFF_ACCENTS[i % CHAFF_ACCENTS.length];
+      p.life = 0;
+      p.maxLife = 0.42 + (i % 4) * 0.06;
+    }
+    return count;
+  }
+
+  public emitSeedScatter(x: number, y: number, count = 7): number {
+    if (this.reducedMotion || count <= 0) return 0;
+    const n = Math.min(24, Math.max(1, Math.floor(count)));
+    for (let i = 0; i < n; i++) {
+      const p = this.acquireSlot();
+      const spread = n === 1 ? 0 : ((i / (n - 1)) - 0.5) * 1.45;
+      const angle = -Math.PI * 0.5 + spread;
+      const spd = 72 + ((i * 29) % 7) * 14;
+      p.active = true;
+      p.shape = 'seed';
+      p.x = x + (spread * 12);
+      p.y = y - 3;
+      p.vx = Math.cos(angle) * spd;
+      p.vy = Math.sin(angle) * spd - 22;
+      p.gravity = 380;
+      p.drag = 0.97;
+      p.size = 3.0 + (i % 3) * 0.65;
+      p.growRate = 0;
+      p.rotation = angle;
+      p.vRot = (i % 2 === 0 ? 1 : -1) * 4.5;
+      p.color = SEED_COLORS[i % SEED_COLORS.length];
+      p.life = 0;
+      p.maxLife = 0.42 + (i % 3) * 0.05;
+    }
+    return n;
+  }
+
+  public emitWaterSplash(x: number, y: number, count = 10): number {
+    if (this.reducedMotion || count <= 0) return 0;
+    const n = Math.min(28, Math.max(1, Math.floor(count)));
+    for (let i = 0; i < n; i++) {
+      const p = this.acquireSlot();
+      const angle = -Math.PI * 0.92 + (i / Math.max(1, n - 1)) * (Math.PI * 0.84);
+      const spd = 85 + ((i * 41) % 9) * 14;
+      p.active = true;
+      p.shape = 'droplet';
+      p.x = x + Math.cos(angle) * 6;
+      p.y = y - 2;
+      p.vx = Math.cos(angle) * spd;
+      p.vy = Math.sin(angle) * spd - 30;
+      p.gravity = 420;
+      p.drag = 0.98;
+      p.size = 2.8 + (i % 3) * 0.8;
+      p.growRate = 0;
+      p.rotation = Math.atan2(p.vy, p.vx);
+      p.vRot = 0;
+      p.color = WATER_DROP_COLORS[i % WATER_DROP_COLORS.length];
+      p.life = 0;
+      p.maxLife = 0.44 + (i % 4) * 0.05;
+    }
+    return n;
+  }
+
+  public emitBuildDustPuff(x: number, y: number, radiusPx = 36): number {
+    if (this.reducedMotion) return 0;
+    const count = 8;
+    const safeR = Math.max(12, Math.min(120, Number.isFinite(radiusPx) ? radiusPx : 36));
+    for (let i = 0; i < count; i++) {
+      const p = this.acquireSlot();
+      const ang = (Math.PI * 2 * i) / count + (i % 2) * 0.14;
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      p.active = true;
+      p.shape = 'dust';
+      p.x = x + cos * safeR * 0.55;
+      p.y = y + sin * safeR * 0.28;
+      p.vx = cos * (24 + safeR * 0.65);
+      p.vy = sin * (11 + safeR * 0.28) - 16;
+      p.gravity = -12;
+      p.drag = 0.91;
+      p.size = 6.5 + (i % 3) * 2.2;
+      p.growRate = 18;
+      p.rotation = ang;
+      p.vRot = 0;
+      p.color = BUILD_DUST_COLORS[i % BUILD_DUST_COLORS.length];
+      p.life = 0;
+      p.maxLife = 0.52 + (i % 3) * 0.08;
+    }
+    return count;
+  }
+
+  public tick(dt = 1 / 60): void {
+    if (this.reducedMotion) {
+      for (let i = 0; i < this.pool.length; i++) this.pool[i].active = false;
+      return;
+    }
+    const safeDt = dt > 0 && Number.isFinite(dt) ? Math.min(0.05, dt) : 1 / 60;
+    const step = safeDt * 60;
+    for (let i = 0; i < this.pool.length; i++) {
+      const p = this.pool[i];
+      if (!p.active) continue;
+      p.life += safeDt;
+      if (p.life >= p.maxLife) {
+        p.active = false;
+        continue;
+      }
+      const damp = Math.pow(p.drag, step);
+      p.vx *= damp;
+      p.vy = p.vy * damp + p.gravity * safeDt;
+      p.x += p.vx * safeDt;
+      p.y += p.vy * safeDt;
+      p.size += p.growRate * safeDt;
+      if (p.shape === 'droplet') {
+        p.rotation = Math.atan2(p.vy, p.vx);
+      } else {
+        p.rotation += p.vRot * safeDt;
+      }
+    }
+  }
+
+  public draw(ctx: CanvasRenderingContext2D): void {
+    let anyActive = false;
+    for (let i = 0; i < this.pool.length; i++) {
+      if (this.pool[i].active) {
+        anyActive = true;
+        break;
+      }
+    }
+    if (!anyActive) return;
+
+    const canArc = typeof ctx.arc === 'function';
+    const canEllipse = typeof ctx.ellipse === 'function';
+    const canFill = typeof ctx.fill === 'function';
+    ctx.save();
+    for (let i = 0; i < this.pool.length; i++) {
+      const p = this.pool[i];
+      if (!p.active) continue;
+      const prog = Math.min(1, p.life / Math.max(0.01, p.maxLife));
+      const alpha =
+        p.shape === 'dust'
+          ? Math.sin(prog * Math.PI) * 0.62
+          : prog > 0.65
+            ? Math.max(0, 1 - (prog - 0.65) / 0.35)
+            : 1;
+      if (alpha <= 0.02) continue;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      if (p.shape !== 'dust' && typeof ctx.rotate === 'function') {
+        ctx.rotate(p.rotation);
+      }
+      ctx.fillStyle = p.color;
+
+      if (p.shape === 'chaff') {
+        ctx.fillRect(-p.size * 0.72, -p.size * 0.22, p.size * 1.44, p.size * 0.44);
+      } else if (p.shape === 'seed') {
+        if (canEllipse && canFill) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 1.15, p.size * 0.75, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (canArc && canFill) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size, -p.size * 0.7, p.size * 2, p.size * 1.4);
+        }
+      } else if (p.shape === 'droplet') {
+        if (canEllipse && canFill) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 1.55, p.size * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (canArc && canFill) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+        }
+      } else {
+        // Soft expanding cream-loam dust puff
+        if (canArc && canFill) {
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(1.5, p.size), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size, -p.size, p.size * 2, p.size * 2);
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  public getActiveCount(): number {
+    let count = 0;
+    for (let i = 0; i < this.pool.length; i++) {
+      if (this.pool[i].active) count++;
+    }
+    return count;
+  }
+}
+
 export class JuiceFX {
   public screenShake: ScreenShake;
   public flash: FlashFX;
   public confetti: ConfettiFX;
   public readonly flights: HarvestFlightFX;
+  public readonly microParticles: MicroJuiceFX;
   public micro = MicroFX;
   private reducedMotion = false;
 
@@ -931,6 +1236,7 @@ export class JuiceFX {
     this.flash = new FlashFX();
     this.confetti = new ConfettiFX(100, this.reducedMotion);
     this.flights = new HarvestFlightFX(40, 16, this.reducedMotion);
+    this.microParticles = new MicroJuiceFX(120, this.reducedMotion);
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -938,6 +1244,7 @@ export class JuiceFX {
     this.screenShake.reducedMotion = reduced;
     this.confetti.reducedMotion = reduced;
     this.flights.reducedMotion = reduced;
+    this.microParticles.reducedMotion = reduced;
   }
 
   public isReducedMotion(): boolean {
@@ -955,6 +1262,40 @@ export class JuiceFX {
   public emitConfetti(x: number, y: number, count = 25, emojis?: string[]): void {
     void emojis; // HPVN: no emoji (owner 14/11) — confetti is the coloured paper only
     this.confetti.emit(x, y, count);
+  }
+
+  /**
+   * Launches 9 directional cut wheat stalks / colored crop petals flicked along swipe velocity (zero GC).
+   */
+  public emitSwipeHarvestChaff(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    accentColor = '#fde047'
+  ): number {
+    return this.microParticles.emitSwipeHarvestChaff(x, y, vx, vy, accentColor);
+  }
+
+  /**
+   * Scatters warm brown & emerald seed specks arcing upward onto tilled soil (zero GC).
+   */
+  public emitSeedScatter(x: number, y: number, count = 7): number {
+    return this.microParticles.emitSeedScatter(x, y, count);
+  }
+
+  /**
+   * Splashes shimmering sky-blue droplets arcing outward with gravity when watering plots (zero GC).
+   */
+  public emitWaterSplash(x: number, y: number, count = 10): number {
+    return this.microParticles.emitWaterSplash(x, y, count);
+  }
+
+  /**
+   * Emits 8 soft cream-loam radial dust puffs around newly placed or moved buildings (zero GC).
+   */
+  public emitBuildDustPuff(x: number, y: number, radiusPx = 36): number {
+    return this.microParticles.emitBuildDustPuff(x, y, radiusPx);
   }
 
   /**
@@ -991,6 +1332,7 @@ export class JuiceFX {
     this.flash.tick(dt);
     this.confetti.tick(dt);
     this.flights.tick(dt);
+    this.microParticles.tick(dt);
   }
 
   public getShakeOffset(): ShakeOffset {
@@ -1000,7 +1342,8 @@ export class JuiceFX {
   /**
    * Applies post-processing overlay juice effects to the canvas:
    * Translates context for screen-shake (via save/restore),
-   * renders full-screen flash, active confetti particles, burst rings, and parabolic harvest flights.
+   * renders full-screen flash, active confetti particles, burst rings, parabolic harvest flights,
+   * and tactile micro-juice particles.
    */
   public applyTo(ctx: CanvasRenderingContext2D, width?: number, height?: number): void {
     const w = width ?? ctx.canvas?.width ?? 1200;
@@ -1014,6 +1357,7 @@ export class JuiceFX {
 
     this.flash.draw(ctx, w, h);
     this.confetti.draw(ctx);
+    this.microParticles.draw(ctx);
     this.flights.draw(ctx);
     ctx.restore();
   }

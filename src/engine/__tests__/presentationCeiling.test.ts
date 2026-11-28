@@ -74,6 +74,20 @@ describe('P1 — Presentation Ceiling (Canvas 2D)', () => {
     const prevX = pool.slots[0].x;
     pool.tick(0.05, 800, 600, { tabHidden: true });
     expect(pool.slots[0].x).toBe(prevX);
+
+    // maxActive gates ambient spawning only while ALWAYS advancing & expiring active particles (no mobile freeze!)
+    const cappedPool = new ParticlePoolManager(64);
+    cappedPool.spawnBurst('harvest_sparkle', 300, 300, 28, false);
+    expect(cappedPool.getActiveCount()).toBe(28);
+    const initialY = cappedPool.slots[0].y;
+    cappedPool.tick(0.05, 800, 600, { maxActive: 28, ambientKind: 'autumn_leaf' });
+    expect(cappedPool.slots[0].y).not.toBe(initialY);
+    expect(cappedPool.getActiveCount()).toBeLessThanOrEqual(28);
+    // Advance until burst particles expire so pool recovers cleanly
+    for (let i = 0; i < 40; i++) {
+      cappedPool.tick(0.05, 800, 600, { maxActive: 28, ambientKind: 'autumn_leaf' });
+    }
+    expect(cappedPool.getActiveCount()).toBeLessThan(28);
   });
 
   it('tracks wet surface shimmer during rain/storm and lingers after rain stops', () => {

@@ -109,7 +109,7 @@ def _add_rounded_cap(
     sample_rgba: np.ndarray,
     fill_empty_only: bool = True,
 ) -> np.ndarray:
-    """Extends a snug rounded joint cap underneath overlapping seams without jutting sideways."""
+    """Extends a smoothly shaded rounded joint cap underneath overlapping seams without flat color stubs."""
     H, W = part_rgba.shape[:2]
     out = part_rgba.copy()
     cap_mask = _ellipse_mask(H, W, cx - rx, cy - ry, cx + rx, cy + ry)
@@ -118,26 +118,57 @@ def _add_rounded_cap(
     if not np.any(fill_mask):
         return out
 
-    y_lo = max(0, int(cy - ry * 0.2))
-    y_hi = min(H, int(cy + ry * 1.4))
-    x_lo = max(0, int(cx - rx * 1.1))
-    x_hi = min(W, int(cx + rx * 1.1))
-    patch = sample_rgba[y_lo:y_hi, x_lo:x_hi]
-    valid = patch[patch[:, :, 3] > 210]
-    if len(valid) == 0:
-        valid = sample_rgba[sample_rgba[:, :, 3] > 210]
-    if len(valid) == 0:
+    # Smooth harmonic color diffusion from existing joint border pixels into the cap ellipse
+    valid_src = (sample_rgba[:, :, 3] > 180) & (~fill_mask)
+    y_lo = max(0, int(cy - ry * 1.1))
+    y_hi = min(H, int(cy + ry * 1.5))
+    x_lo = max(0, int(cx - rx * 1.3))
+    x_hi = min(W, int(cx + rx * 1.3))
+    patch_valid = np.zeros((H, W), dtype=bool)
+    patch_valid[y_lo:y_hi, x_lo:x_hi] = valid_src[y_lo:y_hi, x_lo:x_hi]
+    donors = sample_rgba[patch_valid]
+    if len(donors) == 0:
+        donors = sample_rgba[sample_rgba[:, :, 3] > 180]
+    if len(donors) == 0:
         return out
-    # Filter out very dark outline strokes so cap takes clean fabric tone
-    lum = valid[:, 0].astype(np.float32) * 0.3 + valid[:, 1] * 0.59 + valid[:, 2] * 0.11
-    non_outline = valid[lum > np.percentile(lum, 25)]
+
+    lum = donors[:, 0].astype(np.float32) * 0.3 + donors[:, 1] * 0.59 + donors[:, 2] * 0.11
+    non_outline = donors[lum > np.percentile(lum, 28)]
     if len(non_outline) > 0:
-        valid = non_outline
-    med_rgb = np.median(valid[:, :3], axis=0).astype(np.uint8)
-    out[fill_mask, 0] = med_rgb[0]
-    out[fill_mask, 1] = med_rgb[1]
-    out[fill_mask, 2] = med_rgb[2]
-    out[fill_mask, 3] = 248
+        donors = non_outline
+    base_rgb = np.median(donors[:, :3], axis=0).astype(np.float32)
+
+    # Distance-weighted shading toward center so joint cap blends organically beneath parent limb
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dist_norm = np.sqrt(((xx - cx) / max(1.0, rx)) ** 2 + ((yy - cy) / max(1.0, ry)) ** 2)
+    shade = np.clip(0.96 - 0.14 * dist_norm, 0.78, 1.0)
+    alpha_soft = np.clip((1.05 - dist_norm) * 5.0, 0.0, 1.0) * 246.0
+
+    # Initialize cap with subtle shaded base, then diffuse 8 passes from real seam pixels
+    work = out[:, :, :3].astype(np.float32)
+    for c in range(3):
+        work[fill_mask, c] = np.clip(base_rgb[c] * shade[fill_mask], 0, 255)
+    pinned = (out[:, :, 3] > 90) & (~fill_mask)
+    orig_rgb = out[:, :, :3].astype(np.float32)
+
+    for _ in range(8):
+        blurred = np.stack(
+            [
+                np.asarray(
+                    Image.fromarray(np.clip(work[:, :, c], 0, 255).astype(np.uint8), mode="L").filter(
+                        ImageFilter.GaussianBlur(radius=1.4)
+                    ),
+                    dtype=np.float32,
+                )
+                for c in range(3)
+            ],
+            axis=2,
+        )
+        work[fill_mask] = blurred[fill_mask] * 0.82 + work[fill_mask] * 0.18
+        work[pinned] = orig_rgb[pinned]
+
+    out[fill_mask, :3] = np.clip(work[fill_mask], 0, 255).astype(np.uint8)
+    out[fill_mask, 3] = np.clip(alpha_soft[fill_mask], 0, 248).astype(np.uint8)
     return out
 
 
@@ -147,8 +178,8 @@ def _inpaint_torso_clean(
     occluder_mask: np.ndarray,
 ) -> np.ndarray:
     """
-    Crops torso cleanly to `torso_bounds_mask` (strictly inside body contour!) and reconstructs
-    any occluded patches row-by-row from clean interior fabric pixels with gentle shading match.
+    Crops torso cleanly to `torso_bounds_mask` and reconstructs occluded regions via
+    multi-scale harmonic diffusion inpainting (eliminates vertical 1-NN pixel-smearing bands!).
     """
     H, W = full_rgba.shape[:2]
     out = np.zeros_like(full_rgba)
@@ -156,7 +187,6 @@ def _inpaint_torso_clean(
     hole = torso_bounds_mask & _dilate(occluder_mask, 2)
     clean = torso_bounds_mask & (~_dilate(occluder_mask, 3)) & (full_rgba[:, :, 3] > 80)
 
-    # Filter out outer dark outline pixels of the sprite from being chosen as fill donors
     clean_interior = clean & (~_dilate(~torso_bounds_mask, 2))
     if np.sum(clean_interior) < 40:
         clean_interior = clean
@@ -164,24 +194,42 @@ def _inpaint_torso_clean(
     keep = torso_bounds_mask & (~hole) & (full_rgba[:, :, 3] > 5)
     out[keep] = full_rgba[keep]
 
-    ys_hole, xs_hole = np.where(hole)
-    ys_clean, xs_clean = np.where(clean_interior)
-    if len(ys_hole) == 0 or len(ys_clean) == 0:
+    if not np.any(hole) or not np.any(clean_interior):
         return out
 
-    # Prefer horizontal same-row fabric matching so pleated skirts/aprons/sweaters remain banded horizontally
-    clean_coords = np.stack([ys_clean.astype(np.float32) * 3.0, xs_clean.astype(np.float32)], axis=1)
-    hole_coords = np.stack([ys_hole.astype(np.float32) * 3.0, xs_hole.astype(np.float32)], axis=1)
-    for start in range(0, len(hole_coords), 512):
-        chunk = hole_coords[start:start + 512]
-        diff = chunk[:, None, :] - clean_coords[None, :, :]
-        dist2 = (diff[:, :, 0] ** 2) + (diff[:, :, 1] ** 2)
-        nearest_idx = np.argmin(dist2, axis=1)
-        hy = ys_hole[start:start + 512]
-        hx = xs_hole[start:start + 512]
-        out[hy, hx] = full_rgba[ys_clean[nearest_idx], xs_clean[nearest_idx]]
-        out[hy, hx, 3] = 250
+    # Seed hole smoothly using inverse-distance weighted multi-neighbor average (no sharp 1-NN Voronoi seams!)
+    donors_rgb = full_rgba[clean_interior, :3].astype(np.float32)
+    med_rgb = np.median(donors_rgb, axis=0)
+    work = out[:, :, :3].astype(np.float32)
+    work[~keep] = med_rgb
+    orig_rgb = full_rgba[:, :, :3].astype(np.float32)
 
+    # Multi-scale Gaussian diffusion (coarse -> fine) smoothly bridges wide arm/prop occlusions
+    for radius, iters in ((5.5, 6), (2.8, 8), (1.4, 8), (0.8, 4)):
+        for _ in range(iters):
+            blurred = np.stack(
+                [
+                    np.asarray(
+                        Image.fromarray(np.clip(work[:, :, c], 0, 255).astype(np.uint8), mode="L").filter(
+                            ImageFilter.GaussianBlur(radius=radius)
+                        ),
+                        dtype=np.float32,
+                    )
+                    for c in range(3)
+                ],
+                axis=2,
+            )
+            work[hole] = blurred[hole]
+            work[keep] = orig_rgb[keep]
+
+    # Subtle fabric weave shading modulation (zero harsh banding, keeps cozy painterly depth)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    grain = (np.sin(xx * 0.9 + yy * 0.35) * 0.5 + np.cos(yy * 0.85 - xx * 0.25) * 0.5) * 2.4
+    for c in range(3):
+        work[hole, c] = np.clip(work[hole, c] + grain[hole], 0, 255)
+
+    out[hole, :3] = np.clip(work[hole], 0, 255).astype(np.uint8)
+    out[hole, 3] = 250
     return out
 
 

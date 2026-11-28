@@ -997,8 +997,8 @@ progress {
 /* Interactive Isometric Minimap */
 .minimap-wrap {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: calc(68px + var(--hpvn-bottom));
+  right: max(8px, var(--host-inset-right, 0px));
+  bottom: calc(118px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   z-index: 19;
   padding: 7px 9px;
   display: flex;
@@ -1398,33 +1398,36 @@ dialog::backdrop {
 
 .yule-event-banner {
   position: fixed;
-  top: 66px;
+  top: calc(max(8px, var(--host-inset-top, 0px)) + 52px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 35;
+  z-index: 21;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 250px;
-  max-width: min(420px, calc(100vw - 28px));
-  padding: 8px 12px;
+  gap: 8px;
+  min-width: 220px;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 5px 12px;
   border: 1px solid var(--yule-gold-bright, #fbbf24);
   border-radius: 12px;
   color: var(--yule-frost-white, #f8fcff);
   background: var(--yule-hud-bar-grad, linear-gradient(180deg, #11472c, #07291a));
-  box-shadow: 0 5px 18px rgba(0,0,0,.28), 0 0 0 1px rgba(255,255,255,.12) inset;
+  box-shadow: 0 4px 14px rgba(0,0,0,.26), 0 0 0 1px rgba(255,255,255,.12) inset;
   text-align: left;
   cursor: pointer;
 }
-.yule-event-banner:hover { filter: brightness(1.1); }
-.yule-event-banner-icon { font-size: 22px; }
+.yule-event-banner:hover { filter: brightness(1.08); }
+.yule-event-banner-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 18px; }
+.yule-event-banner-img { inline-size: 20px; block-size: 20px; object-fit: contain; flex: none; }
 .yule-event-banner strong, .yule-event-banner small { display: block; }
-.yule-event-banner strong { font-size: 12.5px; }
-.yule-event-banner small { margin-top: 2px; max-width: 245px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; opacity: .88; }
-.yule-event-banner-progress { margin-left: auto; min-width: 30px; color: var(--yule-gold-soft, #fde68a); font-size: 12px; font-weight: 900; text-align: right; }
-@media (max-width: 640px) { .yule-event-banner { top: 58px; min-width: 0; width: calc(100vw - 28px); } }
+.yule-event-banner strong { font-size: var(--hs-text-12, 12px); }
+.yule-event-banner small { margin-top: 1px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--hs-text-11, 11px); opacity: .9; }
+.yule-event-banner-progress { margin-left: auto; min-width: 30px; color: var(--yule-gold-soft, #fde68a); font-size: var(--hs-text-12, 12px); font-weight: 900; text-align: right; }
+@media (max-width: 640px) { .yule-event-banner { top: calc(max(8px, var(--host-inset-top, 0px)) + 50px); min-width: 0; max-width: calc(100vw - 16px); } }
 body:has(#floatingModeBanner:not(.hidden)) #yuleEventBanner,
-body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner {
+body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner,
+body:has(#managePopoverMenu:not(.hidden)) #yuleEventBanner,
+body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
   display: none;
 }
 
@@ -1499,15 +1502,6 @@ body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner {
   position: relative;
 }
 
-.workshop-tabs > button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 6px 2px;
-  border-block-end: 3px solid var(--brand-strong);
-  border-radius: var(--radius-pill);
-  pointer-events: none;
-}
-
 .soil-tier-banner {
   background: linear-gradient(180deg, var(--surface-chip-top), var(--surface-chip-bot));
   border: 1.5px solid var(--border-brass);
@@ -1560,6 +1554,9 @@ body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner {
 .owl-spotlight-tag {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
+  width: fit-content;
+  max-inline-size: max-content;
   gap: 3px;
   padding: 1px 6px;
   border-radius: var(--radius-pill);
@@ -2215,8 +2212,8 @@ body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner {
 /* Mobile PWA Install Prompt (.ips-*) */
 .ips-install-btn {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(76px + max(8px, var(--hpvn-bottom)));
+  right: max(8px, var(--host-inset-right, 0px));
+  bottom: calc(114px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   z-index: 25;
   display: inline-flex;
   align-items: center;
@@ -2486,7 +2483,7 @@ body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner {
 
   /* Install Prompt adjusted position for portrait */
   .ips-install-btn {
-    bottom: calc(66px + max(6px, var(--hpvn-bottom)));
+    bottom: calc(100px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
     font-size: 11px;
     padding: 6px 12px;
   }
@@ -2529,8 +2526,8 @@ body:has(.hud-shell-root.hud-building-focus) .legal-trigger-btn {
 
 @media (max-width: 560px) {
   .legal-trigger-btn {
-    bottom: calc(84px + max(8px, var(--hpvn-bottom)));
-    left: max(8px, env(safe-area-inset-left));
+    bottom: calc(102px + max(8px, var(--hpvn-bottom)));
+    left: max(8px, var(--host-inset-left, 0px));
     font-size: 11px;
     padding: 4px 10px;
   }
@@ -2538,8 +2535,8 @@ body:has(.hud-shell-root.hud-building-focus) .legal-trigger-btn {
 
 @media ((max-width: 560px) and (max-height: 780px)), (orientation: portrait) {
   .legal-trigger-btn {
-    bottom: calc(66px + max(6px, var(--hpvn-bottom)));
-    left: max(6px, env(safe-area-inset-left));
+    bottom: calc(102px + max(8px, var(--hpvn-bottom)));
+    left: max(8px, var(--host-inset-left, 0px));
     font-size: 10.5px;
     padding: 4px 9px;
   }
@@ -3325,7 +3322,7 @@ body:has(.hud-shell-root.hud-building-focus) .legal-trigger-btn {
 @media (max-width: 960px) {
   .visitor-dock-bar {
     width: min(94dvw, 680px);
-    bottom: calc(max(12px, var(--hpvn-bottom)) + 98px);
+    bottom: calc(max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 114px);
   }
 }
 
@@ -3750,7 +3747,7 @@ body:has(.hud-shell-root.hud-building-focus) .legal-trigger-btn {
 
 @media (max-width: 740px) {
   .tutorial-coach-card {
-    bottom: calc(max(10px, var(--hpvn-bottom)) + 98px);
+    bottom: calc(max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 114px);
     padding: 10px 12px;
     gap: 10px;
   }
@@ -4221,17 +4218,6 @@ progress.ts-build-progress::-moz-progress-bar {
 }
 
 @layer utilities {
-  html[data-font-scale='125'] {
-    font-size: 112%;
-  }
-  html[data-font-scale='150'] {
-    font-size: 124%;
-  }
-  html[data-high-contrast='true'] {
-    --ink: var(--aaa-hc-ink);
-    --border-brass: var(--aaa-hc-border-brass);
-    --surface-panel: rgba(255, 252, 240, 0.98);
-  }
   html[data-colorblind='protanopia'] :is(#gameCanvas, #gpuWorldCanvas) {
     filter: contrast(1.04) saturate(1.06);
   }
@@ -5223,7 +5209,7 @@ body[data-photo-mode='true'] .yt-bgm-mini-dock {
 
 .hud-shell-root.hud-sheet-or-tray-open .ts-corner-left,
 .hud-shell-root.hud-sheet-or-tray-open .ts-corner-right,
-body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrushTray:not(.hidden))
+body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrushTray:not(.hidden), #inspectorPanel:not(.hidden))
   :is(.ts-corner-left, .ts-corner-right) {
   opacity: 0;
   visibility: hidden;
@@ -5236,7 +5222,7 @@ body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrus
 .bottom-dock-wrap.ts-build-sheet.ts-dock-open,
 .hud-shell-root:not(.hud-building-focus):has(#seedBrushTray:not(.hidden), #pastureBrushTray:not(.hidden))
   .seed-brush-tray {
-  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  bottom: max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
 }
 
 
@@ -5267,8 +5253,11 @@ body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrus
 }
 /* «▶️ Cấp 2 (0/1)» is wider than its card: it wraps instead of being cut */
 .ts-card-play-stage .ts-card-label { white-space: normal; text-align: center; }
-/* touch: small pills still get a 44px target */
-@media (pointer: coarse) { .seed-filter-pill, .tutorial-ghost-btn { min-block-size: 44px; } }
+/* touch: small pills, dialog tabs & secondary action buttons get a 44px target */
+@media (pointer: coarse) {
+  :is(.seed-filter-pill, .tutorial-ghost-btn, #btnTrashOwlOrder, #btnRefreshOwlOrder, [data-modal-claim], [data-yule-side], [data-modal-open-trial], [data-claim-ach], [data-claim-feast-tier], [data-claim-seasonal-task], .pa-jigsaw-filter-chip, .hs-cup-info-btn, .hs-lb-play),
+  :is(.workshop-tabs, .hs-tabs, .lb-game-tabs, .lb-scope-pills) > * { min-block-size: 44px; }
+}
 /* thin gold scrollbars, none on phones (no default white bar) */
 * { scrollbar-width: thin; scrollbar-color: #b8860b transparent; }
 @media (pointer: coarse) { * { scrollbar-width: none; } *::-webkit-scrollbar { display: none; } }
@@ -5283,15 +5272,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .hg-glyph-coin { background: radial-gradient(circle at 35% 30%, #ffffff 0%, #c9cfd6 55%, #7d8792 100%); color: #3d4650; border-color: #f4f6f8; }
 
 /* ===== HPVN phone layout batch 1 (2026-11-12 QA) ===== */
-/* bottom controls ride above the phone dock (the later upstream dock rules set bottom: max(10px|6px, safe-area) and lost 14337) */
+/* bottom controls ride above the phone dock */
 .hud-shell-root .ts-corner-left.hg-farm-dock,
-.hud-shell-root .ts-corner-right.hg-play-corner { bottom: max(10px, env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
+.hud-shell-root .ts-corner-right.hg-play-corner { bottom: max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
 @media (max-width: 860px), (orientation: portrait) {
   .hud-shell-root .ts-corner-left.hg-farm-dock,
-  .hud-shell-root .ts-corner-right.hg-play-corner { bottom: max(6px, env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
+  .hud-shell-root .ts-corner-right.hg-play-corner { bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
 }
-/* the seed tray and build sheet sit a fixed height above that dock (upstream: + env(), 0 in the frame): they follow it over the home bar */
-.hud-shell-root:not(.hud-building-focus) .seed-brush-tray, .bottom-dock-wrap.ts-build-sheet { translate: 0 calc(-1 * var(--hpvn-safe-bottom, 0px)); }
 @media (max-width: 740px) {
   .seed-filter-bar, .seed-tray-actions { flex-wrap: wrap; overflow-x: visible; justify-content: flex-end; }
   .seed-tray-actions > * { flex-shrink: 1; }
@@ -5522,13 +5509,26 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   --hs-ok: #22780f; --hs-ok-bg: #e7f9d4;
   --hs-bad: #b93822; --hs-bad-bg: #fff1ed;
   --hs-shade: rgba(74, 44, 22, 0.34);
-  --hs-text-11: 11px; --hs-text-12: 12px; --hs-text-13: 13px; --hs-text-14: 14px; --hs-text-16: 16px; --hs-text-18: 18px; --hs-text-22: 22px;
+  --hs-text-scale: 1;
+  --hs-text-11: calc(11px * var(--hs-text-scale)); --hs-text-12: calc(12px * var(--hs-text-scale)); --hs-text-13: calc(13px * var(--hs-text-scale)); --hs-text-14: calc(14px * var(--hs-text-scale)); --hs-text-16: calc(16px * var(--hs-text-scale)); --hs-text-18: calc(18px * var(--hs-text-scale)); --hs-text-22: calc(22px * var(--hs-text-scale));
   --hs-weight-body: 400; --hs-weight-label: 700; --hs-weight-title: 800;
   --hs-leading-label: 1.2; --hs-leading-body: 1.35;
   --hs-space-1: 4px; --hs-space-2: 8px; --hs-space-3: 12px; --hs-space-4: 16px; --hs-space-5: 24px;
   --hs-radius-s: 8px; --hs-radius-m: 12px; --hs-radius-l: 16px;
   --hs-line: 1px; --hs-line-shell: 2px;
   --hs-shadow-block: 0 3px 0 var(--hs-shade); --hs-shadow-float: 0 8px 20px var(--hs-shade);
+}
+html[data-font-scale='125'] { --hs-text-scale: 1.15; }
+html[data-font-scale='150'] { --hs-text-scale: 1.3; }
+html:is([data-font-scale='125'], [data-font-scale='150']) dialog > .modal-inner { font-size: calc(14px * var(--hs-text-scale)); }
+html[data-high-contrast='true'] { --hs-ink: #1a0d04; --hs-ink-soft: #2e1808; --hs-paper: #ffffff; --hs-paper-2: #f5ebd1; --hs-cream: #ffffff; --hs-brass: #5c3810; --hs-line: 2px; --hs-line-shell: 3px; --ink: #1a0d04; --ink-soft: #2e1808; --surface-panel: #ffffff; --surface-panel-solid: #ffffff; --border-brass: #5c3810; --ring-outline: 3.5px; }
+@media (forced-colors: active) {
+  :is(dialog > .modal-inner, .parchment-panel, .parchment-dark, .hud-floating-popover, .tutorial-coach-card, .owl-toast) { background: Canvas; color: CanvasText; border: 2px solid CanvasText; box-shadow: none; }
+  :is(button, .brass-btn, .pa-tool-btn, .m3-booster-btn, .ts-card-btn, .hg-round-btn, .hg-menu-node, [role='tab']) { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; box-shadow: none; }
+  :is(button, [role='tab']):is(.active, [aria-selected='true'], [aria-pressed='true'], [data-active='true']) { background: Highlight; color: HighlightText; border: 2px solid HighlightText; }
+  :is(button, [role='tab']):disabled { color: GrayText; border-color: GrayText; }
+  :is(.xp-fill, .feast-progress-fill, .hs-cf-progress-fill, .hs-mt-bar-fill) { background: Highlight; forced-color-adjust: none; }
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
 
 /* toast: one paper card, at most 2 lines (the clamp sits on the inner span so no third line shows in the padding) */
@@ -5618,7 +5618,15 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
   .hg-garden-menu .hg-menu-group { margin-block-start: 0; }
 }
 /* counts sit inside their tile's corner, never over its edge */
-.hg-garden-menu :is(.hg-menu-node, .hg-game-pill) > .badge-dot { inset: var(--hs-space-1) var(--hs-space-1) auto auto; }
+.hg-garden-menu :is(.hg-menu-node, .hg-game-pill, .hg-menu-more-grid .brass-btn) > .badge-dot { inset: var(--hs-space-1) var(--hs-space-1) auto auto; }
+.hg-garden-menu .hg-menu-node-featured { box-shadow: inset 0 0 0 1.5px var(--hs-brass-bright); }
+.hg-garden-menu .hg-game-pill-bonus { background: var(--hg-forest-soft, var(--hs-forest-2)); border: 1px solid rgba(244, 198, 104, 0.35); color: var(--hs-brass-bright); }
+.hg-garden-menu .hg-menu-more { display: flex; flex-direction: column; gap: var(--hs-space-2); margin-top: var(--hs-space-1); }
+.hg-garden-menu .hg-menu-more-summary { display: flex; align-items: center; justify-content: space-between; min-block-size: 36px; padding: var(--hs-space-1) var(--hs-space-2); border-radius: var(--hs-radius-m); background: var(--hs-forest-2); color: var(--hs-brass-bright); font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); list-style: none; cursor: pointer; }
+.hg-garden-menu .hg-menu-more-summary::-webkit-details-marker { display: none; }
+.hg-garden-menu .hg-menu-more-summary::after { content: '▾'; font-size: var(--hs-text-12); }
+.hg-garden-menu .hg-menu-more[open] > .hg-menu-more-summary::after { content: '▴'; }
+.hg-garden-menu .hg-menu-more-grid { margin-top: var(--hs-space-1); }
 /* ✕ drawn in CSS: the glyph fell back to a dot-sized font on iOS */
 .hpvn-menu-close { position: relative; }
 .hg-garden-menu .hpvn-menu-close { inline-size: 44px; block-size: 44px; padding: 0; font-size: 0; }
@@ -5722,37 +5730,36 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
    built; a count is a small muted figure after the name («Đơn Cú 3/4»), none for 0. Never wraps: short labels, else the row
    scrolls sideways with no bar. Groups are :where(), so every member has one specificity: an ID + [open] (the nine dialogs
    that hold tabs), because upstream styles some tabs from their dialog's ID (#seedQuizDialog .sq-lang-tab). */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) { flex: none; display: flex; flex-wrap: nowrap; align-items: stretch; gap: 2px; box-sizing: border-box; max-inline-size: 100%; padding: 2px; border: var(--hs-line) solid var(--hs-brass); border-radius: var(--hs-radius-m); background: var(--hs-paper-2); box-shadow: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch)::-webkit-scrollbar { display: none; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > * { position: relative; flex: 1 0 auto; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--hs-space-1); inline-size: auto; block-size: auto; min-block-size: 34px; margin: 0; padding: 0 var(--hs-space-2); border: 0; border-radius: 10px; background: transparent; color: var(--hs-ink-soft); font-family: inherit; font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-label); letter-spacing: 0; white-space: nowrap; text-shadow: none; box-shadow: none; filter: none; transform: none; opacity: 1; outline-offset: -2px; transition: background-color 0.12s ease, color 0.12s ease; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :is(*, :hover, :active)::before, :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :is(*, :hover, :active)::after { content: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) { flex: none; display: flex; flex-wrap: nowrap; align-items: stretch; gap: 2px; box-sizing: border-box; max-inline-size: 100%; padding: 2px; border: var(--hs-line) solid var(--hs-brass); border-radius: var(--hs-radius-m); background: var(--hs-paper-2); box-shadow: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch)::-webkit-scrollbar { display: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > * { position: relative; flex: 1 0 auto; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--hs-space-1); inline-size: auto; block-size: auto; min-block-size: 34px; margin: 0; padding: 0 var(--hs-space-2); border: 0; border-radius: 10px; background: transparent; color: var(--hs-ink-soft); font-family: inherit; font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-label); letter-spacing: 0; white-space: nowrap; text-shadow: none; box-shadow: none; filter: none; transform: none; opacity: 1; outline-offset: -2px; transition: background-color 0.12s ease, color 0.12s ease; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :is(*, :hover, :active)::before, :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :is(*, :hover, :active)::after { content: none; }
 /* the minigame chrome is dark wood */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) { background: var(--hs-wood); }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > * { color: var(--hs-cream); }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :where(.active, [aria-selected='true'], [data-active='true']) { background: var(--hs-gold); color: var(--hs-ink); }
-#workshopDialog[open] .workshop-tabs > button[aria-selected='true']::after { content: ''; position: absolute; inset: auto 6px 2px; border-block-end: 3px solid var(--brand-strong); border-radius: var(--radius-pill); pointer-events: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) { background: var(--hs-wood); }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > * { color: var(--hs-cream); }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :where(.active, [aria-selected='true'], [data-active='true']) { background: var(--hs-gold); color: var(--hs-ink); }
 @media (hover: hover) {
-  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :not(.active, [aria-selected='true'], [data-active='true']):hover { background: var(--hs-paper); color: var(--hs-ink); }
+  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :not(.active, [aria-selected='true'], [data-active='true']):hover { background: var(--hs-paper); color: var(--hs-ink); }
 }
 /* text only; the minigame's level (pa-tab-lv) lives in its stage line */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-ico, .pa-tab-ico, .pa-tab-name-full, .lb-tab-sprite, .sq-lang-flag, .pa-tab-lv) { display: none; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-name, .pa-tab-name-short, .lb-tab-copy, .sq-lang-text) { position: static; display: inline-flex; flex-direction: row; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; max-inline-size: none; overflow: visible; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-badges) { display: contents; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(strong) { color: inherit; font: inherit; white-space: nowrap; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-badge, .hs-tab-badge, .lb-tab-rank-pill, small) { position: static; display: inline; min-inline-size: 0; block-size: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; opacity: 0.72; font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: inherit; font-variant-numeric: tabular-nums; }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-badge[aria-label]) { color: var(--hs-bad); opacity: 1; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-ico, .pa-tab-ico, .pa-tab-name-full, .lb-tab-sprite, .sq-lang-flag, .pa-tab-lv) { display: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-name, .pa-tab-name-short, .lb-tab-copy, .sq-lang-text) { position: static; display: inline-flex; flex-direction: row; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; max-inline-size: none; overflow: visible; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-badges) { display: contents; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(strong) { color: inherit; font: inherit; white-space: nowrap; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-badge, .hs-tab-badge, .lb-tab-rank-pill, small) { position: static; display: inline; min-inline-size: 0; block-size: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; opacity: 0.72; font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: inherit; font-variant-numeric: tabular-nums; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.nb-tab-badge[aria-label]) { color: var(--hs-bad); opacity: 1; }
 /* the minigame's «Môn Đề Cử» mark: a red dot in the cell's top-right corner (its name stays in the title) */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-trial) { position: absolute; inset: 4px 4px auto auto; display: block; inline-size: 6px; block-size: 6px; padding: 0; border: 0; border-radius: 50%; background: var(--hs-bad); font-size: 0; box-shadow: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) :where(.pa-tab-trial) { position: absolute; inset: 4px 4px auto auto; display: block; inline-size: 6px; block-size: 6px; padding: 0; border: 0; border-radius: 50%; background: var(--hs-bad); font-size: 0; box-shadow: none; }
 /* the minigame side dock styles its tabs from the dialog ID + layout (upstream, 1,3,0–1,3,1): the same row, at that weight */
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .pa-mode-tabs { display: flex; flex: none; gap: 2px; inline-size: 100%; block-size: auto; min-block-size: 0; padding: 2px; }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .pa-mode-tabs > .pa-mode-tab { flex-direction: row; align-items: center; justify-content: center; inline-size: auto; block-size: auto; gap: var(--hs-space-1); padding: 0 var(--hs-space-2); border-radius: 10px; font-size: var(--hs-text-12); }
 
 /* phones: BXH game tabs drop the rank (the board below shows it); «Cổng Floo», «Vạc Phép», «Cúp Nhà» read «Floo», «Vạc», «Cúp»
    (their dialogs are ~300px wide at 360), so every row but the six minigame tabs fits from 360px */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-short { display: none; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-short { display: none; }
 @media (max-width: 599px) {
-  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] .lb-game-tabs .lb-tab-rank-pill, :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-long { display: none; }
-  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-short { display: inline; }
+  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] .lb-game-tabs .lb-tab-rank-pill, :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-long { display: none; }
+  :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .hs-short { display: inline; }
 }
 
 /* minigame ✕: the standard 44px close, drawn in CSS like the ☰ menu's */
@@ -5761,11 +5768,11 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 
 /* ===== HPVN UI refresh — đợt 3c (review of 3b) ===== */
 /* a running job is a muted dot after the tab's name (Vali Thú «Đang ấp»/«Đang đi»); one waiting to be collected is the red «!» */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .nb-tab-badge.hs-tab-dot { display: inline-block; inline-size: 6px; block-size: 6px; align-self: center; border-radius: 50%; background: currentColor; color: inherit; opacity: 0.72; }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) .nb-tab-badge.hs-tab-dot { display: inline-block; inline-size: 6px; block-size: 6px; align-self: center; border-radius: 50%; background: currentColor; color: inherit; opacity: 0.72; }
 /* keyboard ring: ink, so it shows on the gold cell too */
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :focus-visible { outline: 2px solid var(--hs-ink); }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > :focus-visible { outline-color: var(--hs-cream); }
-:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #leaderboardDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > :where(.active, [aria-selected='true']):focus-visible { outline-color: var(--hs-ink); }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs, .workshop-tabs, .lb-game-tabs, .lb-scope-pills, .hs-tabs, .sq-lang-tabs, .sq-view-switch) > :focus-visible { outline: 2px solid var(--hs-ink); }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > :focus-visible { outline-color: var(--hs-cream); }
+:is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog, #seedQuizDialog, #puzzleArcadeDialog, #match3Dialog)[open] :where(.pa-mode-tabs) > :where(.active, [aria-selected='true']):focus-visible { outline-color: var(--hs-ink); }
 /* desktop side dock: 248–272px wide, its top bar loses its own box (no frame round the game list: «desktop minigame frame»
    at the end). Phone landscape (dock 174px) keeps the one scrolling row. */
 @media (min-width: 980px) {
@@ -5788,7 +5795,7 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
    dock, gone on phones). All at ID weight:
    upstream sizes several dialogs from their ID. */
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) {
-  --hs-dlg-bottom: max(8px, env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
+  --hs-dlg-bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   --hs-dlg-h: min(86dvh, calc(100dvh - var(--hs-dlg-bottom) - 8px));
   box-sizing: border-box; inline-size: min(880px, calc(100vw - 32px)); max-inline-size: none; max-block-size: var(--hs-dlg-h);
   inset: 0 0 var(--hpvn-dock, 0px); margin: auto; padding: 0; border: 0; background: transparent; overflow: visible;
@@ -5827,12 +5834,8 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) :is(.lb-cell-contender, .lb-cell-league, .lb-cell-primary, .lb-cell-rating, .lb-cell-detail) { border: 0; background: none; box-shadow: none; }
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .modal-inner > [id$='DialogContent'] { font-variant-numeric: tabular-nums; }
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .modal-inner > [id$='DialogContent'] :is(.workshop-tabs, .hs-tabs, .lb-game-tabs) { position: sticky; top: 0; z-index: 2; }
-/* one scroller per dialog: lists that scrolled inside their own box (Lễ Hội tiers, BXH table) now run in the content */
+/* one scroller per dialog: lists that scrolled inside their own box (Lễ Hội tiers) now run in the content */
 #harvestFeastDialog .feast-tier-list { max-block-size: none; overflow: visible; padding-inline-end: 0; }
-#leaderboardDialog .lb-table-wrapper { max-block-size: none; overflow: visible; }
-/* bare rows keep their state where it was only a fill: your own BXH row, the zebra, the big feast tier */
-#leaderboardDialog .lb-row:nth-child(even) { background: rgba(122, 86, 56, 0.06); }
-#leaderboardDialog .lb-row.is-player { background: var(--hs-ok-bg); }
 /* 16px between sections at every width (the rule sat in the phone block only) */
 #neighborDialog :is(.nb-summary-ribbon, .floo-identity-card), #workshopDialog :is(.barn-header-card, .barn-talisman-forge) { margin-bottom: 16px; }
 /* bare data rows (offline harvest, Vali Thú numbers): name left, figure right, no box; the decision row under them */
@@ -5959,12 +5962,8 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
   #match3Dialog[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar .m3-booster-btn .m3-booster-lbl { display: inline; }
 }
 #seedQuizDialog .modal-header form .brass-btn { min-inline-size: 44px; min-block-size: 44px; }
-/* left open by đợt 4, phone landscape: the house cards (166px) drop their hourglass picture (the bar under the points
-   already shows the hourglass) so the house title gets the room; Floo's own name field takes a whole row, the two calls
-   to action go under it */
+/* left open by đợt 4, phone landscape: Floo's own name field takes a whole row, the two calls to action go under it */
 @media (max-height: 450px) and (orientation: landscape) {
-  #leaderboardDialog .house-cup-card .house-cup-hourglass-icon { display: none; }
-  #leaderboardDialog .house-cup-card .house-cup-meta { flex: 1 1 auto; min-inline-size: 0; }
   #neighborDialog .floo-identity-card .floo-identity-main { flex: 1 1 100%; min-inline-size: 0; }
   #neighborDialog .floo-identity-card .floo-identity-fields { flex: 1 1 auto; min-inline-size: 0; }
   #neighborDialog .floo-identity-card .floo-name-form input { flex: 1 1 auto; min-inline-size: 0; }
@@ -5995,11 +5994,9 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 #seedQuizDialog .sq-root :is(.sq-top-strip, .sq-stage-card) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #seedQuizDialog .sq-root .sq-option-ribbon { padding: 0; border-radius: 0; background: none; color: var(--hs-ink); font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); letter-spacing: 0; }
 #seedQuizDialog .sq-root .sq-crop-strip { padding-inline-end: 64px; }
-/* BXH in its narrow card form: rows are bare like every other list (upstream drew each as a bordered card) */
-#leaderboardDialog .lb-table tr { margin: 0; border: 0; border-radius: 0; }
 /* ===== /HPVN UI refresh — đợt 5 ===== */
-/* full-frame minigame screens: their bottom row stays above the home bar (upstream pads by env(), which reads 0 in the frame) */
-:root :is(#puzzleArcadeDialog, #match3Dialog, #seedQuizDialog)[open]:not([data-mg-rotate='90'], [data-mg-rotate='270']) :is(.pa-modal-inner, .m3-modal-inner, .sq-modal-inner) { padding-bottom: max(4px, env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px)); }
+/* full-frame minigame screens: their bottom row stays above the home bar & site dock */
+:root :is(#puzzleArcadeDialog, #match3Dialog, #seedQuizDialog)[open]:not([data-mg-rotate='90'], [data-mg-rotate='270']) :is(.pa-modal-inner, .m3-modal-inner, .sq-modal-inner) { padding-bottom: max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
 
 /* ===== HPVN UI refresh — minigame top row (owner 15/11 «làm lại») =====
    One row on one centre line, every piece 44px: the figures (Sao · Tim/Cát · Sickle · Bùa) are one pill split by thin rules
@@ -6088,102 +6085,90 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 :root { --hs-medal-gold: #f4c668; --hs-medal-silver: #d9dbe0; --hs-medal-bronze: #e09a5c; --hs-medal-gold-ring: #e2a400; --hs-medal-silver-ring: #b9bcc2; --hs-medal-bronze-ring: #c27a3e; }
 #albumDialog { inline-size: min(640px, calc(100vw - 32px)); }
 #albumDialog > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs { position: static; margin-block-end: var(--hs-space-2); box-shadow: none; }
-:is(#albumDialog, #leaderboardDialog) :is(.hs-lb-pod, .hs-lb-row)[data-house='Gryffindor'] { --hs-lb-house: #a8323a; }
-:is(#albumDialog, #leaderboardDialog) :is(.hs-lb-pod, .hs-lb-row)[data-house='Slytherin'] { --hs-lb-house: #17734c; }
-:is(#albumDialog, #leaderboardDialog) :is(.hs-lb-pod, .hs-lb-row)[data-house='Ravenclaw'] { --hs-lb-house: #335f9f; }
-:is(#albumDialog, #leaderboardDialog) :is(.hs-lb-pod, .hs-lb-row)[data-house='Hufflepuff'] { --hs-lb-house: #86621b; }
-:is(#albumDialog, #leaderboardDialog) .lb-shell { display: block; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-bar { display: flex; align-items: center; gap: var(--hs-space-2); margin: 0 0 var(--hs-space-2); }
-:is(#albumDialog, #leaderboardDialog)[open] .hs-lb-bar > .lb-scope-pills { flex: 1 1 auto; min-inline-size: 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .hs-lb-play { flex: none; block-size: 40px; min-block-size: 40px; padding: 0 var(--hs-space-4); font-size: var(--hs-text-14); }
+#albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Gryffindor'] { --hs-lb-house: #a8323a; }
+#albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Slytherin'] { --hs-lb-house: #17734c; }
+#albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Ravenclaw'] { --hs-lb-house: #335f9f; }
+#albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Hufflepuff'] { --hs-lb-house: #86621b; }
+#albumDialog .lb-shell { display: block; }
+#albumDialog .hs-lb-bar { display: flex; align-items: center; gap: var(--hs-space-2); margin: 0 0 var(--hs-space-2); }
+#albumDialog[open] .hs-lb-bar > .lb-scope-pills { flex: 1 1 auto; min-inline-size: 0; }
+#albumDialog .hs-lb-bar > .hs-lb-play { flex: none; block-size: 40px; min-block-size: 40px; padding: 0 var(--hs-space-4); font-size: var(--hs-text-14); }
 @media (max-width: 480px) {
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar { gap: 6px; }
-  :is(#albumDialog, #leaderboardDialog)[open] .hs-lb-bar > .lb-scope-pills > * { padding-inline: 4px; font-size: var(--hs-text-11); }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .hs-lb-play { padding-inline: 11px; font-size: var(--hs-text-13); }
+  #albumDialog .hs-lb-bar { gap: 6px; }
+  #albumDialog[open] .hs-lb-bar > .lb-scope-pills > * { padding: 0 5px; font-size: var(--hs-text-11); }
+  #albumDialog .hs-lb-bar > .hs-lb-play { padding: 0 10px; font-size: var(--hs-text-13); }
 }
-@media (max-width: 480px) {
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar { gap: 6px; }
-  :is(#albumDialog, #leaderboardDialog)[open] .hs-lb-bar > .lb-scope-pills > * { padding-inline: 4px; font-size: 11px; }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .hs-lb-play { padding-inline: 11px; font-size: var(--hs-text-13); }
-}
-@media (max-width: 480px) {
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar { gap: 6px; }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .lb-scope-pills > * { padding-inline: 5px; font-size: var(--hs-text-11); }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .hs-lb-play { padding-inline: 11px; font-size: var(--hs-text-13); }
-}
-@media (max-width: 480px) { :is(#albumDialog, #leaderboardDialog) .hs-lb-bar { gap: 6px; } :is(#albumDialog, #leaderboardDialog) .hs-lb-bar > .hs-lb-play { padding: 0 10px; font-size: var(--hs-text-13); } :is(#albumDialog, #leaderboardDialog)[open] .hs-lb-bar > .lb-scope-pills > * { padding: 0 5px; font-size: var(--hs-text-11); } }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-week-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 var(--hs-space-3); padding: 4px 10px; border-radius: var(--hs-radius-s); border: var(--hs-line) solid rgba(176, 125, 67, 0.34); background: rgba(255, 248, 224, 0.72); font-size: var(--hs-text-12); line-height: 1.35; font-variant-numeric: tabular-nums; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-week-key { color: var(--hs-ink); font-weight: var(--hs-weight-title); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-week-sched { color: var(--hs-ink-soft); font-weight: var(--hs-weight-label); }
+#albumDialog .hs-lb-week-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 var(--hs-space-3); padding: 4px 10px; border-radius: var(--hs-radius-s); border: var(--hs-line) solid rgba(176, 125, 67, 0.34); background: rgba(255, 248, 224, 0.72); font-size: var(--hs-text-12); line-height: 1.35; font-variant-numeric: tabular-nums; }
+#albumDialog .hs-lb-week-key { color: var(--hs-ink); font-weight: var(--hs-weight-title); }
+#albumDialog .hs-lb-week-sched { color: var(--hs-ink-soft); font-weight: var(--hs-weight-label); }
 /* podium: three wooden blocks joined as steps (#2 · #1 · #3), brass rim 2px + the block shadow of the game's wood chips; the rank
    is cut into the face in its metal (22/800), the points under it; the name over the avatar, the avatar standing on the block's
    brass top board in a ring of the same metal; one brass floor line under the three */
-:is(#albumDialog, #leaderboardDialog) .hs-lb-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0; max-inline-size: 420px; margin: 0 auto var(--hs-space-4); padding: 0; border-block-end: var(--hs-line-shell) solid var(--hs-brass); list-style: none; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod { position: relative; display: flex; flex-direction: column; align-items: center; min-inline-size: 0; margin: 0; padding: 0; text-align: center; --hs-lb-metal: var(--hs-medal-gold); --hs-lb-ring: var(--hs-medal-gold-ring); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-2 { grid-column: 1; grid-row: 1; --hs-lb-metal: var(--hs-medal-silver); --hs-lb-ring: var(--hs-medal-silver-ring); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-1 { grid-column: 2; grid-row: 1; z-index: 1; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-3 { grid-column: 3; grid-row: 1; --hs-lb-metal: var(--hs-medal-bronze); --hs-lb-ring: var(--hs-medal-bronze-ring); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod-av { position: relative; z-index: 1; display: inline-flex; margin-block-end: -14px; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod .hs-lb-av { inline-size: 46px; block-size: 46px; border: 3px solid var(--hs-lb-ring); font-size: var(--hs-text-18); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-1 .hs-lb-av { inline-size: 56px; block-size: 56px; border-width: 4px; font-size: var(--hs-text-22); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod .hs-lb-crest { position: absolute; inset: auto -4px -2px auto; inline-size: 20px; block-size: 20px; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod > .hs-lb-line { order: -1; justify-content: center; box-sizing: border-box; max-inline-size: 100%; padding: var(--hs-space-1) var(--hs-space-1) var(--hs-space-1); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod > .hs-lb-line .hs-lb-name { font-size: var(--hs-text-13); line-height: 18px; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-block { display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; inline-size: 100%; min-block-size: 104px; padding: 20px var(--hs-space-1) 8px; border: var(--hs-line-shell) solid var(--hs-brass); border-block-end: 0; border-radius: var(--hs-radius-s) var(--hs-radius-s) 0 0; background: var(--hs-wood-2); box-shadow: inset 0 5px 0 var(--hs-brass); }
-:is(#albumDialog, #leaderboardDialog) .place-1 .hs-lb-block { min-block-size: 132px; border-color: var(--hs-brass-bright); box-shadow: inset 0 5px 0 var(--hs-brass-bright); }
-:is(#albumDialog, #leaderboardDialog) .place-2 .hs-lb-block { min-block-size: 118px; border-inline-end: 0; border-start-end-radius: 0; }
-:is(#albumDialog, #leaderboardDialog) .place-3 .hs-lb-block { border-inline-start: 0; border-start-start-radius: 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-place { color: var(--hs-lb-metal); font-size: var(--hs-text-22); font-weight: var(--hs-weight-title); line-height: 1; font-variant-numeric: tabular-nums; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-block > .hs-lb-pts { max-inline-size: 100%; overflow: hidden; color: var(--hs-cream); font-size: var(--hs-text-12); line-height: 16px; text-align: center; text-overflow: ellipsis; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod-lv { max-inline-size: 100%; overflow: hidden; color: rgba(255, 248, 224, 0.88); font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: 14px; text-align: center; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-block > .hs-lb-house-need.is-pod { display: block; margin-top: 2px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(255, 250, 238, 0.2); color: var(--hs-cream); font-size: 10px; line-height: 1.3; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.is-me .hs-lb-name { color: var(--hs-ink); }
+#albumDialog .hs-lb-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0; max-inline-size: 420px; margin: 0 auto var(--hs-space-4); padding: 0; border-block-end: var(--hs-line-shell) solid var(--hs-brass); list-style: none; }
+#albumDialog .hs-lb-pod { position: relative; display: flex; flex-direction: column; align-items: center; min-inline-size: 0; margin: 0; padding: 0; text-align: center; --hs-lb-metal: var(--hs-medal-gold); --hs-lb-ring: var(--hs-medal-gold-ring); }
+#albumDialog .hs-lb-pod.place-2 { grid-column: 1; grid-row: 1; --hs-lb-metal: var(--hs-medal-silver); --hs-lb-ring: var(--hs-medal-silver-ring); }
+#albumDialog .hs-lb-pod.place-1 { grid-column: 2; grid-row: 1; z-index: 1; }
+#albumDialog .hs-lb-pod.place-3 { grid-column: 3; grid-row: 1; --hs-lb-metal: var(--hs-medal-bronze); --hs-lb-ring: var(--hs-medal-bronze-ring); }
+#albumDialog .hs-lb-pod-av { position: relative; z-index: 1; display: inline-flex; margin-block-end: -14px; }
+#albumDialog .hs-lb-pod .hs-lb-av { inline-size: 46px; block-size: 46px; border: 3px solid var(--hs-lb-ring); font-size: var(--hs-text-18); }
+#albumDialog .hs-lb-pod.place-1 .hs-lb-av { inline-size: 56px; block-size: 56px; border-width: 4px; font-size: var(--hs-text-22); }
+#albumDialog .hs-lb-pod .hs-lb-crest { position: absolute; inset: auto -4px -2px auto; inline-size: 20px; block-size: 20px; }
+#albumDialog .hs-lb-pod > .hs-lb-line { order: -1; justify-content: center; box-sizing: border-box; max-inline-size: 100%; padding: var(--hs-space-1) var(--hs-space-1) var(--hs-space-1); }
+#albumDialog .hs-lb-pod > .hs-lb-line .hs-lb-name { font-size: var(--hs-text-13); line-height: 18px; }
+#albumDialog .hs-lb-block { display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; inline-size: 100%; min-block-size: 104px; padding: 20px var(--hs-space-1) 8px; border: var(--hs-line-shell) solid var(--hs-brass); border-block-end: 0; border-radius: var(--hs-radius-s) var(--hs-radius-s) 0 0; background: var(--hs-wood-2); box-shadow: inset 0 5px 0 var(--hs-brass); }
+#albumDialog .place-1 .hs-lb-block { min-block-size: 132px; border-color: var(--hs-brass-bright); box-shadow: inset 0 5px 0 var(--hs-brass-bright); }
+#albumDialog .place-2 .hs-lb-block { min-block-size: 118px; border-inline-end: 0; border-start-end-radius: 0; }
+#albumDialog .place-3 .hs-lb-block { border-inline-start: 0; border-start-start-radius: 0; }
+#albumDialog .hs-lb-place { color: var(--hs-lb-metal); font-size: var(--hs-text-22); font-weight: var(--hs-weight-title); line-height: 1; font-variant-numeric: tabular-nums; }
+#albumDialog .hs-lb-block > .hs-lb-pts { max-inline-size: 100%; overflow: hidden; color: var(--hs-cream); font-size: var(--hs-text-12); line-height: 16px; text-align: center; text-overflow: ellipsis; }
+#albumDialog .hs-lb-pod-lv { max-inline-size: 100%; overflow: hidden; color: rgba(255, 248, 224, 0.88); font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); line-height: 14px; text-align: center; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#albumDialog .hs-lb-block > .hs-lb-house-need.is-pod { display: block; margin-top: 2px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(255, 250, 238, 0.2); color: var(--hs-cream); font-size: 10px; line-height: 1.3; }
+#albumDialog .hs-lb-pod.is-me .hs-lb-name { color: var(--hs-ink); }
 @media (max-height: 450px) and (orientation: landscape) {
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-pod .hs-lb-av { inline-size: 36px; block-size: 36px; border-width: 2px; font-size: var(--hs-text-14); }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-1 .hs-lb-av { inline-size: 44px; block-size: 44px; border-width: 3px; font-size: var(--hs-text-18); }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-pod-av { margin-block-end: -10px; }
-  :is(#albumDialog, #leaderboardDialog) .hs-lb-block { min-block-size: 84px; padding-block: 12px 6px; }
-  :is(#albumDialog, #leaderboardDialog) .place-1 .hs-lb-block { min-block-size: 106px; }
-  :is(#albumDialog, #leaderboardDialog) .place-2 .hs-lb-block { min-block-size: 94px; }
+  #albumDialog .hs-lb-pod .hs-lb-av { inline-size: 36px; block-size: 36px; border-width: 2px; font-size: var(--hs-text-14); }
+  #albumDialog .hs-lb-pod.place-1 .hs-lb-av { inline-size: 44px; block-size: 44px; border-width: 3px; font-size: var(--hs-text-18); }
+  #albumDialog .hs-lb-pod-av { margin-block-end: -10px; }
+  #albumDialog .hs-lb-block { min-block-size: 84px; padding-block: 12px 6px; }
+  #albumDialog .place-1 .hs-lb-block { min-block-size: 106px; }
+  #albumDialog .place-2 .hs-lb-block { min-block-size: 94px; }
 }
 /* rows */
 /* your row pins inside the list only, so it never covers the podium (phone landscape: it pins once the list is in view) */
-:is(#albumDialog, #leaderboardDialog) .hs-lb-list { margin: 0; padding: 0; list-style: none; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-row { position: relative; display: grid; grid-template-columns: 48px 32px minmax(0, 1fr) auto; align-items: center; column-gap: var(--hs-space-2); box-sizing: border-box; min-block-size: 52px; margin: 0; padding: var(--hs-space-2) var(--hs-space-2) var(--hs-space-2) 0; border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.16); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-row:nth-child(even) { background: rgba(122, 86, 56, 0.06); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-list.is-records .hs-lb-row { grid-template-columns: 32px minmax(0, 1fr) auto; padding-inline-start: var(--hs-space-2); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-rank { color: var(--hs-ink-soft); font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-av { flex: none; display: inline-grid; place-items: center; box-sizing: border-box; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--hs-lb-house, var(--hs-brass)); color: #fff; font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: 1; object-fit: cover; }
-:is(#albumDialog, #leaderboardDialog) img.hs-lb-av { background: var(--hs-paper-2); }
-:is(#albumDialog, #leaderboardDialog) .floo-avatar-shell.hs-lb-av { overflow: hidden; border: 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod .floo-avatar-shell.hs-lb-av { border: 3px solid var(--hs-lb-ring); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pod.place-1 .floo-avatar-shell.hs-lb-av { border-width: 4px; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-av > .floo-avatar-img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
-:is(#albumDialog, #leaderboardDialog) .is-records img.hs-lb-av { border-radius: 0; background: none; object-fit: contain; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-who { display: flex; flex-direction: column; min-inline-size: 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-line { display: flex; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-name { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; color: var(--hs-ink); font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-body); white-space: nowrap; text-overflow: ellipsis; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-tag { flex: none; color: var(--hs-ink-soft); font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-sub { display: flex; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; overflow: hidden; color: var(--hs-ink-soft); font-size: var(--hs-text-12); font-weight: var(--hs-weight-body); line-height: var(--hs-leading-body); white-space: nowrap; text-overflow: ellipsis; }
-@media (max-width: 480px) { :is(#albumDialog, #leaderboardDialog) .hs-lb-sub { flex-wrap: wrap; row-gap: 1px; white-space: normal; overflow: visible; } }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-house { flex: 0 0 auto; color: var(--hs-lb-house, var(--hs-ink-soft)); font-weight: var(--hs-weight-label); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-lv { flex: none; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-lv + .hs-lb-lv { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-pts { color: var(--hs-ink); font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-body); text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#albumDialog .hs-lb-list { margin: 0; padding: 0; list-style: none; }
+#albumDialog .hs-lb-row { position: relative; display: grid; grid-template-columns: 48px 32px minmax(0, 1fr) auto; align-items: center; column-gap: var(--hs-space-2); box-sizing: border-box; min-block-size: 52px; margin: 0; padding: var(--hs-space-2) var(--hs-space-2) var(--hs-space-2) 0; border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.16); }
+#albumDialog .hs-lb-row:nth-child(even) { background: rgba(122, 86, 56, 0.06); }
+#albumDialog .hs-lb-list.is-records .hs-lb-row { grid-template-columns: 32px minmax(0, 1fr) auto; padding-inline-start: var(--hs-space-2); }
+#albumDialog .hs-lb-rank { color: var(--hs-ink-soft); font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#albumDialog .hs-lb-av { flex: none; display: inline-grid; place-items: center; box-sizing: border-box; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--hs-lb-house, var(--hs-brass)); color: #fff; font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: 1; object-fit: cover; }
+#albumDialog img.hs-lb-av { background: var(--hs-paper-2); }
+#albumDialog .floo-avatar-shell.hs-lb-av { overflow: hidden; border: 0; }
+#albumDialog .hs-lb-pod .floo-avatar-shell.hs-lb-av { border: 3px solid var(--hs-lb-ring); }
+#albumDialog .hs-lb-pod.place-1 .floo-avatar-shell.hs-lb-av { border-width: 4px; }
+#albumDialog .hs-lb-av > .floo-avatar-img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
+#albumDialog .is-records img.hs-lb-av { border-radius: 0; background: none; object-fit: contain; }
+#albumDialog .hs-lb-who { display: flex; flex-direction: column; min-inline-size: 0; }
+#albumDialog .hs-lb-line { display: flex; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; }
+#albumDialog .hs-lb-name { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; color: var(--hs-ink); font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-body); white-space: nowrap; text-overflow: ellipsis; }
+#albumDialog .hs-lb-tag { flex: none; color: var(--hs-ink-soft); font-size: var(--hs-text-11); font-weight: var(--hs-weight-label); }
+#albumDialog .hs-lb-sub { display: flex; align-items: baseline; gap: var(--hs-space-1); min-inline-size: 0; overflow: hidden; color: var(--hs-ink-soft); font-size: var(--hs-text-12); font-weight: var(--hs-weight-body); line-height: var(--hs-leading-body); white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 480px) { #albumDialog .hs-lb-sub { flex-wrap: wrap; row-gap: 1px; white-space: normal; overflow: visible; } }
+#albumDialog .hs-lb-house { flex: 0 0 auto; color: var(--hs-lb-house, var(--hs-ink-soft)); font-weight: var(--hs-weight-label); }
+#albumDialog .hs-lb-lv { flex: none; }
+#albumDialog .hs-lb-lv + .hs-lb-lv { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+#albumDialog .hs-lb-pts { color: var(--hs-ink); font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-body); text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* you: light gold, pinned to the bottom while your row is out of view */
-:is(#albumDialog, #leaderboardDialog) .hs-lb-row.is-me { background: #fbe7b0; box-shadow: inset 0 0 0 var(--hs-line) var(--hs-gold-deep); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-row.is-me { position: sticky; inset-block-end: 0; z-index: 1; border-radius: var(--hs-radius-s); }
+#albumDialog .hs-lb-row.is-me { background: #fbe7b0; box-shadow: inset 0 0 0 var(--hs-line) var(--hs-gold-deep); position: sticky; inset-block-end: 0; z-index: 1; border-radius: var(--hs-radius-s); }
 /* a row that opens something is one button over the whole row */
-:is(#albumDialog, #leaderboardDialog) .hs-lb-hit { position: absolute; inset: 0; z-index: 1; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; box-shadow: none; cursor: pointer; }
+#albumDialog .hs-lb-hit { position: absolute; inset: 0; z-index: 1; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; box-shadow: none; cursor: pointer; }
 /* …marked by a chevron after the name (the right edge keeps one line of points on every row) */
-:is(#albumDialog, #leaderboardDialog) :is(.hs-lb-row, .hs-lb-pod):has(> .hs-lb-hit) .hs-lb-line::after { content: ''; flex: none; align-self: center; inline-size: 6px; block-size: 6px; margin-inline: 0 var(--hs-space-1); border: solid var(--hs-ink-soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-hit:focus-visible { outline: 2px solid var(--hs-ink); outline-offset: -2px; }
-@media (hover: hover) { :is(#albumDialog, #leaderboardDialog) .hs-lb-hit:hover { background: rgba(122, 86, 56, 0.08); } }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-note { margin: 0; padding: var(--hs-space-3) 0; color: var(--hs-ink-soft); font-size: var(--hs-text-14); text-align: center; }
+#albumDialog :is(.hs-lb-row, .hs-lb-pod):has(> .hs-lb-hit) .hs-lb-line::after { content: ''; flex: none; align-self: center; inline-size: 6px; block-size: 6px; margin-inline: 0 var(--hs-space-1); border: solid var(--hs-ink-soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+#albumDialog .hs-lb-hit:focus-visible { outline: 2px solid var(--hs-ink); outline-offset: -2px; }
+@media (hover: hover) { #albumDialog .hs-lb-hit:hover { background: rgba(122, 86, 56, 0.08); } }
+#albumDialog .hs-lb-note { margin: 0; padding: var(--hs-space-3) 0; color: var(--hs-ink-soft); font-size: var(--hs-text-14); text-align: center; }
 /* Bạn Bè ends on one row inside the content edges: the friend count, then «Thêm bạn» as the dialog's secondary button */
-:is(#albumDialog, #leaderboardDialog) .hs-lb-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--hs-space-3); margin: var(--hs-space-3) 0 0; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-foot-n { min-inline-size: 0; overflow: hidden; color: var(--hs-ink-soft); font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); white-space: nowrap; text-overflow: ellipsis; }
-:is(#albumDialog, #leaderboardDialog) .hs-lb-add { flex: none; box-sizing: border-box; min-block-size: 44px; margin: 0; padding: 0 var(--hs-space-4); font-size: var(--hs-text-14); white-space: nowrap; }
+#albumDialog .hs-lb-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--hs-space-3); margin: var(--hs-space-3) 0 0; }
+#albumDialog .hs-lb-foot-n { min-inline-size: 0; overflow: hidden; color: var(--hs-ink-soft); font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); white-space: nowrap; text-overflow: ellipsis; }
+#albumDialog .hs-lb-add { flex: none; box-sizing: border-box; min-block-size: 44px; margin: 0; padding: 0 var(--hs-space-4); font-size: var(--hs-text-14); white-space: nowrap; }
 /* the tab rows of the shell dialogs: 40px cells (were 34) so every tab meets the 40px touch floor, as the BXH scope row does */
 :is(#questDialog, #workshopDialog, #roadmapDialog, #suitcaseDialog, #albumDialog, #neighborDialog)[open] > .modal-inner > [id$='DialogContent'] :is(.workshop-tabs, .hs-tabs, .lb-game-tabs, .lb-scope-pills) > * { min-block-size: 40px; }
 /* ===== /HPVN UI refresh — BXH ===== */
@@ -6723,1362 +6708,8 @@ b {
   box-shadow: none;
 }
 
-/* #tutorialCoachCard: 1 single Paper frame, readable 14px/400 instructional copy, zero nested boxes */
-#tutorialCoachCard.tutorial-coach-card {
-  gap: var(--hs-space-3);
-}
-#tutorialCoachCard .tutorial-body-col {
-  gap: var(--hs-space-1);
-}
-#tutorialCoachCard .tutorial-speaker-pill {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-}
-#tutorialCoachCard .tutorial-coach-title {
-  margin: 0;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-16);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.25;
-}
-#tutorialCoachCard :is(.tutorial-hint-strip, .tutorial-coach-dialogue) {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.5;
-}
-#tutorialCoachCard .tutorial-footer-row {
-  margin-block-start: var(--hs-space-1);
-  gap: var(--hs-space-2);
-}
-#tutorialCoachCard .tutorial-reward-pill {
-  display: block;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--hs-ok);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  line-height: var(--hs-leading-body);
-}
-#tutorialCoachCard .tutorial-ghost-btn {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 40px;
-  min-inline-size: 40px;
-  block-size: 40px;
-  min-block-size: 40px;
-  padding: 0;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: transparent;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-label);
-  box-shadow: none;
-}
-#tutorialCoachCard .tutorial-primary-cta {
-  min-block-size: 40px;
-  padding: 0 var(--hs-space-3);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-label);
-  animation: none;
-}
-#tutorialCoachCard [data-tutorial-focus] {
-  animation: none;
-  outline: none;
-}
 
-/* #inspectorPanel & #seedBrushTray / #pastureBrushTray: compact 1-frame Paper sheets, zero nested boxes */
-:is(#inspectorPanel, #seedBrushTray, #pastureBrushTray) {
-  border: var(--hs-line-shell) solid var(--hs-brass);
-  border-radius: var(--hs-radius-l);
-  background: var(--hs-paper);
-  color: var(--hs-ink);
-  box-shadow: var(--hs-shadow-float);
-}
-#inspectorPanel.inspector-panel {
-  padding: var(--hs-space-3);
-}
-#inspectorPanel .hs-insp-title {
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.2;
-}
-#inspectorPanel .hs-insp-stars {
-  color: var(--hs-gold-deep);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.1;
-}
-#inspectorPanel .hs-insp-meta {
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.25;
-}
-#inspectorPanel .hs-insp-icon-btn {
-  inline-size: 40px;
-  min-inline-size: 40px;
-  block-size: 40px;
-  min-block-size: 40px;
-  padding: 0;
-  border-width: var(--hs-line);
-  box-shadow: none;
-}
-#inspectorPanel :is(.quest-card-mini, .ws-inspector-board) {
-  margin: 0;
-  padding: var(--hs-space-2) 0;
-  border: 0;
-  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* Minigame mode tabs: ≥40×40px touch target across all orientations (including short label «Cờ») */
-:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-layout-shell .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
-  min-inline-size: 40px;
-  min-block-size: 40px;
-}
-
-/* Portrait Sudoku: unified 1-row 1..9 numpad aspect ratio (496×561) with zero canvas distortion */
-:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-canvas-shell[data-pa-board-mode='sudoku'] {
-  aspect-ratio: 496 / 561;
-  width: min(100cqw, calc(100cqh * 496 / 561));
-}
-:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-canvas-shell[data-pa-board-mode='sudoku'] #paBoardCanvas {
-  aspect-ratio: 496 / 561;
-}
-
-/* Phone landscape (≤450px tall): companion joins tool row & Bánh Táo folds into «…» so side dock never clips */
-:is(#puzzleArcadeDialog, #match3Dialog) .pa-controls-bar > .aaa-synergy-dock:empty {
-  display: none;
-}
-@media (max-height: 450px) and (orientation: landscape) {
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) > .aaa-synergy-dock {
-    display: contents;
-  }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) .aaa-synergy-dock :is(.aaa-lbl-full, .aaa-comp-name, .aaa-comp-meter) {
-    display: none;
-  }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar:has(> .pa-more-btn) :is(.aaa-synergy-dock > button, .pa-more-btn) {
-    justify-content: center;
-    gap: var(--hs-space-1);
-    min-inline-size: 0;
-    min-block-size: 40px;
-    padding: 0 var(--hs-space-2);
-    white-space: nowrap;
-  }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar .pa-more-btn .pa-more-lbl {
-    display: none;
-  }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar .pa-more-btn .pa-ico {
-    margin: 0;
-  }
-}
-
-/* Top-Layer toast stack: stays above #tutorialCoachCard[popover] and any open <dialog> */
-.owl-toast-stack[popover] {
-  inset: auto auto calc(98px + var(--hpvn-bottom)) 50%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overflow: visible;
-}
-.owl-toast-stack[popover]:is(:popover-open, .\:popover-open) {
-  display: flex;
-}
-dialog > .owl-toast-stack[popover] {
-  inset: 12px auto auto 50%;
-}
-#seedQuizDialog[open] > .owl-toast-stack[popover] {
-  inset: auto auto calc(16px + var(--hpvn-bottom)) 50%;
-}
-body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack[popover] {
-  inset: auto auto calc(96px + max(12px, var(--hpvn-bottom))) 50%;
-}
-body:has(#bottomDockWrap.ts-dock-open) .owl-toast-stack[popover],
-body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popover] {
-  inset: calc(max(10px, env(safe-area-inset-top)) + 64px) auto auto 50%;
-}
-
-/* Match-3 Rainbow Blast meter (upstream 0640abb): 40px touch floor, 11/700 token scale & portrait Floo clearance */
-#match3Dialog .m3-rainbow-meter,
-#match3Dialog[data-mg-layout='portrait'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
-  min-block-size: 40px;
-  padding: 4px 10px;
-  gap: var(--hs-space-2);
-  border-width: var(--hs-line);
-  box-shadow: none;
-}
-#match3Dialog :is(.m3-rainbow-lbl, .m3-rainbow-pct, .m3-rainbow-super-badge) {
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-label);
-}
-#match3Dialog[data-mg-layout='portrait'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
-  flex: 1 1 calc(100% - 20px);
-  margin-inline-end: 20px;
-}
-@media (max-width: 979px) and (orientation: landscape) {
-  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-meter {
-    gap: var(--hs-space-1);
-    padding: 4px var(--hs-space-2);
-  }
-  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-lbl {
-    display: none;
-  }
-  #match3Dialog[data-mg-layout='landscape'] .pa-side-dock .m3-dock-hud .m3-rainbow-track {
-    min-inline-size: 28px;
-  }
-}
-
-/* Học Viện Thần Chú (#seedQuizDialog): unified single-stage layout + compact crop reward select + Floo tuck clearance */
-#seedQuizDialog .sq-root {
-  padding-inline: 2px;
-}
-#seedQuizDialog[open] :where(.sq-lang-tabs, .sq-view-switch) > * {
-  min-inline-size: 44px;
-  min-block-size: 42px;
-  padding-inline: var(--hs-space-3);
-}
-@media (max-width: 520px) {
-  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab {
-    flex: 1 1 0%;
-    min-inline-size: 44px;
-    padding-inline: var(--hs-space-2);
-  }
-  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab small {
-    display: none;
-  }
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-choice-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-btn {
-  min-block-size: 42px;
-  padding: 5px var(--hs-space-2);
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll::-webkit-scrollbar {
-  display: none;
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll > .sq-format-chip {
-  flex: none;
-  white-space: nowrap;
-}
-#seedQuizDialog .sq-options-layout,
-#seedQuizDialog[data-mg-layout] .sq-options-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-#seedQuizDialog .sq-top-strip-head {
-  margin-block-end: 0;
-  gap: var(--hs-space-2);
-}
-#seedQuizDialog .sq-target-crop-picker {
-  display: flex;
-  align-items: center;
-  gap: var(--hs-space-2);
-  flex: 1 1 220px;
-  min-inline-size: 0;
-}
-#seedQuizDialog .sq-crop-select {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  max-inline-size: 320px;
-  min-block-size: 40px;
-}
-#seedQuizDialog .sq-sow-cta {
-  flex: none;
-  min-block-size: 40px;
-  padding: 0 var(--hs-space-3);
-  white-space: nowrap;
-}
-
-/* Bottom Brush Sheets (#seedBrushTray, #pastureBrushTray) & Plot Seed/Animal Pickers:
-   2-row compact header (1-row on Pasture), 1-piece segmented filter, single gold CTA, minimal-copy Paper cards */
-:is(#seedBrushTray, #pastureBrushTray) {
-  box-sizing: border-box;
-  max-inline-size: calc(100vw - 16px);
-  overflow-x: hidden;
-  padding: var(--hs-space-3);
-}
-:is(#seedBrushTray, #pastureBrushTray) .seed-tray-header {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  margin-block-end: var(--hs-space-2);
-}
-:is(#seedBrushTray, #pastureBrushTray) .hs-tray-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-}
-:is(#seedBrushTray, #pastureBrushTray) .hs-tray-heading {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  overflow: hidden;
-}
-:is(#seedBrushTray, #pastureBrushTray) .seed-tray-title {
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-:is(#seedBrushTray, #pastureBrushTray) .seed-tray-sub {
-  flex: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.2;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-:is(#seedBrushTray, #pastureBrushTray) .hs-tray-close {
-  flex: none;
-  inline-size: 40px;
-  min-inline-size: 40px;
-  block-size: 40px;
-  min-block-size: 40px;
-  padding: 0;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  box-shadow: none;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .sq-tray-quiz-cta {
-  flex: none;
-  min-block-size: 40px;
-  block-size: 40px;
-  padding: 0 10px;
-  border-width: var(--hs-line);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  white-space: nowrap;
-  box-shadow: 0 2px 0 var(--hs-gold-deep);
-}
-:is(#seedBrushTray, #pastureBrushTray) :is(#btnSeedTrayBuyPlot, #btnSeedTrayBuyFlowerGarden, #btnPastureTrayBuyPlot) {
-  flex: none;
-  min-block-size: 40px;
-  block-size: 40px;
-  padding: 0 7px;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  white-space: nowrap;
-  box-shadow: none;
-}
-#seedBrushTray .hs-tray-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 2px;
-  box-sizing: border-box;
-  padding: 1px;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-paper-2);
-  box-shadow: none;
-}
-#inspectorPanel .seed-filter-bar {
-  display: flex;
-  inline-size: 100%;
-}
-:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar > .seed-filter-pill {
-  flex: 1 1 auto;
-  min-inline-size: 40px;
-  min-block-size: 40px;
-  margin: 0;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  white-space: nowrap;
-  box-shadow: none;
-  transform: none;
-}
-:is(#seedBrushTray, #inspectorPanel) .seed-filter-bar > .seed-filter-pill:is(.active, [aria-pressed='true']) {
-  background: var(--hs-gold);
-  color: var(--hs-ink);
-  box-shadow: none;
-}
-#seedBrushTray .seed-tray-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  flex-wrap: wrap;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  margin-inline-start: 0;
-}
-#seedBrushTray .seed-tray-actions::-webkit-scrollbar {
-  display: none;
-}
-#seedBrushTray .seed-tray-actions > .brass-btn {
-  flex: 0 0 auto;
-  min-block-size: 40px;
-  block-size: 40px;
-  padding: 0 8px;
-  font-size: var(--hs-text-12);
-  white-space: nowrap;
-}
-@media (min-width: 900px) {
-  #seedBrushTray .seed-tray-actions {
-    flex-wrap: wrap;
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-  #seedBrushTray .seed-tray-header {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--hs-space-2);
-    flex-wrap: wrap;
-  }
-  #seedBrushTray .hs-tray-head,
-  #seedBrushTray .hs-tray-toolbar {
-    display: contents;
-  }
-  #seedBrushTray .hs-tray-heading {
-    order: 1;
-  }
-  #seedBrushTray .seed-filter-bar {
-    order: 2;
-  }
-  #seedBrushTray .seed-tray-actions {
-    order: 3;
-    margin-inline-start: 0;
-  }
-  #seedBrushTray #btnSeedTrayOpenQuiz {
-    order: 4;
-    min-block-size: 44px;
-    block-size: 44px;
-  }
-  #seedBrushTray .hs-tray-close {
-    order: 5;
-    inline-size: 44px;
-    min-inline-size: 44px;
-    block-size: 44px;
-    min-block-size: 44px;
-  }
-}
-@media (max-height: 450px) and (orientation: landscape) {
-  .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
-    bottom: calc(68px + var(--hpvn-bottom));
-    max-block-size: calc(100dvh - var(--hpvn-bottom) - 76px);
-  }
-  :is(#seedBrushTray, #pastureBrushTray) {
-    padding: var(--hs-space-2) var(--hs-space-3);
-  }
-}
-@media (max-width: 399px) {
-  :is(#seedBrushTray, #pastureBrushTray) {
-    padding-inline: 10px;
-  }
-  #seedBrushTray .seed-filter-bar > .seed-filter-pill {
-    padding: 0 5px;
-  }
-  #seedBrushTray :is(#btnSeedTrayBuyPlot, #btnSeedTrayBuyFlowerGarden) {
-    padding: 0 6px;
-  }
-}
-@media (max-width: 349px) {
-  #seedBrushTray .hs-tray-toolbar > .seed-filter-bar,
-  #seedBrushTray .hs-tray-toolbar > .seed-tray-actions {
-    flex: 1 1 100%;
-  }
-  #seedBrushTray .hs-tray-toolbar > .seed-tray-actions > .brass-btn {
-    flex: 1 1 0;
-  }
-}
-:is(#seedBrushTray, #pastureBrushTray) .seed-tray-scroll {
-  gap: var(--hs-space-2);
-  padding: 2px 0;
-  scrollbar-width: none;
-  -webkit-mask: none;
-  mask: none;
-  animation: none;
-}
-:is(#seedBrushTray, #pastureBrushTray) .seed-tray-scroll::-webkit-scrollbar {
-  display: none;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot {
-  position: relative;
-  flex: 0 0 112px;
-  display: flex;
-  flex-direction: column;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  overflow: hidden;
-  box-shadow: none;
-}
-#inspectorPanel .seed-picker-grid > .seed-card-slot {
-  flex: initial;
-  min-inline-size: 0;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.out-of-seeds:not(.locked),
-#inspectorPanel .seed-picker-grid > .seed-card.out-of-seeds:not(.locked) {
-  border-style: dashed;
-  border-color: rgba(122, 86, 56, 0.55);
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.selected,
-#inspectorPanel .seed-picker-grid > .seed-card.selected {
-  border-color: var(--hs-gold-deep);
-  background: #fdf0ca;
-  box-shadow: inset 0 0 0 1px var(--hs-gold-deep);
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot.locked {
-  opacity: 0.58;
-  filter: grayscale(0.45);
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot > .seed-tray-card {
-  flex: 1 1 auto;
-  inline-size: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 6px 7px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-  opacity: 1;
-  filter: none;
-}
-#inspectorPanel .seed-picker-grid > .seed-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 6px 8px;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  box-shadow: none;
-  transform: none;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge {
-  align-self: flex-end;
-  margin: 0 0 -3px;
-  padding: 1px 6px;
-  border: 0;
-  border-radius: 999px;
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge.has-seed {
-  background: rgba(240, 178, 50, 0.24);
-  color: var(--hs-ink);
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-seed-badge:is(.no-seed, .is-locked) {
-  background: rgba(122, 86, 56, 0.1);
-  color: var(--hs-ink-soft);
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-img {
-  inline-size: 40px;
-  block-size: 40px;
-  object-fit: contain;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  inline-size: 100%;
-  max-inline-size: 100%;
-  min-block-size: calc(2 * 1.25em);
-  padding-inline: 2px;
-  box-sizing: border-box;
-  white-space: normal;
-  text-overflow: clip;
-  overflow-wrap: break-word;
-  overflow: hidden;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.25;
-  text-align: center;
-}
-:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-meta {
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.2;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-:is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn {
-  position: relative;
-  inset: auto;
-  transform: none;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  inline-size: 100%;
-  min-block-size: 40px;
-  padding: 0 6px;
-  border: 0;
-  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.2);
-  border-radius: 0;
-  background: var(--hs-paper-2);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-label);
-  font-variant-numeric: tabular-nums;
-  box-shadow: none;
-}
-:is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn::before {
-  content: none;
-}
-@media (hover: hover) {
-  :is(#seedBrushTray, #inspectorPanel) .seed-card-add-btn:hover {
-    filter: none;
-    background: var(--hs-cream);
-  }
-  :is(#seedBrushTray, #pastureBrushTray, #inspectorPanel) .seed-card-slot:not(.locked):hover {
-    border-color: var(--hs-gold-deep);
-  }
-}
-/* ===== /HPVN UI refresh — đợt 6 ===== */
-
-/* ===== HPVN UI refresh — đợt 7: Webapp frame/menu rules (Khu Vườn Hagrid parity), Bottom Dock + Play CTA, & Đơn Cú ===== */
-/* 1. Safe-area & frame grid (khu-vuon-hagrid/mobile-game.mjs + icon-hud.css):
-   GameEmbedShell already clears top/left/right safe-area insets; bridge.ts zeroes --host-inset-* inside HPVN so iOS
-   Home-Screen Web Apps never double-pad the status bar. All outer HUD edges share one 8px grid matching GameNavMenu. */
-:root {
-  --host-inset-top: env(safe-area-inset-top, 0px);
-  --host-inset-right: env(safe-area-inset-right, 0px);
-  --host-inset-bottom: env(safe-area-inset-bottom, 0px);
-  --host-inset-left: env(safe-area-inset-left, 0px);
-  --hpvn-bottom: max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
-}
-@media (max-width: 480px) {
-  :root {
-    --hpvn-bottom: calc(max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 66px);
-  }
-}
-
-.hud-shell-root .hud-frame-top {
-  top: max(8px, var(--host-inset-top, 0px));
-  right: max(8px, var(--host-inset-right, 0px));
-  left: max(8px, var(--host-inset-left, 0px));
-  padding: 0;
-}
-
-.hud-shell-root .ts-top-hud.hg-top-hud {
-  padding: 0 0 4px;
-}
-
-#btnHudRoundOrb.hud-round-orb-btn {
-  top: max(8px, var(--host-inset-top, 0px));
-  right: max(8px, var(--host-inset-right, 0px));
-}
-
-:root :is(#puzzleArcadeDialog, #match3Dialog, #seedQuizDialog)[open]:not([data-mg-rotate='90'], [data-mg-rotate='270']) :is(.pa-modal-inner, .m3-modal-inner, .sq-modal-inner) {
-  padding-top: max(4px, var(--host-inset-top, 0px));
-  padding-right: max(4px, var(--host-inset-right, 0px));
-  padding-bottom: max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px));
-  padding-left: max(4px, var(--host-inset-left, 0px));
-}
-
-body:has(#bottomDockWrap.ts-dock-open) .owl-toast-stack[popover],
-body:has(:is(#seedBrushTray, #pastureBrushTray, #inspectorPanel):not(.hidden)) .owl-toast-stack[popover],
-body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popover] {
-  inset: calc(max(8px, var(--host-inset-top, 0px)) + 60px) auto auto 50%;
-}
-
-/* 2. Menu Khu Vườn (#managePopoverMenu): matches Webapp + Khu Vườn Hagrid frame bounds across portrait, landscape & 58vw split-pane */
-.hud-floating-popover {
-  animation: none;
-}
-.hud-floating-popover.hg-garden-menu {
-  width: min(352px, calc(100dvw - max(8px, var(--host-inset-left, 0px)) - max(8px, var(--host-inset-right, 0px))));
-  max-height: calc(
-    100dvh
-    - max(8px, var(--host-inset-top, 0px))
-    - max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
-    - 60px
-  );
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
-  display: none;
-}
-@media (max-width: 820px), (max-height: 620px) {
-  body:has(#managePopoverMenu:not(.hidden)) :is(.ts-corner-left, .ts-corner-right) {
-    display: none;
-  }
-}
-
-@media (max-height: 450px) and (orientation: landscape) {
-  .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
-    translate: none;
-  }
-}
-
-/* 3. Bottom Frame (#tsCornerLeft.hg-farm-dock + #tsCornerRight.hg-play-corner) & Badges (Hình 2):
-   Solid Rừng tray (no backdrop-filter), clean Paper dock cards, flat Gold CTA play card on one shared height & 8px baseline */
-.hud-shell-root .ts-corner-left.hg-farm-dock {
-  left: max(8px, var(--host-inset-left, 0px));
-  bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
-  gap: 6px;
-  padding: 4px;
-  border: var(--hs-line-shell) solid var(--hs-brass);
-  border-radius: var(--hs-radius-l);
-  background: var(--hs-forest);
-  box-shadow: var(--hs-shadow-float);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
-  width: 82px;
-  min-width: 0;
-  height: 82px;
-  padding: 6px 4px 5px;
-  border: 1.5px solid var(--hs-brass);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-paper);
-  box-shadow: 0 2px 0 var(--hs-shade);
-  filter: none;
-}
-
-.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card[data-active='true'] {
-  border-color: var(--hs-gold-deep);
-  background: var(--hs-paper-2);
-  outline: 2px solid var(--hs-gold);
-  outline-offset: 0;
-}
-
-@media (hover: hover) {
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:hover {
-    transform: none;
-    filter: none;
-    background: var(--hs-paper-2);
-    border-color: var(--hs-gold-deep);
-  }
-}
-
-.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--hs-shade);
-}
-
-.hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
-  width: 42px;
-  height: 42px;
-  filter: none;
-}
-
-.hud-shell-root .ts-corner-right.hg-play-corner {
-  right: max(8px, var(--host-inset-right, 0px));
-  bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
-}
-
-.hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
-  width: 108px;
-  min-width: 92px;
-  height: 94px;
-  min-height: 94px;
-  padding: 11px 8px 6px;
-  border: var(--hs-line-shell) solid var(--hs-gold-deep);
-  border-radius: var(--hs-radius-l);
-  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
-  box-shadow: 0 3px 0 var(--hs-gold-deep);
-  justify-content: center;
-  gap: 2px;
-  filter: none;
-}
-
-@media (hover: hover) {
-  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn:hover {
-    transform: none;
-    filter: none;
-    background: linear-gradient(180deg, var(--speed-active-top) 0%, var(--hs-brass-bright) 100%);
-  }
-}
-
-.hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--hs-shade);
-}
-
-.hg-play-triangle {
-  display: none;
-}
-
-.hg-play-game-tag {
-  top: -10px;
-  padding: 1px 8px;
-  border: 1.5px solid var(--hs-brass-bright);
-  border-radius: 999px;
-  background: var(--hs-forest);
-  color: var(--hs-cream);
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-label);
-  line-height: 1.2;
-  box-shadow: none;
-}
-
-.hg-play-emblem {
-  width: 42px;
-  height: 40px;
-}
-
-.hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
-  width: 40px;
-  height: 40px;
-  filter: none;
-}
-
-.hud-shell-root .ts-corner-right.hg-play-corner .hg-play-sub {
-  color: rgba(74, 44, 22, 0.82);
-}
-
-/* Flat count & status badges across dock cards (replaces glossy 3px-white-rimmed green/red bubbles) */
-.ts-red-badge,
-.hud-shell-root .ts-red-badge {
-  top: -5px;
-  right: -5px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1.5px solid var(--hs-cream);
-  border-radius: 999px;
-  background: var(--hs-bad);
-  color: var(--hs-cream);
-  font-size: var(--hs-text-11);
-  font-weight: var(--hs-weight-label);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  box-shadow: none;
-  text-shadow: none;
-}
-
-.ts-red-badge.is-ready-green,
-.hud-shell-root .ts-red-badge.is-ready-green {
-  background: var(--hs-ok);
-  box-shadow: none;
-}
-
-.ts-red-badge.ts-bonus-x2-badge,
-.hud-shell-root .ts-red-badge.ts-bonus-x2-badge {
-  height: 20px;
-  padding: 0 6px;
-  border-color: var(--hs-brass-bright);
-  background: var(--hs-wood);
-  color: var(--hs-brass-bright);
-  font-size: var(--hs-text-11);
-  letter-spacing: 0;
-  box-shadow: none;
-}
-
-/* Webapp split-pane (600px–820px iframe beside 42vw Floo): compact balanced dock + play card */
-@media (max-width: 820px) and (min-width: 600px) {
-  .hud-shell-root .ts-corner-left.hg-farm-dock {
-    gap: 4px;
-    padding: 4px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
-    width: 70px;
-    height: 76px;
-    padding: 5px 3px 4px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
-    width: 36px;
-    height: 36px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
-    width: 98px;
-    height: 88px;
-    min-height: 88px;
-    padding: 10px 6px 5px;
-  }
-  .hg-play-emblem {
-    width: 36px;
-    height: 34px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
-    width: 34px;
-    height: 34px;
-  }
-}
-
-/* Phones (≤599px): both bottom frames share exact 78px height & 8px screen margin */
-@media (max-width: 599px) {
-  .hud-shell-root .ts-corner-left.hg-farm-dock {
-    left: max(8px, var(--host-inset-left, 0px));
-    bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
-    gap: 3px;
-    padding: 3px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
-    width: min(64px, calc((100dvw - 138px) / 4));
-    height: 68px;
-    padding: 4px 2px 3px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
-    width: 32px;
-    height: 32px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner {
-    right: max(8px, var(--host-inset-right, 0px));
-    bottom: max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
-    width: 92px;
-    min-width: 92px;
-    height: 78px;
-    min-height: 78px;
-    padding: 9px 6px 4px;
-    gap: 1px;
-  }
-  .hg-play-emblem {
-    width: 32px;
-    height: 30px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
-    width: 30px;
-    height: 30px;
-  }
-}
-
-@media (max-width: 430px) {
-  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
-    width: 88px;
-    min-width: 88px;
-  }
-}
-
-/* Phone landscape (≤450px tall): slim 68px dock & play CTA so the farm stays wide open */
-@media (max-height: 450px) and (orientation: landscape) {
-  .hud-shell-root .ts-corner-left.hg-farm-dock {
-    gap: 4px;
-    padding: 3px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {
-    width: 64px;
-    height: 58px;
-    padding: 3px 2px;
-  }
-  .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-art {
-    width: 28px;
-    height: 28px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {
-    width: 92px;
-    height: 68px;
-    min-height: 68px;
-    padding: 7px 6px 3px;
-    gap: 0;
-  }
-  .hg-play-emblem {
-    width: 26px;
-    height: 24px;
-  }
-  .hud-shell-root .ts-corner-right.hg-play-corner .hg-play-art {
-    width: 24px;
-    height: 24px;
-  }
-}
-
-/* 4. Đơn Cú (#questDialog) & .owl-green-send-btn cleanup (Hình 1):
-   Primary Gold CTA (no candy green, no 3px white border, zero bottom clipping), flat 1px reward chips & note cards */
-.owl-green-send-btn,
-:is(#questDialog, #workshopDialog, #inspectorPanel) .owl-green-send-btn {
-  min-inline-size: 180px;
-  min-block-size: 44px;
-  padding: 10px 24px;
-  border: var(--hs-line-shell) solid var(--hs-gold-deep);
-  border-radius: var(--hs-radius-m);
-  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-14);
-  font-weight: var(--hs-weight-label);
-  line-height: var(--hs-leading-label);
-  text-shadow: none;
-  box-shadow: 0 3px 0 var(--hs-gold-deep);
-  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.12s ease, border-color 0.12s ease;
-}
-
-.owl-green-send-btn.not-ready,
-:is(#questDialog, #workshopDialog, #inspectorPanel) .owl-green-send-btn.not-ready {
-  border-color: var(--hs-brass);
-  background: var(--hs-paper);
-  color: var(--hs-ink);
-  text-shadow: none;
-  box-shadow: var(--hs-shadow-block);
-}
-
-@media (hover: hover) {
-  .owl-green-send-btn:hover:not(:disabled) {
-    transform: none;
-    filter: none;
-    background: linear-gradient(180deg, var(--speed-active-top) 0%, var(--hs-brass-bright) 100%);
-  }
-  .owl-green-send-btn.not-ready:hover:not(:disabled) {
-    background: var(--hs-paper-2);
-  }
-}
-
-.owl-green-send-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--hs-shade);
-}
-
-#questDialog .owl-pinboard-shell {
-  gap: var(--hs-space-3);
-  padding-block-end: 4px;
-}
-
-#questDialog .owl-cta-bar {
-  padding-block: 4px 6px;
-}
-
-#questDialog .owl-reward-pills {
-  gap: var(--hs-space-2);
-}
-
-#questDialog .owl-rew-pill {
-  padding: 4px 10px;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-s);
-  background: var(--hs-paper-2);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-13);
-  font-weight: var(--hs-weight-label);
-  font-variant-numeric: tabular-nums;
-  box-shadow: none;
-}
-
-#questDialog .owl-red-pin,
-#questDialog .owl-pin-note.selected::after {
-  display: none;
-}
-
-#questDialog .owl-pin-note {
-  padding: 8px 10px;
-  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  box-shadow: none;
-  transform: none;
-}
-
-#questDialog .owl-pin-note.selected {
-  border: var(--hs-line-shell) solid var(--hs-gold-deep);
-  background: var(--hs-paper-2);
-  box-shadow: none;
-  transform: none;
-}
-
-#questDialog .owl-ready-tick,
-#questDialog .owl-req-row.ok .owl-req-status {
-  background: var(--hs-ok);
-  color: var(--hs-cream);
-  box-shadow: none;
-}
-
-#questDialog .owl-detail-quote {
-  padding: 2px 0 2px 10px;
-  border: 0;
-  border-inline-start: 2px solid var(--hs-brass);
-  border-radius: 0;
-  background: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-13);
-}
-/* ===== /HPVN UI refresh — đợt 7 ===== */
-
-/* ===== HPVN UI refresh — đợt 8: Bottom-docked compact Inspector & Unified Hồ Sơ / Cúp / BXH (#seedQuizDialog moved to puzzleArcadeBonus.css) ===== */
-
-/* 2. Bottom-docked compact Building Inspector (#inspectorPanel) & visible top HUD */
-.hud-shell-root.hud-building-focus .hud-frame-top {
-  bottom: auto;
-}
-.hud-shell-root.hud-building-focus .ts-top-hud {
-  position: relative;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: none;
-  transform: none;
-}
-#inspectorPanel.inspector-panel {
-  position: fixed;
-  inset: auto max(8px, var(--host-inset-right, 0px)) max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) max(8px, var(--host-inset-left, 0px));
-  z-index: 26;
-  box-sizing: border-box;
-  inline-size: auto;
-  max-inline-size: 400px;
-  max-block-size: min(56dvh, 360px);
-  margin-inline: auto;
-  padding: 10px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-#inspectorPanel.inspector-panel.inspector-wide-ws {
-  max-inline-size: 480px;
-  max-block-size: min(64dvh, 420px);
-}
-#inspectorPanel.inspector-panel.hidden {
-  display: none;
-}
-@keyframes hsInspSlideUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-#inspectorPanel.inspector-panel:not(.hidden) {
-  animation: hsInspSlideUp 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
-}
-@media (prefers-reduced-motion: reduce) {
-  #inspectorPanel.inspector-panel:not(.hidden) {
-    animation: none;
-  }
-}
-#inspectorPanel .inspector-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-block-end: 6px;
-}
-#inspectorPanel .hs-insp-head-main {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#inspectorPanel .hs-insp-head-copy {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-#inspectorPanel .inspector-thumb {
-  inline-size: 38px;
-  block-size: 38px;
-  padding: 2px;
-  border-radius: 8px;
-}
-#inspectorPanel .hs-insp-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#inspectorPanel .hs-insp-stars-inline {
-  color: var(--hs-gold-deep);
-  font-weight: var(--hs-weight-label);
-}
-#inspectorPanel .hs-insp-warn {
-  color: var(--hs-bad);
-  font-weight: var(--hs-weight-label);
-}
-#inspectorPanel .hs-insp-drop-meta {
-  margin-block-end: 6px;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-}
-#inspectorPanel .hs-insp-build-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-block-start: 6px;
-  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
-}
-#inspectorPanel .hs-insp-build-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  font-variant-numeric: tabular-nums;
-}
-#inspectorPanel .ts-build-progress {
-  inline-size: 100%;
-  block-size: 6px;
-  margin: 0 0 4px;
-}
-#inspectorPanel .hs-insp-prod-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-block-end: 6px;
-  padding-block-start: 6px;
-  border-block-start: var(--hs-line) solid rgba(122, 86, 56, 0.18);
-  font-size: var(--hs-text-12);
-}
-#inspectorPanel .hs-insp-prod-copy {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  color: var(--hs-ink);
-}
-#inspectorPanel .hs-insp-actions-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: nowrap;
-}
-#inspectorPanel .hs-insp-actions-row > .brass-btn {
-  min-block-size: 40px;
-  block-size: 40px;
-  padding: 0 10px;
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-  white-space: nowrap;
-}
-#inspectorPanel .hs-insp-speed-btn,
-#inspectorPanel .hs-insp-upg-btn {
-  flex: 1 1 0%;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#inspectorPanel .hs-insp-move-btn {
-  flex: 0 0 auto;
-  padding-inline: 12px;
-}
-#inspectorPanel .hs-insp-max-stars {
-  flex: 1 1 auto;
-  color: var(--hs-ok);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-}
-@media (max-width: 430px) {
-  #inspectorPanel .hs-insp-actions-row > .brass-btn {
-    padding-inline: 7px;
-  }
-}
-
-/* 3. Unified Hồ Sơ, Cúp Nhà & Bảng Xếp Hạng (#albumDialog) */
-#albumDialog .hs-profile-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block-end: 10px;
-  padding: 10px 12px;
-  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-}
-#albumDialog .hs-profile-crest {
-  flex: none;
-  inline-size: 36px;
-  block-size: 36px;
-  object-fit: contain;
-}
-#albumDialog .hs-profile-info {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#albumDialog .hs-profile-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-inline-size: 0;
-}
-#albumDialog .hs-profile-name {
-  min-inline-size: 0;
-  overflow: hidden;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-16);
-  font-weight: var(--hs-weight-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#albumDialog .hs-profile-house {
-  flex: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-}
-#albumDialog .hs-profile-meta {
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.3;
-}
-#albumDialog .hs-profile-subtabs {
-  margin-block-end: 10px;
-}
-@media (max-width: 480px) {
-  #albumDialog[open] .hs-profile-subtabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    overflow-x: visible;
-  }
-  #albumDialog[open] .hs-profile-subtabs > .lb-scope-pill {
-    min-inline-size: 0;
-    padding: 0 6px;
-  }
-}
-/* ===== /HPVN UI refresh — đợt 8 ===== */
-/* Cúp 4 Nhà (#houseCupIntroDialog, Liên Minh 2v2 & Đấu trường từng môn) moved to src/styles/puzzleArcadeBonus.css */
+/* Đợt 6–8 dialogs, Bottom Dock, Inspector, AAA Motion & 9-Slice Storybook Frame moved to src/styles/hpvnPolishAndDialogs.css */
 
 /* Icon-First Compact Stat Pills (Step 4 — AAA UI Compaction) */
 .hs-stat-pills {
@@ -8113,27 +6744,3 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
 button.brass-btn:hover:not(:disabled) {
   filter: brightness(1.03);
 }
-
-/* QA Responsive & Modal Polish */
-#questTrackerBody .quest-card-mini button.brass-btn {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.floating-action-banner {
-  box-sizing: border-box;
-  max-inline-size: calc(100vw - 16px);
-}
-
-#confirmDialogText {
-  margin-block-end: var(--hs-space-4);
-}
-
-#confirmDialog > .modal-inner > div:last-child {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--hs-space-2);
-}
-
-/* Sub-980px Landscape Minigame Side Dock, AAA Multi-Viewport Polish, & Bonus Arcade Embedded Minigames moved to src/styles/puzzleArcadeBonus.css */

@@ -5,211 +5,29 @@ import {
   computeRealTimeBuildSeconds,
   FARM_CROPS,
   FARM_GOODS,
-  FARM_WORKSHOP_RECIPES,
-  FarmWorkshopRecipe,
   formatDurationCompactVi,
   getCatalogItem,
-  getFarmItemMeta,
-  getMinRemainingBuildFloorSec,
   PASTURE_ANIMALS,
-  TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
-import {
-  getLevelInfo,
-  getLevelTrialRequirement,
-  getNextLevelXp,
-  getWinsRequiredForNextLevel,
-  MAX_LEVEL,
-} from '../data/levels';
 import { HOUSES } from '../data/names';
-import {
-  createDailyQuests,
-  createOwlOrderQuest,
-  HARVEST_FEAST_TIERS,
-  STORY_QUESTS,
-  TUTORIAL_STEPS,
-} from '../data/quests';
-import {
-  ActiveSynergyResult,
-  CRAFT_RECIPES,
-  CraftRecipeDef,
-  createCargoCrates,
-  createInitialSupplyState,
-  DISTRICT_SYNERGIES,
-  evaluateDistrictSynergies,
-  RAW_INGREDIENTS_INFO,
-} from '../data/synergiesAndSupply';
-import {
-  CREATURE_SPECIES_PROFILES,
-  createInitialSuitcaseState,
-  getBondIncomeMultiplier,
-  getBondXpRequiredForNext,
-  getCompendiumMasteryBonusPct,
-  getSpeciesProfile,
-  GROOM_COOLDOWN_MS,
-  INCUBATION_DURATION_MS,
-  MAX_BOND_LEVEL,
-  MORPH_INFO,
-  SUITCASE_EXPEDITIONS,
-  TRAIN_COOLDOWN_MS,
-} from '../data/suitcase';
-import {
-  createInitialMatch3State,
-  getExtraMovesGoldCost,
-  getItemPuzzleStarCost,
-  getMatch3LevelDef,
-  getUpgradePuzzleStarCost,
-  getZonePuzzleStarCost,
-  HEART_REGEN_MS,
-  MATCH3_BOOSTERS,
-  MAX_MATCH3_HEARTS,
-  MAX_MINIGAME_STAGE,
-  REFILL_HEARTS_GOLD_COST,
-  TOTAL_MINIGAME_STAGES,
-} from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { DISTRICT_SYNERGIES, evaluateDistrictSynergies } from '../data/synergiesAndSupply';
+import { getItemPuzzleStarCost, getUpgradePuzzleStarCost, getZonePuzzleStarCost } from '../data/match3Levels';
+import { getZoneAt, getZoneById, GRID_SIZE } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
-import { findNextStepOnPaths, getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
-  BuildReductionResult,
   CatalogItem,
-  CraftedGoodId,
-  CreatureMorphVariant,
-  EscapedCreatureEntity,
-  FarmBarnState,
-  FarmCropId,
-  FarmGoodId,
-  FarmItemId,
-  FarmOwlOrder,
-  FestivalType,
-  FireworkBurst,
-  FloatingEffect,
-  FlyRewardKind,
-  GameState,
-  HarvestFeastState,
-  HarvestFeastTierDef,
-  HeatmapMode,
-  HomeOwlLanternMark,
-  HouseName,
-  IsoDirection,
-  LanguageQuizState,
-  LeaderboardGameId,
-  LeaderboardRankChange,
-  LeaderboardScope,
-  LevelTrialRequirement,
-  Match3BoosterId,
-  MAX_STAFF_PER_ROLE,
-  MinigameLeaderboardState,
-  MinigameRescueContext,
-  PastureAnimalId,
-  MinigameTrialKind,
-  NeighborGardenHelpKind,
-  NeighborMinigameSos,
-  NeighborPresetNoteId,
-  NeighborProfileState,
-  NeighborSocialState,
-  OfflineReport,
   PlacedBuilding,
-  PuzzleArcadeMode,
-  QuestDef,
-  QuestObjectiveType,
-  RibbonUnveilCelebration,
   SoilFertilityTier,
-  StaffEntity,
-  SuitcaseExpeditionId,
-  TileCell,
-  TutorialState,
-  TutorialStepDef,
-  TutorialStepId,
-  ValleyVillagerEntity,
-  ValleyVillagerId,
-  VerifiedRealPlayerProfile,
-  WeatherForecastSlot,
-  WeatherKind,
   ZoneId,
 } from '../types/game';
-import { buildSampleCoasterLoop, TrackWaypoint, traceCoasterCircuit } from './coaster';
+import { buildSampleCoasterLoop, traceCoasterCircuit } from './coaster';
 import {
-  buildNeighborValleySnapshot,
-  CANON_NPC_NEIGHBOR_IDS,
-  classifyBuildingGardenHelpKind,
-  createFriendNeighborFromCode,
-  createInitialNeighborSocialState,
-  FRIENDSHIP_CHEST_TOKEN_COST,
-  getGardenHelpMetaVi,
-  getLocalCalendarResetKey,
-  getMinigameKindLabelVi,
-  getPresetNoteMeta,
-  isNpcNeighborProfile,
-  MAX_DAILY_MINIGAME_RESCUES,
-  MAX_DAILY_OWL_HELP_REQUESTS,
-  MAX_HOME_LANTERN_MARKS,
-  pickSimulatedHomeLanternMark,
-  syncNeighborSocialDailyReset,
-} from './neighborSocial';
-import {
-  buildAllPersonalRecordsSummary,
-  buildMinigameLeaderboard,
-  ensureMinigameLeaderboardState,
-  getAllCachedCloudLeaderboards,
-  getCachedCloudLeaderboardEntries,
-  getPlayerHogwartsHouse,
-  HOGWARTS_HOUSE_META,
-  isScoredLeaderboardGame,
-  LeaderboardStandingResult,
-  normalizeScoredLeaderboardGame,
-  PersonalDisciplineSummaryRow,
-  recordMinigameSessionResult,
-  rollSortingHatHouse,
-  setPlayerHogwartsHouse,
-  submitPlayerCloudLeaderboardEntry,
-} from './minigameLeaderboard';
-import {
-  createInitialPuzzleArcadeState,
-  JIGSAW_PAINTINGS,
-  PuzzleRewardSpec,
-} from './puzzleShared';
-import {
-  ActiveQuizChallenge,
-  createInitialLanguageQuizState,
-  QuizAttemptOutcome,
-  recordQuizAttempt,
-  sanitizeLanguageQuizState,
-} from './languageQuizEngine';
-import {
-  BackstageEvaluation,
-  BiomeEvaluation,
   evaluateBackstageShielding,
   evaluateHabitatBiome,
   getBuildingGates,
   traceQueueSlots,
 } from './zooAndBackstage';
-import {
-  FARM_HARVEST_CHEST_XP,
-  MAX_PHOENIX_TALISMANS,
-  CANON_OWL_SENDERS,
-  clampFinite,
-  createCanonFarmOwlOrder,
-  createInitialFarmBarnState,
-  createInitialGameState,
-  createInitialHarvestFeastState,
-  createInitialTutorialState,
-  deltaToFacing,
-  FIREWORK_COLORS,
-  formatHarvestFeastRewardVi,
-  getItemPriceBounds,
-  getLocalDateKey,
-  getUpgradeCost,
-  migrateLoadedState,
-  PHOENIX_FORGE_ELIGIBLE_GOODS,
-  PHOENIX_FORGE_GOLD_COST,
-  PLAYFUL_BREAKDOWNS,
-  sanitizePlainText,
-  sanitizeQuestList,
-  SAVE_KEY,
-  starIncomeMultiplier,
-  VALLEY_VILLAGER_PROFILES,
-} from './simulationData';
+import { getUpgradeCost } from './simulationData';
 export {
   createCanonFarmOwlOrder,
   createInitialFarmBarnState,
@@ -228,41 +46,6 @@ export {
 } from './simulationData';
 export { FARM_HARVEST_CHEST_XP } from './simulationData';
 export type { ValleyVillagerProfile } from './simulationData';
-import {
-  farmEnsureFarmBarn,
-  farmGetBarnTotalUsed,
-  farmGetFarmItemCount,
-  farmAddFarmItemToBarn,
-  farmConsumeFarmItemFromBarn,
-  farmUpgradeFarmBarn,
-  farmSellFarmItemFromBarn,
-  farmEnsureLanguageQuiz,
-  farmGetSeedCount,
-  farmAddCropSeeds,
-  farmBuyCropSeedWithGold,
-  farmCompleteSeedLanguageQuizAttempt,
-  farmPlantCropOnPlot,
-  farmWaterCropPlot,
-  farmHarvestCropPlot,
-  farmStockAnimalOnPasture,
-  farmFeedAnimalPasture,
-  farmHarvestAnimalPasture,
-  farmClearAnimalFromPasture,
-} from './simulationFarm';
-import {
-  economyGetEffectivePrice,
-  economyGetPriceValueVerdict,
-  economySetBuildingCustomPrice,
-  economyGetEffectiveItemStarCost,
-  economyUpgradeBuildingStar,
-  economyGetBuildingMinFloorSec,
-  economyApplyConstructionReductionFromGameplay,
-  economySpeedUpWithTimeSand,
-  economyGetBuildingProductionPerCycle,
-  economyTickProductionToTimestamp,
-  economyGetActiveConstructions,
-  economySetParkEntryFee,
-} from './simulationEconomy';
 import type { ParkSimulation } from './simulation';
 
 export function worldRebuildGrid(sim: ParkSimulation): void {
@@ -753,6 +536,12 @@ export function worldCanPlaceItem(sim: ParkSimulation,
     }
     const fromStash = !ignoreBuildingUid && worldGetStashedDecorCount(sim, item) > 0;
     if (!ignoreBuildingUid) {
+      if (!fromStash && sim.isLayoutEditModeActive()) {
+        return {
+          ok: false,
+          reason: 'Hãy hoàn tất hoặc hủy Chế Độ Quy Hoạch trước khi bán/ủi công trình!',
+        };
+      }
       if (!fromStash && !worldIsCatalogItemUnlocked(sim, item)) {
         return { ok: false, reason: `Mở khóa bản vẽ ở Cấp Giải Đố ${item.unlockLevel}` };
       }
@@ -765,6 +554,8 @@ export function worldCanPlaceItem(sim: ParkSimulation,
               reason: `Cần ${starCost} 🌟 Sao Phép Thuật (Vượt Bùa Gặt Honeydukes, Dò Mìn Phép Thuật, Số Học Huyền Bí, Bắn Cá Hồ Đen, Sinh Vật Huyền Bí hoặc Tranh Ghép Phép Thuật để nhận Sao!)`,
             };
           }
+        } else if (!sim.state.sandboxMode && sim.exchangeInFlight && item.cost > 0) {
+          return { ok: false, reason: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
         } else if (!sim.state.sandboxMode && sim.state.galleons < item.cost) {
           return { ok: false, reason: `Thiếu Sickle (${item.cost} Sickle)` };
         }
@@ -1110,6 +901,9 @@ export function worldUnlockZone(sim: ParkSimulation, zoneId: ZoneId): { ok: bool
         msg: `Cần ${zoneStars} 🌟 Sao Phép Thuật để phá phong ấn "${z.name}" (Hãy chơi Màn ${sim.state.match3?.currentLevel ?? 1}!)`,
       };
     }
+    if (!sim.state.sandboxMode && sim.exchangeInFlight && z.unlockCost > 0) {
+      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+    }
     if (!sim.state.sandboxMode && sim.state.galleons < z.unlockCost) {
       return { ok: false, msg: `Cần ${z.unlockCost} Sickle để mở "${z.name}"` };
     }
@@ -1370,6 +1164,10 @@ export function worldRemoveAtTile(sim: ParkSimulation, gx: number, gy: number): 
       sim.onToast?.('Chế độ Khách Tham Quan — không thể ủi/dọn vườn bạn bè!', '🛡️');
       return false;
     }
+    if (sim.isLayoutEditModeActive()) {
+      sim.onToast?.('Hãy hoàn tất hoặc hủy Chế Độ Quy Hoạch trước khi bán/ủi công trình!', '🛡️');
+      return false;
+    }
     if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return false;
     const cell = sim.grid[gy][gx];
     const key = `${gx},${gy}`;
@@ -1427,6 +1225,9 @@ export function worldRemoveAtTile(sim: ParkSimulation, gx: number, gy: number): 
       const { refund, starRefund } = computeBuildingBulldozeRefund(sim, b, item);
       sim.state.buildings.splice(idx, 1);
       sim.rideQueues.delete(b.uid);
+      if (item?.isFarmlandPlot && sim.state.plotSoilState) {
+        delete sim.state.plotSoilState[`${b.gx},${b.gy}`];
+      }
       sim.escapedCreatures = sim.escapedCreatures.filter((e) => e.buildingUid !== b.uid);
       if (sim.state.suitcase?.activeIncubation?.habitatUid === b.uid) {
         sim.state.suitcase.activeIncubation = null;
@@ -1484,6 +1285,10 @@ export function worldRemoveAtTile(sim: ParkSimulation, gx: number, gy: number): 
  */
 export function worldEraseBrushAtTile(sim: ParkSimulation, gx: number, gy: number): boolean {
   if (sim.isVisitingNeighbor) return false;
+  if (sim.isLayoutEditModeActive()) {
+    sim.onToast?.('Hãy hoàn tất hoặc hủy Chế Độ Quy Hoạch trước khi bán/ủi công trình!', '🛡️');
+    return false;
+  }
   if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return false;
   const cell = sim.grid[gy][gx];
 

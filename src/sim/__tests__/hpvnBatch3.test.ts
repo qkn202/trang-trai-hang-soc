@@ -10,14 +10,15 @@ import { setFarmStore, ParkSimulation } from '../simulation';
 const audio = new Proxy({}, { get: (_t, k) => (k === 'enabled' || k === 'bgmEnabled' ? true : vi.fn()) }) as never;
 
 describe('HPVN batch 3', () => {
-  it('20: the first wage charge toasts once and is remembered in the save', () => {
+  it('20: [P3-1] idle 45s ticks do not silently drain Sickles for staff wages', () => {
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(audio);
+    const before = sim.state.galleons;
     const toasts: string[] = [];
     sim.onToast = (msg) => toasts.push(msg);
-    for (let i = 0; i < 1000; i++) sim.update(0.1); // two wage ticks
-    expect(toasts.filter((t) => t.startsWith('Lương phụ tá'))).toHaveLength(1);
-    expect(sim.state.wageToastShown).toBe(true);
+    for (let i = 0; i < 1000; i++) sim.update(0.1); // two 45s intervals
+    expect(sim.state.galleons).toBeGreaterThanOrEqual(before);
+    expect(toasts.filter((t) => t.startsWith('Lương phụ tá'))).toHaveLength(0);
   });
 
   it('23/24: text fixes in data', () => {

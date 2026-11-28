@@ -3,6 +3,8 @@ import type { GameState } from '../types/game';
 export type EconomyAnomalyCode =
   | 'NEGATIVE_BALANCE'
   | 'SICKLE_SPIKE_EXCEEDED'
+  | 'MAGIC_STAR_SPIKE_EXCEEDED'
+  | 'FARM_MILESTONE_SPIKE_EXCEEDED'
   | 'COMPOST_SPIKE_EXCEEDED'
   | 'TIME_SAND_SPIKE_EXCEEDED'
   | 'TALISMAN_CAP_EXCEEDED'
@@ -12,10 +14,12 @@ export type EconomyAnomalyCode =
 export interface EconomyBaselineSnapshot {
   capturedAt: number;
   sandboxMode: boolean;
+  sandboxTainted?: boolean;
   level: number;
   xp: number;
   galleons: number;
   magicStars: number;
+  farmClearedMilestones?: number;
   timeSand: number;
   phoenixTalismans: number;
   herbalCompost: number;
@@ -34,6 +38,8 @@ export interface EconomyIntegrityVerdict {
   elapsedMs: number;
   deltas: {
     sickle: number;
+    magicStars: number;
+    farmMilestones: number;
     compost: number;
     timeSand: number;
     phoenixTalismans: number;
@@ -79,10 +85,12 @@ export function captureEconomyBaseline(
   return {
     capturedAt: atMs,
     sandboxMode: Boolean(gs.sandboxMode),
+    sandboxTainted: Boolean(gs.sandboxTainted || gs.sandboxMode),
     level: safeInt(gs.level),
     xp: safeInt(gs.xp),
     galleons: safeInt(gs.galleons, true),
     magicStars: safeInt(gs.match3?.stars),
+    farmClearedMilestones: safeInt(gs.farmScore?.clearedMilestones),
     timeSand: safeInt(gs.timeSand),
     phoenixTalismans: safeInt(gs.phoenixTalismans),
     herbalCompost: safeInt(gs.herbalCompost),
@@ -119,10 +127,12 @@ export function computeEconomyStateSeal(state: GameState | EconomyBaselineSnapsh
   const snap = 'buildings' in state ? captureEconomyBaseline(state, 0) : state;
   const vector = [
     snap.sandboxMode ? 1 : 0,
+    snap.sandboxTainted ? 1 : 0,
     snap.level,
     snap.xp,
     snap.galleons,
     snap.magicStars,
+    snap.farmClearedMilestones ?? 0,
     snap.timeSand,
     snap.phoenixTalismans,
     snap.herbalCompost,
@@ -155,6 +165,8 @@ export function verifyFarmEconomyDelta(
 
   const deltas = {
     sickle: nextSnap.galleons - prevSnap.galleons,
+    magicStars: nextSnap.magicStars - prevSnap.magicStars,
+    farmMilestones: (nextSnap.farmClearedMilestones ?? 0) - (prevSnap.farmClearedMilestones ?? 0),
     compost: nextSnap.herbalCompost - prevSnap.herbalCompost,
     timeSand: nextSnap.timeSand - prevSnap.timeSand,
     phoenixTalismans: nextSnap.phoenixTalismans - prevSnap.phoenixTalismans,
@@ -162,7 +174,12 @@ export function verifyFarmEconomyDelta(
     level: nextSnap.level - prevSnap.level,
   };
 
-  if (prevSnap.sandboxMode || nextSnap.sandboxMode) {
+  if (
+    prevSnap.sandboxMode ||
+    nextSnap.sandboxMode ||
+    prevSnap.sandboxTainted ||
+    nextSnap.sandboxTainted
+  ) {
     return {
       ok: true,
       exemptSandbox: true,
@@ -188,6 +205,15 @@ export function verifyFarmEconomyDelta(
     Math.ceil(effectiveHours * (9_500 + nextSnap.level * 450));
   if (deltas.sickle > maxSickleGain) {
     flags.push('SICKLE_SPIKE_EXCEEDED');
+  }
+  const demolishedBuildings = Math.max(0, prevSnap.buildingCount - nextSnap.buildingCount);
+  const maxMagicStarGain = 18 + demolishedBuildings * 60 + Math.ceil(effectiveHours * 18);
+  if (deltas.magicStars > maxMagicStarGain) {
+    flags.push('MAGIC_STAR_SPIKE_EXCEEDED');
+  }
+  const maxFarmMilestoneGain = 10 + Math.ceil(effectiveHours * 12);
+  if (deltas.farmMilestones > maxFarmMilestoneGain) {
+    flags.push('FARM_MILESTONE_SPIKE_EXCEEDED');
   }
   const maxCompostGain = 45 + Math.ceil(effectiveHours * 36);
   if (deltas.compost > maxCompostGain) {

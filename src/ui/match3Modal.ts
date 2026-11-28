@@ -49,12 +49,18 @@ import {
 import { MinigameGpuFxBatcher } from '../render/fx/minigameGpuFx';
 import {
   ActiveMinigameResumeRecord,
+  BonusArcadeGameId,
   BuildReductionResult,
   LeaderboardRankChange,
   Match3BoosterId,
   MinigameRescueContext,
   PuzzleArcadeMode,
 } from '../types/game';
+import { isBonusArcadeGameId } from '../sim/bonusArcadeGames';
+import {
+  buildBonusArcadeTabGroupLabelHtml,
+  buildBonusArcadeTabsHtml,
+} from './bonusArcadeBridge';
 import { MINIGAME_ZOOM_STEP, sharedMinigameViewport } from './minigameViewControls';
 import { compactSickle, liftToolIcon, liftToolIcons } from '../hpvn/toolIcons';
 import { levelBarHtml, lvStat } from '../hpvn/levelBar';
@@ -317,7 +323,7 @@ export class Match3ModalController {
   private sim: ParkSimulation;
   private onParentRefresh: () => void;
   private showToast: (msg: string, icon?: string) => void;
-  public onSwitchToPuzzleArcade?: (mode?: PuzzleArcadeMode) => void;
+  public onSwitchToPuzzleArcade?: (mode?: PuzzleArcadeMode | BonusArcadeGameId) => void;
   public onOpenLeaderboard?: () => void;
   public sprites?: SpriteRegistry;
 
@@ -1552,25 +1558,30 @@ export class Match3ModalController {
           </form>
         </div>
 
-        <div class="pa-mode-tabs" role="tablist"${globalThis.matchMedia?.('(min-width: 980px)').matches ? ' aria-orientation="vertical"' : ''} aria-label="Chọn môn khảo thí phép thuật Hogwarts" ${this.rescueContext ? 'style="opacity:0.65;pointer-events:none;"' : ''}>
-          <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="caro" class="pa-mode-tab" title="Dò Mìn Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.caro.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🧨 Dò Mìn Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🧨</span> Dò Mìn</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('caro')}</span>${trialBadgeFor('caro')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="sudoku" class="pa-mode-tab" title="Số Học Huyền Bí • ${MINIGAME_FARM_SPECIALTIES.sudoku.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🔢 Số Học Huyền Bí</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🔢</span> Số Học</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('sudoku')}</span>${trialBadgeFor('sudoku')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="chess" class="pa-mode-tab" title="Bắn Cá Hồ Đen • ${MINIGAME_FARM_SPECIALTIES.chess.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🎯 Bắn Cá Hồ Đen</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🎯</span> Bắn Cá</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('chess')}</span>${trialBadgeFor('chess')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="blocks" class="pa-mode-tab" title="Sinh Vật Huyền Bí • ${MINIGAME_FARM_SPECIALTIES.blocks.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🦄 Sinh Vật Huyền Bí</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🦄</span> Sinh Vật</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('blocks')}</span>${trialBadgeFor('blocks')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="jigsaw" class="pa-mode-tab" title="Tranh Ghép Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.jigsaw.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🧩 Tranh Ghép Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🧩</span> Tranh Ghép</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('jigsaw')}</span>${trialBadgeFor('jigsaw')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="true" class="pa-mode-tab active" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
-            <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
-          </button>
+        <div class="pa-mode-tabs-wrap">
+          <div class="pa-mode-tabs" role="tablist"${globalThis.matchMedia?.('(min-width: 980px)').matches ? ' aria-orientation="vertical"' : ''} aria-label="Chọn môn khảo thí phép thuật Hogwarts" ${this.rescueContext ? 'style="opacity:0.65;pointer-events:none;"' : ''}>
+            ${buildBonusArcadeTabGroupLabelHtml('Cúp 4 Nhà (6)', false)}
+            <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="caro" class="pa-mode-tab" title="Dò Mìn Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.caro.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🧨 Dò Mìn Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🧨</span> Dò Mìn</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('caro')}</span>${trialBadgeFor('caro')}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="sudoku" class="pa-mode-tab" title="Số Học Huyền Bí • ${MINIGAME_FARM_SPECIALTIES.sudoku.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🔢 Số Học Huyền Bí</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🔢</span> Số Học</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('sudoku')}</span>${trialBadgeFor('sudoku')}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="chess" class="pa-mode-tab" title="Bắn Cá Hồ Đen • ${MINIGAME_FARM_SPECIALTIES.chess.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🎯 Bắn Cá Hồ Đen</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🎯</span> Bắn Cá</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('chess')}</span>${trialBadgeFor('chess')}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="blocks" class="pa-mode-tab" title="Sinh Vật Huyền Bí • ${MINIGAME_FARM_SPECIALTIES.blocks.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🦄 Sinh Vật Huyền Bí</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🦄</span> Sinh Vật</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('blocks')}</span>${trialBadgeFor('blocks')}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="jigsaw" class="pa-mode-tab" title="Tranh Ghép Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.jigsaw.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🧩 Tranh Ghép Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🧩</span> Tranh Ghép</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('jigsaw')}</span>${trialBadgeFor('jigsaw')}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="true" class="pa-mode-tab active" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
+              <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
+            </button>
+            ${buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (3)', true)}
+            ${buildBonusArcadeTabsHtml(this.sim, null)}
+          </div>
         </div>
       </div>
 
@@ -1698,6 +1709,15 @@ export class Match3ModalController {
           const target = (el as HTMLElement).dataset.m3JumpArcade as PuzzleArcadeMode | undefined;
           this.getDialog()?.close();
           this.onSwitchToPuzzleArcade?.(target);
+        });
+      });
+      box.querySelectorAll<HTMLButtonElement>('[data-pa-bonus]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const bonusId = el.dataset.paBonus;
+          if (isBonusArcadeGameId(bonusId)) {
+            this.getDialog()?.close();
+            this.onSwitchToPuzzleArcade?.(bonusId);
+          }
         });
       });
       box.querySelector('#btnM3RefillHeartsNow')?.addEventListener('click', () => {
@@ -2119,6 +2139,15 @@ export class Match3ModalController {
         const target = (el as HTMLElement).dataset.m3JumpArcade as PuzzleArcadeMode | undefined;
         this.getDialog()?.close();
         this.onSwitchToPuzzleArcade?.(target);
+      });
+    });
+    box.querySelectorAll<HTMLButtonElement>('[data-pa-bonus]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const bonusId = el.dataset.paBonus;
+        if (isBonusArcadeGameId(bonusId)) {
+          this.getDialog()?.close();
+          this.onSwitchToPuzzleArcade?.(bonusId);
+        }
       });
     });
 
