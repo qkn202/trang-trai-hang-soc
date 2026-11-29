@@ -242,6 +242,10 @@ export class LeaderboardModalController {
       </div>
     `;
     wireAvatarImgFallbacks(container);
+    const activeTab = container.querySelector('.lb-game-tab.active') as HTMLElement | null;
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
 
     this.bindEvents(container);
   }
@@ -304,7 +308,7 @@ export class LeaderboardModalController {
         </div>
         ${recentHtml}
         <details class="hs-lb-farm-details">
-          <summary>📖 Cách tính điểm Nông Trại (Môn #7)</summary>
+          <summary>📖 Cách tính điểm Nông Trại (Mốc Vụ Mùa)</summary>
           <div class="hs-lb-farm-bands">${bandPills}</div>
           <ul class="hs-lb-farm-rules">${actionRows}</ul>
         </details>

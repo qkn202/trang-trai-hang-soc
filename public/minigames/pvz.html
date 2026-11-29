@@ -1795,7 +1795,7 @@
       </div>
 
       <div class="hs-pvz-modes" aria-label="Chế độ chơi">
-        <span id="btnModeAdv" class="hs-pvz-mode-btn is-active">Bảo Vệ 1–10</span>
+        <span id="btnModeAdv" class="hs-pvz-mode-btn is-active">Bảo Vệ 1–777</span>
       </div>
 
       <div class="hs-pvz-actions">
@@ -2244,7 +2244,57 @@
       boss:     { id: 'boss',     name: 'Chúa Tể Voldemort',    hp: 2100, speed: 0.19, dps: 130,score: 900, scale: 1.48, isBoss: true },
     };
 
-    // 10 handcrafted Adventure stages (2–3 escalating waves + final wave Boss)
+    const MAX_STAGE = 777;
+
+    // 4 rotating Hogwarts Herbology atmospheric lawn themes (Stages 1–10 stay Sunny Harvest; 11–777 rotate every 5 stages)
+    const LAWN_THEMES = [
+      {
+        id: 'sunny_harvest',
+        nameVi: 'Nắng Vàng Mùa Gặt',
+        edgeTop: '#2a1d11',
+        edgeMid: '#46311c',
+        edgeBot: '#314923',
+        washTop: 'rgba(255, 244, 184, 0.16)',
+        washMid: 'rgba(255, 238, 168, 0.05)',
+        tint: 'rgba(255, 238, 160, 0)',
+        vignette: 'rgba(28, 16, 6, 0)',
+      },
+      {
+        id: 'golden_dusk',
+        nameVi: 'Hoàng Hôn Hang Sóc',
+        edgeTop: '#33170b',
+        edgeMid: '#592914',
+        edgeBot: '#3f3218',
+        washTop: 'rgba(255, 192, 96, 0.24)',
+        washMid: 'rgba(232, 128, 52, 0.10)',
+        tint: 'rgba(214, 112, 36, 0.15)',
+        vignette: 'rgba(66, 26, 8, 0.18)',
+      },
+      {
+        id: 'misty_twilight',
+        nameVi: 'Chạng Vạng Rừng Cấm',
+        edgeTop: '#161c30',
+        edgeMid: '#24314f',
+        edgeBot: '#1d3633',
+        washTop: 'rgba(168, 204, 255, 0.20)',
+        washMid: 'rgba(102, 138, 214, 0.08)',
+        tint: 'rgba(38, 58, 112, 0.19)',
+        vignette: 'rgba(12, 18, 42, 0.22)',
+      },
+      {
+        id: 'frosty_yule',
+        nameVi: 'Sương Đông Giáng Sinh',
+        edgeTop: '#182633',
+        edgeMid: '#274152',
+        edgeBot: '#294a48',
+        washTop: 'rgba(226, 246, 255, 0.24)',
+        washMid: 'rgba(154, 216, 248, 0.09)',
+        tint: 'rgba(128, 202, 242, 0.16)',
+        vignette: 'rgba(18, 44, 64, 0.16)',
+      },
+    ];
+
+    // 10 handcrafted opening Adventure stages (preserved verbatim as opening 1–10)
     const STAGES = [
       { stage: 1,  startSun: 175, waves: 2, bossHp: 1350, counts: [6, 9],      weights: { basic: 60, bucket: 28, barrel: 0,  sprinter: 12 } },
       { stage: 2,  startSun: 175, waves: 2, bossHp: 1750, counts: [8, 11],     weights: { basic: 48, bucket: 28, barrel: 12, sprinter: 12 } },
@@ -2257,6 +2307,69 @@
       { stage: 9,  startSun: 250, waves: 3, bossHp: 4600, counts: [13, 18, 23],weights: { basic: 12, bucket: 24, barrel: 34, sprinter: 30 } },
       { stage: 10, startSun: 250, waves: 3, bossHp: 5200, counts: [15, 20, 26],weights: { basic: 10, bucket: 22, barrel: 36, sprinter: 32 } },
     ];
+
+    /**
+     * Deterministic stage configuration generator for all 777 stages:
+     * - Stages 1–10: exact handcrafted opening levels from STAGES.
+     * - Stages 11–777: smooth logarithmic escalation (3–4 waves, 225–300 starting Sun,
+     *   boss every 3rd/5th stage + Stage 777 finale with sensible fusion-beatable HP cap,
+     *   rotating atmospheric lawn themes every 5 stages).
+     */
+    function getStageConfig(stageNum) {
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1)));
+      if (s <= STAGES.length) {
+        const base = STAGES[s - 1];
+        return {
+          ...base,
+          counts: [...base.counts],
+          weights: { ...base.weights },
+          hasBoss: true,
+          hpScale: Number((1 + (s - 1) * 0.06).toFixed(3)),
+          themeIndex: 0,
+          themeName: LAWN_THEMES[0].nameVi,
+        };
+      }
+
+      const logT = Math.log1p(s - 10) / Math.log1p(MAX_STAGE - 10);
+      const hasBoss = s === MAX_STAGE || s % 3 === 0 || s % 5 === 0;
+      const waves = s >= 40
+        ? ((hasBoss || s % 2 === 0) ? 4 : 3)
+        : (s % 5 === 0 ? 4 : 3);
+      const startSun = s < 35 ? 225 : s < 120 ? 250 : s < 320 ? 275 : 300;
+      const sawtooth = ((s * 7) % 5) - 2; // deterministic -2..+2 pacing variation
+      const w1 = Math.max(12, Math.round(14 + logT * 8 + sawtooth * 0.5));
+      const w2 = Math.max(16, Math.round(18 + logT * 10 + sawtooth * 0.5));
+      const w3 = Math.max(20, Math.round(22 + logT * 12 + sawtooth));
+      const counts = waves === 4
+        ? [w1, w2, w3, Math.max(24, Math.round(25 + logT * 13 + sawtooth))]
+        : [w1, w2, w3];
+
+      const archetype = (s - 11) % 4;
+      const weights = {
+        basic: Math.max(4, Math.round(12 - logT * 7 + (archetype === 0 ? 4 : 0))),
+        bucket: Math.max(14, Math.round(22 - logT * 3 + (archetype === 1 ? 10 : 0))),
+        barrel: Math.round(32 + logT * 12 + (archetype === 2 ? 12 : 0)),
+        sprinter: Math.round(30 + logT * 10 + (archetype === 3 ? 12 : 0)),
+      };
+
+      const milestoneBonus = s === MAX_STAGE ? 1500 : (s % 15 === 0 ? 600 : 0);
+      const bossHp = Math.min(16500, 5200 + Math.round(logT * 9800) + milestoneBonus);
+      const hpScale = Number(Math.min(2.65, 1.54 + logT * 1.11).toFixed(3));
+      const themeIndex = (Math.floor((s - 11) / 5) + 1) % LAWN_THEMES.length;
+
+      return {
+        stage: s,
+        startSun,
+        waves,
+        bossHp,
+        counts,
+        weights,
+        hasBoss,
+        hpScale,
+        themeIndex,
+        themeName: LAWN_THEMES[themeIndex].nameVi,
+      };
+    }
 
     /* =====================================================================
        SAFE PERSISTENCE (ZERO-localStorage IN EMBED MODE — IN-MEMORY MAP)
@@ -2299,8 +2412,8 @@
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return fallback;
         return {
-          unlockedStage: Math.max(1, Math.min(10, Number(parsed.unlockedStage) || 1)),
-          currentStage: Math.max(1, Math.min(10, Number(parsed.currentStage) || 1)),
+          unlockedStage: Math.max(1, Math.min(MAX_STAGE, Number(parsed.unlockedStage) || 1)),
+          currentStage: Math.max(1, Math.min(MAX_STAGE, Number(parsed.currentStage) || 1)),
           bestScoreAdv: Math.max(0, Number(parsed.bestScoreAdv) || 0, Number(parsed.bestScoreEndless) || 0),
           bestWavesCleared: Math.max(0, Number(parsed.bestWavesCleared) || 0, Number(parsed.bestWaveEndless) || 0),
           muted: Boolean(parsed.muted),
@@ -2941,10 +3054,34 @@
       return n - Math.floor(n);
     }
 
+    function applyLawnThemeGrading(c, w, h, theme) {
+      if (!theme) return;
+      if (theme.tint && !theme.tint.endsWith(', 0)')) {
+        c.fillStyle = theme.tint;
+        c.fillRect(0, 0, w, h);
+      }
+      const glassGlow = c.createLinearGradient(0, 0, w * 0.62, h * 0.55);
+      glassGlow.addColorStop(0, theme.washTop || 'rgba(255, 244, 184, 0.16)');
+      glassGlow.addColorStop(0.55, theme.washMid || 'rgba(255, 238, 168, 0.05)');
+      glassGlow.addColorStop(1, 'rgba(255, 238, 168, 0)');
+      c.fillStyle = glassGlow;
+      c.fillRect(0, 0, w, h);
+
+      if (theme.vignette && !theme.vignette.endsWith(', 0)')) {
+        const vig = c.createRadialGradient(w * 0.48, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, theme.vignette);
+        c.fillStyle = vig;
+        c.fillRect(0, 0, w, h);
+      }
+    }
+
     function renderStaticBg() {
       bgDirty = false;
       const c = bgCtx;
       const { w, h, dpr, boardX, boardY, tileW, tileH, cartBayW, hedgeW } = layout;
+      const activeStageNum = (typeof state !== 'undefined' && state && state.stage) ? state.stage : (saveData.currentStage || 1);
+      const activeTheme = LAWN_THEMES[getStageConfig(activeStageNum).themeIndex] || LAWN_THEMES[0];
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // 1. Rich sunlit Burrow cottage meadow → Forbidden Forest twilight depth gradient
@@ -2982,9 +3119,9 @@
         // Seamless edge-extension backdrop for tall portrait / ultrawide letterbox bands
         // (avoids any double-roof or double-curb artifact while staying cohesive with conservatory tones!)
         const topBandGrad = c.createLinearGradient(0, 0, 0, Math.max(1, drawY + 24));
-        topBandGrad.addColorStop(0, '#2a1d11');
-        topBandGrad.addColorStop(0.55, '#46311c');
-        topBandGrad.addColorStop(1, '#314923');
+        topBandGrad.addColorStop(0, activeTheme.edgeTop);
+        topBandGrad.addColorStop(0.55, activeTheme.edgeMid);
+        topBandGrad.addColorStop(1, activeTheme.edgeBot);
         c.fillStyle = topBandGrad;
         c.fillRect(0, 0, w, Math.max(0, drawY + 24));
 
@@ -3064,13 +3201,8 @@
           }
         }
 
-        // Warm diagonal conservatory glasshouse sunbeam wash across top-left lawn
-        const glassGlow = c.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-        glassGlow.addColorStop(0, 'rgba(255, 244, 184, 0.16)');
-        glassGlow.addColorStop(0.55, 'rgba(255, 238, 168, 0.05)');
-        glassGlow.addColorStop(1, 'rgba(255, 238, 168, 0)');
-        c.fillStyle = glassGlow;
-        c.fillRect(0, 0, w, h);
+        // Atmospheric lawn theme color grading & conservatory glasshouse sunbeam wash
+        applyLawnThemeGrading(c, w, h, activeTheme);
         return;
       }
 
@@ -3268,12 +3400,8 @@
         postIdx++;
       }
 
-      // Warm morning sun wash over Hang Sóc garden
-      const sunWash = c.createRadialGradient(0, 0, 10, 0, 0, w * 0.68);
-      sunWash.addColorStop(0, 'rgba(255, 238, 168, 0.2)');
-      sunWash.addColorStop(1, 'rgba(255, 238, 168, 0)');
-      c.fillStyle = sunWash;
-      c.fillRect(0, 0, w, h);
+      // Atmospheric lawn theme color grading over procedural fallback meadow
+      applyLawnThemeGrading(c, w, h, activeTheme);
     }
 
     /* =====================================================================
@@ -3382,7 +3510,7 @@
     }
 
     /* =====================================================================
-       WAVE GENERATION (ADVENTURE 1–10 & ODYSSEY ENDLESS)
+       WAVE GENERATION (ADVENTURE 1–777)
        ===================================================================== */
     function pickWeighted(weights) {
       const entries = Object.entries(weights).filter(([, w]) => w > 0);
@@ -3396,10 +3524,14 @@
     }
 
     function buildWaveQueueForAdventure(stageNum) {
-      const cfg = STAGES[Math.max(0, Math.min(STAGES.length - 1, stageNum - 1))];
+      const cfg = getStageConfig(stageNum);
       const queue = [];
       const flags = [];
       let total = 0;
+      const paceFactor = Math.min(
+        1.65,
+        (cfg.stage - 1) * 0.11 + (cfg.stage > 10 ? Math.log1p(cfg.stage - 10) * 0.12 : 0)
+      );
 
       for (let w = 0; w < cfg.waves; w++) {
         const count = cfg.counts[w] || 10;
@@ -3413,10 +3545,10 @@
           let type = pickWeighted(cfg.weights);
           // First 2 invaders of Wave 1 are gentle warmups
           if (w === 0 && i < 2) type = 'basic';
-          if (w === 0 && i === 2 && stageNum >= 2) type = 'bucket';
+          if (w === 0 && i === 2 && cfg.stage >= 2) type = 'bucket';
           const delay = i === 0
             ? (w === 0 ? 4.2 : 3.2)
-            : Math.max(0.75, (w === 0 ? 3.9 : isFinal ? 2.1 : 2.7) - stageNum * 0.11 + (Math.random() * 0.9 - 0.3));
+            : Math.max(0.68, (w === 0 ? 3.9 : isFinal ? 2.1 : 2.7) - paceFactor + (Math.random() * 0.9 - 0.3));
           queue.push({
             type,
             wave: w,
@@ -3424,12 +3556,12 @@
             isWaveStart: i === 0 && w > 0,
             isFinalWave: isFinal && i === 0,
             hasPlantFood: pfIndices.has(i),
-            hpScale: 1 + (stageNum - 1) * 0.06,
+            hpScale: cfg.hpScale,
           });
           total++;
         }
 
-        if (isFinal) {
+        if (isFinal && cfg.hasBoss) {
           queue.push({
             type: 'boss',
             wave: w,
@@ -3459,11 +3591,12 @@
       if (almanacDialog.open) almanacDialog.close();
 
       state.mode = 'adventure';
-      state.stage = Math.max(1, Math.min(STAGES.length, stageNum));
+      state.stage = Math.max(1, Math.min(MAX_STAGE, stageNum));
       saveData.currentStage = state.stage;
       writeSave(saveData);
 
-      const cfg = STAGES[state.stage - 1];
+      const cfg = getStageConfig(state.stage);
+      bgDirty = true;
       state.sun = cfg.startSun;
       state.score = 0;
       state.fusionsCount = 0;
@@ -3483,7 +3616,11 @@
       state.waveIndex = 0;
       state.waveBreakTimer = 0;
       state.stageHadBoss = false;
-      state.waveBannerText = `Màn ${state.stage} — Bảo Vệ Vườn Hang Sóc!`;
+      state.waveBannerText = state.stage > STAGES.length
+        ? (cfg.hasBoss
+            ? `Màn ${state.stage} · ${cfg.themeName} — Đợt Trùm Voldemort!`
+            : `Màn ${state.stage} · ${cfg.themeName} — Bảo Vệ Vườn Hang Sóc!`)
+        : `Màn ${state.stage} — Bảo Vệ Vườn Hang Sóc!`;
       state.waveBannerTimer = 2.6;
 
       state.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -4844,7 +4981,7 @@
       const cartsLeft = state.carts.filter((c) => c.state === 'ready').length;
       if (isWin) {
         state.score += cartsLeft * 200;
-        if (state.stage >= saveData.unlockedStage && state.stage < STAGES.length) {
+        if (state.stage >= saveData.unlockedStage && state.stage < MAX_STAGE) {
           saveData.unlockedStage = state.stage + 1;
         }
         saveData.bestWavesCleared = Math.max(saveData.bestWavesCleared, state.totalWaves);
@@ -4863,7 +5000,7 @@
           stage: currentStageNum,
           score: state.score,
           combo: wavesCleared,
-          isBoss: Boolean(state.stageHadBoss || currentStageNum % 3 === 0),
+          isBoss: Boolean(state.stageHadBoss || currentStageNum % 3 === 0 || currentStageNum % 5 === 0 || currentStageNum === MAX_STAGE),
           runId: `pvz_${currentStageNum}_${Date.now()}`,
         });
       }
@@ -4872,11 +5009,13 @@
       if (isWin) sfx.victory();
       else sfx.defeat();
 
-      uiResultTitle.textContent = isWin ? 'Chiến Thắng Rực Rỡ!' : 'Khu Vườn Thất Thủ!';
-      uiResultSub.textContent = `Màn ${state.stage} / ${STAGES.length}`;
+      uiResultTitle.textContent = isWin
+        ? (state.stage >= MAX_STAGE ? 'Chinh Phục Trọn 777 Màn Hang Sóc!' : 'Chiến Thắng Rực Rỡ!')
+        : 'Khu Vườn Thất Thủ!';
+      uiResultSub.textContent = `Màn ${state.stage} / ${MAX_STAGE}`;
       uiResultMsg.textContent = isWin
-        ? (state.stage >= STAGES.length
-            ? 'Xuất sắc! Bạn đã chinh phục trọn vẹn cả 10 màn Vườn Thủ Hang Sóc — có thể chọn lại bất kỳ màn nào để lập kỷ lục mới!'
+        ? (state.stage >= MAX_STAGE
+            ? 'Xuất sắc! Bạn đã chinh phục trọn vẹn cả 777 màn Vườn Thủ Hang Sóc — có thể chọn lại bất kỳ màn nào để lập kỷ lục mới!'
             : 'Các phản diện Hắc Ám đã bị đánh tan khỏi Hang Sóc! Sẵn sàng cho thử thách mới với nhiều cây Lai Tạo hơn nhé.')
         : 'Phản diện Hắc Ám đã đột nhập vào hiên nhà Hang Sóc! Hãy thử lai tạo Bẫy Quỷ Nhân Sâm hoặc Xúc Tu Hỏa Long để giữ hàng.';
 
@@ -4886,7 +5025,7 @@
       uiResExtraLbl.textContent = 'Xe Bay Ford Anglia còn';
       uiResExtraVal.textContent = `${cartsLeft} / ${ROWS}`;
 
-      const canGoNext = isWin && state.stage < STAGES.length;
+      const canGoNext = isWin && state.stage < MAX_STAGE;
       btnResNext.hidden = !canGoNext;
 
       announce(uiResultTitle.textContent);
@@ -6220,7 +6359,7 @@
       btnPrevStage.hidden = false;
       btnNextStage.hidden = false;
       btnPrevStage.disabled = state.stage <= 1;
-      btnNextStage.disabled = state.stage >= Math.min(STAGES.length, saveData.unlockedStage);
+      btnNextStage.disabled = state.stage >= Math.min(MAX_STAGE, saveData.unlockedStage);
 
       btnSpeed.textContent = state.speedMult === 2 ? '2×' : '1×';
       btnSpeed.setAttribute('aria-pressed', String(state.speedMult === 2));
@@ -6402,7 +6541,7 @@
       if (state.stage > 1) startRun('adventure', state.stage - 1);
     });
     btnNextStage.addEventListener('click', () => {
-      if (state.stage < Math.min(STAGES.length, saveData.unlockedStage)) {
+      if (state.stage < Math.min(MAX_STAGE, saveData.unlockedStage)) {
         startRun('adventure', state.stage + 1);
       }
     });
@@ -6427,7 +6566,7 @@
     btnShovel.addEventListener('click', () => toggleTool('shovel'));
 
     btnResNext.addEventListener('click', () => {
-      const next = Math.min(STAGES.length, state.stage + 1);
+      const next = Math.min(MAX_STAGE, state.stage + 1);
       resultDialog.close();
       startRun('adventure', next);
     });
@@ -6644,7 +6783,7 @@
           : (msg.record && typeof msg.record === 'object' ? msg.record : msg);
 
         if (Number.isFinite(Number(rec.unlockedStage))) {
-          const hydratedUnlocked = Math.max(1, Math.min(STAGES.length, Math.floor(Number(rec.unlockedStage))));
+          const hydratedUnlocked = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(rec.unlockedStage))));
           saveData.unlockedStage = Math.max(saveData.unlockedStage, hydratedUnlocked);
           if (saveData.currentStage > saveData.unlockedStage) {
             saveData.currentStage = saveData.unlockedStage;

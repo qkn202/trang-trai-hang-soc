@@ -73,6 +73,27 @@ export const MINIGAME_FARM_SPECIALTIES: Record<LeaderboardGameId, MinigameFarmSp
     fullDescVi:
       'Hoàn thành Tranh Ghép tăng vĩnh viễn Hào Quang Điền Trang (+2%/tranh phục chế & +1% mỗi 5 màn, tối đa +25% sản lượng toàn bản đồ).',
   },
+  block_blast: {
+    id: 'block_blast',
+    icon: '🧱',
+    shortTagVi: 'Ủ xưởng −25% · +🔌 mỗi 3 màn',
+    fullDescVi:
+      'Thắng Khảm Ngọc rút −25% (ít nhất −5p) xưởng đang chế biến hoặc tặng +1 Bột Mì; mỗi 3 chiến thắng nhận thêm +1 🔌 Phích Cắm.',
+  },
+  suika: {
+    id: 'suika',
+    icon: '🎃',
+    shortTagVi: '+2 Nông sản · +1 Phân Ủ',
+    fullDescVi:
+      'Thắng màn Hợp Quả tặng +2 nông sản vườn (Táo / Bí Ngô / Dâu) vào Kho Đỏ & +1 🌿 Phân Ủ Thảo Dược.',
+  },
+  pvz: {
+    id: 'pvz',
+    icon: '🌱',
+    shortTagVi: 'Tưới toàn ruộng · +1 Sương Mai',
+    fullDescVi:
+      'Thắng Vườn Thủ tự tưới Aguamenti (−30% giờ chín) cho toàn bộ ruộng đang trồng & kết tinh +1 🧪 Bình Sương Mai.',
+  },
   farm: {
     id: 'farm',
     icon: '🌾',

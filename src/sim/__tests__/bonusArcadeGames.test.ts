@@ -1,6 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCatalogItem } from '../../data/catalog';
 import { MagicalAudio } from '../../engine/audio';
+import { evaluateAllianceWeeklyRewardEligibility } from '../../hpvn/exchange';
+import {
+  applyHouseCup,
+  computeDisciplineBracketTotals,
+  computeF2HouseTotals,
+  HOUSE_CUP_ALL_DISCIPLINE_ORDER,
+  houseCupDisciplineSummaries,
+  resetHouseCupViewForTest,
+} from '../../hpvn/houseCup';
+import {
+  ALL_LEADERBOARD_GAMES,
+  clearCachedCloudLeaderboards,
+  ensureMinigameLeaderboardState,
+  isScoredLeaderboardGame,
+  LEADERBOARD_GAME_META,
+  SCORED_LEADERBOARD_GAMES,
+  setCachedCloudLeaderboardEntries,
+} from '../minigameLeaderboard';
 import {
   BONUS_ARCADE_MAX_SINGLE_RUN_COMBO,
   BONUS_ARCADE_MAX_SINGLE_RUN_SCORE,
@@ -743,5 +761,284 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         }
       }
     );
+  });
+
+  describe('7. 777-Stage Parity (PvZ 1–777 + Block Blast Stage Selector) & Full 10-Discipline Leaderboard / House Cup Integration', () => {
+    it('verifies PvZ (pvz.html) expands to 777 stages with preserved opening 1–10, deterministic 11–777 generator, rotating lawn themes & zero Endless controls', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'pvz.html'), 'utf8');
+
+      // Badge & victory copy updated from 1–10 -> 1–777, zero Endless controls
+      expect(html).toContain('Bảo Vệ 1–777');
+      expect(html).not.toContain('Bảo Vệ 1–10');
+      expect(html).toContain('const MAX_STAGE = 777;');
+      expect(html).toContain('chinh phục trọn vẹn cả 777 màn Vườn Thủ Hang Sóc');
+      expect(html).toContain('applyLawnThemeGrading');
+
+      // Extract & execute MAX_STAGE, LAWN_THEMES, STAGES, and getStageConfig directly from pvz.html
+      const startIdx = html.indexOf('const MAX_STAGE = 777;');
+      const endIdx = html.indexOf('/* =====================================================================\n       SAFE PERSISTENCE');
+      expect(startIdx).toBeGreaterThan(-1);
+      expect(endIdx).toBeGreaterThan(startIdx);
+      const snippet = html.slice(startIdx, endIdx);
+      const extracted = new Function(`${snippet}; return { MAX_STAGE, LAWN_THEMES, STAGES, getStageConfig };`)() as {
+        MAX_STAGE: number;
+        LAWN_THEMES: Array<{ id: string; nameVi: string }>;
+        STAGES: Array<{ stage: number; startSun: number; waves: number; bossHp: number; counts: number[]; weights: Record<string, number> }>;
+        getStageConfig: (n: number) => {
+          stage: number;
+          startSun: number;
+          waves: number;
+          bossHp: number;
+          counts: number[];
+          weights: Record<string, number>;
+          hasBoss: boolean;
+          hpScale: number;
+          themeIndex: number;
+          themeName: string;
+        };
+      };
+
+      expect(extracted.MAX_STAGE).toBe(777);
+      expect(extracted.STAGES).toHaveLength(10);
+      expect(extracted.LAWN_THEMES.length).toBeGreaterThanOrEqual(4);
+
+      // Opening stages 1..10 preserved verbatim
+      for (let s = 1; s <= 10; s++) {
+        const cfg = extracted.getStageConfig(s);
+        const raw = extracted.STAGES[s - 1];
+        expect(cfg.stage).toBe(s);
+        expect(cfg.startSun).toBe(raw.startSun);
+        expect(cfg.waves).toBe(raw.waves);
+        expect(cfg.bossHp).toBe(raw.bossHp);
+        expect(cfg.counts).toEqual(raw.counts);
+        expect(cfg.weights).toEqual(raw.weights);
+        expect(cfg.hasBoss).toBe(true);
+        expect(cfg.themeIndex).toBe(0);
+      }
+
+      // Stages 11..777: deterministic, smoothly escalating, sensible fusion-beatable caps, rotating 4 themes
+      const seenThemes = new Set<number>();
+      let bossStagesCount = 0;
+      for (let s = 11; s <= 777; s++) {
+        const cfg = extracted.getStageConfig(s);
+        expect(cfg).toEqual(extracted.getStageConfig(s)); // strictly deterministic
+        expect(cfg.stage).toBe(s);
+        expect(cfg.waves).toBeGreaterThanOrEqual(3);
+        expect(cfg.waves).toBeLessThanOrEqual(4);
+        expect(cfg.counts).toHaveLength(cfg.waves);
+        expect(cfg.startSun).toBeGreaterThanOrEqual(225);
+        expect(cfg.startSun).toBeLessThanOrEqual(300);
+        expect(cfg.bossHp).toBeGreaterThanOrEqual(5200);
+        expect(cfg.bossHp).toBeLessThanOrEqual(16500);
+        expect(cfg.hpScale).toBeGreaterThanOrEqual(1.54);
+        expect(cfg.hpScale).toBeLessThanOrEqual(2.65);
+        expect(cfg.hasBoss).toBe(s === 777 || s % 3 === 0 || s % 5 === 0);
+        if (cfg.hasBoss) bossStagesCount++;
+        seenThemes.add(cfg.themeIndex);
+      }
+      expect(seenThemes.size).toBe(4);
+      expect(bossStagesCount).toBeGreaterThan(300);
+      expect(extracted.getStageConfig(777).hasBoss).toBe(true);
+      expect(extracted.getStageConfig(9999).stage).toBe(777);
+      expect(extracted.getStageConfig(0).stage).toBe(1);
+    });
+
+    it('verifies Khảm Ngọc (block-blast.html) exposes compact unlocked stage selector ‹ Màn X › inside .hs-bb-goalbar', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
+
+      // Stage nav markup sits inside .hs-bb-goalbar wrapping #uiStageBadge with #btnPrevStage & #btnNextStage
+      const goalbarMatch = html.match(/<section class="hs-bb-goalbar"[\s\S]*?<\/section>/);
+      expect(goalbarMatch).not.toBeNull();
+      const goalbarHtml = goalbarMatch![0];
+      expect(goalbarHtml).toContain('class="hs-bb-stage-nav"');
+      expect(goalbarHtml).toContain('id="btnPrevStage"');
+      expect(goalbarHtml).toContain('id="uiStageBadge"');
+      expect(goalbarHtml).toContain('id="btnNextStage"');
+      expect(goalbarHtml.indexOf('id="btnPrevStage"')).toBeLessThan(goalbarHtml.indexOf('id="uiStageBadge"'));
+      expect(goalbarHtml.indexOf('id="uiStageBadge"')).toBeLessThan(goalbarHtml.indexOf('id="btnNextStage"'));
+
+      // Disable boundaries & click wiring
+      expect(html).toContain('btnPrevStage.disabled = state.stage <= 1;');
+      expect(html).toContain('btnNextStage.disabled = state.stage >= Math.min(MAX_STAGE, state.unlockedStage);');
+      expect(html).toContain('setupStage(state.stage - 1)');
+      expect(html).toContain('setupStage(state.stage + 1)');
+      expect(html).toContain('const MAX_STAGE = 777;');
+    });
+
+    it('integrates block_blast, suika & pvz across SCORED_LEADERBOARD_GAMES (10 total), weekly House Cup scoring, 10-tab modal, and legacy save migration', async () => {
+      clearCachedCloudLeaderboards();
+      resetHouseCupViewForTest();
+      try {
+        expect(SCORED_LEADERBOARD_GAMES).toHaveLength(10);
+        expect(ALL_LEADERBOARD_GAMES).toEqual(SCORED_LEADERBOARD_GAMES);
+        for (const gid of BONUS_ARCADE_ORDER) {
+          expect(SCORED_LEADERBOARD_GAMES).toContain(gid);
+          expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toContain(gid);
+          expect(isScoredLeaderboardGame(gid)).toBe(true);
+        }
+        expect(LEADERBOARD_GAME_META.block_blast.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/res_brick.webp');
+        expect(LEADERBOARD_GAME_META.suika.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp');
+        expect(LEADERBOARD_GAME_META.pvz.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
+
+        const sim = createFreshSim();
+        sim.lockPlayerHouse('Ravenclaw');
+        applyHouseCup({
+          weekKey: '2026-W48',
+          mode: 'f2',
+          unlimited: true,
+          house: 'Ravenclaw',
+          memberTodayPoints: 0,
+          memberDailyCap: 0,
+          memberBank: 0,
+          memberTier: 1,
+          perTier: 300,
+        });
+
+        // Seed a real cloud rival in Khảm Ngọc with 3 weekly stages (60 pts)
+        setCachedCloudLeaderboardEntries(
+          'block_blast',
+          [
+            {
+              userId: 'bb_cloud_rival',
+              name: 'Cho Chang',
+              parkName: 'Tháp Lam Ngọc',
+              friendCode: 'HS-CHOC-09',
+              avatarEmoji: '🦅',
+              house: 'Ravenclaw',
+              weekKey: '2026-W48',
+              weeklyCleared: 3,
+              weeklyScore: 60,
+              bestStage: 12,
+              primaryValue: 3,
+              ratingScore: 60,
+              totalWins: 3,
+              bestStreak: 3,
+              detailLabelVi: '3 thắng tuần',
+              updatedAt: Date.now(),
+            },
+          ],
+          '2026-W48'
+        );
+
+        // Win 5 consecutive stages in block_blast (1..5) -> 5 weekly stages = 100 pts (Cách A), overtakes rival to #1, qualifies for +100 đ Nhà & 200k Alliance pool!
+        let lastOutcome = null;
+        for (let s = 1; s <= 5; s++) {
+          lastOutcome = sim.completeBonusArcadeVictory('block_blast', {
+            stage: s,
+            score: 2000 + s * 300,
+            combo: 3 + s,
+            runId: `lb_bb_stage_${s}`,
+          });
+          expect(lastOutcome.ok).toBe(true);
+          expect(lastOutcome.leaderboardRankUp).toBeDefined();
+          expect(lastOutcome.leaderboardRankUp!.gameId).toBe('block_blast');
+        }
+        expect(sim.state.minigamePlays?.block_blast).toBe(5);
+        expect(evaluateAllianceWeeklyRewardEligibility(sim.state.minigamePlays).qualified).toBe(true);
+        expect(evaluateAllianceWeeklyRewardEligibility(sim.state.minigamePlays).bestDiscipline).toBe('block_blast');
+
+        const standingAfter5 = sim.getMinigameLeaderboard('block_blast', 'valley');
+        expect(standingAfter5.playerRank).toBe(1);
+        expect(standingAfter5.playerEntry.primaryValue).toBe(5);
+        expect(standingAfter5.playerEntry.ratingScore).toBe(100);
+        expect(standingAfter5.playerEntry.cupContributionPoints).toBe(100);
+        expect(standingAfter5.playerEntry.allTimeStageDisplayVi).toBe('Màn 5/777');
+
+        // Anti-farming check: replaying already-cleared Stage 1 must NOT inflate weekly stagesCleared or bestStage
+        const replayWin = sim.completeBonusArcadeVictory('block_blast', {
+          stage: 1,
+          score: 1800,
+          combo: 2,
+          runId: 'lb_bb_replay_stage_1',
+        });
+        expect(replayWin.ok).toBe(true);
+        expect(sim.getMinigameLeaderboard('block_blast', 'valley').playerEntry.primaryValue).toBe(5);
+        expect(sim.getMinigameLeaderboard('block_blast', 'valley').playerEntry.allTimeBestStage).toBe(5);
+
+        // Win stage 1 in suika & pvz -> records independent leaderboard entries
+        const suikaWin = sim.completeBonusArcadeVictory('suika', { stage: 1, score: 3400, combo: 7, runId: 'lb_sk_1' });
+        const pvzWin = sim.completeBonusArcadeVictory('pvz', { stage: 1, score: 2900, combo: 2, runId: 'lb_pvz_1' });
+        expect(suikaWin.leaderboardRankUp?.gameId).toBe('suika');
+        expect(pvzWin.leaderboardRankUp?.gameId).toBe('pvz');
+        expect(sim.state.minigameLeaderboard?.records.suika.bestStage).toBe(1);
+        expect(sim.state.minigameLeaderboard?.records.pvz.bestStage).toBe(1);
+
+        // 10-discipline House Cup totals & bracket scoring include all 3 Bonus Arcade games
+        const tenDisciplines = {
+          match3: { Gryffindor: 100, Slytherin: 80, Ravenclaw: 60, Hufflepuff: 40 },
+          caro: { Gryffindor: 80, Slytherin: 100, Ravenclaw: 60, Hufflepuff: 40 },
+          sudoku: { Gryffindor: 60, Slytherin: 80, Ravenclaw: 100, Hufflepuff: 40 },
+          chess: { Gryffindor: 40, Slytherin: 60, Ravenclaw: 80, Hufflepuff: 100 },
+          blocks: { Gryffindor: 100, Slytherin: 60, Ravenclaw: 80, Hufflepuff: 40 },
+          jigsaw: { Gryffindor: 60, Slytherin: 100, Ravenclaw: 40, Hufflepuff: 80 },
+          block_blast: { Gryffindor: 50, Slytherin: 70, Ravenclaw: 120, Hufflepuff: 60 },
+          suika: { Gryffindor: 40, Slytherin: 60, Ravenclaw: 80, Hufflepuff: 140 },
+          pvz: { Gryffindor: 130, Slytherin: 50, Ravenclaw: 70, Hufflepuff: 90 },
+          farm: { Gryffindor: 90, Slytherin: 80, Ravenclaw: 70, Hufflepuff: 110 },
+        };
+        applyHouseCup({
+          weekKey: '2026-W48',
+          mode: 'f2',
+          disciplines: tenDisciplines,
+          house: 'Ravenclaw',
+          memberTodayPoints: 0,
+          memberDailyCap: 0,
+          memberBank: 0,
+          memberTier: 1,
+          perTier: 300,
+        });
+        expect(houseCupDisciplineSummaries()).toHaveLength(10);
+        expect(computeF2HouseTotals(tenDisciplines).summaries).toHaveLength(10);
+        expect(computeDisciplineBracketTotals(tenDisciplines).summaries).toHaveLength(10);
+
+        // LeaderboardModalController renders all 10 game tabs cleanly
+        const { LeaderboardModalController } = await import('../../ui/leaderboardModal');
+        const mount = {
+          innerHTML: '',
+          querySelectorAll: () => [],
+          querySelector: () => null,
+        };
+        const fakeRoot = {
+          querySelector: (sel: string) => (sel === '#leaderboardTabMount' ? mount : null),
+        };
+        const modal = new LeaderboardModalController(fakeRoot as never, sim);
+        modal.configure('pvz', 'valley');
+        modal.render(mount as never);
+        expect(mount.innerHTML).toContain('Khảm Ngọc');
+        expect(mount.innerHTML).toContain('Hợp Quả');
+        expect(mount.innerHTML).toContain('Vườn Thủ');
+        expect(mount.innerHTML).toContain('data-lb-game="block_blast"');
+        expect(mount.innerHTML).toContain('data-lb-game="suika"');
+        expect(mount.innerHTML).toContain('data-lb-game="pvz"');
+
+        // Legacy save migration: old save with 7-key minigameLeaderboard.records + existing bonusArcade progress backfills cleanly
+        const legacyRaw = JSON.parse(JSON.stringify(sim.state));
+        delete legacyRaw.minigameLeaderboard.records.block_blast;
+        delete legacyRaw.minigameLeaderboard.records.suika;
+        delete legacyRaw.minigameLeaderboard.records.pvz;
+        delete legacyRaw.minigamePlays.block_blast;
+        delete legacyRaw.minigamePlays.suika;
+        delete legacyRaw.minigamePlays.pvz;
+        legacyRaw.bonusArcade = {
+          block_blast: { unlockedStage: 9, clearedStages: 8, bestScore: 18_200, bestCombo: 7, winsCount: 10 },
+          suika: { unlockedStage: 4, clearedStages: 3, bestScore: 6_400, bestCombo: 8, winsCount: 4 },
+          pvz: { unlockedStage: 12, clearedStages: 11, bestScore: 22_000, bestCombo: 4, winsCount: 11 },
+        };
+        const migrated = migrateLoadedState(legacyRaw);
+        expect(migrated.minigamePlays?.block_blast).toBe(10);
+        expect(migrated.minigamePlays?.suika).toBe(4);
+        expect(migrated.minigamePlays?.pvz).toBe(11);
+        const lbAfterMigrate = ensureMinigameLeaderboardState(migrated);
+        expect(lbAfterMigrate.records.block_blast.bestStage).toBe(8);
+        expect(lbAfterMigrate.records.suika.bestStage).toBe(3);
+        expect(lbAfterMigrate.records.pvz.bestStage).toBe(11);
+        expect(lbAfterMigrate.records.pvz.highScore).toBeGreaterThan(0);
+      } finally {
+        clearCachedCloudLeaderboards();
+        resetHouseCupViewForTest();
+      }
+    });
   });
 });

@@ -2929,7 +2929,19 @@ export function migrateLoadedState(parsed: GameState): GameState {
       };
     })(),
     lastPlayedMinigame: (
-      ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm', 'seedquiz'] as const
+      [
+        'match3',
+        'caro',
+        'sudoku',
+        'chess',
+        'blocks',
+        'jigsaw',
+        'block_blast',
+        'suika',
+        'pvz',
+        'farm',
+        'seedquiz',
+      ] as const
     ).includes(parsed.lastPlayedMinigame as LeaderboardGameId)
       ? (parsed.lastPlayedMinigame as LeaderboardGameId)
       : 'match3',
@@ -3030,8 +3042,20 @@ export function migrateLoadedState(parsed: GameState): GameState {
       const raw = parsed.minigamePlays;
       const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
       const paRev = Math.round(clampFinite(parsed.puzzleArcade?.arcadeDisciplineRev, 0, 99, 0));
-      const clean = (k: 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm', floor: number) =>
-        Math.max(floor, Math.round(clampFinite(rec[k], 0, 9_999_999, 0)));
+      const clean = (
+        k:
+          | 'match3'
+          | 'caro'
+          | 'sudoku'
+          | 'chess'
+          | 'blocks'
+          | 'jigsaw'
+          | 'block_blast'
+          | 'suika'
+          | 'pvz'
+          | 'farm',
+        floor: number
+      ) => Math.max(floor, Math.round(clampFinite(rec[k], 0, 9_999_999, 0)));
       return {
         match3: clean('match3', Math.round(clampFinite(parsed.match3?.levelsWon ?? parsed.match3?.maxClearedLevel, 0, 999_999, 0))),
         caro: paRev >= CURRENT_ARCADE_DISCIPLINE_REV ? clean('caro', Math.round(clampFinite(parsed.puzzleArcade?.caroCleared, 0, 999_999, 0))) : 0,
@@ -3039,6 +3063,9 @@ export function migrateLoadedState(parsed: GameState): GameState {
         chess: paRev >= CURRENT_ARCADE_DISCIPLINE_REV ? clean('chess', Math.round(clampFinite(parsed.puzzleArcade?.chessCleared, 0, 999_999, 0))) : 0,
         blocks: clean('blocks', Math.round(clampFinite(parsed.puzzleArcade?.blockCleared, 0, 999_999, 0))),
         jigsaw: clean('jigsaw', Math.round(clampFinite(parsed.puzzleArcade?.jigsawCleared, 0, 999_999, 0))),
+        block_blast: clean('block_blast', Math.round(clampFinite(parsed.bonusArcade?.block_blast?.winsCount, 0, 999_999, 0))),
+        suika: clean('suika', Math.round(clampFinite(parsed.bonusArcade?.suika?.winsCount, 0, 999_999, 0))),
+        pvz: clean('pvz', Math.round(clampFinite(parsed.bonusArcade?.pvz?.winsCount, 0, 999_999, 0))),
         farm: clean('farm', Math.round(clampFinite(parsed.farmScore?.clearedMilestones, 0, 999_999, 0))),
       };
     })(),

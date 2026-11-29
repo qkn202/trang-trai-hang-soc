@@ -1,4 +1,5 @@
 import { FARM_CROPS, FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
+import { MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
 import type {
   BonusArcadeGameId,
   BonusArcadeGameRecord,
@@ -6,8 +7,14 @@ import type {
   FarmCropId,
   FarmItemId,
   GameState,
+  LeaderboardRankChange,
 } from '../types/game';
+import {
+  recordMinigameSessionResult,
+  submitPlayerCloudLeaderboardEntry,
+} from './minigameLeaderboard';
 import type { ParkSimulation } from './simulation';
+import { trialsRecordMinigamePlay } from './simulationTrials';
 import { recordWeeklyDerbyProgress } from './weeklyDerbyEngine';
 
 export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'upgrade_orb' | 'sun_surge';
@@ -96,6 +103,7 @@ export interface BonusArcadeVictoryOutcome {
   msg: string;
   record: BonusArcadeGameRecord;
   proofDigest?: string;
+  leaderboardRankUp?: LeaderboardRankChange;
 }
 
 export interface ResolvedBonusMollySupply {
@@ -400,7 +408,15 @@ export function completeBonusArcadeVictory(
   }
 
   const now = Date.now();
+  const suppressCompetitive = Boolean(
+    sim.state.sandboxMode || sim.state.sandboxTainted || sim.isHeadmasterPreview
+  );
   const prevUnlocked = rec.unlockedStage;
+  const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'valley') : 0;
+  const prevBestStage = Math.max(
+    sim.state.minigameLeaderboard?.records?.[gameId]?.bestStage ?? 0,
+    Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, prevUnlocked - 1))
+  );
   const maxStageAllowed = Math.min(
     BONUS_ARCADE_MAX_STAGE,
     prevUnlocked + BONUS_ARCADE_MAX_STAGE_JUMP
@@ -417,6 +433,7 @@ export function completeBonusArcadeVictory(
   rec.bestScore = Math.max(rec.bestScore, score);
   rec.bestCombo = Math.max(rec.bestCombo, combo);
   rec.lastPlayedAt = now;
+  sim.state.lastPlayedMinigame = gameId;
 
   const starsEarned = isBoss ? 2 : 1;
   const sickleEarned = Math.max(
@@ -460,7 +477,25 @@ export function completeBonusArcadeVictory(
   const buildReduction = sim.applyConstructionReductionFromGameplay(rawReduceSec, meta.titleVi);
   const buildReducedSec = buildReduction.reducedSec;
 
-  recordWeeklyDerbyProgress(sim, 'minigame_win', 1, now);
+  if (!suppressCompetitive) {
+    recordWeeklyDerbyProgress(sim, 'minigame_win', 1, now);
+  }
+
+  let leaderboardRankUp: LeaderboardRankChange | undefined;
+  if (!suppressCompetitive) {
+    const nextClearedStage = Math.min(MAX_BONUS_ARCADE_STAGE, Math.max(prevBestStage, stage));
+    const sessionPts = Math.max(950 + stage * 80, score);
+    leaderboardRankUp = recordMinigameSessionResult(sim.state, gameId, {
+      previousClearedStage: prevBestStage,
+      clearedStage: nextClearedStage,
+      sessionScore: sessionPts,
+      efficiency: combo > 0 ? combo : undefined,
+      streak: Math.max(1, combo),
+      previousRankOverride: prevLbRank,
+      nowMs: now,
+    });
+    trialsRecordMinigamePlay(sim, gameId, false, true);
+  }
 
   sim.audio.playLevelUp?.();
   if (starsEarned > 0) sim.onRewardFly?.('stars', starsEarned);
@@ -468,6 +503,9 @@ export function completeBonusArcadeVictory(
   if (xpEarned > 0) sim.onRewardFly?.('xp', xpEarned);
 
   sim.saveToStorage();
+  if (!suppressCompetitive) {
+    void submitPlayerCloudLeaderboardEntry(sim.state, gameId);
+  }
   sim.onUiChange?.();
 
   const buildNote = buildReducedSec > 0 ? ` · ⏳ −${formatDurationCompactVi(buildReducedSec)}` : '';
@@ -484,6 +522,7 @@ export function completeBonusArcadeVictory(
     msg,
     record: rec,
     proofDigest,
+    leaderboardRankUp,
   };
 }
 

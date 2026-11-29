@@ -101,6 +101,9 @@ function buildLocalCupStub() {
     chess: { Gryffindor: 160, Ravenclaw: 125, Hufflepuff: 95, Slytherin: 145 },
     blocks: { Gryffindor: 120, Ravenclaw: 135, Hufflepuff: 110, Slytherin: 155 },
     jigsaw: { Gryffindor: 135, Ravenclaw: 115, Hufflepuff: 100, Slytherin: 110 },
+    block_blast: { Gryffindor: 140, Ravenclaw: 130, Hufflepuff: 115, Slytherin: 125 },
+    suika: { Gryffindor: 115, Ravenclaw: 120, Hufflepuff: 150, Slytherin: 110 },
+    pvz: { Gryffindor: 130, Ravenclaw: 110, Hufflepuff: 140, Slytherin: 120 },
     farm: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
   };
   return {

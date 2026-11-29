@@ -377,6 +377,43 @@
       flex: 1 1 auto;
     }
 
+    .hs-bb-stage-nav {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hs-bb-stage-step {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 26px;
+      block-size: 26px;
+      padding: 0;
+      border: 1.5px solid var(--hs-brass);
+      border-radius: 7px;
+      background: var(--farm-sheet-top);
+      color: var(--hs-ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 1.5px 0 rgba(58, 28, 12, 0.25);
+      transition: background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .hs-bb-stage-step:hover:not(:disabled) {
+      background: var(--hs-gold-bright);
+    }
+
+    .hs-bb-stage-step:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
     /* Crimson Hogwarts Wax-Seal Stage Medallion */
     .hs-bb-stage-badge {
       flex: none;
@@ -1119,6 +1156,8 @@
         flex-wrap: wrap;
         align-items: center;
       }
+      .hs-bb-stage-nav { gap: 2px; }
+      .hs-bb-stage-step { inline-size: 22px; block-size: 22px; font-size: 12px; border-radius: 6px; }
       .hs-bb-stage-badge { font-size: 11px; padding: 2px 7px; }
       .hs-bb-progress-wrap {
         flex: 1 1 95px;
@@ -1259,6 +1298,7 @@
         border-radius: 9px;
       }
       .hs-bb-goal-left { flex-wrap: wrap; gap: 4px; }
+      .hs-bb-stage-step { inline-size: 20px; block-size: 20px; font-size: 11.5px; border-radius: 5px; }
       .hs-bb-stage-badge { font-size: 10.5px; padding: 2px 6px; }
       .hs-bb-progress-wrap { min-inline-size: 80px; }
       .hs-bb-progress-track { height: 9px; }
@@ -1398,6 +1438,17 @@
       border-width: 1px;
       border-radius: 8px;
       box-shadow: 0 2px 0 var(--hs-wood);
+    }
+
+    body.is-embed .hs-bb-stage-nav {
+      gap: 2px;
+    }
+
+    body.is-embed .hs-bb-stage-step {
+      inline-size: 22px;
+      block-size: 22px;
+      font-size: 12px;
+      border-radius: 6px;
     }
 
     body.is-embed .hs-bb-stage-badge {
@@ -1586,29 +1637,48 @@
         flex: 1 1 0;
         min-inline-size: 0;
         flex-wrap: nowrap;
-        gap: 3px;
+        gap: 2.5px;
         overflow: hidden;
+      }
+      body.is-embed .hs-bb-stage-nav {
+        gap: 1.5px;
+      }
+      body.is-embed .hs-bb-stage-step {
+        inline-size: 18px;
+        block-size: 18px;
+        font-size: 11px;
+        border-radius: 5px;
       }
       body.is-embed .hs-bb-stage-badge {
         flex: none;
-        padding: 1px 5px;
-        font-size: 9.5px;
+        padding: 1px 4px;
+        font-size: 9px;
       }
       body.is-embed .hs-bb-progress-wrap {
-        flex: 1 1 56px;
-        min-inline-size: 46px;
-        gap: 3px;
+        flex: 1 1 42px;
+        min-inline-size: 38px;
+        gap: 2.5px;
       }
       body.is-embed .hs-bb-progress-track {
         height: 7px;
       }
       body.is-embed .hs-bb-progress-txt {
-        font-size: 9px;
+        font-size: 8.5px;
+      }
+      body.is-embed .hs-bb-goal-chips {
+        gap: 2px;
+        flex: 0 1 auto;
+        min-inline-size: 0;
       }
       body.is-embed .hs-bb-goal-chip {
         flex: none;
-        font-size: 9px;
-        padding: 1px 4px;
+        font-size: 8.5px;
+        padding: 1px 3px;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-goal-chip img {
+        width: 12px;
+        height: 12px;
       }
       body.is-embed .hs-bb-gravity-toggle {
         flex: none;
@@ -1690,6 +1760,16 @@
       .hs-bb-spell-btn {
         min-block-size: 44px;
       }
+      .hs-bb-stage-step {
+        inline-size: 34px;
+        block-size: 34px;
+        font-size: 14px;
+      }
+      body.is-embed .hs-bb-stage-step {
+        inline-size: 20px;
+        block-size: 22px;
+        font-size: 11px;
+      }
       body.is-embed .hs-bb-mode-btn,
       body.is-embed .hs-bb-icon-btn,
       body.is-embed .hs-bb-gravity-toggle {
@@ -1743,7 +1823,11 @@
     <!-- Stage Goal & Gravity Ribbon -->
     <section class="hs-bb-goalbar" aria-label="Mục tiêu màn chơi">
       <div class="hs-bb-goal-left">
-        <span id="uiStageBadge" class="hs-bb-stage-badge">Màn 1</span>
+        <div class="hs-bb-stage-nav" id="uiStageNav">
+          <button id="btnPrevStage" type="button" class="hs-bb-stage-step" aria-label="Màn trước">‹</button>
+          <span id="uiStageBadge" class="hs-bb-stage-badge">Màn 1</span>
+          <button id="btnNextStage" type="button" class="hs-bb-stage-step" aria-label="Màn sau">›</button>
+        </div>
         <div class="hs-bb-progress-wrap">
           <div class="hs-bb-progress-track">
             <div id="uiProgressFill" class="hs-bb-progress-fill"></div>
@@ -4482,6 +4566,8 @@
     const uiScore = document.getElementById('uiScore');
     const uiBest = document.getElementById('uiBest');
     const uiComboPill = document.getElementById('uiComboPill');
+    const btnPrevStage = document.getElementById('btnPrevStage');
+    const btnNextStage = document.getElementById('btnNextStage');
     const uiStageBadge = document.getElementById('uiStageBadge');
     const uiProgressFill = document.getElementById('uiProgressFill');
     const uiProgressTxt = document.getElementById('uiProgressTxt');
@@ -4526,6 +4612,8 @@
       }
 
       uiStageBadge.textContent = `Màn ${state.stage}`;
+      btnPrevStage.disabled = state.stage <= 1;
+      btnNextStage.disabled = state.stage >= Math.min(MAX_STAGE, state.unlockedStage);
       const pct = Math.min(100, Math.round((state.score / Math.max(1, state.stageGoalScore)) * 100));
       uiProgressFill.style.width = `${pct}%`;
       uiProgressTxt.textContent = `${state.score.toLocaleString('vi-VN')} / ${state.stageGoalScore.toLocaleString('vi-VN')}`;
@@ -4875,6 +4963,20 @@
       if (!isDragonRageReady() || state.cascadePending) return;
       ensureAudio();
       triggerDragonRageBlast();
+    });
+
+    btnPrevStage.addEventListener('click', () => {
+      if (state.stage > 1) {
+        ensureAudio();
+        setupStage(state.stage - 1);
+      }
+    });
+
+    btnNextStage.addEventListener('click', () => {
+      if (state.stage < Math.min(MAX_STAGE, state.unlockedStage)) {
+        ensureAudio();
+        setupStage(state.stage + 1);
+      }
     });
 
     document.getElementById('btnRestart').addEventListener('click', () => {
