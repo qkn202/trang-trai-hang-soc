@@ -1055,4 +1055,118 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       }
     });
   });
+
+  describe('8. PvZ Fusion 2026 Upgrade (Gói 1 + Gói 2) Mechanics, Recipes, Tools & Biome Laws', () => {
+    it('validates PvZ inline JS syntax, 10 seeds, 4 tools, 3-layer grid, 24 recipes, 12 Odyssey buffs, 4 real biomes & 3 new invaders', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'pvz.html'), 'utf8');
+
+      // 1. Verify zero JS syntax errors across the entire inline <script>
+      const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+      expect(scriptMatches.length).toBeGreaterThanOrEqual(1);
+      const mainScript = scriptMatches[scriptMatches.length - 1][1];
+      expect(() => new Function(mainScript)).not.toThrow();
+
+      // 2. Verify required UI elements for 4 tools, Odyssey dialog, Biome pill & Almanac filters
+      for (const marker of [
+        'id="btnGlove"',
+        'id="btnHammer"',
+        'id="btnPlantFood"',
+        'id="btnShovel"',
+        'id="odysseyDialog"',
+        'id="uiBiomePill"',
+        'id="uiOdysseyChips"',
+        'id="almanacFilters"',
+        'shellGrid',
+        'groundGrid',
+        'tombstones',
+        'drawWaterLane',
+        'drawBiomeFog',
+        'drawEnemyShots',
+      ]) {
+        expect(html).toContain(marker);
+      }
+
+      // 3. Extract & execute BASE_SEEDS, PLANT_DEFS, FUSION_RECIPES, getFusionResult, ODYSSEY_BUFFS, INVADER_TYPES, LAWN_THEMES, getStageConfig
+      const startIdx = html.indexOf('const BASE_SEEDS = [');
+      const endIdx = html.indexOf('/* =====================================================================\n       SAFE PERSISTENCE');
+      expect(startIdx).toBeGreaterThan(-1);
+      expect(endIdx).toBeGreaterThan(startIdx);
+      const snippet = html.slice(startIdx, endIdx);
+      const pvz = new Function(
+        `${snippet}; return { BASE_SEEDS, PLANT_DEFS, FUSION_RECIPES, getFusionResult, ODYSSEY_BUFFS, INVADER_TYPES, LAWN_THEMES, getStageConfig };`
+      )() as {
+        BASE_SEEDS: Array<{ id: string; layer?: string; cost: number }>;
+        PLANT_DEFS: Record<string, { id: string; tier: number; layer: string; hp: number }>;
+        FUSION_RECIPES: Array<{ result: string; a: string; b: string; cat: string }>;
+        getFusionResult: (a: string, b: string) => string | null;
+        ODYSSEY_BUFFS: Array<{ id: string; title: string }>;
+        INVADER_TYPES: Record<string, { id: string; hp: number }>;
+        LAWN_THEMES: Array<{ id: string; hasGraves: boolean; hasFog: boolean; hasFrost: boolean; sunCadenceMult: number; fireDmgMult: number }>;
+        getStageConfig: (s: number) => {
+          themeIndex: number;
+          hasWaterLane: boolean;
+          tombstoneCount: number;
+          bossVariant: string;
+          specialWeights: { jumper: number; digger: number; catapult: number };
+        };
+      };
+
+      // 10 base seeds spanning main, shell, ground & instant layers
+      expect(pvz.BASE_SEEDS).toHaveLength(10);
+      expect(pvz.BASE_SEEDS.map((s) => s.id)).toEqual(
+        expect.arrayContaining(['sunflower', 'peashooter', 'wallnut', 'snowpea', 'fireflower', 'mandrake', 'pumpkin', 'torchwood', 'spikeweed', 'cherrybomb'])
+      );
+      expect(pvz.PLANT_DEFS.pumpkin.layer).toBe('shell');
+      expect(pvz.PLANT_DEFS.spikeweed.layer).toBe('ground');
+      expect(pvz.PLANT_DEFS.cherrybomb.layer).toBe('instant');
+
+      // 24 Fusion Recipes — every recipe resolves symmetrically in getFusionResult & exists in PLANT_DEFS
+      expect(pvz.FUSION_RECIPES).toHaveLength(24);
+      expect(Object.keys(pvz.PLANT_DEFS)).toHaveLength(34);
+      for (const rec of pvz.FUSION_RECIPES) {
+        expect(pvz.PLANT_DEFS[rec.result]).toBeDefined();
+        expect(pvz.getFusionResult(rec.a, rec.b)).toBe(rec.result);
+        expect(pvz.getFusionResult(rec.b, rec.a)).toBe(rec.result);
+      }
+
+      // Cross-Tier 2 Glove Fusions & Tier 4 Odyssey Ultimate
+      expect(pvz.getFusionResult('solar_phoenix', 'cherrybomb')).toBe('doom_phoenix');
+      expect(pvz.getFusionResult('gatling_pyro', 'thermal_nova')).toBe('doom_phoenix');
+      expect(pvz.getFusionResult('inferno_nut', 'quake_nut')).toBe('obsidian_wall');
+      expect(pvz.getFusionResult('fire_spike', 'frost_spike')).toBe('obsidian_spike');
+      expect(pvz.getFusionResult('pumpkin', 'spikeweed')).toBe('thorn_pumpkin');
+      expect(pvz.PLANT_DEFS.doom_phoenix.tier).toBe(4);
+
+      // 12 Odyssey Roguelike Buffs
+      expect(pvz.ODYSSEY_BUFFS).toHaveLength(12);
+      expect(new Set(pvz.ODYSSEY_BUFFS.map((b) => b.id)).size).toBe(12);
+
+      // 9 Invader Types including Jumper, Digger, Catapult
+      expect(Object.keys(pvz.INVADER_TYPES)).toHaveLength(9);
+      expect(pvz.INVADER_TYPES.jumper).toBeDefined();
+      expect(pvz.INVADER_TYPES.digger).toBeDefined();
+      expect(pvz.INVADER_TYPES.catapult).toBeDefined();
+
+      // 4 Real Biome Laws + Water Lane + Tombstones + Boss Variants
+      expect(pvz.LAWN_THEMES).toHaveLength(4);
+      const nightTheme = pvz.LAWN_THEMES.find((t) => t.id === 'misty_twilight')!;
+      const frostTheme = pvz.LAWN_THEMES.find((t) => t.id === 'frosty_yule')!;
+      const duskTheme = pvz.LAWN_THEMES.find((t) => t.id === 'golden_dusk')!;
+      expect(nightTheme.hasGraves).toBe(true);
+      expect(nightTheme.hasFog).toBe(true);
+      expect(nightTheme.sunCadenceMult).toBeGreaterThan(1.3);
+      expect(frostTheme.hasFrost).toBe(true);
+      expect(duskTheme.fireDmgMult).toBeGreaterThan(1.1);
+
+      // Check deterministic biome mechanics across sample stages
+      expect(pvz.getStageConfig(9).hasWaterLane).toBe(true);
+      expect(pvz.getStageConfig(10).bossVariant).toBe('pyro_lord');
+      expect(pvz.getStageConfig(16).tombstoneCount).toBeGreaterThanOrEqual(3); // Night Forbidden Forest
+      expect(pvz.getStageConfig(16).bossVariant).toBe('shadow_lord');
+      expect(pvz.getStageConfig(21).hasWaterLane).toBe(true); // Frosty Yule + Black Lake Water Lane
+      expect(pvz.getStageConfig(21).bossVariant).toBe('frost_lord');
+      expect(pvz.getStageConfig(8).specialWeights.catapult).toBeGreaterThan(0);
+    });
+  });
 });
