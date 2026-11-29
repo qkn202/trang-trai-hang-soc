@@ -11,7 +11,7 @@ import {
 } from '../types/game';
 import { isNpcNeighborProfile } from './neighborSocial';
 import { CURRENT_ARCADE_DISCIPLINE_REV } from './puzzleShared';
-import { MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from '../data/match3Levels';
+import { MAX_BONUS_ARCADE_STAGE, MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from '../data/match3Levels';
 import { flushFarmSave, identity, request } from '../hpvn/bridge';
 import {
   computeHousePointsForLeaderboardRank,
@@ -32,6 +32,9 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'chess',
   'blocks',
   'jigsaw',
+  'block_blast',
+  'suika',
+  'pvz',
   'farm',
 ];
 
@@ -39,7 +42,17 @@ export const ALL_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = SCORED_LE
 
 export function isScoredLeaderboardGame(
   gameId: string
-): gameId is 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm' {
+): gameId is
+  | 'match3'
+  | 'caro'
+  | 'sudoku'
+  | 'chess'
+  | 'blocks'
+  | 'jigsaw'
+  | 'block_blast'
+  | 'suika'
+  | 'pvz'
+  | 'farm' {
   return (
     gameId === 'match3' ||
     gameId === 'caro' ||
@@ -47,6 +60,9 @@ export function isScoredLeaderboardGame(
     gameId === 'chess' ||
     gameId === 'blocks' ||
     gameId === 'jigsaw' ||
+    gameId === 'block_blast' ||
+    gameId === 'suika' ||
+    gameId === 'pvz' ||
     gameId === 'farm'
   );
 }
@@ -56,6 +72,7 @@ export function normalizeScoredLeaderboardGame(gameId?: string): LeaderboardGame
 }
 
 export const MAX_PUZZLE_TOWER_STAGE = MAX_MINIGAME_STAGE;
+export { MAX_BONUS_ARCADE_STAGE };
 
 export interface LeaderboardGameMeta {
   id: LeaderboardGameId;
@@ -152,6 +169,48 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     tabVi: 'Tranh Ghép',
     titleVi: 'Tranh Ghép Phép Thuật',
     cupTitleVi: 'BXH Tuần Tranh Ghép Phép Thuật (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  block_blast: {
+    id: 'block_blast',
+    icon: '🧱',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/res_brick.webp',
+    shortVi: 'Khảm Ngọc Hang Sóc',
+    tabVi: 'Khảm Ngọc',
+    titleVi: 'Khảm Ngọc Hang Sóc',
+    cupTitleVi: 'BXH Tuần Khảm Ngọc Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  suika: {
+    id: 'suika',
+    icon: '🎃',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp',
+    shortVi: 'Hợp Quả Hang Sóc',
+    tabVi: 'Hợp Quả',
+    titleVi: 'Hợp Quả Hang Sóc',
+    cupTitleVi: 'BXH Tuần Hợp Quả Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  pvz: {
+    id: 'pvz',
+    icon: '🌱',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp',
+    shortVi: 'Vườn Thủ Hang Sóc',
+    tabVi: 'Vườn Thủ',
+    titleVi: 'Vườn Thủ Hang Sóc',
+    cupTitleVi: 'BXH Tuần Vườn Thủ Hang Sóc (Khớp Cúp Nhà)',
     subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
@@ -507,6 +566,31 @@ function deriveBaseRecordFromState(
     };
   }
 
+  if (gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz') {
+    const br = state.bonusArcade?.[gameId];
+    const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
+    const clearedRaw = Math.max(0, Math.floor(Number(br?.clearedStages) || 0));
+    const cleared = Math.min(
+      MAX_BONUS_ARCADE_STAGE,
+      unlocked >= MAX_BONUS_ARCADE_STAGE && clearedRaw >= MAX_BONUS_ARCADE_STAGE
+        ? MAX_BONUS_ARCADE_STAGE
+        : Math.max(0, unlocked - 1)
+    );
+    const wins = Math.max(cleared, Math.floor(Number(br?.winsCount) || 0));
+    const bestScore = Math.max(0, Math.floor(Number(br?.bestScore) || 0));
+    const bestCombo = Math.max(0, Math.floor(Number(br?.bestCombo) || 0));
+    const rating = cleared * 155 + wins * 22 + bestCombo * 35 + Math.round(bestScore * 0.12);
+    return {
+      bestStage: cleared,
+      highScore: rating,
+      bestSessionScore: bestScore,
+      totalWins: wins,
+      bestStreak: bestCombo > 0 ? Math.min(99, bestCombo) : 0,
+      bestEfficiency: bestCombo > 0 ? bestCombo : undefined,
+      updatedAt: Math.max(0, Math.floor(Number(br?.lastPlayedAt) || 0)),
+    };
+  }
+
   const rev = Math.floor(Number(pa?.arcadeDisciplineRev) || 0);
   const stageMap: Record<'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw', number> = {
     caro:
@@ -606,8 +690,16 @@ export function ensureMinigameLeaderboardState(
   state: GameState,
   nowMs?: number
 ): MinigameLeaderboardState {
-  if (!state.minigameLeaderboard || typeof state.minigameLeaderboard !== 'object') {
+  if (
+    !state.minigameLeaderboard ||
+    typeof state.minigameLeaderboard !== 'object' ||
+    !state.minigameLeaderboard.records ||
+    typeof state.minigameLeaderboard.records !== 'object'
+  ) {
     state.minigameLeaderboard = {
+      ...(state.minigameLeaderboard && typeof state.minigameLeaderboard === 'object'
+        ? state.minigameLeaderboard
+        : {}),
       records: {
         match3: deriveBaseRecordFromState(state, 'match3'),
         caro: deriveBaseRecordFromState(state, 'caro'),
@@ -615,6 +707,9 @@ export function ensureMinigameLeaderboardState(
         chess: deriveBaseRecordFromState(state, 'chess'),
         blocks: deriveBaseRecordFromState(state, 'blocks'),
         jigsaw: deriveBaseRecordFromState(state, 'jigsaw'),
+        block_blast: deriveBaseRecordFromState(state, 'block_blast'),
+        suika: deriveBaseRecordFromState(state, 'suika'),
+        pvz: deriveBaseRecordFromState(state, 'pvz'),
         farm: deriveBaseRecordFromState(state, 'farm'),
         seedquiz: deriveBaseRecordFromState(state, 'seedquiz'),
       },
@@ -695,12 +790,20 @@ export function rollSortingHatHouse(state: GameState, randomFn = Math.random): H
   return setPlayerHogwartsHouse(state, pick);
 }
 
+function getMaxLeaderboardStageForGame(gameId: LeaderboardGameId): number {
+  if (gameId === 'match3') return MAX_MATCH3_STAGE;
+  if (gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz') {
+    return MAX_BONUS_ARCADE_STAGE;
+  }
+  return MAX_PUZZLE_TOWER_STAGE;
+}
+
 export function formatAllTimeStageDisplayVi(gameId: LeaderboardGameId, bestStage: number): string {
   const safeVal = Math.max(0, Math.floor(bestStage || 0));
   if (gameId === 'seedquiz') {
     return `${safeVal.toLocaleString('vi-VN')} câu đúng`;
   }
-  const maxStage = gameId === 'match3' ? MAX_MATCH3_STAGE : MAX_PUZZLE_TOWER_STAGE;
+  const maxStage = getMaxLeaderboardStageForGame(gameId);
   if (safeVal >= maxStage) {
     return `👑 ${maxStage}/${maxStage}`;
   }
@@ -765,6 +868,18 @@ function formatDetailDisplayVi(
   }
   if (gameId === 'jigsaw') {
     const eff = efficiency && efficiency > 0 ? ` • 🧩Combo ×${efficiency}` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'block_blast') {
+    const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'suika') {
+    const eff = efficiency && efficiency > 0 ? ` • 🎃Bậc ${efficiency}` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'pvz') {
+    const eff = efficiency && efficiency > 0 ? ` • 🌊${efficiency} đợt` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'farm') {
@@ -2059,7 +2174,7 @@ export function recordMinigameSessionResult(
   );
 
   // Cập nhật điểm tuần Cách A khớp 100% Cúp Nhà (20 / 25 / 30 / 35 đ/màn theo khung độ khó màn vượt mới)
-  const maxStage = gameId === 'match3' ? MAX_MATCH3_STAGE : MAX_PUZZLE_TOWER_STAGE;
+  const maxStage = getMaxLeaderboardStageForGame(gameId);
   const stageBands = houseCupStageScoreBands();
   if (nextBestStage > prevBestStage) {
     const progress = computeWeeklyStageProgressScore(prevBestStage, nextBestStage, 10, stageBands);
@@ -2140,7 +2255,7 @@ export function isCloudLeaderboardLegacyFallback(gameId: LeaderboardGameId): boo
 }
 
 export function clearCachedCloudLeaderboards(): void {
-  for (const gid of ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm', 'seedquiz'] as const) {
+  for (const gid of [...SCORED_LEADERBOARD_GAMES, 'seedquiz'] as const) {
     delete cloudEntriesMemoryCache[gid];
     delete cloudOverallEntriesMemoryCache[gid];
     delete cloudBoardWeekKeyCache[gid];

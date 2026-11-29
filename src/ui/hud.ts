@@ -927,7 +927,7 @@ export class GameHUD {
   ): void {
     this.closeHudPopovers();
     this.hideOpenFloatingTrays();
-    if (mode && !isBonusArcadeGameId(mode)) {
+    if (mode) {
       this.sim.setLastPlayedMinigame(mode);
     }
     void this.getPuzzleArcadeModal().then((m) => {

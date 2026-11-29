@@ -671,7 +671,13 @@ async function bootstrap(): Promise<void> {
                 ? 'chess'
                 : rawGame === 'nongtrai' || rawGame === 'derby' || rawGame === 'vuon'
                   ? 'farm'
-                  : rawGame;
+                  : rawGame === 'block-blast' || rawGame === 'khamngoc'
+                    ? 'block_blast'
+                    : rawGame === 'hopqua'
+                      ? 'suika'
+                      : rawGame === 'vuonthu'
+                        ? 'pvz'
+                        : rawGame;
     const validGame: LeaderboardGameId | undefined =
       mappedGame === 'match3' ||
       mappedGame === 'caro' ||
@@ -679,6 +685,9 @@ async function bootstrap(): Promise<void> {
       mappedGame === 'chess' ||
       mappedGame === 'blocks' ||
       mappedGame === 'jigsaw' ||
+      mappedGame === 'block_blast' ||
+      mappedGame === 'suika' ||
+      mappedGame === 'pvz' ||
       mappedGame === 'farm' ||
       mappedGame === 'seedquiz'
         ? mappedGame

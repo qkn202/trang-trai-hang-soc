@@ -1264,6 +1264,9 @@ export type LeaderboardGameId =
   | 'chess'
   | 'blocks'
   | 'jigsaw'
+  | 'block_blast'
+  | 'suika'
+  | 'pvz'
   | 'farm'
   | 'seedquiz';
 
@@ -1947,7 +1950,21 @@ export interface GameState {
     anomalyCount: number;
     lastFlags?: string[];
   };
-  minigamePlays?: Partial<Record<'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm', number>>;
+  minigamePlays?: Partial<
+    Record<
+      | 'match3'
+      | 'caro'
+      | 'sudoku'
+      | 'chess'
+      | 'blocks'
+      | 'jigsaw'
+      | 'block_blast'
+      | 'suika'
+      | 'pvz'
+      | 'farm',
+      number
+    >
+  >;
   lastSavedAt: number;
 }
 

@@ -30,6 +30,9 @@ const DISCIPLINE_LABEL_VI: Record<HouseCupDisciplineId, string> = {
   chess: 'Bắn Cá',
   blocks: 'Sinh Vật',
   jigsaw: 'Tranh Ghép',
+  block_blast: 'Khảm Ngọc',
+  suika: 'Hợp Quả',
+  pvz: 'Vườn Thủ',
   farm: 'Nông Trại',
   derby: 'Nông Trại',
 };

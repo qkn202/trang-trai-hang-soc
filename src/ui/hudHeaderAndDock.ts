@@ -49,6 +49,7 @@ import {
   getItemPuzzleStarCost,
   getUpgradePuzzleStarCost,
   getZonePuzzleStarCost,
+  MAX_BONUS_ARCADE_STAGE,
   MAX_MATCH3_HEARTS,
   MAX_MINIGAME_STAGE,
 } from '../data/match3Levels';
@@ -1354,6 +1355,24 @@ export function headerRefreshHeader(hud: GameHUD): void {
       playTag = '🧩 Tranh Ghép';
       playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_jigsaw.webp';
       playStageText = info.isMaxed ? `👑 ${MAX_MINIGAME_STAGE}` : `Màn ${info.currentStage}`;
+    } else if (lastGame === 'block_blast') {
+      const rec = hud.sim.getBonusArcadeRecord('block_blast');
+      const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));
+      playTag = '🧱 Khảm Ngọc';
+      playIcon = '/game/trang-trai-hang-soc/sprites/res_brick.webp';
+      playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
+    } else if (lastGame === 'suika') {
+      const rec = hud.sim.getBonusArcadeRecord('suika');
+      const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));
+      playTag = '🎃 Hợp Quả';
+      playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp';
+      playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
+    } else if (lastGame === 'pvz') {
+      const rec = hud.sim.getBonusArcadeRecord('pvz');
+      const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));
+      playTag = '🌱 Vườn Thủ';
+      playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp';
+      playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
     } else if (lastGame === 'seedquiz') {
       playTag = '🪄 Thần Chú';
       playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp';

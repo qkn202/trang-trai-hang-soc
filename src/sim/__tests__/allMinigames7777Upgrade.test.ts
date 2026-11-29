@@ -99,7 +99,9 @@ describe('All Minigames 777 → 7777 Stage Cap Upgrade & Legacy Progress Preserv
       expect(TOTAL_MINIGAME_STAGES).toBe(46_662);
 
       for (const gid of SCORED_LEADERBOARD_GAMES) {
-        expect(getMaxStageForDiscipline(gid)).toBe(7777);
+        const expectedCap =
+          gid === 'block_blast' || gid === 'suika' || gid === 'pvz' ? 777 : 7777;
+        expect(getMaxStageForDiscipline(gid)).toBe(expectedCap);
       }
 
       // Farm/estate progression caps stay completely untouched
