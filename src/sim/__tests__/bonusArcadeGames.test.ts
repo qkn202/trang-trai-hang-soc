@@ -788,7 +788,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       const extracted = new Function(`${snippet}; return { MAX_STAGE, LAWN_THEMES, STAGES, getStageConfig };`)() as {
         MAX_STAGE: number;
         LAWN_THEMES: Array<{ id: string; nameVi: string }>;
-        STAGES: Array<{ stage: number; startSun: number; waves: number; bossHp: number; counts: number[]; weights: Record<string, number> }>;
+        STAGES: Array<{ stage: number; startSun: number; waves: number; hasBoss: boolean; bossHp: number; counts: number[]; weights: Record<string, number> }>;
         getStageConfig: (n: number) => {
           stage: number;
           startSun: number;
@@ -798,6 +798,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
           weights: Record<string, number>;
           hasBoss: boolean;
           hpScale: number;
+          speedScale: number;
           themeIndex: number;
           themeName: string;
         };
@@ -807,7 +808,9 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(extracted.STAGES).toHaveLength(10);
       expect(extracted.LAWN_THEMES.length).toBeGreaterThanOrEqual(4);
 
-      // Opening stages 1..10 preserved verbatim
+      // Opening stages 1..10: true PvZ-style gradual curve (Stage 1 basic-only with no Boss; Boss at milestone 3, 5, 8, 10)
+      let prevHpScale = 0;
+      let prevSpeedScale = 0;
       for (let s = 1; s <= 10; s++) {
         const cfg = extracted.getStageConfig(s);
         const raw = extracted.STAGES[s - 1];
@@ -817,9 +820,22 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(cfg.bossHp).toBe(raw.bossHp);
         expect(cfg.counts).toEqual(raw.counts);
         expect(cfg.weights).toEqual(raw.weights);
-        expect(cfg.hasBoss).toBe(true);
+        expect(cfg.hasBoss).toBe(raw.hasBoss);
         expect(cfg.themeIndex).toBe(0);
+        expect(cfg.hpScale).toBeGreaterThanOrEqual(prevHpScale);
+        expect(cfg.speedScale).toBeGreaterThanOrEqual(prevSpeedScale);
+        prevHpScale = cfg.hpScale;
+        prevSpeedScale = cfg.speedScale;
       }
+      // Stage 1 is gentle basic-only onboarding without Boss
+      expect(extracted.getStageConfig(1).hasBoss).toBe(false);
+      expect(extracted.getStageConfig(1).weights).toEqual({ basic: 100, bucket: 0, barrel: 0, sprinter: 0 });
+      expect(extracted.getStageConfig(1).hpScale).toBeLessThan(1.0);
+      expect(extracted.getStageConfig(1).speedScale).toBeLessThan(1.0);
+
+      // Seamless transition from Stage 10 -> Stage 11 (zero cliff jump!)
+      expect(extracted.getStageConfig(11).hpScale - extracted.getStageConfig(10).hpScale).toBeLessThan(0.10);
+      expect(extracted.getStageConfig(11).speedScale - extracted.getStageConfig(10).speedScale).toBeLessThan(0.05);
 
       // Stages 11..777: deterministic, smoothly escalating, sensible fusion-beatable caps, rotating 4 themes
       const seenThemes = new Set<number>();
@@ -831,18 +847,22 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(cfg.waves).toBeGreaterThanOrEqual(3);
         expect(cfg.waves).toBeLessThanOrEqual(4);
         expect(cfg.counts).toHaveLength(cfg.waves);
-        expect(cfg.startSun).toBeGreaterThanOrEqual(225);
+        expect(cfg.startSun).toBeGreaterThanOrEqual(250);
         expect(cfg.startSun).toBeLessThanOrEqual(300);
-        expect(cfg.bossHp).toBeGreaterThanOrEqual(5200);
-        expect(cfg.bossHp).toBeLessThanOrEqual(16500);
-        expect(cfg.hpScale).toBeGreaterThanOrEqual(1.54);
-        expect(cfg.hpScale).toBeLessThanOrEqual(2.65);
-        expect(cfg.hasBoss).toBe(s === 777 || s % 3 === 0 || s % 5 === 0);
+        expect(cfg.bossHp).toBeGreaterThanOrEqual(2700);
+        expect(cfg.bossHp).toBeLessThanOrEqual(11500);
+        expect(cfg.hpScale).toBeGreaterThanOrEqual(1.18);
+        expect(cfg.hpScale).toBeLessThanOrEqual(2.20);
+        expect(cfg.hpScale).toBeGreaterThanOrEqual(prevHpScale);
+        expect(cfg.speedScale).toBeGreaterThanOrEqual(prevSpeedScale);
+        expect(cfg.hasBoss).toBe(s === 777 || s % 5 === 0);
         if (cfg.hasBoss) bossStagesCount++;
         seenThemes.add(cfg.themeIndex);
+        prevHpScale = cfg.hpScale;
+        prevSpeedScale = cfg.speedScale;
       }
       expect(seenThemes.size).toBe(4);
-      expect(bossStagesCount).toBeGreaterThan(300);
+      expect(bossStagesCount).toBeGreaterThan(140);
       expect(extracted.getStageConfig(777).hasBoss).toBe(true);
       expect(extracted.getStageConfig(9999).stage).toBe(777);
       expect(extracted.getStageConfig(0).stage).toBe(1);
@@ -1162,7 +1182,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       // Check deterministic biome mechanics across sample stages
       expect(pvz.getStageConfig(9).hasWaterLane).toBe(true);
       expect(pvz.getStageConfig(10).bossVariant).toBe('pyro_lord');
-      expect(pvz.getStageConfig(16).tombstoneCount).toBeGreaterThanOrEqual(3); // Night Forbidden Forest
+      expect(pvz.getStageConfig(16).tombstoneCount).toBeGreaterThanOrEqual(2); // Night Forbidden Forest (gradual 2 -> 4 tombstones)
       expect(pvz.getStageConfig(16).bossVariant).toBe('shadow_lord');
       expect(pvz.getStageConfig(21).hasWaterLane).toBe(true); // Frosty Yule + Black Lake Water Lane
       expect(pvz.getStageConfig(21).bossVariant).toBe('frost_lord');
