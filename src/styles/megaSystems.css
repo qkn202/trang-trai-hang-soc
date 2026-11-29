@@ -1,0 +1,1027 @@
+/* ==========================================================================
+   4 Deep Farm Gameplay Systems Stylesheet
+   - Nhật Báo Tiên Tri (hs-prophet-*)
+   - Tàu Hỏa Tốc Hogwarts Express (hs-express-*)
+   - Trợ Lý Gia Tinh Dobby (hs-dobby-*)
+   - Bến Câu Cá Sông Ottery (hs-fish-*)
+   100% tokenized using existing :root CSS variables from src/styles/main.css,
+   Be Vietnam Pro sans-serif only, responsive mobile & desktop, touch >= 40px.
+   ========================================================================== */
+
+.hs-mega-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  color: var(--hs-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hs-mega-panel *,
+.hs-mega-panel *::before,
+.hs-mega-panel *::after {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   Shared Heroes, Cards, Pills, Buttons & Grids
+   -------------------------------------------------------------------------- */
+
+.hs-mega-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-3);
+  padding: var(--hs-space-3);
+  border: var(--hs-line-shell) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--surface-panel-solid) 0%, var(--hs-paper-2) 100%);
+  box-shadow: 0 3px 0 var(--farm-shadow-soft);
+}
+
+.hs-mega-hero-img {
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  padding: 4px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  object-fit: contain;
+}
+
+.hs-mega-hero-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-1);
+}
+
+.hs-mega-hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-hero-title {
+  margin: 0;
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-16);
+  font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+}
+
+.hs-mega-hero-sub {
+  margin: 0;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-body);
+  line-height: var(--hs-leading-body);
+}
+
+.hs-mega-kicker {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  letter-spacing: 0.02em;
+}
+
+.hs-mega-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-sec-title {
+  margin: 0;
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+}
+
+.hs-mega-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-2);
+  min-inline-size: 0;
+  padding: var(--hs-space-3);
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--surface-panel-solid) 0%, var(--hs-paper) 100%);
+  box-shadow: 0 2px 0 var(--farm-shadow-soft);
+}
+
+.hs-mega-card.is-ready {
+  border-color: var(--farm-green-soft-border);
+  background: linear-gradient(180deg, var(--surface-panel-solid) 0%, var(--farm-green-soft-bg) 100%);
+}
+
+.hs-mega-card.is-done {
+  border-color: var(--border-brass-soft);
+  background: var(--hs-paper-2);
+}
+
+.hs-mega-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-card-title {
+  margin: 0;
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-13);
+  font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+}
+
+.hs-mega-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--radius-pill);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-label);
+  white-space: nowrap;
+}
+
+.hs-mega-pill.is-gold {
+  border-color: var(--aaa-mastery-gold-border);
+  background: var(--aaa-mastery-gold-bg);
+  color: var(--aaa-mastery-gold-ink);
+}
+
+.hs-mega-pill.is-ok {
+  border-color: var(--farm-green-soft-border);
+  background: var(--farm-green-soft-bg);
+  color: var(--farm-green-text);
+}
+
+.hs-mega-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 40px;
+  min-inline-size: 0;
+  padding: 7px 14px;
+  border: var(--hs-line-shell) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--surface-chip-top) 0%, var(--surface-chip-bot) 100%);
+  color: var(--hs-ink);
+  font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-label);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--hs-shade);
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.hs-mega-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.hs-mega-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--hs-shade);
+}
+
+.hs-mega-btn:focus-visible {
+  outline: 2px solid var(--hs-ink);
+  outline-offset: 2px;
+}
+
+.hs-mega-btn:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.hs-mega-btn.is-paper {
+  background: linear-gradient(180deg, var(--hs-cream) 0%, var(--hs-paper-2) 100%);
+}
+
+.hs-mega-btn.is-gold {
+  border-color: var(--hs-gold-deep);
+  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
+  color: var(--ts-play-cta-ink);
+  box-shadow: 0 3px 0 var(--hs-gold-deep);
+}
+
+.hs-mega-btn.is-green {
+  border-color: var(--farm-green-lip);
+  background: linear-gradient(180deg, var(--farm-green-bot) 0%, var(--farm-green-text) 100%);
+  color: var(--ts-white);
+  box-shadow: 0 3px 0 var(--farm-green-lip);
+}
+
+.hs-mega-btn.is-muted {
+  border-color: var(--border-brass-soft);
+  background: var(--hs-paper-2);
+  color: var(--hs-ink-soft);
+  box-shadow: none;
+}
+
+.hs-mega-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-card-actions .hs-mega-btn {
+  flex: 1 1 130px;
+}
+
+.hs-mega-item-img {
+  flex: none;
+  inline-size: 42px;
+  block-size: 42px;
+  padding: 3px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+  object-fit: contain;
+}
+
+.hs-mega-item-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hs-mega-item-name {
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-13);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-label);
+}
+
+.hs-mega-item-sub {
+  margin: 0;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-body);
+  line-height: var(--hs-leading-body);
+}
+
+.hs-mega-stock {
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+}
+
+.hs-mega-stock.is-ok {
+  color: var(--hs-ok);
+}
+
+.hs-mega-stock.is-lack {
+  color: var(--hs-bad);
+}
+
+.hs-mega-reward-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hs-mega-rew-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+}
+
+.hs-mega-rew-chip.is-gold {
+  border-color: var(--aaa-mastery-gold-border);
+  background: var(--aaa-mastery-gold-bg);
+  color: var(--aaa-mastery-gold-ink);
+}
+
+.hs-mega-rew-chip.is-ok {
+  border-color: var(--farm-green-soft-border);
+  background: var(--farm-green-soft-bg);
+  color: var(--farm-green-text);
+}
+
+.hs-mega-rew-chip.is-sky {
+  border-color: var(--aaa-dew-phial-border);
+  background: var(--aaa-dew-phial-bg);
+  color: var(--aaa-dew-phial-ink);
+}
+
+.hs-mega-rew-chip.is-lack {
+  border-color: var(--farm-lack-border);
+  background: var(--farm-lack-bg);
+  color: var(--farm-lack-text);
+}
+
+.hs-mega-bar {
+  block-size: 9px;
+  inline-size: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--xp-track-bg);
+  overflow: hidden;
+}
+
+.hs-mega-bar-fill {
+  block-size: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--hs-brass-bright) 0%, var(--hs-gold) 70%, var(--brand-color) 100%);
+  transition: width 0.25s ease;
+}
+
+.hs-mega-bar-fill.is-ok {
+  background: linear-gradient(90deg, var(--farm-green-top) 0%, var(--farm-green-mid) 60%, var(--farm-green-bot) 100%);
+}
+
+.hs-mega-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-prog-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hs-mega-prog-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+  font-size: var(--hs-text-12);
+  color: var(--hs-ink);
+}
+
+.hs-mega-done-banner {
+  padding: 8px 10px;
+  border: var(--hs-line) solid var(--farm-green-soft-border);
+  border-radius: var(--hs-radius-s);
+  background: var(--farm-green-soft-bg);
+  color: var(--farm-green-text);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  text-align: center;
+}
+
+.hs-mega-subtle-note {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+}
+
+.hs-mega-empty {
+  padding: var(--hs-space-3);
+  border: var(--hs-line) dashed var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+  line-height: var(--hs-leading-body);
+  text-align: center;
+}
+
+.hs-mega-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-mega-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--hs-space-2);
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+  text-align: center;
+}
+
+.hs-mega-stat-k {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+}
+
+.hs-mega-stat-v {
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-16);
+  font-weight: var(--hs-weight-title);
+}
+
+.hs-mega-foot-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border-top: var(--hs-line) solid var(--border-brass-soft);
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-12);
+}
+
+/* --------------------------------------------------------------------------
+   1. Nhật Báo Tiên Tri (Daily Prophet Broadsheet)
+   -------------------------------------------------------------------------- */
+
+.hs-prophet-masthead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--hs-space-3);
+  border: var(--hs-line-shell) solid var(--hs-wood-2);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--surface-panel-solid) 0%, var(--hs-paper-2) 100%);
+  box-shadow: 0 3px 0 var(--farm-shadow-soft);
+}
+
+.hs-prophet-masthead-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+  padding-bottom: 6px;
+  border-bottom: var(--hs-line) solid var(--border-brass-soft);
+}
+
+.hs-prophet-banner-title {
+  margin: 4px 0 0;
+  color: var(--hs-wood);
+  font-size: var(--hs-text-18);
+  font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.hs-prophet-banner-sub {
+  margin: 0;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  text-align: center;
+}
+
+.hs-prophet-lead-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hs-space-3);
+}
+
+.hs-prophet-thumb {
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  padding: 5px;
+  border: var(--hs-line) solid var(--hs-brass);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  object-fit: contain;
+}
+
+.hs-prophet-lead-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hs-prophet-headline {
+  margin: 0;
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-16);
+  font-weight: var(--hs-weight-title);
+  line-height: 1.25;
+}
+
+.hs-prophet-subhead {
+  margin: 0;
+  color: var(--brand-strong);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  line-height: var(--hs-leading-body);
+}
+
+.hs-prophet-body {
+  margin: 0;
+  color: var(--farm-ink-body);
+  font-size: var(--hs-text-13);
+  font-weight: var(--hs-weight-body);
+  line-height: 1.45;
+}
+
+.hs-prophet-byline {
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  text-align: right;
+}
+
+.hs-prophet-highlight-main {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+/* --------------------------------------------------------------------------
+   2. Tàu Hỏa Tốc Hogwarts Express
+   -------------------------------------------------------------------------- */
+
+.hs-express-crate-item {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.hs-express-treasure {
+  border-width: var(--hs-line-shell);
+  border-color: var(--aaa-mastery-gold-border);
+  background: linear-gradient(180deg, var(--surface-panel-solid) 0%, var(--aaa-mastery-gold-bg) 100%);
+}
+
+.hs-express-restock {
+  align-items: center;
+  text-align: center;
+  padding: var(--hs-space-4);
+}
+
+.hs-express-restock-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-1);
+}
+
+/* --------------------------------------------------------------------------
+   3. Trợ Lý Gia Tinh Dobby
+   -------------------------------------------------------------------------- */
+
+.hs-dobby-basket-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hs-dobby-basket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+}
+
+.hs-dobby-chip-img {
+  inline-size: 24px;
+  block-size: 24px;
+  object-fit: contain;
+}
+
+.hs-dobby-chip-name {
+  color: var(--hs-ink);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+}
+
+.hs-dobby-chip-qty {
+  color: var(--farm-green-text);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-title);
+}
+
+.hs-dobby-meal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-dobby-meal-btn {
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.hs-dobby-meal-btn small {
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-body);
+  opacity: 0.9;
+}
+
+/* --------------------------------------------------------------------------
+   4. Bến Câu Cá Sông Ottery
+   -------------------------------------------------------------------------- */
+
+.hs-fish-bait-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-fish-bait-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  min-block-size: 46px;
+  padding: 6px 10px;
+  border: var(--hs-line-shell) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hs-fish-bait-pill.is-selected {
+  border-color: var(--hs-gold-deep);
+  background: var(--aaa-mastery-gold-bg);
+  box-shadow: 0 2px 0 var(--farm-shadow-soft);
+}
+
+.hs-fish-bait-pill:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.hs-fish-bait-pill-copy {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.hs-fish-bait-pill-copy strong {
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  color: var(--farm-ink-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hs-fish-bait-pill-copy small {
+  font-size: var(--hs-text-11);
+  color: var(--hs-ink-soft);
+}
+
+.hs-fish-water-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hs-space-2);
+  padding: var(--hs-space-3);
+  border: var(--hs-line-shell) solid var(--farm-teal-mid);
+  border-radius: var(--hs-radius-m);
+  background: linear-gradient(180deg, var(--aaa-dew-phial-bg) 0%, var(--sq-indigo-soft-bg) 100%);
+  text-align: center;
+}
+
+.hs-fish-water-stage.is-nibbling {
+  border-color: var(--hs-gold-deep);
+  background: linear-gradient(180deg, var(--aaa-mastery-gold-bg) 0%, var(--aaa-dew-phial-bg) 100%);
+}
+
+.hs-fish-stage-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--aaa-dew-phial-ink);
+  font-size: var(--hs-text-12);
+}
+
+.hs-fish-stage-copy strong {
+  font-size: var(--hs-text-14);
+  font-weight: var(--hs-weight-title);
+}
+
+.hs-fish-bobber-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.hs-fish-bobber-dot {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: var(--radius-pill);
+  border: var(--hs-line-shell) solid var(--ts-white);
+  background: var(--farm-crimson-mid);
+  animation: hs-fish-bob 1.1s ease-in-out infinite;
+}
+
+@keyframes hs-fish-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.hs-fish-bite-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hs-space-2);
+  inline-size: 100%;
+}
+
+.hs-fish-stage-alert {
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-13);
+  font-weight: var(--hs-weight-title);
+}
+
+.hs-fish-tension-track {
+  position: relative;
+  inline-size: 100%;
+  block-size: 28px;
+  border: var(--hs-line-shell) solid var(--farm-teal-lip);
+  border-radius: var(--radius-pill);
+  background: var(--hs-forest);
+  overflow: hidden;
+}
+
+.hs-fish-sweet-zone {
+  position: absolute;
+  inset-block: 0;
+  background: linear-gradient(180deg, var(--farm-green-top) 0%, var(--farm-green-mid) 100%);
+  opacity: 0.85;
+}
+
+.hs-fish-perfect-zone {
+  position: absolute;
+  inset-block: 0;
+  background: linear-gradient(180deg, var(--hs-brass-bright) 0%, var(--hs-gold) 100%);
+}
+
+.hs-fish-needle {
+  position: absolute;
+  inset-block: 2px;
+  inline-size: 8px;
+  margin-inline-start: -4px;
+  border: var(--hs-line) solid var(--hs-wood);
+  border-radius: var(--radius-pill);
+  background: var(--ts-white);
+  box-shadow: 0 0 6px var(--hs-shade);
+}
+
+.hs-fish-cast-btn,
+.hs-fish-reel-btn {
+  min-inline-size: 210px;
+}
+
+.hs-fish-status-notice {
+  padding: 6px 10px;
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-label);
+  text-align: center;
+}
+
+.hs-fish-last-catch {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  padding: var(--hs-space-2);
+  border: var(--hs-line-shell) solid var(--farm-green-soft-border);
+  border-radius: var(--hs-radius-s);
+  background: var(--farm-green-soft-bg);
+}
+
+.hs-fish-catch-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-fish-craft-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-fish-ms-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hs-fish-almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+}
+
+.hs-fish-almanac-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: var(--hs-space-2);
+  border: var(--hs-line) solid var(--border-brass-soft);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-cream);
+}
+
+.hs-fish-almanac-card.is-locked {
+  background: var(--hs-paper-2);
+  opacity: 0.78;
+}
+
+.hs-fish-almanac-card.is-discovered.is-rarity-rare {
+  border-color: var(--sq-indigo-soft-border);
+  background: var(--sq-indigo-soft-bg);
+}
+
+.hs-fish-almanac-card.is-discovered.is-rarity-epic {
+  border-color: var(--sq-purple-soft-border);
+  background: var(--sq-purple-soft-bg);
+}
+
+.hs-fish-almanac-card.is-discovered.is-rarity-legendary {
+  border-color: var(--aaa-mastery-gold-border);
+  background: var(--aaa-mastery-gold-bg);
+}
+
+.hs-fish-almanac-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.hs-fish-almanac-img {
+  inline-size: 32px;
+  block-size: 32px;
+  object-fit: contain;
+}
+
+.hs-fish-almanac-name {
+  color: var(--farm-ink-title);
+  font-size: var(--hs-text-12);
+  font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+}
+
+.hs-fish-almanac-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--hs-ink);
+  font-size: var(--hs-text-11);
+}
+
+.hs-fish-almanac-lore {
+  margin: 0;
+  color: var(--hs-ink-soft);
+  font-size: var(--hs-text-11);
+  line-height: 1.35;
+}
+
+.hs-fish-rarity-pill.is-rarity-uncommon {
+  border-color: var(--aaa-floo-emerald-border);
+  background: var(--aaa-floo-emerald-bg);
+  color: var(--aaa-floo-emerald-ink);
+}
+
+.hs-fish-rarity-pill.is-rarity-rare {
+  border-color: var(--sq-indigo-soft-border);
+  background: var(--sq-indigo-soft-bg);
+  color: var(--sq-indigo-ink);
+}
+
+.hs-fish-rarity-pill.is-rarity-epic {
+  border-color: var(--sq-purple-soft-border);
+  background: var(--sq-purple-soft-bg);
+  color: var(--sq-purple-ink);
+}
+
+.hs-fish-rarity-pill.is-rarity-legendary {
+  border-color: var(--talisman-chip-border);
+  background: var(--talisman-chip-bg);
+  color: var(--talisman-chip-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (Tablet & Mobile 390px–430px)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .hs-mega-grid-3,
+  .hs-dobby-meal-grid,
+  .hs-fish-bait-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hs-fish-almanac-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .hs-mega-grid-2,
+  .hs-mega-stat-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hs-mega-hero {
+    align-items: flex-start;
+  }
+
+  .hs-fish-ms-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-fish-bobber-dot {
+    animation: none;
+  }
+
+  .hs-mega-btn,
+  .hs-mega-bar-fill {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .hs-mega-card,
+  .hs-mega-hero,
+  .hs-prophet-masthead,
+  .hs-fish-water-stage,
+  .hs-fish-almanac-card {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
+  .hs-mega-btn {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+
+  .hs-mega-bar-fill,
+  .hs-fish-sweet-zone,
+  .hs-fish-perfect-zone {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
