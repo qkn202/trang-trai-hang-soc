@@ -336,6 +336,22 @@ export function shellMountDOM(hud: GameHUD): void {
             </button>
           </div>
 
+          <p class="hg-menu-group" id="hgMenuGroupHogwartsLife">Nhật Báo · Tàu Express · Dobby · Câu Cá</p>
+          <div class="hg-menu-games-pills" role="group" aria-labelledby="hgMenuGroupHogwartsLife">
+            <button id="btnOpenDailyProphet" type="button" class="hg-game-pill" title="Nhật Báo Tiên Tri hằng ngày — Buff mùa vụ, Món Hót &amp; Nhiệm vụ liên thông">
+              Nhật Báo <span id="badgeProphetCount" class="badge-dot hidden">1</span>
+            </button>
+            <button id="btnOpenHogwartsExpress" type="button" class="hg-game-pill" title="Chuyến Tàu Hogwarts Express — Chất 3 toa hàng &amp; nhờ Nhà chất hộ">
+              Express <span id="badgeExpressCount" class="badge-dot hidden">1</span>
+            </button>
+            <button id="btnOpenDobbyHelper" type="button" class="hg-game-pill" title="Trợ Lý Gia Tinh Dobby — Tự tưới ruộng, chăm chuồng &amp; gom giỏ nông sản">
+              Dobby <span id="badgeDobbyCount" class="badge-dot hidden">1</span>
+            </button>
+            <button id="btnOpenRiverFishing" type="button" class="hg-game-pill" title="Bến Câu Cá Sông Ottery — Chế mồi phép &amp; câu 8 loài thủy quái sông">
+              Câu Cá
+            </button>
+          </div>
+
           <!-- Khảo Thí & Giải Trí: 6 môn Cúp Nhà + 3 Bonus Arcade trên cùng lưới 3×3 không thừa dòng lẻ -->
           <p class="hg-menu-group" id="hgMenuGroupGames">Khảo Thí &amp; Giải Trí</p>
           <div class="hg-menu-games-pills" role="group" aria-labelledby="hgMenuGroupGames">
@@ -760,6 +776,50 @@ export function shellMountDOM(hud: GameHUD): void {
         </div>
       </dialog>
 
+      <!-- DIALOG 15: DAILY PROPHET NEWSPAPER -->
+      <dialog id="dailyProphetDialog" closedby="any" aria-labelledby="dailyProphetDialogTitle">
+        <div class="parchment-panel modal-inner">
+          <div class="modal-header">
+            <h2 id="dailyProphetDialogTitle" class="modal-title">Nhật Báo Tiên Tri</h2>
+            <form method="dialog"><button type="submit" class="brass-btn" aria-label="Đóng">✕</button></form>
+          </div>
+          <div id="dailyProphetDialogContent"></div>
+        </div>
+      </dialog>
+
+      <!-- DIALOG 16: HOGWARTS EXPRESS 3-CRATE TRAIN -->
+      <dialog id="hogwartsExpressDialog" closedby="any" aria-labelledby="hogwartsExpressDialogTitle">
+        <div class="parchment-panel modal-inner">
+          <div class="modal-header">
+            <h2 id="hogwartsExpressDialogTitle" class="modal-title">Tàu Hogwarts Express</h2>
+            <form method="dialog"><button type="submit" class="brass-btn" aria-label="Đóng">✕</button></form>
+          </div>
+          <div id="hogwartsExpressDialogContent"></div>
+        </div>
+      </dialog>
+
+      <!-- DIALOG 17: HOUSE-ELF DOBBY AUTO-HELPER -->
+      <dialog id="dobbyHelperDialog" closedby="any" aria-labelledby="dobbyHelperDialogTitle">
+        <div class="parchment-panel modal-inner">
+          <div class="modal-header">
+            <h2 id="dobbyHelperDialogTitle" class="modal-title">Trợ Lý Gia Tinh Dobby</h2>
+            <form method="dialog"><button type="submit" class="brass-btn" aria-label="Đóng">✕</button></form>
+          </div>
+          <div id="dobbyHelperDialogContent"></div>
+        </div>
+      </dialog>
+
+      <!-- DIALOG 18: OTTERY RIVER FISHING DOCK -->
+      <dialog id="riverFishingDialog" closedby="any" aria-labelledby="riverFishingDialogTitle">
+        <div class="parchment-panel modal-inner">
+          <div class="modal-header">
+            <h2 id="riverFishingDialogTitle" class="modal-title">Bến Câu Cá Sông Ottery</h2>
+            <form method="dialog"><button type="submit" class="brass-btn" aria-label="Đóng">✕</button></form>
+          </div>
+          <div id="riverFishingDialogContent"></div>
+        </div>
+      </dialog>
+
     `;
     hud.root.appendChild(hudWrap);
     hud.minimapCanvas = hud.root.querySelector('#minimapCanvas') as HTMLCanvasElement;
@@ -938,6 +998,23 @@ export function shellBindEvents(hud: GameHUD): void {
       const res = hud.sim.toggleStrollMode();
       hud.showToast(res.msg, '🧙');
       hud.refreshAll();
+    });
+
+    hud.root.querySelector('#btnOpenDailyProphet')?.addEventListener('click', () => {
+      hud.closeHudPopovers();
+      hud.openDailyProphetDialog();
+    });
+    hud.root.querySelector('#btnOpenHogwartsExpress')?.addEventListener('click', () => {
+      hud.closeHudPopovers();
+      hud.openHogwartsExpressDialog();
+    });
+    hud.root.querySelector('#btnOpenDobbyHelper')?.addEventListener('click', () => {
+      hud.closeHudPopovers();
+      hud.openDobbyHelperDialog();
+    });
+    hud.root.querySelector('#btnOpenRiverFishing')?.addEventListener('click', () => {
+      hud.closeHudPopovers();
+      hud.openRiverFishingDialog();
     });
 
     hud.root.querySelector('#btnEditCommit')?.addEventListener('click', () => {

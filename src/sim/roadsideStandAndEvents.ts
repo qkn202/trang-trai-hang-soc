@@ -1,5 +1,6 @@
 import { FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { getCachedNeighborSocialExtras, getVietnamCalendarKey } from './neighborSocial';
+import { applyDailyProphetHotItemBonus } from './dailyProphetEngine';
 import type { ParkSimulation } from './simulation';
 import {
   FarmCropId,
@@ -211,7 +212,10 @@ export function claimRoadsideStandSlot(
     return { ok: false, msg: 'Lô hàng này chưa bán xong!', earnedSickle: 0 };
   }
   const meta = getFarmItemMeta(slot.itemId);
-  const earned = slot.qty * slot.unitPrice;
+  const baseEarned = slot.qty * slot.unitPrice;
+  const hotRes = applyDailyProphetHotItemBonus(sim, slot.itemId, baseEarned);
+  const earned = hotRes.totalSickle;
+  const hotBonus = hotRes.bonusSickle;
   const xp = Math.max(4, slot.qty * 3);
 
   slot.itemId = null;
@@ -240,7 +244,7 @@ export function claimRoadsideStandSlot(
   sim.onUiChange?.();
   return {
     ok: true,
-    msg: `🪙 Đã thu +${earned} Sickle & +${xp} ⭐ từ lô ${meta.emoji} ${meta.name} tại Sạp Đầu Ngõ!`,
+    msg: `🪙 Đã thu +${earned} Sickle${hotBonus > 0 ? ` (📰 +${hotBonus} Món Hót!)` : ''} & +${xp} ⭐ từ lô ${meta.emoji} ${meta.name} tại Sạp Đầu Ngõ!`,
     earnedSickle: earned,
   };
 }

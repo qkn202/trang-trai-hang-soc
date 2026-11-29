@@ -25,6 +25,7 @@ import {
   MAX_MINIGAME_STAGE,
 } from '../data/match3Levels';
 import { getZoneAt, GRID_SIZE, ZONES } from '../data/zones';
+import { EXTRA_HP_VILLAGER_PROFILES } from '../data/villagerSpritesMeta';
 import { MagicalAudio } from '../engine/audio';
 const STRICT_SANDBOX_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
@@ -695,6 +696,7 @@ export const VALLEY_VILLAGER_PROFILES: readonly ValleyVillagerProfile[] = [
       'Buckbeak và đàn Kỳ Lân Trăng Bạc rất thích ghé chơi thung lũng của bồ!',
     ],
   },
+  ...EXTRA_HP_VILLAGER_PROFILES,
 ];
 
 export function createInitialGameState(): GameState {

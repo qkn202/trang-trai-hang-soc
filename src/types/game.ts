@@ -6,6 +6,11 @@ export type HouseName = 'Gryffindor' | 'Slytherin' | 'Ravenclaw' | 'Hufflepuff';
 
 export type HeatmapMode = 'none' | 'cleanliness' | 'wonder' | 'biome';
 
+import type { DailyProphetEditionState } from '../sim/dailyProphetEngine';
+import type { HogwartsExpressState } from '../sim/hogwartsExpressEngine';
+import type { DobbyHelperState } from '../sim/dobbyHelperEngine';
+import type { RiverFishingState } from '../sim/riverFishingEngine';
+
 export type ZoneId =
   | 'ga_hogsmeade'
   | 'hem_xeo'
@@ -641,7 +646,17 @@ export interface StaffEntity {
   patrolCenter?: { gx: number; gy: number; radius: number };
 }
 
-export type ValleyVillagerId = 'molly' | 'arthur' | 'ron' | 'ginny' | 'hagrid' | 'hermione';
+export type ValleyVillagerId =
+  | 'molly'
+  | 'arthur'
+  | 'ron'
+  | 'ginny'
+  | 'hagrid'
+  | 'hermione'
+  | 'harry'
+  | 'luna'
+  | 'neville'
+  | 'dobby';
 
 export interface ValleyVillagerEntity {
   id: ValleyVillagerId;
@@ -1868,6 +1883,14 @@ export interface GameState {
   retention?: RetentionNarrativeState;
   yuleEvent?: YuleEventState;
   roadsideStand?: RoadsideStandState;
+  /** Nhật Báo Tiên Tri hàng ngày: buff mùa vụ, món hót Quầy Ven Đường & nhiệm vụ liên thông minigame. */
+  dailyProphetEdition?: DailyProphetEditionState;
+  /** Chuyến Tàu Hỏa Tốc Hogwarts Express định kỳ 3 toa + gọi bạn/Nhà chất hộ. */
+  hogwartsExpress?: HogwartsExpressState;
+  /** Trợ lý Gia Tinh Dobby tự động tưới ruộng, chăm chuồng & gom nông sản 6–12 giờ. */
+  dobbyHelper?: DobbyHelperState;
+  /** Bến Câu Cá Sông Ottery: mồi phép, phiên câu & Bách Khoa 8 loài cá phép. */
+  riverFishing?: RiverFishingState;
   seasonalFestivalState?: SeasonalFestivalProgressState;
   almanacState?: CollectionAlmanacState;
   staffPatrolZones: Record<string, ZoneId | 'all'>;

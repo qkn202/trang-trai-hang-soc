@@ -27,6 +27,10 @@ import {
 } from '../engine/rendererShared';
 import { resolveCatalogPropSpriteKey } from '../engine/spriteLoader';
 import {
+  getVillagerBaseHeightPx,
+  resolveVillagerLocomotionSprite,
+} from '../engine/villagerLocomotion';
+import {
   createBeastLocomotionPose,
   evaluateBeastLocomotion,
   getBeastAnimationSet,
@@ -2174,20 +2178,40 @@ export class WorldRenderSnapshotCollector {
           }
         }
       }
-      const useWalkPose = isWalking && Math.floor(v.walkPhase * 1.4) % 2 === 1;
-      const spHandle = sprites.resolve(useWalkPose ? v.walkSprite : v.idleSprite) ?? sprites.resolve(v.idleSprite);
+      const greetWaveVal = reducedMotion
+        ? 0
+        : Math.min(1, Math.max(0, (v.greetReactTimer ?? 0) / 0.6));
+      const loco = resolveVillagerLocomotionSprite(
+        v.id,
+        v.idleSprite,
+        v.walkSprite,
+        isWalking,
+        v.walkPhase,
+        (k) => Boolean(sprites.resolve(k)),
+        {
+          idleTimeSec: nowMs * 0.001 + v.gx * 0.7,
+          reducedMotion,
+          greetWave: greetWaveVal,
+        }
+      );
+      const spHandle = sprites.resolve(loco.spriteKey) ?? sprites.resolve(v.idleSprite);
       if (!spHandle) continue;
 
-      const baseH = v.id === 'hagrid' ? 62 : 52;
+      const baseH = getVillagerBaseHeightPx(v.id);
       const drawW = baseH * (spHandle.width / spHandle.height);
-      const hop = isWalking
-        ? Math.abs(Math.sin(v.walkPhase * 2.1)) * 2.8
-        : Math.sin(nowMs * 0.003 + v.gx * 1.7) * 0.7;
-      const strideLean = isWalking ? Math.sin(v.walkPhase * 1.05) * 0.045 : 0;
+      const hop = loco.bobOffsetPx;
+      const strideLean = loco.tiltRad;
       const { rx, ry } = rotateGridPoint(v.gx, v.gy, viewRot);
 
+      const isCoreSpineSkin =
+        v.id === 'molly' ||
+        v.id === 'arthur' ||
+        v.id === 'ron' ||
+        v.id === 'ginny' ||
+        v.id === 'hagrid' ||
+        v.id === 'hermione';
       let skelIdx = -1;
-      if (rawSkelCount < MAX_SKELETAL_SLOTS) {
+      if (!loco.usesFourFrameWalk && isCoreSpineSkin && rawSkelCount < MAX_SKELETAL_SLOTS) {
         skelIdx = rawSkelCount++;
         const sp = this.rawSkeletalPoses[skelIdx];
         sp.villagerId = v.id;
@@ -2202,9 +2226,7 @@ export class WorldRenderSnapshotCollector {
         sp.isWalking = isWalking;
         sp.facingLeft = Boolean(v.facingLeft);
         sp.alpha = 1.0;
-        sp.greetWave = reducedMotion
-          ? 0
-          : Math.min(1, Math.max(0, (v.greetReactTimer ?? 0) / 0.6));
+        sp.greetWave = greetWaveVal;
         sp.tendingLean = !reducedMotion && !isWalking && (v.tendingSpotTimer ?? 0) > 0 ? 1 : 0;
         sp.phaseSeed = i * 2.1;
       }

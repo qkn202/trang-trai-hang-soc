@@ -83,6 +83,10 @@ import {
   NEIGHBOR_PRESET_NOTES,
 } from '../sim/neighborSocial';
 import { isBonusArcadeGameId } from '../sim/bonusArcadeGames';
+import { openDailyProphetModal } from './dailyProphetModal';
+import { openHogwartsExpressModal } from './hogwartsExpressModal';
+import { openDobbyHelperModal } from './dobbyHelperModal';
+import { openRiverFishingModal } from './riverFishingModal';
 import {
   AchievementCategory,
   BonusArcadeGameId,
@@ -1070,6 +1074,22 @@ export class GameHUD {
   public renderFinanceDialog(): void { return questsUiRenderFinanceDialog(this); }
 
   public openHouseCupIntroDialog(): void { return questsUiOpenHouseCupIntroDialog(this); }
+
+  public openDailyProphetDialog(): void {
+    openDailyProphetModal(this, this.root.querySelector('#dailyProphetDialog') as HTMLDialogElement | null);
+  }
+
+  public openHogwartsExpressDialog(): void {
+    openHogwartsExpressModal(this, this.root.querySelector('#hogwartsExpressDialog') as HTMLDialogElement | null);
+  }
+
+  public openDobbyHelperDialog(): void {
+    openDobbyHelperModal(this, this.root.querySelector('#dobbyHelperDialog') as HTMLDialogElement | null);
+  }
+
+  public openRiverFishingDialog(): void {
+    openRiverFishingModal(this, this.root.querySelector('#riverFishingDialog') as HTMLDialogElement | null);
+  }
 
   public renderHouseCupIntroDialog(): void { return questsUiRenderHouseCupIntroDialog(this); }
 

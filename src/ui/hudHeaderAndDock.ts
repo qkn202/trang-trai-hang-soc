@@ -74,6 +74,16 @@ import {
   PHOENIX_FORGE_GOLD_COST,
 } from '../sim/simulation';
 import {
+  getDailyProphetBadgeCount,
+} from '../sim/dailyProphetEngine';
+import {
+  getHogwartsExpressReadyBadgeCount,
+} from '../sim/hogwartsExpressEngine';
+import {
+  ensureDobbyHelperState,
+  getDobbyBasketCount,
+} from '../sim/dobbyHelperEngine';
+import {
   getProgressiveHudSummary,
   getProgressiveMilestone,
   isProgressiveFeatureUnlocked,
@@ -1513,11 +1523,34 @@ export function headerRefreshHeader(hud: GameHUD): void {
       ? hud.sim.getClaimableHarvestFeastCount()
       : 0;
 
+    const prophetBadgeCount = getDailyProphetBadgeCount(hud.sim);
+    const expressBadgeCount = getHogwartsExpressReadyBadgeCount(hud.sim);
+    const dobbyBasketCount = getDobbyBasketCount(ensureDobbyHelperState(hud.sim));
+    const syncSmallBadge = (sel: string, val: number) => {
+      const el = hud.root.querySelector(sel) as HTMLElement | null;
+      if (!el) return;
+      if (val > 0) {
+        el.textContent = String(val);
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    };
+    syncSmallBadge('#badgeProphetCount', prophetBadgeCount);
+    syncSmallBadge('#badgeExpressCount', expressBadgeCount);
+    syncSmallBadge('#badgeDobbyCount', dobbyBasketCount);
+
     const manageDot = hud.root.querySelector('#badgeManageMenuDot') as HTMLElement | null;
     if (manageDot) {
       const manageCrateCount = eventsAndSocialUnlocked ? crateReadyCount : 0;
       const manageCount =
-        manageCrateCount + albumReadyCount + feastClaimableCount + suitcaseReadyCount;
+        manageCrateCount +
+        albumReadyCount +
+        feastClaimableCount +
+        suitcaseReadyCount +
+        prophetBadgeCount +
+        expressBadgeCount +
+        (dobbyBasketCount > 0 ? 1 : 0);
       if (manageCount > 0) {
         manageDot.textContent = String(manageCount);
         manageDot.classList.remove('hidden');

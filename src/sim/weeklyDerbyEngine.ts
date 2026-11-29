@@ -1,4 +1,5 @@
 import { getActiveHouseCupWeekKey, getHouseCupWeeklyCycle } from '../hpvn/houseCup';
+import { recordDailyProphetCrossQuestProgress } from './dailyProphetEngine';
 import { computeDerbyTaskFarmXp } from './farmScoreEngine';
 import type {
   WeeklyDerbyActiveTask,
@@ -846,13 +847,18 @@ export function recordWeeklyDerbyProgress(
   ) {
     return { progressed: false, justCompleted: false };
   }
+  const safeAmount = Math.max(1, Math.floor(amount));
+  if (eventKind === 'minigame_win') {
+    recordDailyProphetCrossQuestProgress(sim, 'minigame_win', safeAmount, nowMs);
+  } else if (eventKind === 'workshop_batch') {
+    recordDailyProphetCrossQuestProgress(sim, 'farm_craft', safeAmount, nowMs);
+  }
   const derby = ensureWeeklyDerbyState(sim, nowMs);
   const active = derby.activeTask;
   if (!active) {
     return { progressed: false, justCompleted: false };
   }
 
-  const safeAmount = Math.max(1, Math.floor(amount));
   const wasCompleted = Boolean(active.completedAt || isTaskObjectivesMet(active));
   let progressed = false;
 

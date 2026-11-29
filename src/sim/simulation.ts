@@ -361,6 +361,8 @@ import {
   tickFarmHelperAutoTend,
   tickRoadsideStandBuyers,
 } from './roadsideStandAndEvents';
+import { tickHogwartsExpress } from './hogwartsExpressEngine';
+import { tickDobbyHelper } from './dobbyHelperEngine';
 import {
   buildTxnBeginStroke,
   buildTxnCommitStroke,
@@ -1319,6 +1321,8 @@ export class ParkSimulation {
         this.helperAndStandAcc = 0;
         tickRoadsideStandBuyers(this, now, false);
         tickFarmHelperAutoTend(this, now, false);
+        tickHogwartsExpress(this, now, false);
+        tickDobbyHelper(this, now, false);
         maybeSpawnHomeVisitorGift(this, now);
       }
       if (this.fieldMicroEvent && now > this.fieldMicroEvent.expiresAt) {

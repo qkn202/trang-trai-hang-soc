@@ -5,6 +5,7 @@ import { getVietnamCalendarKey } from './neighborSocial';
 import { ensureRetentionState } from './retentionAndNarrative';
 import type { ParkSimulation } from './simulation';
 import { VALLEY_VILLAGER_PROFILES } from './simulationData';
+import { EXTRA_HP_VILLAGER_GIFT_META } from '../data/villagerSpritesMeta';
 import { FarmCropId, FarmItemId, StrollRobeId, ValleyVillagerId } from '../types/game';
 
 export interface StrollRobeMeta {
@@ -106,7 +107,7 @@ export function cyclePlayerStrollRobe(
 
 export interface VillagerAffectionGiftMeta {
   villagerId: ValleyVillagerId;
-  favoriteGifts: [FarmItemId, FarmItemId, FarmItemId];
+  favoriteGifts: readonly [FarmItemId, FarmItemId, FarmItemId];
   keepsakeNameVi: string;
   keepsakeBonusVi: string;
   thankFavoriteVi: string;
@@ -183,6 +184,7 @@ export const VILLAGER_AFFECTION_GIFT_META: Record<ValleyVillagerId, VillagerAffe
     rewardSickle: 50,
     rewardCompost: 3,
   },
+  ...EXTRA_HP_VILLAGER_GIFT_META,
 };
 
 export function giftItemToVillager(

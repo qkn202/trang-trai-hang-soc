@@ -122,6 +122,10 @@ export function lifecycleSyncPlayerPrimitivesToHomeState(sim: ParkSimulation): v
     h.plotSoilState = sim.state.plotSoilState;
     h.hayDayHarvestDropMeter = sim.state.hayDayHarvestDropMeter;
     h.hayDayHarvestDropsTotal = sim.state.hayDayHarvestDropsTotal;
+    h.dailyProphetEdition = sim.state.dailyProphetEdition;
+    h.hogwartsExpress = sim.state.hogwartsExpress;
+    h.dobbyHelper = sim.state.dobbyHelper;
+    h.riverFishing = sim.state.riverFishing;
     h.hpvnInboxSeq = sim.state.hpvnInboxSeq;
     h.sandboxTainted = Boolean(h.sandboxTainted || sim.state.sandboxTainted);
     h.ribbonPaidItems = sim.state.ribbonPaidItems;

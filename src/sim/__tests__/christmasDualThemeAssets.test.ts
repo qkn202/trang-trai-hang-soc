@@ -31,9 +31,9 @@ function findFreeSpot(sim: ParkSimulation, item: CatalogItem): [number, number] 
 }
 
 describe('Dual-Theme Christmas Expansion (Harry Potter + Vietnam — Zero Human Characters)', () => {
-  it('registers all 43 + 7 second-frame Christmas beast sprites + 68 lifelike walk sprites cleanly in SPRITE_KEYS with zero overlap', () => {
+  it('registers all 43 + 7 second-frame Christmas beast sprites + 68 beast walk + 44 HP villager walk sprites cleanly in SPRITE_KEYS with zero overlap', () => {
     const unique = new Set<string>(SPRITE_KEYS);
-    expect(unique.size).toBe(406);
+    expect(unique.size).toBe(450);
     for (const crop of Object.values(FARM_CROPS)) {
       expect(unique.has(crop.iconKey)).toBe(true);
       expect(getFarmItemIconSrc(crop.id)).toBe(`/game/trang-trai-hang-soc/sprites/${crop.iconKey}.webp`);

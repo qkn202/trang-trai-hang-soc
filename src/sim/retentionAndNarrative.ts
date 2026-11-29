@@ -694,6 +694,30 @@ export function getNpcScheduleForPeriod(
       dusk: { zoneId: 'flower_meadows', activityVi: 'Treo đèn lồng cổ ngữ đón hoàng hôn', mood: 'cozy' },
       night: { zoneId: 'burrow_core', activityVi: 'Trò chuyện cùng gia đình bên lò sưởi', mood: 'dreamy' },
     },
+    harry: {
+      dawn: { zoneId: 'burrow_core', activityVi: 'Luyện bay chổi Tia Chớp quanh sân Hang Sóc', mood: 'cheerful' },
+      day: { zoneId: 'ottery_riverbank', activityVi: 'Dạo chơi cùng Ron và bác Hagrid ven sông', mood: 'cheerful' },
+      dusk: { zoneId: 'hogsmeade_lane', activityVi: 'Ghé Quán Ba Cây Chổi thưởng thức bia bơ', mood: 'cozy' },
+      night: { zoneId: 'burrow_core', activityVi: 'Ngắm bầu trời sao cùng cú Hedwig', mood: 'dreamy' },
+    },
+    luna: {
+      dawn: { zoneId: 'flower_meadows', activityVi: 'Tìm dấu vết sinh vật kỳ bí trên đồi hoa', mood: 'dreamy' },
+      day: { zoneId: 'magical_pastures', activityVi: 'Cho Vong Mã ăn táo mật bên đồng cỏ', mood: 'dreamy' },
+      dusk: { zoneId: 'ottery_riverbank', activityVi: 'Vẽ tranh hoàng hôn bên bờ sông Ottery', mood: 'cozy' },
+      night: { zoneId: 'flower_meadows', activityVi: 'Đeo kính Spectrespecs ngắm đom đóm đêm', mood: 'dreamy' },
+    },
+    neville: {
+      dawn: { zoneId: 'flower_meadows', activityVi: 'Tưới nước cho luống Nhân Sâm và Hoa Sói Độc', mood: 'focused' },
+      day: { zoneId: 'burrow_core', activityVi: 'Gieo hạt thảo dược quý quanh Nhà Kính', mood: 'cheerful' },
+      dusk: { zoneId: 'magical_pastures', activityVi: 'Thu gom phân ủ thảo dược chăm vườn', mood: 'focused' },
+      night: { zoneId: 'burrow_core', activityVi: 'Ghi chép sổ Thảo Dược Học Hogwarts', mood: 'cozy' },
+    },
+    dobby: {
+      dawn: { zoneId: 'burrow_core', activityVi: 'Tưới Aguamenti lấp lánh khắp ruộng vườn', mood: 'cheerful' },
+      day: { zoneId: 'magical_pastures', activityVi: 'Cho đàn thú ăn và gom giỏ nông sản', mood: 'cheerful' },
+      dusk: { zoneId: 'burrow_core', activityVi: 'Lau chùi bếp lò và chuẩn bị vớ sọc vui vẻ', mood: 'cozy' },
+      night: { zoneId: 'burrow_core', activityVi: 'Canh giữ khu vườn Hang Sóc bình yên', mood: 'cozy' },
+    },
   };
   const slot = table[villagerId]?.[period] ?? table.molly.day;
   return {

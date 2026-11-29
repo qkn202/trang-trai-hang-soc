@@ -24,6 +24,10 @@ import {
 } from '../data/catalog';
 import { HOUSES } from '../data/names';
 import { computeCropHarvestFarmXp } from './farmScoreEngine';
+import {
+  getDailyProphetYieldBonusQty,
+  recordDailyProphetCrossQuestProgress,
+} from './dailyProphetEngine';
 import { TUTORIAL_STEPS } from '../data/quests';
 import { MagicalAudio } from '../engine/audio';
 import {
@@ -608,11 +612,12 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
       (curFest === 'halloween' && (crop.id === 'garden_pumpkin' || crop.id === 'glow_mushroom'));
     const weatherYieldBonus = (isWinterBonusCrop || isFogBonusCrop ? 1 : 0) + (isFestCropBonus ? 1 : 0);
     const baseYield = crop.yieldQty + (b.stars >= 3 ? 1 : 0) + soilMeta.yieldBonus;
-    const yieldQty =
+    const rawYieldQty =
       (isGoldenRotation ? baseYield * 2 : baseYield) +
       (wasCompost ? 2 : 0) +
       (isGoldenRotation ? soilMeta.extraRotateYield : 0) +
       weatherYieldBonus;
+    const yieldQty = rawYieldQty + getDailyProphetYieldBonusQty(sim, crop.id, rawYieldQty, now);
     const added = sim.addFarmItemToBarn(crop.id, yieldQty);
     // HPVN: any overflow beyond remaining Kho space sells at normal sell value so partial-space harvests never lose items
     const overflowQty = Math.max(0, yieldQty - added);
@@ -715,6 +720,7 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
     advanceHayDayHarvestDropMeter(sim, 1, cx, cy);
     sim.recordWeeklyDerbyProgress('harvest_crop', 1, now);
     sim.recordMultitaskProgress?.('harvest_crop', 1, now);
+    recordDailyProphetCrossQuestProgress(sim, 'farm_harvest', 1, now);
     sim.recordFarmScoreAction('harvest_crop', {
       pointsOverride: computeCropHarvestFarmXp(crop.growSec, Boolean(crop.isFlowerCrop)),
       labelOverrideVi: `Thu hoạch ${crop.name}`,
@@ -946,6 +952,7 @@ export function farmHarvestAnimalPasture(sim: ParkSimulation, uid: string): { ok
     const cy = b.gy + (item ? item.height * 0.5 : 1);
     advanceHayDayHarvestDropMeter(sim, 1, cx, cy);
     sim.recordWeeklyDerbyProgress('pasture_harvest', 1, now);
+    recordDailyProphetCrossQuestProgress(sim, 'farm_pasture', 1, now);
     sim.recordFarmScoreAction('pasture_harvest', {
       labelOverrideVi: `Thu hoạch ${animal.name}`,
       nowMs: now,

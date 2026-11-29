@@ -109,7 +109,10 @@ describe('Multi-part Villager Spine 2D Skeleton & Forward Kinematics', () => {
     expect(skel.slots.length).toBe(9);
     expect([...skel.animations.keys()].sort()).toEqual(['greet', 'idle', 'tend', 'walk']);
 
-    for (const profile of VALLEY_VILLAGER_PROFILES) {
+    const spineSkinIds = new Set(['molly', 'arthur', 'ginny', 'ron', 'hermione', 'hagrid']);
+    const spineProfiles = VALLEY_VILLAGER_PROFILES.filter((p) => spineSkinIds.has(p.id));
+    expect(spineProfiles.length).toBe(6);
+    for (const profile of spineProfiles) {
       const skin = skel.skins.get(profile.id);
       expect(skin, `Missing skin for ${profile.id}`).toBeDefined();
       expect(skin!.size).toBeGreaterThanOrEqual(7);

@@ -15,6 +15,10 @@ import { getGardenHelpMetaVi, getPresetNoteMeta } from '../sim/neighborSocial';
 import type { ParkSimulation } from '../sim/simulation';
 import { getBuildingGates } from '../sim/zooAndBackstage';
 import {
+  getVillagerBaseHeightPx,
+  resolveVillagerLocomotionSprite,
+} from './villagerLocomotion';
+import {
   CatalogItem,
   ConnectablePlotGroup,
   FarmCropId,
@@ -1080,35 +1084,33 @@ export function entitiesDrawValleyVillager(self: IsometricRenderer,
     isNight: boolean
   ): void {
     const ctx = self.ctx;
-    const useWalkPose =
-      !self.reducedMotion && v.state === 'walking' && Math.floor(v.walkPhase * 1.4) % 2 === 1;
-    const spKey = useWalkPose ? v.walkSprite : v.idleSprite;
-    const sp = self.sprites.get(spKey) ?? self.sprites.get(v.idleSprite);
-    if (!sp) return;
-
-    const baseH = (v.id === 'hagrid' ? 62 : 52) * zoom;
-    const drawW = baseH * (sp.width / sp.height);
     const isWalking = !self.reducedMotion && v.state === 'walking';
     const greetReact = !self.reducedMotion ? Math.min(1, Math.max(0, v.greetReactTimer ?? 0) / 0.6) : 0;
+    const loco = resolveVillagerLocomotionSprite(
+      v.id,
+      v.idleSprite,
+      v.walkSprite,
+      isWalking,
+      v.walkPhase,
+      (k) => Boolean(self.sprites.get(k)),
+      {
+        idleTimeSec: self.tick / 60 + v.gx * 0.7,
+        reducedMotion: self.reducedMotion,
+        greetWave: greetReact,
+      }
+    );
+    const sp = self.sprites.get(loco.spriteKey) ?? self.sprites.get(v.idleSprite);
+    if (!sp) return;
+
+    const baseH = getVillagerBaseHeightPx(v.id) * zoom;
+    const drawW = baseH * (sp.width / sp.height);
     const greetHop = greetReact > 0 ? Math.abs(Math.sin(self.tick * 0.28 + v.gx)) * 4.5 * greetReact * zoom : 0;
     const hop = self.reducedMotion
       ? 0
-      : isWalking
-        ? Math.abs(Math.sin(v.walkPhase * 2.1)) * 2.8 * zoom
-        : Math.sin(self.tick * 0.05 + v.gx * 1.7) * 0.7 * zoom + greetHop;
-    // AAA 2.5D Procedural Puppet Breathing & Stride Tilt
-    const breathPhase = self.tick * 0.065 + v.gx * 1.3 + v.gy * 0.9;
-    const puppetScaleX = self.reducedMotion
-      ? 1
-      : isWalking
-        ? 1 + Math.sin(v.walkPhase * 2.1) * 0.024
-        : 1 + Math.sin(breathPhase) * 0.018;
-    const puppetScaleY = self.reducedMotion
-      ? 1
-      : isWalking
-        ? 1 - Math.sin(v.walkPhase * 2.1) * 0.022
-        : 1 - Math.sin(breathPhase) * 0.020;
-    const strideLean = isWalking ? Math.sin(v.walkPhase * 1.05) * 0.038 : 0;
+      : loco.bobOffsetPx * zoom + (isWalking ? 0 : greetHop);
+    const puppetScaleX = loco.scaleX;
+    const puppetScaleY = loco.scaleY;
+    const strideLean = loco.tiltRad;
     const shadowScale = Math.max(0.78, 1 - hop / Math.max(12, 24 * zoom));
 
     ctx.save();

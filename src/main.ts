@@ -7,6 +7,7 @@ import './styles/hudAndMatch3.css';
 import './styles/minigameHalls.css';
 import './styles/hayDayDiegetic.css';
 import './styles/weeklyDerby.css';
+import './styles/megaSystems.css';
 import { FARM_GOODS, getCatalogItem } from './data/catalog';
 import { getLevelInfo } from './data/levels';
 import { MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from './data/match3Levels';
@@ -29,6 +30,7 @@ import { SpriteRegistry } from './engine/spriteLoader';
 import { sampleCoasterTrainPositions } from './sim/coaster';
 import { isDragPaintableCatalogItem, isRepeatableCatalogItem, setFarmStore, ParkSimulation } from './sim/simulation';
 import { isBonusArcadeGameId } from './sim/bonusArcadeGames';
+import { sharedMapEasterEggs } from './sim/mapEasterEggs';
 import { worldGetStashedDecorCount } from './sim/simulationWorld';
 import {
   CatalogItem,
@@ -646,6 +648,14 @@ async function bootstrap(): Promise<void> {
     hud.openHarvestFeastDialog();
   } else if (dlgParam === 'cupinfo') {
     hud.openHouseCupIntroDialog();
+  } else if (dlgParam === 'prophet' || dlgParam === 'newspaper') {
+    hud.openDailyProphetDialog();
+  } else if (dlgParam === 'express' || dlgParam === 'train') {
+    hud.openHogwartsExpressDialog();
+  } else if (dlgParam === 'dobby' || dlgParam === 'helper') {
+    hud.openDobbyHelperDialog();
+  } else if (dlgParam === 'river' || dlgParam === 'riverfishing' || dlgParam === 'ottery') {
+    hud.openRiverFishingDialog();
   } else if (dlgParam === 'leaderboard') {
     const rawGame = params.get('lbgame');
     const mappedGame =
@@ -3742,6 +3752,23 @@ async function bootstrap(): Promise<void> {
               sim.audio.playTactileWoodTap();
             }
           }
+          const eggB = sim.state.buildings.find((x) => x.uid === best.id);
+          const eggItem = eggB ? getCatalogItem(eggB.itemId) : undefined;
+          const egg =
+            eggB && Date.now() >= eggB.constructEndsAt
+              ? sharedMapEasterEggs.triggerLandmarkEasterEgg(
+                  eggB.itemId,
+                  eggB.gx + (eggItem ? eggItem.width * 0.5 : 1),
+                  eggB.gy + (eggItem ? eggItem.height * 0.5 : 1),
+                  Date.now()
+                )
+              : null;
+          if (egg?.triggered) {
+            if (egg.sfx === 'owl') sim.audio.playOwlHoot(0.08);
+            else if (egg.sfx === 'spell') sim.audio.playSpell();
+            else sim.audio.playClick();
+            if (egg.toastVi) hud.showToast(egg.toastVi, '✨');
+          }
           hud.clearBuildToolModes();
           hud.closeSeedTray();
           hud.closePastureTray();
@@ -4087,6 +4114,7 @@ async function bootstrap(): Promise<void> {
     } else {
       sim.update(dt);
     }
+    sharedMapEasterEggs.update(dt);
 
     // V3 Ride Cam Lock-On (Smoothly tracks lead coaster car or Gringotts minecart!)
     if (hud.rideCamUid && !cachedFullscreenModalOpen) {

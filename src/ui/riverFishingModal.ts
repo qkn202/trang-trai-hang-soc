@@ -387,7 +387,7 @@ export function bindRiverFishingEvents(
   box.querySelector<HTMLButtonElement>('[data-fish-cast]')?.addEventListener('click', () => {
     const res = castFishingLine(hud.sim, rt.selectedBait);
     rt.lastStatusMsg = res.msg;
-    if (!res.ok) hud.showToast(res.msg, '🎣');
+    if (!res.ok) hud.showToast(res.msg, '💧');
     hud.refreshHeader();
     rerender();
   });

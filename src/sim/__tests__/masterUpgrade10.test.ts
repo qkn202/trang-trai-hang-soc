@@ -67,11 +67,11 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
     mockLocalStorage.clear();
   });
 
-  describe('Đợt 1 — 406 Sprite Plinth-Free & Thung Lũng Sống Động (Dân Làng Đi Dạo + Bộ Sưu Tập Giáng Sinh 2-Pose + 68 Frame Bước Đi Thú)', () => {
-    it('đăng ký đúng 406 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 12 cư dân & toàn bộ thú có chuỗi bước đi 4-frame', () => {
-      expect(SPRITE_KEYS.length).toBe(406);
+  describe('Đợt 1 — 450 Sprite Plinth-Free & Thung Lũng Sống Động (10 Dân Làng Đi Dạo 4-Frame + Bộ Sưu Tập Giáng Sinh 2-Pose + 68 Frame Bước Đi Thú)', () => {
+    it('đăng ký đúng 450 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 10 cư dân 4-frame & toàn bộ thú có chuỗi bước đi 4-frame', () => {
+      expect(SPRITE_KEYS.length).toBe(450);
       const unique = new Set(SPRITE_KEYS);
-      expect(unique.size).toBe(406);
+      expect(unique.size).toBe(450);
 
       for (const requiredKey of [
         'prop_windmill_sails',
@@ -90,18 +90,26 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
         'villager_hagrid_walk',
         'villager_hermione_idle',
         'villager_hermione_walk',
+        'villager_harry_idle',
+        'villager_harry_walk1',
+        'villager_luna_idle',
+        'villager_luna_walk1',
+        'villager_neville_idle',
+        'villager_neville_walk1',
+        'villager_dobby_idle',
+        'villager_dobby_walk1',
       ]) {
         expect(unique.has(requiredKey as (typeof SPRITE_KEYS)[number])).toBe(true);
       }
     });
 
-    it('mở khoá lũy tiến từ 3 cư dân khởi đầu lên đủ 6 cư dân đi dạo & hỗ trợ vẫy chào kèm cooldown', () => {
+    it('mở khoá lũy tiến từ 3 cư dân khởi đầu lên đủ 10 cư dân đi dạo & hỗ trợ vẫy chào kèm cooldown', () => {
       const sim = new ParkSimulation(createMockAudio());
       expect(sim.villagers.length).toBe(3);
 
       sim.state.level = 30;
       sim.syncValleyVillagers();
-      expect(sim.villagers.length).toBe(6);
+      expect(sim.villagers.length).toBe(10);
 
       sim.update(2.0);
       expect(sim.villagers.every((v) => Number.isFinite(v.gx) && Number.isFinite(v.gy))).toBe(true);
