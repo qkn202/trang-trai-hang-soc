@@ -1081,7 +1081,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
+    }
+
+    .hs-pvz-recipe-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+
+    .hs-pvz-recipe-art {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      flex: none;
+      filter: drop-shadow(0 2px 3px var(--pvz-shadow-soft));
     }
 
     .hs-pvz-recipe-name {
@@ -1208,18 +1223,20 @@
       .hs-pvz-btn {
         padding: 0 8px;
         font-size: 11.5px;
+        min-block-size: 44px;
+        min-inline-size: 44px;
         flex: 1 1 auto;
       }
       .hs-pvz-ribbon {
         padding: 4px 7px;
         gap: 6px;
-        min-block-size: 50px;
+        min-block-size: 52px;
       }
       .hs-pvz-mini-step {
-        min-inline-size: 40px;
-        min-block-size: 40px;
-        width: 40px;
-        height: 40px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        width: 44px;
+        height: 44px;
         font-size: 15px;
       }
       .hs-pvz-tip { display: none; }
@@ -1271,7 +1288,7 @@
       .hs-pvz-tool img { width: 22px; height: 22px; }
     }
 
-    /* Compact Portrait Mobile (375x667, 390x844 & 393x852 embed) */
+    /* Compact Portrait Mobile (375x812, 375x667, 390x844 & 393x852) */
     @media (max-width: 480px) {
       .hs-pvz-shell {
         padding:
@@ -1286,23 +1303,23 @@
       }
       .hs-pvz-btn {
         font-size: 10.5px;
-        padding: 0 5px;
+        padding: 0 4px;
         gap: 3px;
-        min-inline-size: 40px;
-        min-block-size: max(40px, var(--target-size));
+        min-inline-size: 44px;
+        min-block-size: 44px;
       }
-      .hs-pvz-btn img { width: 13px; height: 13px; }
+      .hs-pvz-btn img { width: 14px; height: 14px; }
       .hs-pvz-mode-btn {
         padding: 0 8px;
         font-size: 11px;
-        min-inline-size: 40px;
-        min-block-size: max(40px, var(--target-size));
+        min-inline-size: 44px;
+        min-block-size: 44px;
       }
       .hs-pvz-ribbon {
         padding: 3px 5px;
         gap: 4px;
       }
-      .hs-pvz-ribbon-left { gap: 4px; }
+      .hs-pvz-ribbon-left { gap: 3px; }
       .hs-pvz-sun-pill {
         min-inline-size: 54px;
         padding: 2px 6px;
@@ -1312,20 +1329,24 @@
       .hs-pvz-sun-pill img { width: 15px; height: 15px; }
       .hs-pvz-stage-badge { font-size: 10.5px; padding: 3px 5px; }
       .hs-pvz-wave-wrap {
-        flex: 1 1 56px;
-        min-inline-size: 52px;
+        flex: 1 1 52px;
+        min-inline-size: 44px;
         gap: 4px;
       }
       .hs-pvz-wave-track { height: 12px; }
       .hs-pvz-wave-txt { font-size: 10.5px; }
       .hs-pvz-pill { padding: 2px 6px; font-size: 11px; }
+      .hs-pvz-seed {
+        min-block-size: 62px;
+        padding: 6px 2px 3px;
+      }
     }
 
     @media (max-width: 480px) and (max-height: 700px) {
-      .hs-pvz-seed { min-block-size: 58px; }
+      .hs-pvz-seed { min-block-size: 56px; }
       .hs-pvz-seed img { width: 24px; height: 24px; }
       .hs-pvz-seed-name { font-size: 9.5px; }
-      .hs-pvz-btn, .hs-pvz-mode-btn { min-block-size: 40px; }
+      .hs-pvz-btn, .hs-pvz-mode-btn, .hs-pvz-tool { min-block-size: 44px; }
     }
 
     /* =====================================================================
@@ -1562,17 +1583,17 @@
       }
     }
 
-    /* Narrow Portrait Phone Embed (<= 559px): Single-row header + edge-to-edge full-width lawn! */
+    /* Narrow Portrait Phone Embed (<= 559px): Touch-ergonomic >= 44px targets + edge-to-edge lawn! */
     @media (max-width: 559px) {
       body.is-embed .hs-pvz-shell {
-        padding: 1px 0;
-        gap: 2px;
+        padding: 2px 0;
+        gap: 3px;
       }
       body.is-embed .hs-pvz-header {
         margin-inline: 2px;
         flex-wrap: nowrap;
         padding: 2px 3px;
-        gap: 2px;
+        gap: 3px;
         overflow: hidden;
       }
       body.is-embed .hs-pvz-modes {
@@ -1582,9 +1603,9 @@
         gap: 1px;
       }
       body.is-embed .hs-pvz-mode-btn {
-        min-block-size: 26px;
-        min-inline-size: 0;
-        padding: 0 4px;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+        padding: 0 5px;
         font-size: 9.5px;
         letter-spacing: -0.02em;
         white-space: nowrap;
@@ -1598,38 +1619,43 @@
         min-inline-size: 0;
       }
       body.is-embed .hs-pvz-btn {
-        flex: 0 1 auto;
-        min-inline-size: 0;
-        min-block-size: 26px;
-        padding: 0 4px;
+        flex: 1 1 44px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        padding: 0 3px;
         font-size: 9.5px;
         gap: 2px;
         white-space: nowrap;
         overflow: hidden;
       }
       body.is-embed #btnAlmanac {
-        flex: 0 0 auto;
-        padding: 0 5px;
+        flex: 0 0 44px;
+        min-inline-size: 44px;
+        padding: 0;
       }
       body.is-embed #btnAlmanac span {
         display: none;
       }
+      body.is-embed #btnSpeed {
+        flex: 0 0 44px;
+        min-inline-size: 44px;
+      }
       body.is-embed .hs-pvz-btn img {
-        width: 13px;
-        height: 13px;
+        width: 15px;
+        height: 15px;
       }
       body.is-embed .hs-pvz-ribbon {
         margin-inline: 2px;
-        min-block-size: 24px;
-        padding: 1px 4px;
+        min-block-size: 48px;
+        padding: 2px 4px;
         gap: 3px;
       }
       body.is-embed .hs-pvz-mini-step {
-        min-inline-size: 22px;
-        min-block-size: 22px;
-        width: 22px;
-        height: 22px;
-        font-size: 11px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        width: 44px;
+        height: 44px;
+        font-size: 14px;
       }
       body.is-embed .hs-pvz-board-frame {
         padding: 0;
@@ -1640,39 +1666,39 @@
       body.is-embed .hs-pvz-dock {
         margin-inline: 2px;
         height: auto;
-        padding: 2px 3px;
-        gap: 2px;
-        border-radius: 9px;
-        border-width: 1px;
+        padding: 4px 3px;
+        gap: 4px;
+        border-radius: 10px;
+        border-width: 1.5px;
       }
       body.is-embed .hs-pvz-seeds {
-        gap: 2px;
+        gap: 3px;
       }
       body.is-embed .hs-pvz-seed {
-        min-block-size: 42px;
-        padding: 2px 1px 1px;
+        min-block-size: 52px;
+        padding: 5px 1px 2px;
       }
       body.is-embed .hs-pvz-seed img {
-        width: 19px;
-        height: 19px;
+        width: 22px;
+        height: 22px;
       }
       body.is-embed .hs-pvz-seed-name,
       body.is-embed .hs-pvz-seed-cost {
-        font-size: 8.5px;
+        font-size: 9px;
       }
       body.is-embed .hs-pvz-tools {
-        padding-top: 2px;
-        gap: 3px;
+        padding-top: 3px;
+        gap: 4px;
       }
       body.is-embed .hs-pvz-tool {
-        min-block-size: 28px;
-        padding: 2px 4px;
-        font-size: 9.5px;
-        gap: 3px;
+        min-block-size: 44px;
+        padding: 3px 6px;
+        font-size: 10.5px;
+        gap: 4px;
       }
       body.is-embed .hs-pvz-tool img {
-        width: 14px;
-        height: 14px;
+        width: 18px;
+        height: 18px;
       }
       body.is-embed .hs-pvz-almanac-grid {
         grid-template-columns: 1fr;
@@ -1812,7 +1838,7 @@
           <span id="uiResFusions" class="m-val">0</span>
         </div>
         <div class="hs-pvz-metric">
-          <span class="m-lbl" id="uiResExtraLbl">Xe Đẩy Táo còn</span>
+          <span class="m-lbl" id="uiResExtraLbl">Xe Bay Ford Anglia còn</span>
           <span id="uiResExtraVal" class="m-val">5 / 5</span>
         </div>
       </div>
@@ -1906,6 +1932,20 @@
       snowpea: `${PVZ_SPRITE_DIR}/plant_snowpea_idle1.webp`,
       fireflower: `${PVZ_SPRITE_DIR}/plant_fireflower_idle1.webp`,
       mandrake: `${PVZ_SPRITE_DIR}/plant_mandrake_idle1.webp`,
+      // 9 Bespoke PopCap PvZ 2 Hogwarts Herbology Fusion sprites
+      fusion_sunshooter: `${PVZ_SPRITE_DIR}/fusion_sunshooter.webp`,
+      fusion_twin_gatling: `${PVZ_SPRITE_DIR}/fusion_twin_gatling.webp`,
+      fusion_pyro_pea: `${PVZ_SPRITE_DIR}/fusion_pyro_pea.webp`,
+      fusion_frost_pea: `${PVZ_SPRITE_DIR}/fusion_frost_pea.webp`,
+      fusion_inferno_nut: `${PVZ_SPRITE_DIR}/fusion_inferno_nut.webp`,
+      fusion_solar_nut: `${PVZ_SPRITE_DIR}/fusion_solar_nut.webp`,
+      fusion_quake_nut: `${PVZ_SPRITE_DIR}/fusion_quake_nut.webp`,
+      fusion_thermal_nova: `${PVZ_SPRITE_DIR}/fusion_thermal_nova.webp`,
+      fusion_solar_phoenix: `${PVZ_SPRITE_DIR}/fusion_solar_phoenix.webp`,
+      // Flying Ford Anglia row-sweeper, Nagini summon & Hogwarts Greenhouse Lawn BG
+      ford_anglia_mower: `${PVZ_SPRITE_DIR}/ford_anglia_mower.webp`,
+      nagini_minion: `${PVZ_SPRITE_DIR}/nagini_minion.webp`,
+      bg_greenhouse_lawn: `${PVZ_SPRITE_DIR}/bg_greenhouse_lawn.webp`,
       sun: '../sprites/m3_icon_star.webp',
       shovel: '../sprites/ui_icon_golden_sickle.webp',
       clover: '../sprites/res_clover_luck.webp',
@@ -2124,6 +2164,7 @@
       bucket:   { id: 'bucket',   name: 'Dolores Umbridge',     hp: 440,  speed: 0.32, dps: 52, score: 110, scale: 1.00 },
       barrel:   { id: 'barrel',   name: 'Fenrir Greyback',      hp: 840,  speed: 0.25, dps: 64, score: 180, scale: 1.15 },
       sprinter: { id: 'sprinter', name: 'Bellatrix Lestrange',  hp: 225,  speed: 0.64, dps: 56, score: 130, scale: 1.00 },
+      nagini:   { id: 'nagini',   name: 'Rắn Nagini',           hp: 260,  speed: 0.52, dps: 58, score: 220, scale: 0.96 },
       boss:     { id: 'boss',     name: 'Chúa Tể Voldemort',    hp: 2100, speed: 0.19, dps: 130,score: 900, scale: 1.48, isBoss: true },
     };
 
@@ -2205,16 +2246,124 @@
     const saveData = loadSave();
 
     /* =====================================================================
-       PROCEDURAL WEB AUDIO ENGINE (DynamicsCompressorNode + Mute)
+       ADAPTIVE MP3 BGM + PHYSICAL SFX ATLAS + WEB AUDIO ENGINE
        ===================================================================== */
     const sfx = (() => {
       let ctx = null;
       let master = null;
       let muted = saveData.muted;
+      let unlocked = false;
+      let hiddenSuspended = false;
       let lastSfxTime = {};
 
+      // Physical Foley SFX Atlas (public/audio/sfx_atlas.mp3)
+      const ATLAS_URL = '../audio/sfx_atlas.mp3';
+      const ATLAS_CUES = {
+        click:          { offset: 0.0,   duration: 0.35 },
+        place:          { offset: 0.6,   duration: 0.55 },
+        harvest:        { offset: 1.4,   duration: 0.55 },
+        chess_clack:    { offset: 3.1,   duration: 0.50 },
+        crate_crack:    { offset: 3.9,   duration: 0.60 },
+        match_pop:      { offset: 4.8,   duration: 0.48 },
+        talisman_blast: { offset: 5.6,   duration: 0.95 },
+        build_complete: { offset: 6.8,   duration: 1.05 },
+        fanfare_win:    { offset: 8.1,   duration: 1.45 },
+        powerup_blast:  { offset: 9.9,   duration: 0.62 },
+        wand_spell:     { offset: 10.8,  duration: 0.52 },
+        coin_chime:     { offset: 11.6,  duration: 0.58 },
+        festive_chimes: { offset: 16.45, duration: 0.95 },
+        step_grass:     { offset: 17.55, duration: 0.28 },
+      };
+      let atlasBuffer = null;
+      let atlasLoading = false;
+
+      // Adaptive MP3 BGM tracks (day -> storm on Voldemort Boss -> festival on Victory)
+      const BGM_URLS = {
+        day:      '../audio/bgm_day.mp3',
+        storm:    '../audio/bgm_storm.mp3',
+        festival: '../audio/bgm_festival.mp3',
+      };
+      const BGM_MAX_VOL = { day: 0.24, storm: 0.28, festival: 0.26 };
+      const bgmTracks = {};
+      let desiredBgmMood = 'day';
+      let bgmDucked = false;
+
+      function getOrCreateBgmTrack(mood) {
+        if (!BGM_URLS[mood]) return null;
+        if (!bgmTracks[mood]) {
+          try {
+            const el = new Audio();
+            el.preload = 'none';
+            el.loop = true;
+            el.volume = 0;
+            el.src = BGM_URLS[mood];
+            bgmTracks[mood] = { el, vol: 0 };
+          } catch {
+            return null;
+          }
+        }
+        return bgmTracks[mood];
+      }
+
+      function safePlayAudio(el) {
+        if (!el || !el.paused) return;
+        try {
+          const p = el.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+          }
+        } catch {
+          // Ignore autoplay / headless decode errors silently
+        }
+      }
+
+      function pauseAllBgm() {
+        for (const key of Object.keys(bgmTracks)) {
+          const tr = bgmTracks[key];
+          if (tr && tr.el) {
+            try {
+              tr.el.pause();
+            } catch {}
+            tr.vol = 0;
+            try {
+              tr.el.volume = 0;
+            } catch {}
+          }
+        }
+      }
+
+      function loadAtlasIfNeeded(c) {
+        if (!c || atlasBuffer || atlasLoading || typeof fetch !== 'function') return;
+        atlasLoading = true;
+        fetch(ATLAS_URL)
+          .then((res) => (res && res.ok ? res.arrayBuffer() : null))
+          .then((ab) => {
+            if (!ab || !ctx) return null;
+            return new Promise((resolve) => {
+              try {
+                const p = ctx.decodeAudioData(
+                  ab,
+                  (buf) => resolve(buf),
+                  () => resolve(null)
+                );
+                if (p && typeof p.then === 'function') {
+                  p.then(resolve).catch(() => resolve(null));
+                }
+              } catch {
+                resolve(null);
+              }
+            });
+          })
+          .then((buf) => {
+            if (buf) atlasBuffer = buf;
+          })
+          .catch(() => {
+            // Headless/offline audio decode blocked -> keep procedural WebAudio cleanly
+          });
+      }
+
       function ensure() {
-        if (muted) return null;
+        if (muted || !unlocked) return null;
         try {
           if (!ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -2235,9 +2384,30 @@
           if (ctx.state === 'suspended') {
             ctx.resume().catch(() => {});
           }
+          loadAtlasIfNeeded(ctx);
           return ctx;
         } catch {
           return null;
+        }
+      }
+
+      function playAtlas(cueId, gainVal = 0.38, rate = 1.0, jitter = 0.04) {
+        const c = ensure();
+        const cue = ATLAS_CUES[cueId];
+        if (!c || !atlasBuffer || !cue) return false;
+        try {
+          const src = c.createBufferSource();
+          src.buffer = atlasBuffer;
+          const randRate = rate * (1 + (Math.random() * 2 - 1) * jitter);
+          src.playbackRate.setValueAtTime(Math.max(0.5, Math.min(2.0, randRate)), c.currentTime);
+          const g = c.createGain();
+          g.gain.setValueAtTime(gainVal, c.currentTime);
+          src.connect(g);
+          g.connect(c._comp);
+          src.start(c.currentTime, cue.offset, cue.duration);
+          return true;
+        } catch {
+          return false;
         }
       }
 
@@ -2296,91 +2466,177 @@
       }
 
       return {
+        unlock() {
+          if (unlocked) return;
+          unlocked = true;
+          if (!muted && !hiddenSuspended) {
+            ensure();
+            const tr = getOrCreateBgmTrack(desiredBgmMood);
+            if (tr) safePlayAudio(tr.el);
+          }
+        },
+        updateBgm(mood, isPaused, dtSec) {
+          desiredBgmMood = mood;
+          bgmDucked = Boolean(isPaused);
+          if (!unlocked || muted || hiddenSuspended) {
+            pauseAllBgm();
+            return;
+          }
+          if (BGM_URLS[mood]) {
+            const active = getOrCreateBgmTrack(mood);
+            if (active && active.el.paused) safePlayAudio(active.el);
+          }
+          const step = Math.min(0.25, Math.max(0.004, dtSec) * 0.38);
+          for (const key of Object.keys(bgmTracks)) {
+            const tr = bgmTracks[key];
+            if (!tr || !tr.el) continue;
+            const maxV = BGM_MAX_VOL[key] || 0.24;
+            const target = key === desiredBgmMood ? (bgmDucked ? maxV * 0.36 : maxV) : 0;
+            if (tr.vol < target) {
+              tr.vol = Math.min(target, tr.vol + step);
+            } else if (tr.vol > target) {
+              tr.vol = Math.max(target, tr.vol - step * 1.25);
+            }
+            try {
+              tr.el.volume = Math.max(0, Math.min(1, tr.vol));
+            } catch {}
+            if (target === 0 && tr.vol <= 0.002 && !tr.el.paused) {
+              try { tr.el.pause(); } catch {}
+            } else if (target > 0 && tr.el.paused) {
+              safePlayAudio(tr.el);
+            }
+          }
+        },
         isMuted: () => muted,
         setMuted(nextMuted) {
           muted = Boolean(nextMuted);
           saveData.muted = muted;
           writeSave(saveData);
+          if (muted) {
+            pauseAllBgm();
+          } else if (unlocked && !hiddenSuspended) {
+            ensure();
+            const tr = getOrCreateBgmTrack(desiredBgmMood);
+            if (tr) safePlayAudio(tr.el);
+          }
           return muted;
         },
         toggleMute() {
+          unlocked = true;
           muted = !muted;
           saveData.muted = muted;
           writeSave(saveData);
-          if (!muted) {
+          if (muted) {
+            pauseAllBgm();
+          } else {
             ensure();
-            tone(523.25, 659.25, 0.12, 'triangle', 0.16);
+            if (!hiddenSuspended) {
+              const tr = getOrCreateBgmTrack(desiredBgmMood);
+              if (tr) safePlayAudio(tr.el);
+            }
+            if (!playAtlas('click', 0.32, 1.15, 0.02)) {
+              tone(523.25, 659.25, 0.12, 'triangle', 0.16);
+            }
           }
           return muted;
         },
         suspend() {
+          hiddenSuspended = true;
+          pauseAllBgm();
           if (ctx && ctx.state === 'running') {
             ctx.suspend().catch(() => {});
           }
         },
         resume() {
-          if (!muted && ctx && ctx.state === 'suspended') {
-            ctx.resume().catch(() => {});
+          hiddenSuspended = false;
+          if (!muted && unlocked) {
+            if (ctx && ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            const tr = getOrCreateBgmTrack(desiredBgmMood);
+            if (tr) safePlayAudio(tr.el);
           }
         },
         dispose() {
+          pauseAllBgm();
+          for (const key of Object.keys(bgmTracks)) {
+            const tr = bgmTracks[key];
+            if (tr && tr.el) {
+              try { tr.el.src = ''; } catch {}
+            }
+            delete bgmTracks[key];
+          }
           if (ctx) {
             try { ctx.close(); } catch {}
             ctx = null;
             master = null;
+            atlasBuffer = null;
+            atlasLoading = false;
           }
         },
         plant() {
-          tone(180, 310, 0.11, 'triangle', 0.22);
-          noise(0.09, 900, 0.12);
+          playAtlas('place', 0.42, 1.04, 0.05);
+          tone(180, 310, 0.11, 'triangle', 0.18);
+          noise(0.09, 900, 0.10);
         },
         shovel() {
-          noise(0.12, 650, 0.20);
-          tone(280, 140, 0.12, 'sawtooth', 0.12);
+          playAtlas('step_grass', 0.45, 0.85, 0.05);
+          noise(0.12, 650, 0.18);
+          tone(280, 140, 0.12, 'sawtooth', 0.11);
         },
         fusion(isTitan = false) {
+          playAtlas(isTitan ? 'build_complete' : 'festive_chimes', isTitan ? 0.52 : 0.44, isTitan ? 1.05 : 1.08, 0.02);
           const notes = isTitan
             ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
             : [440, 554.37, 659.25, 880];
           notes.forEach((n, i) => {
-            tone(n, n * 1.02, 0.28, 'triangle', 0.22, i * 0.055);
-            tone(n * 2, n * 2, 0.18, 'sine', 0.08, i * 0.055);
+            tone(n, n * 1.02, 0.28, 'triangle', 0.18, i * 0.055);
+            tone(n * 2, n * 2, 0.18, 'sine', 0.07, i * 0.055);
           });
         },
         sun() {
           if (!throttle('sun', 45)) return;
-          tone(680, 1020, 0.14, 'sine', 0.18);
-          tone(1020, 1360, 0.12, 'triangle', 0.10, 0.05);
+          playAtlas('coin_chime', 0.36, 1.12, 0.05);
+          tone(680, 1020, 0.14, 'sine', 0.14);
+          tone(1020, 1360, 0.12, 'triangle', 0.08, 0.05);
         },
         clover() {
-          [587.33, 783.99, 1174.66].forEach((f, i) => tone(f, f * 1.03, 0.20, 'triangle', 0.20, i * 0.05));
+          playAtlas('harvest', 0.46, 1.12, 0.03);
+          [587.33, 783.99, 1174.66].forEach((f, i) => tone(f, f * 1.03, 0.20, 'triangle', 0.17, i * 0.05));
         },
         overdrive() {
-          [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f * 1.04, 0.34, 'sawtooth', 0.14, i * 0.045));
-          noise(0.24, 1800, 0.14, 0.06);
+          playAtlas('powerup_blast', 0.50, 1.06, 0.03);
+          [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f * 1.04, 0.34, 'sawtooth', 0.13, i * 0.045));
+          noise(0.24, 1800, 0.12, 0.06);
         },
         shoot(kind) {
           if (!throttle('sh_' + kind, 55)) return;
           if (kind === 'ice') {
-            tone(880, 560, 0.09, 'sine', 0.11);
+            playAtlas('wand_spell', 0.22, 1.32, 0.06);
+            tone(880, 560, 0.09, 'sine', 0.10);
           } else if (kind === 'fire' || kind === 'meteor') {
-            tone(260, 120, 0.12, 'sawtooth', 0.12);
-            noise(0.08, 600, 0.10);
+            playAtlas('wand_spell', 0.26, 0.84, 0.06);
+            tone(260, 120, 0.12, 'sawtooth', 0.11);
+            noise(0.08, 600, 0.09);
           } else if (kind === 'sonic') {
-            tone(420, 160, 0.22, 'sawtooth', 0.17);
-            tone(840, 320, 0.18, 'triangle', 0.10);
+            playAtlas('powerup_blast', 0.30, 1.25, 0.05);
+            tone(420, 160, 0.22, 'sawtooth', 0.15);
+            tone(840, 320, 0.18, 'triangle', 0.09);
           } else {
-            tone(520, 300, 0.07, 'triangle', 0.11);
+            playAtlas('match_pop', 0.20, 1.22, 0.06);
+            tone(520, 300, 0.07, 'triangle', 0.10);
           }
         },
         hit(heavy = false) {
           if (!throttle('hit', 45)) return;
-          tone(heavy ? 140 : 210, 90, 0.07, 'square', heavy ? 0.11 : 0.07);
+          playAtlas(heavy ? 'crate_crack' : 'click', heavy ? 0.30 : 0.18, heavy ? 0.92 : 1.15, 0.06);
+          tone(heavy ? 140 : 210, 90, 0.07, 'square', heavy ? 0.10 : 0.06);
         },
         boom(big = false) {
           if (!throttle('boom', 70)) return;
-          noise(big ? 0.34 : 0.18, big ? 380 : 520, big ? 0.30 : 0.18);
-          tone(big ? 130 : 180, 42, big ? 0.32 : 0.16, 'sawtooth', big ? 0.24 : 0.15);
+          playAtlas(big ? 'talisman_blast' : 'powerup_blast', big ? 0.52 : 0.36, big ? 0.96 : 1.05, 0.05);
+          noise(big ? 0.34 : 0.18, big ? 380 : 520, big ? 0.26 : 0.15);
+          tone(big ? 130 : 180, 42, big ? 0.32 : 0.16, 'sawtooth', big ? 0.20 : 0.13);
         },
         chomp() {
           if (!throttle('chomp', 240)) return;
@@ -2388,21 +2644,49 @@
           tone(160, 110, 0.06, 'square', 0.08);
         },
         cart() {
-          tone(220, 460, 0.16, 'sawtooth', 0.20);
-          noise(0.32, 480, 0.20, 0.06);
+          playAtlas('powerup_blast', 0.48, 0.9, 0.03);
+          tone(220, 480, 0.20, 'sawtooth', 0.19);
+          tone(330, 660, 0.18, 'triangle', 0.12, 0.06);
+          noise(0.32, 520, 0.18, 0.06);
+        },
+        dodge() {
+          if (!throttle('dodge', 90)) return;
+          playAtlas('wand_spell', 0.42, 1.45, 0.05);
+          noise(0.16, 1600, 0.18);
+          tone(760, 240, 0.16, 'sine', 0.14);
+        },
+        decree() {
+          if (!throttle('decree', 120)) return;
+          playAtlas('chess_clack', 0.40, 1.25, 0.04);
+          tone(880, 660, 0.14, 'triangle', 0.14);
+          tone(1174.66, 987.77, 0.12, 'sine', 0.09, 0.06);
+        },
+        rage() {
+          if (!throttle('rage', 180)) return;
+          playAtlas('crate_crack', 0.46, 0.72, 0.04);
+          tone(165, 88, 0.28, 'sawtooth', 0.20);
+          noise(0.24, 420, 0.18, 0.03);
+        },
+        nagini() {
+          playAtlas('talisman_blast', 0.50, 0.78, 0.02);
+          noise(0.38, 2200, 0.20);
+          tone(210, 92, 0.42, 'sawtooth', 0.20);
         },
         wave(isBoss = false) {
           if (isBoss) {
-            tone(196, 146.83, 0.42, 'sawtooth', 0.24);
-            tone(146.83, 110, 0.50, 'sawtooth', 0.24, 0.28);
+            playAtlas('talisman_blast', 0.54, 0.82, 0.02);
+            tone(196, 146.83, 0.42, 'sawtooth', 0.22);
+            tone(146.83, 110, 0.50, 'sawtooth', 0.22, 0.28);
           } else {
-            tone(329.63, 440, 0.22, 'triangle', 0.18);
-            tone(440, 523.25, 0.28, 'triangle', 0.18, 0.18);
+            playAtlas('festive_chimes', 0.36, 0.96, 0.03);
+            tone(329.63, 440, 0.22, 'triangle', 0.16);
+            tone(440, 523.25, 0.28, 'triangle', 0.16, 0.18);
           }
         },
         victory() {
+          playAtlas('fanfare_win', 0.55, 1.0, 0.0);
           [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            tone(f, f, 0.34, 'triangle', 0.22, i * 0.11);
+            tone(f, f, 0.34, 'triangle', 0.18, i * 0.11);
           });
         },
         defeat() {
@@ -2520,11 +2804,11 @@
       const isNarrowEmbed = IS_EMBED && layout.w <= 560;
       const padX = IS_EMBED ? 1 : Math.max(6, Math.round(layout.w * 0.012));
       const padTop = IS_EMBED
-        ? 3
-        : Math.max(14, Math.round(layout.h * 0.055));
+        ? 4
+        : Math.max(18, Math.round(layout.h * 0.085));
       const padBot = IS_EMBED
         ? 3
-        : Math.max(10, Math.round(layout.h * 0.035));
+        : Math.max(12, Math.round(layout.h * 0.045));
 
       const availW = layout.w - padX * 2;
       const availH = layout.h - padTop - padBot;
@@ -2599,7 +2883,122 @@
       const lawnRight = boardX + COLS * tileW + hedgeW;
       const lawnTop = boardY;
       const lawnBot = boardY + ROWS * tileH;
+      const boardW = COLS * tileW;
+      const boardH = ROWS * tileH;
 
+      const bgImg = sprites.bg_greenhouse_lawn;
+      const hasGreenhouseBg = Boolean(bgImg && bgImg.complete && bgImg.naturalWidth > 0);
+
+      if (hasGreenhouseBg) {
+        // 1a. Exact lawn-aligned Hogwarts Herbology Greenhouse Lawn pass!
+        // Maps the illustrated 5-row grass clearing (x: 0.188..0.806, y: 0.210..0.900)
+        // directly onto the interactive 5x9 play grid so the cottage stone veranda sits under
+        // the Flying Ford Anglia bays, glasshouse beams frame the top, and Forbidden Forest frames the right!
+        const lawnX0 = 0.188;
+        const lawnX1 = 0.806;
+        const lawnY0 = 0.210;
+        const lawnY1 = 0.900;
+        const drawW = boardW / (lawnX1 - lawnX0);
+        const drawH = boardH / (lawnY1 - lawnY0);
+        const drawX = boardX - drawW * lawnX0;
+        const drawY = boardY - drawH * lawnY0;
+
+        // Seamless edge-extension backdrop for tall portrait / ultrawide letterbox bands
+        // (avoids any double-roof or double-curb artifact while staying cohesive with conservatory tones!)
+        const topBandGrad = c.createLinearGradient(0, 0, 0, Math.max(1, drawY + 24));
+        topBandGrad.addColorStop(0, '#2a1d11');
+        topBandGrad.addColorStop(0.55, '#46311c');
+        topBandGrad.addColorStop(1, '#314923');
+        c.fillStyle = topBandGrad;
+        c.fillRect(0, 0, w, Math.max(0, drawY + 24));
+
+        const botStart = Math.max(0, drawY + drawH - 24);
+        const botBandGrad = c.createLinearGradient(0, botStart, 0, h);
+        botBandGrad.addColorStop(0, '#362312');
+        botBandGrad.addColorStop(0.45, '#2b1a0d');
+        botBandGrad.addColorStop(1, '#1c1008');
+        c.fillStyle = botBandGrad;
+        c.fillRect(0, botStart, w, Math.max(0, h - botStart));
+
+        c.save();
+        c.globalAlpha = 0.98;
+        c.drawImage(bgImg, drawX, drawY, drawW, drawH);
+        c.restore();
+
+        // Soft top/bottom seam feathering whenever viewport is taller than the painted greenhouse plate
+        if (drawY > 2) {
+          const topFade = c.createLinearGradient(0, drawY - 4, 0, drawY + 22);
+          topFade.addColorStop(0, 'rgba(42, 29, 17, 0.95)');
+          topFade.addColorStop(1, 'rgba(42, 29, 17, 0)');
+          c.fillStyle = topFade;
+          c.fillRect(0, Math.max(0, drawY - 4), w, 26);
+        }
+        if (drawY + drawH < h - 2) {
+          const botEdge = drawY + drawH;
+          const botFade = c.createLinearGradient(0, botEdge - 20, 0, botEdge + 4);
+          botFade.addColorStop(0, 'rgba(43, 26, 13, 0)');
+          botFade.addColorStop(1, 'rgba(43, 26, 13, 0.96)');
+          c.fillStyle = botFade;
+          c.fillRect(0, Math.max(0, botEdge - 20), w, 24);
+        }
+
+        // Subtle warm stone curb accent separating Ford Anglia veranda & 5x9 lawn
+        c.fillStyle = 'rgba(78, 40, 18, 0.55)';
+        c.fillRect(boardX - 4, lawnTop - 1, 4, boardH + 2);
+        c.fillStyle = 'rgba(244, 198, 104, 0.58)';
+        c.fillRect(boardX - 2, lawnTop - 1, 1.5, boardH + 2);
+
+        // 2. Crisp translucent 5x9 checkerboard grid overlay over the illustrated grass
+        // Keeps the painterly Hogwarts Greenhouse lawn breathing through while guaranteeing
+        // unmistakable tile clarity & PopCap PvZ 2 readability!
+        for (let r = 0; r < ROWS; r++) {
+          for (let col = 0; col < COLS; col++) {
+            const x = boardX + col * tileW;
+            const y = boardY + r * tileH;
+            const alt = (r + col) % 2 === 0;
+            c.fillStyle = alt ? 'rgba(222, 252, 148, 0.14)' : 'rgba(28, 72, 20, 0.14)';
+            c.fillRect(x, y, tileW + 0.5, tileH + 0.5);
+
+            // Delicate sunlit top highlight & crisp subtle tile boundary
+            c.fillStyle = 'rgba(255, 252, 224, 0.08)';
+            c.fillRect(x + 1, y + 1, tileW - 2, 1.5);
+            c.strokeStyle = 'rgba(28, 56, 16, 0.20)';
+            c.lineWidth = 1;
+            c.strokeRect(x + 0.5, y + 0.5, tileW - 1, tileH - 1);
+
+            // Subtle clover & daisy accents on alternating meadow tiles
+            const h1 = hash2(col * 3 + 1, r * 5 + 2);
+            const h2 = hash2(col * 7 + 4, r * 2 + 9);
+            const h3 = hash2(col * 11 + 3, r * 7 + 5);
+            if (h1 > 0.68) {
+              const fx = x + tileW * (0.18 + h2 * 0.64);
+              const fy = y + tileH * (0.20 + h3 * 0.58);
+              c.fillStyle = h2 > 0.45 ? 'rgba(255, 246, 184, 0.72)' : 'rgba(255, 252, 240, 0.68)';
+              for (let p = 0; p < 4; p++) {
+                const pa = (p * Math.PI) / 2;
+                c.beginPath();
+                c.arc(fx + Math.cos(pa) * 1.9, fy + Math.sin(pa) * 1.9, 1.35, 0, Math.PI * 2);
+                c.fill();
+              }
+              c.fillStyle = '#e59a16';
+              c.beginPath();
+              c.arc(fx, fy, 1.2, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        }
+
+        // Warm diagonal conservatory glasshouse sunbeam wash across top-left lawn
+        const glassGlow = c.createLinearGradient(0, 0, w * 0.62, h * 0.55);
+        glassGlow.addColorStop(0, 'rgba(255, 244, 184, 0.16)');
+        glassGlow.addColorStop(0.55, 'rgba(255, 238, 168, 0.05)');
+        glassGlow.addColorStop(1, 'rgba(255, 238, 168, 0)');
+        c.fillStyle = glassGlow;
+        c.fillRect(0, 0, w, h);
+        return;
+      }
+
+      // Fallback procedural Hang Sóc meadow rendered while bg_greenhouse_lawn.webp loads
       // 1b. Hiên Đá Hang Sóc (Warm Weasley Cottage Flagstone Veranda on left)
       const apronGrad = c.createLinearGradient(lawnLeft, 0, boardX, 0);
       apronGrad.addColorStop(0, '#6a4b32');
@@ -2834,9 +3233,10 @@
       // Grid: 5x9 array of plant objects or null
       grid: [],
       cooldowns: {}, // seedId -> remaining seconds
-      carts: [],     // 5 Apple Carts
+      carts: [],     // 5 Flying Ford Anglia row sweepers
       invaders: [],
       projectiles: [],
+      decrees: [],   // Umbridge flying pink-gold Educational Decree stamps
       orbs: [],      // sun & plantfood drops
       particles: [],
       rings: [],
@@ -3023,6 +3423,7 @@
 
       state.invaders = [];
       state.projectiles = [];
+      state.decrees = [];
       state.orbs = [];
       state.particles = [];
       state.rings = [];
@@ -3064,6 +3465,8 @@
         altToggle: false, // for Thermal Nova alternating Fire / Frost
         overdrive: 0,     // remaining seconds of Overdrive
         overdriveShotTimer: 0,
+        decreeSlowTimer: 0, // Umbridge Educational Decree -35% cooldown slow timer
+        decreeCasterUid: 0,
       };
     }
 
@@ -3332,6 +3735,85 @@
       });
     }
 
+    function clearDecreesFromCaster(casterUid) {
+      if (!casterUid) return;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const pl = state.grid[r][c];
+          if (pl && pl.decreeCasterUid === casterUid) {
+            pl.decreeSlowTimer = 0;
+            pl.decreeCasterUid = 0;
+          }
+        }
+      }
+      for (let i = state.decrees.length - 1; i >= 0; i--) {
+        if (state.decrees[i].casterUid === casterUid) {
+          state.decrees.splice(i, 1);
+        }
+      }
+    }
+
+    function checkBossSummonNagini(z) {
+      if (!z || !z.isBoss || z.dead || z.summonedNagini) return;
+      if (z.hp <= 0 || z.hp > z.maxHp * 0.5) return;
+      z.summonedNagini = true;
+
+      // Pick an adjacent lane (preferring the less crowded adjacent lane)
+      const adjRows = [z.row - 1, z.row + 1].filter((r) => r >= 0 && r < ROWS);
+      let adjRow = adjRows.length ? adjRows[0] : z.row;
+      if (adjRows.length === 2) {
+        let c0 = 0;
+        let c1 = 0;
+        for (const inv of state.invaders) {
+          if (inv.dead) continue;
+          if (inv.row === adjRows[0]) c0++;
+          else if (inv.row === adjRows[1]) c1++;
+        }
+        adjRow = c0 < c1 ? adjRows[0] : c1 < c0 ? adjRows[1] : adjRows[Math.random() < 0.5 ? 0 : 1];
+      }
+
+      const spawnCol = Math.min(COLS + 0.15, Math.max(0.85, z.col + 0.16));
+      spawnInvader({
+        type: 'nagini',
+        row: adjRow,
+        col: spawnCol,
+        customHp: 260,
+        hasPlantFood: false,
+      });
+
+      addRing(z.col, z.row + 0.48, 1.45, '#58ff9a', 4.2, 0.52);
+      addRing(spawnCol, adjRow + 0.48, 1.15, '#38e880', 3.5, 0.46);
+      spawnParticles(z.col, z.row + 0.42, 18, '#58ff9a', 2.4, 4.4, 0.58);
+      spawnParticles(spawnCol, adjRow + 0.42, 18, '#20b45c', 2.2, 4.2, 0.55);
+      addFloat(z.col, z.row + 0.12, '🐍 TRIỆU HỒI NAGINI!', '#76ffaa', 16, 1.5);
+      state.waveBannerText = '🐍 VOLDEMORT TRIỆU HỒI NAGINI!';
+      state.waveBannerTimer = 3.0;
+      addShake(7.5, 0.36);
+      sfx.nagini();
+      announce('Chúa Tể Voldemort triệu hồi Rắn Nagini!');
+    }
+
+    function checkArmorPhaseBreak(z) {
+      if (!z || z.dead || z.armorBroken) return;
+      if ((z.type === 'bucket' || z.type === 'barrel') && z.hp <= z.maxHp * 0.42) {
+        z.armorBroken = true;
+        if (z.type === 'bucket') {
+          clearDecreesFromCaster(z.uid);
+          spawnParticles(z.col, z.row + 0.35, 14, '#ff7ec4', 2.4, 4.5, 0.6);
+          spawnParticles(z.col, z.row + 0.35, 8, '#ffd86b', 2.1, 3.8, 0.5);
+          addFloat(z.col, z.row + 0.14, '💥 VỠ KHIÊN SẮC LỆNH!', '#ffb6e0', 13, 1.25);
+          sfx.hit(true);
+        } else {
+          spawnParticles(z.col, z.row + 0.35, 16, '#ff4824', 2.6, 4.8, 0.62);
+          spawnParticles(z.col, z.row + 0.35, 8, '#ffd088', 2.1, 3.6, 0.52);
+          addRing(z.col, z.row + 0.45, 0.95, '#ff4028', 3.5, 0.38);
+          addFloat(z.col, z.row + 0.12, '🐺 CUỒNG NỘ MA SÓI!', '#ff6248', 14, 1.35);
+          addShake(3.2, 0.16);
+          sfx.rage();
+        }
+      }
+    }
+
     function damageInvader(z, amount, element = 'normal') {
       if (z.dead) return;
       z.hp -= amount;
@@ -3352,17 +3834,10 @@
       }
 
       // Visual shield/rage phase burst (Umbridge Ministry Decree barrier / Fenrir werewolf frenzy)
-      if (!z.armorBroken && (z.type === 'bucket' || z.type === 'barrel') && z.hp <= z.maxHp * 0.42) {
-        z.armorBroken = true;
-        if (z.type === 'bucket') {
-          spawnParticles(z.col, z.row + 0.35, 14, '#ff7ec4', 2.4, 4.5, 0.6);
-          spawnParticles(z.col, z.row + 0.35, 8, '#ffd86b', 2.1, 3.8, 0.5);
-        } else {
-          spawnParticles(z.col, z.row + 0.35, 14, '#ff6834', 2.5, 4.6, 0.6);
-          spawnParticles(z.col, z.row + 0.35, 8, '#a6b8cc', 2.0, 3.6, 0.5);
-        }
-        sfx.hit(true);
-      }
+      checkArmorPhaseBreak(z);
+
+      // Voldemort <= 50% HP summons Nagini on an adjacent lane!
+      checkBossSummonNagini(z);
 
       if (z.hp <= 0) {
         killInvader(z);
@@ -3372,6 +3847,9 @@
     function killInvader(z) {
       if (z.dead) return;
       z.dead = true;
+      if (z.type === 'bucket') {
+        clearDecreesFromCaster(z.uid);
+      }
       state.score += z.score;
       syncScoreToParent(false);
       spawnParticles(z.col, z.row + 0.45, z.isBoss ? 38 : 14, z.isBoss ? '#6effa2' : '#2c3d38', z.isBoss ? 3.5 : 2.2, z.isBoss ? 5.5 : 4.2, 0.68);
@@ -3417,11 +3895,13 @@
        ===================================================================== */
     function spawnInvader(spec) {
       const def = INVADER_TYPES[spec.type];
-      // Choose row fairly (avoid piling all on 1 lane early)
-      let row = Math.floor(Math.random() * ROWS);
+      // Choose row fairly (or honor explicit summon row for Nagini!)
+      let row = Number.isInteger(spec.row)
+        ? Math.max(0, Math.min(ROWS - 1, spec.row))
+        : Math.floor(Math.random() * ROWS);
       if (spec.type === 'boss') {
         row = 2; // Center lane dramatic entrance!
-      } else if (state.invaders.length > 0 && Math.random() < 0.65) {
+      } else if (!Number.isInteger(spec.row) && state.invaders.length > 0 && Math.random() < 0.65) {
         // Favor lanes with fewest invaders
         const laneCounts = [0, 0, 0, 0, 0];
         for (const z of state.invaders) if (!z.dead) laneCounts[z.row]++;
@@ -3438,15 +3918,20 @@
         name: def.name,
         isBoss: Boolean(def.isBoss),
         row,
-        col: COLS + 0.45,
+        col: typeof spec.col === 'number' ? spec.col : COLS + 0.45,
         hp: maxHp,
         maxHp,
-        speed: def.speed * (0.94 + Math.random() * 0.12),
+        speed: spec.type === 'nagini' ? def.speed : def.speed * (0.94 + Math.random() * 0.12),
         dps: def.dps,
         score: def.score,
         scale: def.scale,
         hasPlantFood: Boolean(spec.hasPlantFood),
         armorBroken: false,
+        hasDodged: false,       // Bellatrix one-time Độn Thổ smoke blink
+        blinkAlpha: 0,
+        decreeTimer: spec.type === 'bucket' ? 4.8 : 0, // Umbridge Sắc Lệnh Giáo Dục every 4.8s
+        summonedNagini: false,  // Voldemort Boss <= 50% HP Nagini summon
+        wolfsbaneFloatCd: 0,
         walkPhase: Math.random() * Math.PI * 2,
         lastStepIdx: 0,
         eating: false,
@@ -3560,6 +4045,10 @@
           if (p.sunAnim > 0) p.sunAnim = Math.max(0, p.sunAnim - dt);
           if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
           if (p.biteSunCd > 0) p.biteSunCd = Math.max(0, p.biteSunCd - dt);
+          if (p.decreeSlowTimer > 0) {
+            p.decreeSlowTimer = Math.max(0, p.decreeSlowTimer - dt);
+            if (p.decreeSlowTimer <= 0) p.decreeCasterUid = 0;
+          }
 
           // Active Overdrive 3s hyper-mode
           if (p.overdrive > 0) {
@@ -3571,9 +4060,12 @@
             continue;
           }
 
+          // Dolores Umbridge Sắc Lệnh Giáo Dục slows plant cooldown rate by 35% (0.65x)
+          const plantDt = p.decreeSlowTimer > 0 ? dt * 0.65 : dt;
+
           // Passive Sun Producers (Sunflower, Sunshooter, Solar-Nut, Solar Phoenix)
           if (p.type === 'sunflower') {
-            p.actionTimer -= dt;
+            p.actionTimer -= plantDt;
             if (p.actionTimer <= 0) {
               p.actionTimer = 10.2;
               p.popScale = 1.18;
@@ -3581,7 +4073,7 @@
               spawnOrb('sun', c + 0.5, r + 0.38, c + 0.5 + (Math.random() - 0.5) * 0.7, r + 0.62, 25);
             }
           } else if (p.type === 'sunshooter' || p.type === 'solar_nut' || p.type === 'solar_phoenix') {
-            p.sunTimer -= dt;
+            p.sunTimer -= plantDt;
             if (p.sunTimer <= 0) {
               p.sunTimer = p.type === 'sunshooter' ? 9.2 : p.type === 'solar_nut' ? 10.5 : 9.4;
               p.popScale = 1.16;
@@ -3595,7 +4087,7 @@
 
           // Burst follow-up shots (Sunshooter & Twin-Gatling)
           if (p.burstLeft > 0) {
-            p.burstTimer -= dt;
+            p.burstTimer -= plantDt;
             if (p.burstTimer <= 0) {
               p.burstLeft--;
               p.burstTimer = 0.11;
@@ -3612,16 +4104,18 @@
           }
 
           // Offensive & Special Plant Actions
-          updatePlantCombat(p, dt);
+          updatePlantCombat(p, plantDt);
         }
       }
 
-      // 5. Update Apple Carts (Xe Đẩy Táo — Lane Sweepers)
+      // 5. Update Flying Ford Anglia Row Sweepers
       for (const cart of state.carts) {
         if (cart.state === 'running') {
           cart.col += dt * 7.8;
           cart.wheelRot += dt * 22;
-          spawnParticles(cart.col - 0.25, cart.row + 0.65, 1, '#f4c668', 1.1, 3.2, 0.28);
+          // Enchanted blue-gold magical exhaust sparks streaming from tailpipe!
+          spawnParticles(cart.col - 0.38, cart.row + 0.58, 2, '#58f0ff', 1.5, 3.6, 0.32);
+          spawnParticles(cart.col - 0.42, cart.row + 0.56, 1, '#ffe484', 1.3, 3.2, 0.30);
           for (const z of state.invaders) {
             if (!z.dead && z.row === cart.row && Math.abs(z.col - cart.col) < 0.72) {
               killInvader(z);
@@ -3649,6 +4143,33 @@
         for (const z of state.invaders) {
           if (z.dead || z.row !== pr.row || pr.hitSet.has(z.uid)) continue;
           if (Math.abs(z.col - pr.col) < 0.42) {
+            // Bellatrix Lestrange one-time Độn Thổ blink forward (0.65 cols, clamped safely outside plants)!
+            const isSingleTargetProj =
+              pr.kind === 'pea' || pr.kind === 'solar' || pr.kind === 'ice' || pr.kind === 'fire';
+            if (z.type === 'sprinter' && !z.hasDodged && z.stunTimer <= 0 && isSingleTargetProj) {
+              z.hasDodged = true;
+              pr.hitSet.add(z.uid);
+              const oldCol = z.col;
+              let targetCol = Math.max(0.28, oldCol - 0.65);
+              for (let c = 0; c < COLS; c++) {
+                if (state.grid[z.row][c] && c + 0.5 <= oldCol + 0.05) {
+                  const safeFront = c + 0.88;
+                  if (targetCol < safeFront) {
+                    targetCol = Math.max(targetCol, Math.min(oldCol, safeFront));
+                  }
+                }
+              }
+              z.col = targetCol;
+              z.blinkAlpha = 0.36;
+              addRing(oldCol, z.row + 0.48, 0.62, '#4effa0', 2.8, 0.32);
+              addRing(targetCol, z.row + 0.48, 0.72, '#1a2f26', 3.2, 0.34);
+              spawnParticles(oldCol, z.row + 0.45, 14, '#182420', 2.1, 4.4, 0.50);
+              spawnParticles(oldCol, z.row + 0.45, 10, '#4aff9e', 2.2, 3.6, 0.46);
+              spawnParticles(targetCol, z.row + 0.45, 12, '#4aff9e', 2.0, 3.8, 0.46);
+              addFloat(targetCol, z.row + 0.14, '✦ ĐỘN THỔ!', '#6effaa', 14, 1.15);
+              sfx.dodge();
+              continue;
+            }
             pr.hitSet.add(z.uid);
             handleProjectileHit(pr, z);
             pr.pierce--;
@@ -3661,6 +4182,33 @@
         if (consumed) state.projectiles.splice(i, 1);
       }
 
+      // 6b. Update Umbridge Floating Educational Decree Stamps
+      for (let i = state.decrees.length - 1; i >= 0; i--) {
+        const dec = state.decrees[i];
+        dec.t += dt / dec.dur;
+        if (dec.t >= 1) {
+          state.decrees.splice(i, 1);
+          const caster = state.invaders.find((inv) => inv.uid === dec.casterUid && !inv.dead && !inv.armorBroken);
+          if (!caster) continue;
+          let targetPlant = null;
+          for (let c = 0; c < COLS; c++) {
+            const cand = state.grid[dec.targetRow] && state.grid[dec.targetRow][c];
+            if (cand && cand.uid === dec.targetUid) {
+              targetPlant = cand;
+              break;
+            }
+          }
+          if (targetPlant) {
+            targetPlant.decreeSlowTimer = 3.2;
+            targetPlant.decreeCasterUid = dec.casterUid;
+            addRing(targetPlant.col + 0.5, targetPlant.row + 0.5, 0.68, '#ff92ce', 2.8, 0.36);
+            spawnParticles(targetPlant.col + 0.5, targetPlant.row + 0.38, 10, '#ffb4e0', 1.7, 3.4, 0.45);
+            spawnParticles(targetPlant.col + 0.5, targetPlant.row + 0.38, 6, '#ffe082', 1.5, 3.0, 0.42);
+            addFloat(targetPlant.col + 0.5, targetPlant.row + 0.18, '📜 SẮC LỆNH -35%!', '#ffb8e2', 12, 1.15);
+          }
+        }
+      }
+
       // 7. Update Invaders
       for (let i = state.invaders.length - 1; i >= 0; i--) {
         const z = state.invaders[i];
@@ -3670,6 +4218,8 @@
         }
         if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
         if (z.bossSlamAnim > 0) z.bossSlamAnim = Math.max(0, z.bossSlamAnim - dt);
+        if (z.blinkAlpha > 0) z.blinkAlpha = Math.max(0, z.blinkAlpha - dt);
+        if (z.wolfsbaneFloatCd > 0) z.wolfsbaneFloatCd = Math.max(0, z.wolfsbaneFloatCd - dt);
         if (z.chillTimer > 0) {
           z.chillTimer = Math.max(0, z.chillTimer - dt);
           if (z.chillTimer <= 0) z.chillFactor = 1;
@@ -3680,6 +4230,8 @@
           if (Math.random() < dt * 8) {
             spawnParticles(z.col, z.row + 0.35, 1, '#ff7722', 0.9, 3.2, 0.3);
           }
+          checkArmorPhaseBreak(z);
+          checkBossSummonNagini(z);
           if (z.hp <= 0) {
             killInvader(z);
             state.invaders.splice(i, 1);
@@ -3692,6 +4244,47 @@
         }
 
         const speedScale = z.chillTimer > 0 ? z.chillFactor : 1;
+        // Fenrir Greyback Cuồng Nộ Ma Sói: +35% speed & bite rate once armorBroken (hp <= 42%)!
+        const rageMult = (z.type === 'barrel' && z.armorBroken) ? 1.35 : 1;
+        if (rageMult > 1 && Math.random() < dt * 7) {
+          spawnParticles(z.col, z.row + 0.42, 1, '#ff3b24', 1.1, 3.0, 0.28);
+        }
+
+        // Dolores Umbridge active ability: while Decree Shield intact (!armorBroken),
+        // every 4.8s fires a pink-gold Sắc Lệnh Giáo Dục stamp onto the nearest plant in her row!
+        if (z.type === 'bucket' && !z.armorBroken && z.col < COLS + 0.1) {
+          z.decreeTimer -= dt * speedScale;
+          if (z.decreeTimer <= 0) {
+            let nearest = null;
+            let bestDist = Infinity;
+            for (let c = 0; c < COLS; c++) {
+              const cand = state.grid[z.row][c];
+              if (!cand) continue;
+              const dist = Math.abs((c + 0.5) - z.col);
+              if (dist < bestDist) {
+                bestDist = dist;
+                nearest = cand;
+              }
+            }
+            if (nearest) {
+              z.decreeTimer = 4.8;
+              state.decrees.push({
+                casterUid: z.uid,
+                targetUid: nearest.uid,
+                row: z.row,
+                startCol: z.col - 0.14,
+                targetCol: nearest.col + 0.5,
+                targetRow: nearest.row,
+                t: 0,
+                dur: 0.42,
+              });
+              spawnParticles(z.col - 0.1, z.row + 0.35, 8, '#ff98d2', 1.8, 3.4, 0.4);
+              sfx.decree();
+            } else {
+              z.decreeTimer = 0.65;
+            }
+          }
+        }
 
         // Check plant directly blocking invader
         const checkCol = Math.floor(z.col - 0.16);
@@ -3705,8 +4298,8 @@
 
         if (blocker) {
           z.eating = true;
-          z.biteTimer += dt * speedScale;
-          const biteDamage = z.dps * speedScale * dt;
+          z.biteTimer += dt * speedScale * rageMult;
+          const biteDamage = z.dps * speedScale * rageMult * dt;
           applyDamageToPlant(blocker, biteDamage, z);
           if (z.biteTimer >= 0.45) {
             z.biteTimer = 0;
@@ -3724,10 +4317,10 @@
           }
         } else {
           z.eating = false;
-          z.col -= z.speed * speedScale * dt;
+          z.col -= z.speed * speedScale * rageMult * dt;
           // Lock walk-cycle cadence strictly to ground travel speed so boots never ice-skate!
-          const strideRate = z.type === 'sprinter' ? 13.5 : z.isBoss ? 14.0 : 15.2;
-          z.walkPhase += dt * z.speed * speedScale * strideRate;
+          const strideRate = z.type === 'sprinter' ? 13.5 : z.type === 'nagini' ? 16.0 : z.isBoss ? 14.0 : 15.2;
+          z.walkPhase += dt * z.speed * speedScale * rageMult * strideRate;
           const stepIdx = Math.floor(z.walkPhase / Math.PI);
           if (stepIdx !== z.lastStepIdx) {
             z.lastStepIdx = stepIdx;
@@ -3736,7 +4329,7 @@
                 z.col + 0.12,
                 z.row + 0.84,
                 z.isBoss ? 3 : 1,
-                z.isBoss ? '#c69a63' : '#d8f09c',
+                z.type === 'nagini' ? '#58ff9a' : z.isBoss ? '#c69a63' : '#d8f09c',
                 z.isBoss ? 1.4 : 0.7,
                 z.isBoss ? 3.2 : 2.0,
                 0.28
@@ -3761,15 +4354,15 @@
           }
         }
 
-        // Left-edge Apple Cart trigger OR House breach (Game Over)
+        // Left-edge Flying Ford Anglia trigger OR House breach (Game Over)
         if (z.col <= 0.05) {
           const cart = state.carts[z.row];
           if (cart && cart.state === 'ready') {
             cart.state = 'running';
             sfx.cart();
             addShake(6, 0.28);
-            addFloat(0.6, z.row + 0.35, '🍎 XE ĐẨY TÁO XUẤT KÍCH!', '#ffe484', 14);
-            announce(`Xe Đẩy Táo hàng ${z.row + 1} xuất kích!`);
+            addFloat(0.75, z.row + 0.35, '🚗 XE BAY FORD ANGLIA XUẤT KÍCH!', '#8cf8ff', 14);
+            announce(`Xe Bay Ford Anglia hàng ${z.row + 1} xuất kích!`);
           } else if (z.col <= -0.35) {
             finishGame(false);
             return;
@@ -4076,12 +4669,26 @@
     }
 
     function handleProjectileHit(pr, z) {
+      // Canon Wolfsbane Counter: Hoa Sói Độc (snowpea / frost_pea / thermal_ice) deals +50% bonus damage vs Fenrir Greyback!
+      const isWolfsbaneCounter =
+        z.type === 'barrel' &&
+        (pr.kind === 'ice' || pr.kind === 'frost_pierce' || pr.kind === 'thermal_ice');
+      const hitDmg = isWolfsbaneCounter ? Math.round(pr.dmg * 1.5) : pr.dmg;
+
+      if (isWolfsbaneCounter) {
+        spawnParticles(z.col, z.row + 0.4, 8, '#a4f4ff', 2.0, 3.8, 0.44);
+        if (z.wolfsbaneFloatCd <= 0) {
+          z.wolfsbaneFloatCd = 0.35;
+          addFloat(z.col, z.row + 0.14, '🐺 KHẮC CHẾ +50%!', '#9cf4ff', 13, 1.15);
+        }
+      }
+
       if (pr.kind === 'thermal_fire' || pr.kind === 'thermal_ice') {
         const oppositeTriggered =
           (pr.thermal === 'fire' && z.chillTimer > 0) ||
           (pr.thermal === 'ice' && z.burnTimer > 0);
         const elem = pr.thermal === 'fire' ? 'fire' : 'ice';
-        damageInvader(z, pr.dmg, elem);
+        damageInvader(z, hitDmg, elem);
         const bonusDmg = oppositeTriggered ? 92 : pr.splashDmg;
         detonateSplash(z.col, z.row, pr.splash, bonusDmg, elem, oppositeTriggered ? '#94f7ff' : (pr.thermal === 'fire' ? '#ff7c2b' : '#6be3ff'), oppositeTriggered);
         if (oppositeTriggered) {
@@ -4101,27 +4708,27 @@
       }
 
       if (pr.kind === 'fire' || pr.kind === 'pyro') {
-        damageInvader(z, pr.dmg, pr.kind);
+        damageInvader(z, hitDmg, pr.kind);
         detonateSplash(z.col, z.row, pr.splash, pr.splashDmg, pr.kind, '#ff6e20', pr.kind === 'pyro');
         sfx.boom(pr.kind === 'pyro');
         return;
       }
 
       if (pr.kind === 'meteor') {
-        damageInvader(z, pr.dmg, 'pyro');
+        damageInvader(z, hitDmg, 'pyro');
         spawnParticles(z.col, z.row + 0.45, 7, '#ffbe38', 2.0, 3.8, 0.42);
         sfx.hit(true);
         return;
       }
 
       if (pr.kind === 'ice' || pr.kind === 'frost_pierce') {
-        damageInvader(z, pr.dmg, pr.kind);
+        damageInvader(z, hitDmg, pr.kind);
         spawnParticles(z.col, z.row + 0.45, 6, '#7be7ff', 1.6, 3.2, 0.38);
-        sfx.hit(false);
+        sfx.hit(isWolfsbaneCounter);
         return;
       }
 
-      damageInvader(z, pr.dmg, 'normal');
+      damageInvader(z, hitDmg, 'normal');
       spawnParticles(z.col, z.row + 0.45, 5, pr.kind === 'solar' ? '#ffe484' : '#d2f56e', 1.5, 3, 0.34);
       sfx.hit(false);
     }
@@ -4200,7 +4807,7 @@
       uiResScore.textContent = state.score.toLocaleString('vi-VN');
       uiResBest.textContent = bestVal.toLocaleString('vi-VN');
       uiResFusions.textContent = String(state.fusionsCount);
-      uiResExtraLbl.textContent = 'Xe Đẩy Táo còn';
+      uiResExtraLbl.textContent = 'Xe Bay Ford Anglia còn';
       uiResExtraVal.textContent = `${cartsLeft} / ${ROWS}`;
 
       const canGoNext = isWin && state.stage < STAGES.length;
@@ -4256,8 +4863,9 @@
         if (!z.dead) drawInvader(z);
       }
 
-      // 7. Projectiles
+      // 7. Projectiles & Umbridge Educational Decree Stamps
       drawProjectiles();
+      drawDecrees();
 
       // 8. Particles
       drawParticles();
@@ -4380,94 +4988,107 @@
       for (const cart of state.carts) {
         if (cart.state === 'gone') continue;
         const pos = gridToPx(cart.col, cart.row + 0.56);
-        const w = tileW * 0.64;
-        const h = tileH * 0.46;
+        const isRunning = cart.state === 'running';
+        const w = tileW * 0.84;
+        const h = tileH * 0.56;
+        const hoverY = reducedMotion
+          ? 0
+          : Math.sin(state.time * (isRunning ? 14 : 4.2) + cart.row * 1.35) * (isRunning ? 2.4 : 1.8);
+        const tilt = isRunning ? -0.045 : Math.sin(state.time * 2.4 + cart.row) * 0.015;
+
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Ground contact shadow
-        ctx.fillStyle = 'rgba(24, 12, 4, 0.38)';
+        // Soft hover ground contact shadow
+        ctx.fillStyle = isRunning ? 'rgba(18, 42, 48, 0.36)' : 'rgba(24, 14, 6, 0.36)';
         ctx.beginPath();
-        ctx.ellipse(0, h * 0.42, w * 0.58, h * 0.22, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, h * 0.36, w * 0.44, h * 0.16, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Heap of real hand-painted Hang Sóc apples nested inside the oak cart!
-        if (sprites.apple?.complete && sprites.apple.naturalWidth > 0) {
-          const as = h * 0.62;
-          drawSpriteCentered('apple', -w * 0.18, -h * 0.44, as);
-          drawSpriteCentered('apple', w * 0.16, -h * 0.42, as);
-          drawSpriteCentered('apple', 0, -h * 0.52, as * 1.04);
-        } else {
-          const appleColors = ['#c92a22', '#e03c2c', '#e8a815'];
-          for (let i = -1; i <= 1; i++) {
-            ctx.fillStyle = appleColors[i + 1];
-            ctx.beginPath();
-            ctx.arc(i * w * 0.2, -h * 0.42, h * 0.22, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
+        ctx.translate(0, hoverY);
+        ctx.rotate(tilt);
 
-        // Shaded 2.5D Weasley Oak Cart body with horizontal plank grooves
-        const bodyGrad = ctx.createLinearGradient(0, -h * 0.4, 0, h * 0.26);
-        bodyGrad.addColorStop(0, '#96542a');
-        bodyGrad.addColorStop(0.55, '#6b3519');
-        bodyGrad.addColorStop(1, '#3d1c0c');
-        ctx.fillStyle = bodyGrad;
-        ctx.strokeStyle = '#f4c668';
-        ctx.lineWidth = 2;
+        // Glowing magical headlight beam projecting right across the lane!
+        const beamLen = isRunning ? tileW * 2.45 : tileW * 0.72;
+        const beamSpread = isRunning ? h * 0.62 : h * 0.28;
+        const beamStartX = w * 0.34;
+        const beamY = -h * 0.02;
+        const beamGrad = ctx.createLinearGradient(beamStartX, beamY, beamStartX + beamLen, beamY);
+        beamGrad.addColorStop(0, isRunning ? 'rgba(255, 248, 186, 0.68)' : 'rgba(255, 244, 178, 0.32)');
+        beamGrad.addColorStop(0.55, isRunning ? 'rgba(148, 246, 255, 0.26)' : 'rgba(255, 236, 152, 0.10)');
+        beamGrad.addColorStop(1, 'rgba(148, 246, 255, 0)');
+        ctx.fillStyle = beamGrad;
         ctx.beginPath();
-        ctx.roundRect(-w * 0.48, -h * 0.36, w * 0.94, h * 0.58, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        // Plank divider seam + brass studs
-        ctx.strokeStyle = 'rgba(34, 14, 4, 0.55)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.45, -h * 0.08);
-        ctx.lineTo(w * 0.44, -h * 0.08);
-        ctx.stroke();
-
-        // Front brass plow + warm glowing nose lantern
-        ctx.fillStyle = '#f4c668';
-        ctx.strokeStyle = '#381b0c';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(w * 0.43, -h * 0.26);
-        ctx.lineTo(w * 0.65, h * 0.14);
-        ctx.lineTo(w * 0.42, h * 0.20);
+        ctx.moveTo(beamStartX, beamY - h * 0.12);
+        ctx.lineTo(beamStartX + beamLen, beamY - beamSpread);
+        ctx.lineTo(beamStartX + beamLen, beamY + beamSpread);
+        ctx.lineTo(beamStartX, beamY + h * 0.14);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        ctx.fillStyle = '#fff5b8';
-        ctx.beginPath();
-        ctx.arc(w * 0.48, -h * 0.16, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Wooden spoked cart wheels with brass rims
-        for (const wx of [-w * 0.28, w * 0.24]) {
-          ctx.save();
-          ctx.translate(wx, h * 0.24);
-          ctx.rotate(cart.wheelRot);
-          ctx.fillStyle = '#331709';
-          ctx.strokeStyle = '#e5b860';
-          ctx.lineWidth = 2.2;
+        // Blue-gold magical exhaust booster plume when launching!
+        if (isRunning) {
+          const flamePulse = 0.8 + 0.25 * Math.sin(state.time * 38 + cart.row);
+          const plumeLen = w * 0.65 * flamePulse;
+          const exGrad = ctx.createLinearGradient(-w * 0.40, 0, -w * 0.40 - plumeLen, 0);
+          exGrad.addColorStop(0, 'rgba(255, 244, 162, 0.95)');
+          exGrad.addColorStop(0.45, 'rgba(78, 238, 255, 0.78)');
+          exGrad.addColorStop(1, 'rgba(54, 184, 255, 0)');
+          ctx.fillStyle = exGrad;
           ctx.beginPath();
-          ctx.arc(0, 0, h * 0.24, 0, Math.PI * 2);
+          ctx.moveTo(-w * 0.36, -h * 0.06);
+          ctx.lineTo(-w * 0.42 - plumeLen, h * 0.05);
+          ctx.lineTo(-w * 0.36, h * 0.18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Bespoke AI-painted Turquoise Flying Ford Anglia facing RIGHT
+        const carImg = sprites.ford_anglia_mower;
+        if (carImg && carImg.complete && carImg.naturalWidth > 0) {
+          const aspect = carImg.naturalWidth / carImg.naturalHeight;
+          let dw = isRunning ? w * 1.16 : Math.min(w * 1.12, Math.max(24, layout.cartBayW * 0.96));
+          let dh = dw / aspect;
+          if (dh > tileH * 0.74) {
+            dh = tileH * 0.74;
+            dw = dh * aspect;
+          }
+          const shiftX = !isRunning && pos.x - dw * 0.5 < 2 ? (2 - (pos.x - dw * 0.5)) : 0;
+          ctx.drawImage(carImg, shiftX - dw * 0.5, -dh * 0.58, dw, dh);
+        } else {
+          // Graceful turquoise Ford Anglia vector fallback while image loads
+          const bodyGrad = ctx.createLinearGradient(0, -h * 0.4, 0, h * 0.24);
+          bodyGrad.addColorStop(0, '#6ce2d2');
+          bodyGrad.addColorStop(0.55, '#34aba0');
+          bodyGrad.addColorStop(1, '#1c6d68');
+          ctx.fillStyle = bodyGrad;
+          ctx.strokeStyle = '#1b2c2a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-w * 0.46, -h * 0.18, w * 0.92, h * 0.42, 6);
           ctx.fill();
           ctx.stroke();
-          ctx.strokeStyle = '#b07d43';
-          ctx.lineWidth = 1.5;
+          // Cream roof
+          ctx.fillStyle = '#fff5dc';
           ctx.beginPath();
-          ctx.moveTo(-h * 0.18, 0); ctx.lineTo(h * 0.18, 0);
-          ctx.moveTo(0, -h * 0.18); ctx.lineTo(0, h * 0.18);
-          ctx.stroke();
-          ctx.fillStyle = '#ffe694';
-          ctx.beginPath();
-          ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+          ctx.roundRect(-w * 0.30, -h * 0.44, w * 0.52, h * 0.30, 5);
           ctx.fill();
-          ctx.restore();
+          ctx.stroke();
+          // Glowing headlight
+          ctx.fillStyle = '#fff6a6';
+          ctx.beginPath();
+          ctx.arc(w * 0.42, -h * 0.02, 4, 0, Math.PI * 2);
+          ctx.fill();
+          // Vintage wheels
+          for (const wx of [-w * 0.26, w * 0.24]) {
+            ctx.fillStyle = '#262626';
+            ctx.strokeStyle = '#d4d8dc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(wx, h * 0.24, h * 0.20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
         }
 
         ctx.restore();
@@ -4623,22 +5244,80 @@
         ctx.fill();
       }
 
-      // Plant Animated Sprite(s) — root-anchored for lifelike sway, charge-up, shooting & pumpkin cracking!
+      // Plant Animated Sprite(s) — bespoke Fusion sprites with dynamic scale/recoil/glow pulse
+      // (gracefully falling back to dual/triple-sprite animated composite if image not yet loaded!)
+      const bespokeKey = def.tier >= 2 ? `fusion_${p.type}` : null;
+      const bespokeImg = bespokeKey && sprites[bespokeKey]?.complete && sprites[bespokeKey].naturalWidth > 0
+        ? sprites[bespokeKey]
+        : null;
+
       ctx.save();
       ctx.translate(0, footY);
-      ctx.scale(scaleX, scaleY);
-      ctx.rotate(sway);
+      const fireSurge = bespokeImg
+        ? 1 + (p.animFlash > 0 ? Math.sin((p.animFlash / 0.42) * Math.PI) * 0.08 : 0) +
+          (p.sunAnim > 0 ? Math.sin((p.sunAnim / 0.56) * Math.PI) * 0.07 : 0)
+        : 1;
+      ctx.scale(scaleX * fireSurge, scaleY * (2 - fireSurge * 0.96 + 0.04));
+      ctx.rotate(sway + (bespokeImg ? p.recoil * 0.09 : 0));
 
-      if (p.type === 'twin_gatling') {
+      if (bespokeImg) {
+        // Dynamic radiant glow pulse behind bespoke Fusion sprite
+        const glowPulse = 0.5 + 0.5 * Math.sin(state.time * 5.2 + p.uid);
+        const burstGlow = Math.min(1, p.animFlash * 1.8 + p.sunAnim * 1.4 + (p.overdrive > 0 ? 0.5 : 0));
+        const glowR = baseSize * (def.tier >= 3 ? 0.68 : 0.54) * (1 + burstGlow * 0.16);
+        const fGlow = ctx.createRadialGradient(0, -baseSize * 0.42, 4, 0, -baseSize * 0.42, glowR);
+        fGlow.addColorStop(0, def.aura);
+        fGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
+        ctx.save();
+        ctx.globalAlpha = 0.16 + glowPulse * 0.12 + burstGlow * 0.24;
+        ctx.fillStyle = fGlow;
+        ctx.beginPath();
+        ctx.arc(0, -baseSize * 0.42, glowR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const targetH = baseSize * (def.tier >= 3 ? 1.12 : def.tier === 2.5 ? 1.05 : 1.02);
+        const aspect = bespokeImg.naturalWidth / bespokeImg.naturalHeight;
+        let dh = targetH;
+        let dw = dh * aspect;
+        const maxW = tileW * (def.tier >= 3 ? 1.12 : 1.02);
+        if (dw > maxW) {
+          dw = maxW;
+          dh = dw / aspect;
+        }
+        ctx.drawImage(bespokeImg, -dw * 0.5, -dh, dw, dh);
+
+        // Subtle luminous crack feedback on damaged Tank Fusions (inferno_nut / solar_nut / quake_nut)
+        if (def.role === 'wall' || def.role === 'wall_sun') {
+          const hpRatio = p.hp / Math.max(1, p.maxHp);
+          if (hpRatio <= 0.66) {
+            ctx.save();
+            ctx.strokeStyle = hpRatio <= 0.34 ? '#ff4d28' : def.aura;
+            ctx.lineWidth = hpRatio <= 0.34 ? 2.4 : 1.6;
+            ctx.globalAlpha = hpRatio <= 0.34 ? 0.85 : 0.58;
+            ctx.beginPath();
+            ctx.moveTo(-dw * 0.14, -dh * 0.64);
+            ctx.lineTo(-dw * 0.04, -dh * 0.46);
+            ctx.lineTo(-dw * 0.10, -dh * 0.30);
+            if (hpRatio <= 0.34) {
+              ctx.moveTo(dw * 0.16, -dh * 0.58);
+              ctx.lineTo(dw * 0.06, -dh * 0.40);
+              ctx.lineTo(dw * 0.14, -dh * 0.24);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      } else if (p.type === 'twin_gatling') {
         drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 0), 'peashooter', -baseSize * 0.16, -baseSize * 0.04, baseSize * 0.80);
         drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 1), 'peashooter', baseSize * 0.18, 0, baseSize * 0.80);
       } else if (p.type === 'solar_phoenix') {
-        // Tier 3 Titan: Animated Flutterby Bush + Fire Seed Bush + Venomous Tentacula core
+        // Tier 3 Titan fallback: Animated Flutterby Bush + Fire Seed Bush + Venomous Tentacula core
         drawSpriteBottomByHeight(resolvePlantSpriteKey('sunflower', p, 0), 'sunflower', -baseSize * 0.18, -baseSize * 0.10, baseSize * 0.74);
         drawSpriteBottomByHeight(resolvePlantSpriteKey('fireflower', p, 1), 'fireflower', baseSize * 0.20, -baseSize * 0.08, baseSize * 0.74);
         drawSpriteBottomByHeight(resolvePlantSpriteKey('peashooter', p, 2), 'peashooter', 0, baseSize * 0.02, baseSize * 0.78);
       } else if (def.sprites.length === 2) {
-        // Tier 2 Dual-Sprite Animated Composite
+        // Tier 2 Dual-Sprite Animated Composite fallback
         const s0 = def.sprites[0];
         const s1 = def.sprites[1];
         drawSpriteBottomByHeight(resolvePlantSpriteKey(s0, p, 0), s0, -baseSize * 0.14, 0, baseSize * 0.82);
@@ -4665,6 +5344,48 @@
         ctx.fill();
       }
       ctx.restore();
+
+      // Dolores Umbridge Educational Decree -35% Slow Ribbon Badge!
+      if (p.decreeSlowTimer > 0) {
+        const dp = 0.5 + 0.5 * Math.sin(state.time * 7.5 + p.uid);
+        ctx.save();
+        // Soft rose-pink decree veil
+        ctx.strokeStyle = `rgba(255, 148, 206, ${0.55 + dp * 0.32})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.ellipse(0, baseSize * 0.24, baseSize * 0.40, baseSize * 0.14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Tiny pink-gold ribbon badge at top-left of slowed plant
+        const rx = -baseSize * 0.34;
+        const ry = -baseSize * 0.34;
+        // Ribbon tails
+        ctx.fillStyle = '#e56eb2';
+        ctx.beginPath();
+        ctx.moveTo(rx - 4, ry + 5);
+        ctx.lineTo(rx - 6, ry + 13);
+        ctx.lineTo(rx - 1, ry + 10);
+        ctx.lineTo(rx + 2, ry + 13);
+        ctx.lineTo(rx + 4, ry + 5);
+        ctx.closePath();
+        ctx.fill();
+        // Pink-gold wax seal badge
+        ctx.fillStyle = '#ff98d2';
+        ctx.strokeStyle = '#ffe282';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#5a123a';
+        ctx.font = '800 8.5px "Be Vietnam Pro", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('📜', rx, ry + 0.5);
+        ctx.restore();
+      }
 
       // Fusion Tier Crown / Star Badge
       if (def.tier >= 2) {
@@ -4720,7 +5441,23 @@
       let sqX = 1;
       let sqY = 1;
 
-      if (z.isBoss && z.bossSlamAnim > 0) {
+      if (z.type === 'nagini') {
+        // Voldemort's fierce emerald serpent Nagini: sleek sinusoidal slither & lunging fangs!
+        spriteKey = 'nagini_minion';
+        if (z.eating) {
+          const biteProg = Math.min(0.999, Math.max(0, z.biteTimer / 0.45));
+          lungeX = -Math.sin(biteProg * Math.PI) * 6.5;
+          tilt = -Math.sin(biteProg * Math.PI) * 0.11;
+          sqX = 1 + Math.sin(biteProg * Math.PI) * 0.10;
+          sqY = 1 - Math.sin(biteProg * Math.PI) * 0.08;
+        } else {
+          const slither = Math.sin(z.walkPhase * 1.15);
+          bob = Math.abs(slither) * 2.2;
+          tilt = slither * 0.065;
+          sqX = 1 + slither * 0.06;
+          sqY = 1 - slither * 0.05;
+        }
+      } else if (z.isBoss && z.bossSlamAnim > 0) {
         // Voldemort periodic AoE Avada Kedavra ground-slam: Raise Elder Wand -> SMASH -> shockwave -> recover
         const slamProg = 1 - z.bossSlamAnim / 0.68;
         const slamIdx = slamProg < 0.28 ? 1 : slamProg < 0.56 ? 2 : slamProg < 0.78 ? 3 : 4;
@@ -4754,6 +5491,9 @@
 
       ctx.save();
       ctx.translate(pos.x, pos.y);
+      if (z.blinkAlpha > 0) {
+        ctx.globalAlpha = Math.max(0.42, 1 - z.blinkAlpha * 1.4);
+      }
 
       // Ground contact shadow (scales subtly with stride bounce)
       const shScale = Math.max(0.76, 1 - bob / 24);
@@ -4793,20 +5533,53 @@
         ctx.stroke();
       }
 
-      // Fenrir Greyback feral moon-rage aura when wounded below 42% HP
+      // Fenrir Greyback Cuồng Nộ Ma Sói crimson rage aura & pulsing ring when armorBroken (hp <= 42%)!
       if (z.type === 'barrel' && z.armorBroken) {
-        const pulse = 0.5 + 0.5 * Math.sin(state.time * 10 + z.uid);
-        const rg = ctx.createRadialGradient(0, -baseSize * 0.45, 4, 0, -baseSize * 0.45, baseSize * 0.58);
-        rg.addColorStop(0, `rgba(255, 92, 38, ${0.28 + pulse * 0.16})`);
-        rg.addColorStop(1, 'rgba(255, 64, 24, 0)');
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 12 + z.uid);
+        const rg = ctx.createRadialGradient(0, -baseSize * 0.45, 4, 0, -baseSize * 0.45, baseSize * 0.66);
+        rg.addColorStop(0, `rgba(255, 48, 28, ${0.42 + pulse * 0.24})`);
+        rg.addColorStop(0.6, `rgba(220, 22, 18, ${0.22 + pulse * 0.14})`);
+        rg.addColorStop(1, 'rgba(255, 32, 18, 0)');
         ctx.fillStyle = rg;
         ctx.beginPath();
-        ctx.arc(0, -baseSize * 0.45, baseSize * 0.58, 0, Math.PI * 2);
+        ctx.arc(0, -baseSize * 0.45, baseSize * 0.66, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 78, 52, ${0.62 + pulse * 0.34})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, -baseSize * 0.45, baseSize * (0.46 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Nagini emerald venomous shimmer halo
+      if (z.type === 'nagini') {
+        const ngPulse = 0.5 + 0.5 * Math.sin(state.time * 9 + z.uid);
+        const ng = ctx.createRadialGradient(0, -baseSize * 0.42, 4, 0, -baseSize * 0.42, baseSize * 0.56);
+        ng.addColorStop(0, `rgba(74, 255, 146, ${0.26 + ngPulse * 0.18})`);
+        ng.addColorStop(1, 'rgba(34, 184, 92, 0)');
+        ctx.fillStyle = ng;
+        ctx.beginPath();
+        ctx.arc(0, -baseSize * 0.42, baseSize * 0.56, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Bespoke Playrix 2.5D animated Canon Harry Potter Villain sprite (natively facing LEFT!)
-      drawSpriteBottomByHeight(spriteKey, `villain_${archetype}_walk1`, 0, 0, baseSize * 1.08);
+      // Bespoke Playrix 2.5D animated Canon Harry Potter Villain / Nagini sprite (natively facing LEFT!)
+      if (z.type === 'nagini') {
+        const nImg = sprites.nagini_minion;
+        if (nImg && nImg.complete && nImg.naturalWidth > 0) {
+          drawSpriteBottomByHeight('nagini_minion', 'nagini_minion', 0, 0, baseSize * 0.98);
+        } else {
+          ctx.fillStyle = '#1f8a4c';
+          ctx.strokeStyle = '#0d2e1a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -baseSize * 0.35, baseSize * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        drawSpriteBottomByHeight(spriteKey, `villain_${archetype}_walk1`, 0, 0, baseSize * 1.08);
+      }
 
       // Dolores Umbridge shimmering rose-gold Ministry Educational Decree barrier (shatters at <=42% HP!)
       if (z.type === 'bucket' && !z.armorBroken) {
@@ -4953,6 +5726,57 @@
           ctx.arc(-r * 0.25, -r * 0.2, r * 0.3, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        ctx.restore();
+      }
+    }
+
+    function drawDecrees() {
+      if (!state.decrees.length) return;
+      const unit = Math.min(layout.tileW, layout.tileH);
+      for (const dec of state.decrees) {
+        const t = Math.max(0, Math.min(1, dec.t));
+        const curCol = dec.startCol + (dec.targetCol - dec.startCol) * t;
+        const arcLift = Math.sin(t * Math.PI) * 0.46;
+        const curRow = dec.row + 0.38 - arcLift;
+        const pos = gridToPx(curCol, curRow);
+        const spin = Math.sin(t * Math.PI * 2) * 0.25;
+        const sz = unit * 0.28;
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(spin);
+
+        // Pink-gold aura glow
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, sz * 1.45);
+        g.addColorStop(0, 'rgba(255, 178, 224, 0.9)');
+        g.addColorStop(0.6, 'rgba(255, 222, 128, 0.48)');
+        g.addColorStop(1, 'rgba(255, 140, 204, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, sz * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Miniature Educational Decree plaque with golden trim & pink wax seal
+        ctx.fillStyle = '#ffe2f2';
+        ctx.strokeStyle = '#f4c668';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-sz * 0.72, -sz * 0.85, sz * 1.44, sz * 1.70, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#d44890';
+        ctx.beginPath();
+        ctx.arc(0, sz * 0.22, sz * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#9a3a68';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-sz * 0.42, -sz * 0.42); ctx.lineTo(sz * 0.42, -sz * 0.42);
+        ctx.moveTo(-sz * 0.36, -sz * 0.14); ctx.lineTo(sz * 0.36, -sz * 0.14);
+        ctx.stroke();
 
         ctx.restore();
       }
@@ -5355,12 +6179,16 @@
           ? `<span class="hs-pvz-combo-icon"><img src="${SPRITE_PATHS.sunflower}" alt="" /><img src="${SPRITE_PATHS.peashooter}" alt="" /></span>`
           : `<img src="${SPRITE_PATHS[rec.a]}" alt="" />`;
         const iconB = SPRITE_PATHS[rec.b];
+        const fusionArt = SPRITE_PATHS[`fusion_${rec.result}`] || SPRITE_PATHS[rec.a];
         const card = document.createElement('article');
         card.className = 'hs-pvz-recipe' +
           (rec.kind === 'titan' ? ' is-titan' : rec.kind === 'super' ? ' is-super' : '');
         card.innerHTML = `
           <div class="hs-pvz-recipe-top">
-            <span class="hs-pvz-recipe-name">${resDef.name}</span>
+            <div class="hs-pvz-recipe-head-left">
+              <img class="hs-pvz-recipe-art" src="${fusionArt}" alt="" />
+              <span class="hs-pvz-recipe-name">${resDef.name}</span>
+            </div>
             <span class="hs-pvz-recipe-badge ${crafted ? 'is-crafted' : ''}">
               ${crafted ? '✓ Đã tạo · ' : ''}${rec.tierTag}
             </span>
@@ -5588,6 +6416,15 @@
       ro.observe(canvas);
     }
 
+    // Unlock MP3 BGM & Physical SFX Atlas cleanly on first user gesture (zero autoplay errors!)
+    const handleFirstAudioUnlock = () => {
+      sfx.unlock();
+      window.removeEventListener('pointerdown', handleFirstAudioUnlock);
+      window.removeEventListener('keydown', handleFirstAudioUnlock);
+    };
+    window.addEventListener('pointerdown', handleFirstAudioUnlock, { passive: true });
+    window.addEventListener('keydown', handleFirstAudioUnlock, { passive: true });
+
     let lastTs = 0;
     function loop(ts) {
       if (!lastTs) lastTs = ts;
@@ -5595,6 +6432,15 @@
       lastTs = ts;
 
       updateSim(rawDt);
+
+      // Seamless adaptive BGM mood: bgm_day -> bgm_storm on Voldemort Boss -> bgm_festival on Victory
+      const bgmMood = state.ended
+        ? (state.victory ? 'festival' : 'none')
+        : state.invaders.some((z) => z.isBoss && !z.dead)
+          ? 'storm'
+          : 'day';
+      sfx.updateBgm(bgmMood, state.paused, rawDt);
+
       renderFrame();
       requestAnimationFrame(loop);
     }
@@ -5792,6 +6638,8 @@
       setVisibilityPaused(true);
       ro?.disconnect();
       window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('pointerdown', handleFirstAudioUnlock);
+      window.removeEventListener('keydown', handleFirstAudioUnlock);
       sfx.dispose();
     });
 
