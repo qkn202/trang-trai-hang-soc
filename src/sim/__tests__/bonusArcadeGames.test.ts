@@ -1240,16 +1240,101 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       }
     });
 
-    it('verifies Khảm Ngọc (block-blast.html) inline JS syntax, gradual 3 obstacles (Stage 4/8/12) & Combo Streak Pill', async () => {
+    it('verifies Khảm Ngọc (block-blast.html) authentic 2026 gameplay: zero rotation, zero gravity, 41 fixed shapes, 3-move combo grace, scoring + All Clear +300, smart DFS deal, 24 Adventure patterns & Classic mode', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
       const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
       expect(scriptMatches.length).toBeGreaterThanOrEqual(1);
-      expect(() => new Function(scriptMatches[scriptMatches.length - 1][1])).not.toThrow();
+      const mainScript = scriptMatches[scriptMatches.length - 1][1];
+      expect(() => new Function(mainScript)).not.toThrow();
 
-      for (const marker of ['id="uiStreakPill"', 'id="uiHazardHint"', 'bomb_tile', 'vine', 'ice']) {
+      // Authentic Block Blast 2026 UI & zero non-Block-Blast gimmicks (no rotate, no gravity toggle, no Dragon Rage)
+      for (const marker of [
+        'id="btnModeAdventure"',
+        'id="btnModeClassic"',
+        'id="uiGracePips"',
+        'id="btnDlgRevive"',
+        'id="uiStreakPill"',
+        'id="uiHazardHint"',
+        'COMBO_GRACE_MOVES = 3',
+        'ALL_CLEAR_BONUS = 300',
+        'evaluateTripletSolvability',
+        'performRevive',
+        'bomb_tile',
+        'vine',
+        'ice',
+      ]) {
         expect(html).toContain(marker);
       }
+      expect(html).not.toContain('id="btnRotate"');
+      expect(html).not.toContain('id="btnGravityToggle"');
+      expect(html).not.toContain('applyTetrisGravity');
+      expect(html).not.toContain('btnDragonBlast');
+
+      // Extract & execute core Block Blast 2026 pure rules directly from block-blast.html
+      const shapesStart = html.indexOf('const BB_SHAPES = [');
+      const audioStart = html.indexOf('    // =========================================================================\n    // 4. AUDIO:');
+      expect(shapesStart).toBeGreaterThan(-1);
+      expect(audioStart).toBeGreaterThan(shapesStart);
+      const coreSnippet = html.slice(shapesStart, audioStart);
+      const bb = new Function(
+        `const GRID = 8; const MAX_STAGE = 777; const ALL_CLEAR_BONUS = 300;
+         const GEM_TYPES = [
+           { id: 'ruby', name: 'Hồng Ngọc', sprite: '../sprites/m3_gem_ruby.webp', colorIdx: 0 },
+           { id: 'emerald', name: 'Lục Bảo', sprite: '../sprites/m3_gem_emerald.webp', colorIdx: 3 },
+           { id: 'sapphire', name: 'Lam Ngọc', sprite: '../sprites/m3_gem_sapphire.webp', colorIdx: 5 },
+           { id: 'topaz', name: 'Hoàng Ngọc', sprite: '../sprites/m3_gem_topaz.webp', colorIdx: 2 },
+           { id: 'amethyst', name: 'Thạch Anh', sprite: '../sprites/m3_gem_amethyst.webp', colorIdx: 6 },
+         ];
+         ${coreSnippet};
+         return { BB_SHAPES, ADVENTURE_PATTERNS, getStageHazardConfig, getAdventureStageConfig, computeBlockBlastScore };`
+      )() as {
+        BB_SHAPES: Array<{ id: string; cells: number[][]; rows: number; cols: number; tier: string }>;
+        ADVENTURE_PATTERNS: string[][];
+        getStageHazardConfig: (s: number) => { hasIce: boolean; hasVine: boolean; hasBombTile: boolean };
+        getAdventureStageConfig: (s: number) => {
+          stage: number;
+          isMilestone: boolean;
+          isGemStage: boolean;
+          isScoreStage: boolean;
+          goalScore: number;
+          gemGoals: Array<{ id: string; target: number }>;
+        };
+        computeBlockBlastScore: (
+          cellsPlaced: number,
+          linesCleared: number,
+          newCombo: number,
+          isAllClear: boolean
+        ) => { placementPts: number; linePts: number; allClearPts: number; total: number };
+      };
+
+      // 41 authentic non-rotatable shapes including 2-block & 3-block diagonals, 1x5 bars & 3x3 square
+      expect(bb.BB_SHAPES.length).toBe(41);
+      const shapeIds = bb.BB_SHAPES.map((s) => s.id);
+      expect(shapeIds).toEqual(expect.arrayContaining(['dot1', 'd2a', 'd2b', 'd3a', 'd3b', 'h5', 'v5', 'bigLa', 'rect23', 'rect32', 'sq3']));
+      expect(bb.ADVENTURE_PATTERNS).toHaveLength(24);
+      for (const pat of bb.ADVENTURE_PATTERNS) {
+        expect(pat).toHaveLength(8);
+        for (const row of pat) expect(row).toHaveLength(8);
+      }
+
+      // Authentic Block Blast 2026 scoring formula + All Clear +300
+      expect(bb.computeBlockBlastScore(9, 0, 0, false)).toEqual({ placementPts: 9, linePts: 0, allClearPts: 0, total: 9 });
+      expect(bb.computeBlockBlastScore(4, 1, 1, false)).toEqual({ placementPts: 4, linePts: 10, allClearPts: 0, total: 14 });
+      expect(bb.computeBlockBlastScore(5, 2, 3, false)).toEqual({ placementPts: 5, linePts: 120, allClearPts: 0, total: 125 });
+      expect(bb.computeBlockBlastScore(3, 3, 4, true)).toEqual({ placementPts: 3, linePts: 360, allClearPts: 300, total: 663 });
+
+      // Adventure progression: Stages 1–3 pure clean (0 hazards), Stage 4 Ice, Stage 8 Vine, Stage 12 Bomb Tile
+      expect(bb.getStageHazardConfig(1)).toMatchObject({ hasIce: false, hasVine: false, hasBombTile: false });
+      expect(bb.getStageHazardConfig(3)).toMatchObject({ hasIce: false, hasVine: false, hasBombTile: false });
+      expect(bb.getStageHazardConfig(4)).toMatchObject({ hasIce: true, hasVine: false, hasBombTile: false });
+      expect(bb.getStageHazardConfig(8)).toMatchObject({ hasIce: true, hasVine: true, hasBombTile: false });
+      expect(bb.getStageHazardConfig(12)).toMatchObject({ hasIce: true, hasVine: true, hasBombTile: true });
+
+      // Stage goal variety: odd = Gem collection, even = Score target, milestone (5) = Both
+      expect(bb.getAdventureStageConfig(1)).toMatchObject({ isGemStage: true, isScoreStage: false });
+      expect(bb.getAdventureStageConfig(2)).toMatchObject({ isGemStage: false, isScoreStage: true });
+      expect(bb.getAdventureStageConfig(5)).toMatchObject({ isMilestone: true, isGemStage: true, isScoreStage: true });
     });
 
     it('verifies Hợp Quả (suika.html) inline JS syntax, 3 limited Support Skills & Bounce Preview Aim Line', async () => {
