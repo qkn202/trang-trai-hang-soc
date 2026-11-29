@@ -29,6 +29,7 @@ import {
   recordDailyProphetCrossQuestProgress,
 } from './dailyProphetEngine';
 import { TUTORIAL_STEPS } from '../data/quests';
+import { villagersTriggerNearbyCheer } from './simulationVillagers';
 import { MagicalAudio } from '../engine/audio';
 import {
   BuildReductionResult,
@@ -706,6 +707,7 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
     sim.addHarvestFeastPoints(crop.isFlowerCrop ? 7 : 5);
     sim.recordQuestProgress('harvest_galleons', undefined, gold);
     sim.recordQuestProgress('harvest_crops', crop.id, 1);
+    villagersTriggerNearbyCheer(sim, b.gx + 0.5, b.gy + 0.5, 8.5, 2.0, 2);
     if (masteryAfter.tier > masteryBefore.tier) {
       sim.onToast?.(
         `🌾 Thông Thạo ${crop.emoji} ${crop.name} thăng Bậc ${masteryAfter.labelRom} (Giá bán ×${masteryAfter.valueMult.toFixed(2)})!`,

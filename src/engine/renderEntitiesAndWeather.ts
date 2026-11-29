@@ -53,6 +53,7 @@ import {
 const ESCAPED_BEAST_POSE_SCRATCH = createBeastLocomotionPose();
 import { SpriteRegistry } from './spriteLoader';
 import type { SkeletalEntityPose } from '../render/spine/spineAdapter';
+import { resolveVillagerEmoteState } from '../render/worldSnapshot';
 import {
   ensureSharedVillagerSpineRuntime,
   SPINE_QUAD_STRIDE,
@@ -1134,6 +1135,14 @@ export function entitiesDrawValleyVillager(self: IsometricRenderer,
     }
 
     const spineBundle = ensureSharedVillagerSpineRuntime();
+    const emote = resolveVillagerEmoteState(
+      v,
+      v.moodBubble === '☔' ? 'rain' : 'sunny',
+      false,
+      self.tick * (1000 / 60),
+      Math.round(v.gx),
+      self.reducedMotion
+    );
     let drewSpine = false;
     if (spineBundle.ready && spineBundle.skeleton && spineBundle.atlasImage) {
       canvasSpinePose.villagerId = v.id;
@@ -1149,6 +1158,10 @@ export function entitiesDrawValleyVillager(self: IsometricRenderer,
       canvasSpinePose.tendingLean =
         !self.reducedMotion && !isWalking && (v.tendingSpotTimer ?? 0) > 0 ? 1 : 0;
       canvasSpinePose.phaseSeed = v.gx * 1.3;
+      canvasSpinePose.cheerWeight = emote.cheerWeight;
+      canvasSpinePose.waveWeight = emote.waveWeight;
+      canvasSpinePose.rainHuddleWeight = emote.rainHuddleWeight;
+      canvasSpinePose.activeEmote = emote.activeEmote;
 
       const timeSec = self.reducedMotion ? 0 : self.tick / 60;
       const quadCount = canvasSpineEval.evaluate(spineBundle.skeleton, canvasSpinePose, timeSec);
@@ -1184,8 +1197,8 @@ export function entitiesDrawValleyVillager(self: IsometricRenderer,
       ctx.drawImage(sp, -drawW * 0.5, -baseH, drawW, baseH);
     }
 
-    // Enchanted Self-Floating Umbrella Canopy when raining in the valley!
-    if (v.moodBubble === '☔') {
+    // Enchanted Self-Floating Umbrella Canopy fallback when Spine is loading or for non-Spine villagers!
+    if (!drewSpine && v.moodBubble === '☔') {
       const umbY = -baseH - 4 * zoom + (self.reducedMotion ? 0 : Math.sin(self.tick * 0.08 + v.gx) * 1.4 * zoom);
       const umbR = Math.max(10, 13.5 * zoom);
       ctx.fillStyle = v.id === 'molly' || v.id === 'ginny' ? '#dc2626' : '#2563eb';

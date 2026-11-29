@@ -13,6 +13,7 @@ import {
   getWorkshopStarSpeedMultiplier,
 } from '../data/catalog';
 import { getLevelInfo, getWinsRequiredForNextLevel, MAX_LEVEL } from '../data/levels';
+import { villagersTriggerNearbyCheer } from './simulationVillagers';
 import {
   advanceHayDayHarvestDropMeter,
   getEffectiveWorkshopQueueCapacity,
@@ -1839,6 +1840,7 @@ export function questsUnveilBuilding(sim: ParkSimulation, uid: string): RibbonUn
       sim.audio.playBuildComplete();
     }
     sim.onBuildingTactile?.(target.uid);
+    villagersTriggerNearbyCheer(sim, cx, cy, 14, 3.2, 4);
     if (firstOfType) sim.onRewardFly?.('galleons', bonusSickle, cx, cy);
     sim.spawnFloatingText(
       cx,

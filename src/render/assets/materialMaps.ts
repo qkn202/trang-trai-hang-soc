@@ -107,14 +107,51 @@ function resolveMaterialBaseUrl(): string {
   return '/game/trang-trai-hang-soc/';
 }
 
+export interface MaterialCacheOptions {
+  /** Maximum decoded material pairs retained in CPU memory (LRU evicted once exceeded). */
+  maxCachedEntries?: number;
+  /** Maximum concurrent material image pairs fetched/decoded simultaneously. */
+  maxConcurrentLoads?: number;
+}
+
+export const DEFAULT_MAX_CACHED_MATERIALS = 48;
+export const DEFAULT_MAX_CONCURRENT_MATERIAL_LOADS = 4;
+
 export class MaterialMapRegistry {
   private manifestLoaded = false;
   private manifestLoading = false;
+  private maxCachedEntries: number;
+  private maxConcurrentLoads: number;
+  private evictedCount = 0;
   private readonly manifestEntries = new Map<string, AuthoredMaterialManifestEntry>();
   private readonly loaded = new Map<string, LoadedAuthoredMaterial>();
   private readonly pendingLoads = new Set<string>();
+  private readonly loadQueue: string[] = [];
+  private readonly queuedSet = new Set<string>();
   private readonly deferredKeys = new Set<string>();
   public onMaterialReady: ((key: string) => void) | null = null;
+
+  constructor(options?: MaterialCacheOptions) {
+    this.maxCachedEntries = Math.max(
+      1,
+      Math.floor(options?.maxCachedEntries ?? DEFAULT_MAX_CACHED_MATERIALS)
+    );
+    this.maxConcurrentLoads = Math.max(
+      1,
+      Math.floor(options?.maxConcurrentLoads ?? DEFAULT_MAX_CONCURRENT_MATERIAL_LOADS)
+    );
+  }
+
+  public setCacheLimits(options: MaterialCacheOptions): void {
+    if (options.maxCachedEntries !== undefined) {
+      this.maxCachedEntries = Math.max(1, Math.floor(options.maxCachedEntries));
+      this.evictOverflow();
+    }
+    if (options.maxConcurrentLoads !== undefined) {
+      this.maxConcurrentLoads = Math.max(1, Math.floor(options.maxConcurrentLoads));
+      this.drainLoadQueue();
+    }
+  }
 
   public registerManifest(manifest: AuthoredMaterialManifest | null | undefined): void {
     this.manifestEntries.clear();
@@ -163,7 +200,40 @@ export class MaterialMapRegistry {
   }
 
   public getLoaded(key: string): LoadedAuthoredMaterial | undefined {
-    return this.loaded.get(key);
+    const existing = this.loaded.get(key);
+    if (!existing) return undefined;
+    // Touch LRU order: move accessed key to most-recently-used tail
+    this.loaded.delete(key);
+    this.loaded.set(key, existing);
+    return existing;
+  }
+
+  public putLoaded(material: LoadedAuthoredMaterial): void {
+    if (this.loaded.has(material.key)) {
+      this.loaded.delete(material.key);
+    }
+    this.loaded.set(material.key, material);
+    this.evictOverflow();
+  }
+
+  public releaseCached(key: string): boolean {
+    return this.loaded.delete(key);
+  }
+
+  public clearCache(): void {
+    this.loaded.clear();
+    this.loadQueue.length = 0;
+    this.queuedSet.clear();
+    this.deferredKeys.clear();
+  }
+
+  private evictOverflow(): void {
+    while (this.loaded.size > this.maxCachedEntries) {
+      const oldestKey = this.loaded.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.loaded.delete(oldestKey);
+      this.evictedCount += 1;
+    }
   }
 
   public requestLoad(key: string): void {
@@ -172,38 +242,79 @@ export class MaterialMapRegistry {
       return;
     }
     const entry = this.manifestEntries.get(key);
-    if (!entry || this.loaded.has(key) || this.pendingLoads.has(key)) return;
+    if (!entry) return;
+    if (this.loaded.has(key)) {
+      this.getLoaded(key);
+      return;
+    }
+    if (this.pendingLoads.has(key) || this.queuedSet.has(key)) return;
     if (typeof Image === 'undefined') return;
-    this.pendingLoads.add(key);
+    this.queuedSet.add(key);
+    this.loadQueue.push(key);
+    this.drainLoadQueue();
+  }
 
+  private drainLoadQueue(): void {
+    if (typeof Image === 'undefined') return;
     const base = `${resolveMaterialBaseUrl()}materials/`;
-    const loadImg = (relPath: string | undefined): Promise<HTMLImageElement | null> =>
-      new Promise((resolve) => {
-        if (!relPath) {
-          resolve(null);
-          return;
-        }
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = `${base}${relPath}`;
-      });
+    while (this.pendingLoads.size < this.maxConcurrentLoads && this.loadQueue.length > 0) {
+      const key = this.loadQueue.shift()!;
+      this.queuedSet.delete(key);
+      const entry = this.manifestEntries.get(key);
+      if (!entry || this.loaded.has(key) || this.pendingLoads.has(key)) continue;
 
-    void Promise.all([loadImg(entry.normal), loadImg(entry.mask)]).then(([normalImg, maskImg]) => {
-      this.pendingLoads.delete(key);
-      if (!normalImg && !maskImg) return;
-      this.loaded.set(key, {
-        key,
-        normalImg,
-        maskImg,
-        authoredRes: entry.authoredRes ?? Math.max(normalImg?.naturalWidth ?? 0, maskImg?.naturalWidth ?? 0),
+      this.pendingLoads.add(key);
+      const loadImg = (relPath: string | undefined): Promise<HTMLImageElement | null> =>
+        new Promise((resolve) => {
+          if (!relPath) {
+            resolve(null);
+            return;
+          }
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = `${base}${relPath}`;
+        });
+
+      void Promise.all([loadImg(entry.normal), loadImg(entry.mask)]).then(([normalImg, maskImg]) => {
+        this.pendingLoads.delete(key);
+        if (normalImg || maskImg) {
+          this.putLoaded({
+            key,
+            normalImg,
+            maskImg,
+            authoredRes:
+              entry.authoredRes ?? Math.max(normalImg?.naturalWidth ?? 0, maskImg?.naturalWidth ?? 0),
+          });
+          this.onMaterialReady?.(key);
+        }
+        this.drainLoadQueue();
       });
-      this.onMaterialReady?.(key);
-    });
+    }
   }
 
   public getEntryCount(): number {
     return this.manifestEntries.size;
+  }
+
+  public getCachedCount(): number {
+    return this.loaded.size;
+  }
+
+  public getMaxCachedEntries(): number {
+    return this.maxCachedEntries;
+  }
+
+  public getQueuedCount(): number {
+    return this.loadQueue.length;
+  }
+
+  public getInFlightCount(): number {
+    return this.pendingLoads.size;
+  }
+
+  public getEvictedCount(): number {
+    return this.evictedCount;
   }
 }

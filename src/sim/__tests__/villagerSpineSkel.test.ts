@@ -5,6 +5,7 @@ import {
   parseSpineSkeletonJson,
   parseSpineTextureAtlas,
   SPINE_ATLAS_URL,
+  SPINE_CROSSFADE_DURATION_SEC,
   SPINE_QUAD_STRIDE,
   SPINE_SKEL_URL,
   SPINE_WEBP_URL,
@@ -101,13 +102,21 @@ describe('Multi-part Villager Spine 2D Skeleton & Forward Kinematics', () => {
     expect(webpTag).toBe('WEBP');
   });
 
-  it('parses 11 bones, 9 slots, 4 animations, and all 6 villager skins with valid UV regions', async () => {
+  it('parses 12 bones, 10 slots, 7 animations (including cheer, wave, rain_huddle), and all 6 villager skins with valid UV regions', async () => {
     const { atlas, skel } = await loadParsedSpine();
     expect(atlas.width).toBeGreaterThan(0);
     expect(atlas.height).toBeGreaterThan(0);
-    expect(skel.bones.length).toBe(11);
-    expect(skel.slots.length).toBe(9);
-    expect([...skel.animations.keys()].sort()).toEqual(['greet', 'idle', 'tend', 'walk']);
+    expect(skel.bones.length).toBe(12);
+    expect(skel.slots.length).toBe(10);
+    expect([...skel.animations.keys()].sort()).toEqual([
+      'cheer',
+      'greet',
+      'idle',
+      'rain_huddle',
+      'tend',
+      'walk',
+      'wave',
+    ]);
 
     const spineSkinIds = new Set(['molly', 'arthur', 'ginny', 'ron', 'hermione', 'hagrid']);
     const spineProfiles = VALLEY_VILLAGER_PROFILES.filter((p) => spineSkinIds.has(p.id));
@@ -115,7 +124,8 @@ describe('Multi-part Villager Spine 2D Skeleton & Forward Kinematics', () => {
     for (const profile of spineProfiles) {
       const skin = skel.skins.get(profile.id);
       expect(skin, `Missing skin for ${profile.id}`).toBeDefined();
-      expect(skin!.size).toBeGreaterThanOrEqual(7);
+      expect(skin!.size).toBeGreaterThanOrEqual(8);
+      expect(skin!.has('umbrella'), `Missing rain umbrella attachment for ${profile.id}`).toBe(true);
       for (const [, att] of skin!) {
         expect(att.region, `Missing atlas region ${att.regionName}`).not.toBeNull();
         const r = att.region!;
@@ -232,5 +242,63 @@ describe('Multi-part Villager Spine 2D Skeleton & Forward Kinematics', () => {
 
     expect(countR).toBe(countL);
     expect(leftFirstX - 150).toBeCloseTo(-(rightFirstX - 150), 4);
+  });
+
+  it('evaluates expressive cheer hop, friendly wave arm lift, and rain_huddle crouch with conditional brass canopy umbrella', async () => {
+    const { skel } = await loadParsedSpine();
+    const evaluator = new SpinePoseEvaluator();
+
+    // 1. Dry idle omits conditional umbrella slot
+    const dryIdle = makePose({ villagerId: 'arthur', phaseSeed: 1 });
+    const dryCount = evaluator.evaluate(skel, dryIdle, 0.22);
+    const hipIdle = evaluator.getBoneWorld(skel, dryIdle, 'hip')!;
+    const propSubIdle = evaluator.getBoneWorld(skel, dryIdle, 'prop_sub')!;
+
+    // 2. Joyful cheer produces strong upward hip hop & lifts far-side waving hand/ducky
+    const cheerEval = new SpinePoseEvaluator();
+    const cheerPose = makePose({ villagerId: 'arthur', cheerWeight: 1, phaseSeed: 1 });
+    cheerEval.evaluate(skel, cheerPose, 0.20 - 0.19); // sample right at cheer peak t~0.20
+    const hipCheer = cheerEval.getBoneWorld(skel, cheerPose, 'hip')!;
+    expect(hipCheer.localY).toBeGreaterThan(hipIdle.localY + 7);
+
+    // Molly's apple pie remains stabilized upright even at peak cheer
+    const mollyCheerEval = new SpinePoseEvaluator();
+    const mollyCheer = makePose({ villagerId: 'molly', cheerWeight: 1, phaseSeed: 0 });
+    mollyCheerEval.evaluate(skel, mollyCheer, 0.22);
+    const mollyPropQ = getActiveSlotQuadIndex(skel, 'molly', 'prop_main');
+    const mqb = mollyPropQ * SPINE_QUAD_STRIDE;
+    expect((mollyCheerEval.quads[mqb + 1] + mollyCheerEval.quads[mqb + 3]) * 0.5).toBeLessThan(
+      (mollyCheerEval.quads[mqb + 5] + mollyCheerEval.quads[mqb + 7]) * 0.5
+    );
+
+    // 3. Friendly wave lifts Arthur's back-arm prop & tilts head expressively
+    const waveEval = new SpinePoseEvaluator();
+    const wavePose = makePose({ villagerId: 'arthur', waveWeight: 1, phaseSeed: 0 });
+    waveEval.evaluate(skel, wavePose, 0.40);
+    const propSubWave = waveEval.getBoneWorld(skel, wavePose, 'prop_sub')!;
+    expect(propSubWave.localY).toBeGreaterThan(propSubIdle.localY + 3);
+
+    // 4. Rain huddle hunches hip lower & reveals the painted brass-canopy umbrella (+1 quad with brass emissive glint)
+    const rainEval = new SpinePoseEvaluator();
+    const rainPose = makePose({ villagerId: 'arthur', rainHuddleWeight: 1, phaseSeed: 0 });
+    const rainCount = rainEval.evaluate(skel, rainPose, 0.35);
+    const hipRain = rainEval.getBoneWorld(skel, rainPose, 'hip')!;
+    expect(hipRain.localY).toBeLessThan(hipIdle.localY - 2);
+    expect(rainCount).toBe(dryCount + 1);
+    const umbQuadBase = (rainCount - 1) * SPINE_QUAD_STRIDE;
+    expect(rainEval.quads[umbQuadBase + 13]).toBeGreaterThan(0.1);
+
+    // 5. Smooth 0.22s crossfade ramps rainHuddleMix instead of snapping
+    const fadeEval = new SpinePoseEvaluator();
+    fadeEval.evaluate(skel, makePose({ villagerId: 'molly', phaseSeed: 2, rainHuddleWeight: 0 }), 1.0);
+    expect(fadeEval.getEntityEmoteMixes('molly:200').rainHuddleMix).toBe(0);
+    fadeEval.evaluate(
+      skel,
+      makePose({ villagerId: 'molly', phaseSeed: 2, rainHuddleWeight: 1 }),
+      1.0 + SPINE_CROSSFADE_DURATION_SEC * 0.5
+    );
+    const midRainMix = fadeEval.getEntityEmoteMixes('molly:200').rainHuddleMix;
+    expect(midRainMix).toBeGreaterThan(0.35);
+    expect(midRainMix).toBeLessThan(0.65);
   });
 });

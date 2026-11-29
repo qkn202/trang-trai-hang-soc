@@ -871,6 +871,12 @@ export function villagersUpdateValleyVillagers(sim: ParkSimulation, dt: number, 
       if ((v.greetReactTimer ?? 0) > 0) {
         v.greetReactTimer = Math.max(0, (v.greetReactTimer ?? 0) - dt);
       }
+      if ((v.emoteTimer ?? 0) > 0) {
+        v.emoteTimer = Math.max(0, (v.emoteTimer ?? 0) - dt);
+        if ((v.emoteTimer ?? 0) <= 0) {
+          v.emoteKind = undefined;
+        }
+      }
       if ((v.tendingSpotTimer ?? 0) > 0) {
         v.tendingSpotTimer = Math.max(0, (v.tendingSpotTimer ?? 0) - dt);
       }
@@ -1005,6 +1011,32 @@ export function villagersUpdateValleyVillagers(sim: ParkSimulation, dt: number, 
     }
 }
 
+/**
+ * Trigger a brief joyful `cheer` Spine emote on nearby valley villagers
+ * right after a harvest or ribbon-unveil celebration.
+ */
+export function villagersTriggerNearbyCheer(
+  sim: ParkSimulation,
+  gx: number,
+  gy: number,
+  radius = 9.0,
+  durationSec = 2.2,
+  maxVillagers = 3
+): number {
+  if (!sim.villagers || sim.villagers.length === 0) return 0;
+  const candidates = sim.villagers
+    .map((v) => ({ v, dist: Math.hypot(v.gx - gx, v.gy - gy) }))
+    .filter((entry) => entry.dist <= radius)
+    .sort((a, b) => a.dist - b.dist);
+  const picks = candidates.length > 0 ? candidates.slice(0, maxVillagers) : [];
+  for (const { v } of picks) {
+    v.emoteKind = 'cheer';
+    v.emoteTimer = Math.max(v.emoteTimer ?? 0, durationSec);
+    v.greetReactTimer = Math.max(v.greetReactTimer ?? 0, Math.min(durationSec, 1.8));
+  }
+  return picks.length;
+}
+
 export function villagersGreetVillager(sim: ParkSimulation, id: ValleyVillagerId): { ok: boolean; msg: string; bonusSickle: number } {
     const v = sim.villagers.find((x) => x.id === id);
     const prof = VALLEY_VILLAGER_PROFILES.find((p) => p.id === id);
@@ -1020,6 +1052,8 @@ export function villagersGreetVillager(sim: ParkSimulation, id: ValleyVillagerId
     v.state = 'admiring';
     v.pauseTimer = 3.6;
     v.greetReactTimer = 2.4;
+    v.emoteKind = 'wave';
+    v.emoteTimer = 2.4;
     v.moodBubble = prof.moodBubble;
     v.bubbleTimer = 4.8;
     sim.audio.playVillagerVoiceBark?.(id);
@@ -1046,6 +1080,8 @@ export function villagersGreetVillager(sim: ParkSimulation, id: ValleyVillagerId
       }
       ret.npcFriendship[id] = fEntry;
       if (fEntry.level > prevLv) {
+        v.emoteKind = 'cheer';
+        v.emoteTimer = 3.0;
         friendLevelUpNote = ` • 💝 Thân Thiết Cấp ${fEntry.level}!`;
       }
       sim.checkAndToastAchievements?.();

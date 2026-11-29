@@ -43,11 +43,85 @@ import {
   CatalogItem,
   ConnectablePlotGroup,
   PlacedBuilding,
+  ValleyVillagerEntity,
   ValleyVillagerId,
+  VillagerEmoteKind,
   WeatherKind,
 } from '../types/game';
 import type { SkeletalEntityPose } from './spine/spineAdapter';
 import { getNamedSpineBundle, SpineBundleGroup } from './spine/spineSkeletonRuntime';
+
+export interface ResolvedVillagerEmoteState {
+  activeEmote: VillagerEmoteKind;
+  cheerWeight: number;
+  waveWeight: number;
+  rainHuddleWeight: number;
+}
+
+/**
+ * Pure deterministic Spine villager emote resolver.
+ * Priority: explicit `cheer` / `wave` reaction -> neighbor-visit welcome wave -> unveil gathering cheer,
+ * while `rain_huddle` (hunched posture + warm brass-canopy umbrella) layers cleanly during `rain` / `storm`.
+ */
+export function resolveVillagerEmoteState(
+  v: Pick<
+    ValleyVillagerEntity,
+    'state' | 'moodBubble' | 'bubbleTimer' | 'greetReactTimer' | 'emoteKind' | 'emoteTimer'
+  >,
+  weatherKind: WeatherKind,
+  isVisitingNeighbor: boolean,
+  nowMs: number,
+  villagerIndex: number,
+  reducedMotion: boolean
+): ResolvedVillagerEmoteState {
+  const isRainy = weatherKind === 'rain' || weatherKind === 'storm' || v.moodBubble === '☔';
+  const rainHuddleWeight = isRainy ? 1 : 0;
+
+  let cheerWeight = 0;
+  let waveWeight = 0;
+
+  if (!reducedMotion) {
+    const emoteT = Math.max(0, v.emoteTimer ?? 0);
+    const greetT = Math.max(0, v.greetReactTimer ?? 0);
+    if (v.emoteKind === 'cheer' && emoteT > 0) {
+      cheerWeight = Math.min(1, emoteT / 0.5);
+    } else if (v.emoteKind === 'wave' && emoteT > 0) {
+      waveWeight = Math.min(1, emoteT / 0.5);
+    } else if (greetT > 0) {
+      if (v.moodBubble === '🎉' || v.moodBubble === '👏') {
+        cheerWeight = Math.min(1, greetT / 0.6);
+      } else {
+        waveWeight = Math.min(1, greetT / 0.6);
+      }
+    } else if (
+      (v.moodBubble === '🎉' || v.moodBubble === '👏') &&
+      v.bubbleTimer > 0 &&
+      v.state !== 'walking' &&
+      !isRainy
+    ) {
+      cheerWeight = Math.min(1, v.bubbleTimer / 0.6);
+    } else if (isVisitingNeighbor && v.state !== 'walking' && !isRainy) {
+      // Warm periodic welcoming wave from neighbor valley villagers
+      const cycle = ((nowMs * 0.001 + villagerIndex * 2.3) % 7.0 + 7.0) % 7.0;
+      if (cycle < 2.2) {
+        const edge = Math.min(cycle / 0.35, (2.2 - cycle) / 0.35, 1);
+        waveWeight = Math.max(0, edge) * 0.85;
+      }
+    }
+  }
+
+  let activeEmote: VillagerEmoteKind = 'none';
+  if (cheerWeight > 0.01) activeEmote = 'cheer';
+  else if (waveWeight > 0.01) activeEmote = 'wave';
+  else if (rainHuddleWeight > 0.01) activeEmote = 'rain_huddle';
+
+  return {
+    activeEmote,
+    cheerWeight,
+    waveWeight,
+    rainHuddleWeight,
+  };
+}
 
 export const TERRAIN_STRIDE = 8; // [wx, wy, r, g, b, pathKind, elev, seed]
 export const WATER_STRIDE = 6;   // [wx, wy, shoreMask, depthFactor, unlocked, seed]
@@ -395,6 +469,10 @@ export class WorldRenderSnapshotCollector {
       greetWave: 0,
       tendingLean: 0,
       phaseSeed: 0,
+      cheerWeight: 0,
+      waveWeight: 0,
+      rainHuddleWeight: 0,
+      activeEmote: 'none' as VillagerEmoteKind,
     })
   );
   private readonly rawSkeletalPoses: SkeletalEntityPose[] = Array.from(
@@ -415,6 +493,10 @@ export class WorldRenderSnapshotCollector {
       greetWave: 0,
       tendingLean: 0,
       phaseSeed: 0,
+      cheerWeight: 0,
+      waveWeight: 0,
+      rainHuddleWeight: 0,
+      activeEmote: 'none' as VillagerEmoteKind,
     })
   );
   public skeletalCount = 0;
@@ -909,6 +991,10 @@ export class WorldRenderSnapshotCollector {
       sp.greetWave = greetWave;
       sp.tendingLean = 0;
       sp.phaseSeed = phaseSeed;
+      sp.cheerWeight = 0;
+      sp.waveWeight = 0;
+      sp.rainHuddleWeight = 0;
+      sp.activeEmote = 'none';
 
       const bs = this.slots[slotCount++];
       bs.rxMin = rx0 + rbw - 0.12;
@@ -1371,6 +1457,10 @@ export class WorldRenderSnapshotCollector {
         sp.greetWave = hasReady ? 0.55 + 0.45 * Math.sin(nowMs * 0.005 + s.phaseSeed) : 0;
         sp.tendingLean = 0;
         sp.phaseSeed = s.phaseSeed;
+        sp.cheerWeight = 0;
+        sp.waveWeight = 0;
+        sp.rainHuddleWeight = 0;
+        sp.activeEmote = 'none';
 
         const wsSlot = this.slots[slotCount++];
         wsSlot.rxMin = rx0 + rbw - 0.14;
@@ -2203,6 +2293,14 @@ export class WorldRenderSnapshotCollector {
       const strideLean = loco.tiltRad;
       const { rx, ry } = rotateGridPoint(v.gx, v.gy, viewRot);
 
+      const emote = resolveVillagerEmoteState(
+        v,
+        this.weatherKind,
+        Boolean(sim.isVisitingNeighbor),
+        nowMs,
+        i,
+        reducedMotion
+      );
       const isCoreSpineSkin =
         v.id === 'molly' ||
         v.id === 'arthur' ||
@@ -2211,7 +2309,11 @@ export class WorldRenderSnapshotCollector {
         v.id === 'hagrid' ||
         v.id === 'hermione';
       let skelIdx = -1;
-      if (!loco.usesFourFrameWalk && isCoreSpineSkin && rawSkelCount < MAX_SKELETAL_SLOTS) {
+      if (
+        isCoreSpineSkin &&
+        rawSkelCount < MAX_SKELETAL_SLOTS &&
+        (!loco.usesFourFrameWalk || emote.activeEmote !== 'none')
+      ) {
         skelIdx = rawSkelCount++;
         const sp = this.rawSkeletalPoses[skelIdx];
         sp.villagerId = v.id;
@@ -2229,6 +2331,10 @@ export class WorldRenderSnapshotCollector {
         sp.greetWave = greetWaveVal;
         sp.tendingLean = !reducedMotion && !isWalking && (v.tendingSpotTimer ?? 0) > 0 ? 1 : 0;
         sp.phaseSeed = i * 2.1;
+        sp.cheerWeight = emote.cheerWeight;
+        sp.waveWeight = emote.waveWeight;
+        sp.rainHuddleWeight = emote.rainHuddleWeight;
+        sp.activeEmote = emote.activeEmote;
       }
 
       const s = this.slots[slotCount++];
@@ -2472,6 +2578,10 @@ export class WorldRenderSnapshotCollector {
         dstPose.greetWave = srcPose.greetWave ?? 0;
         dstPose.tendingLean = srcPose.tendingLean ?? 0;
         dstPose.phaseSeed = srcPose.phaseSeed ?? 0;
+        dstPose.cheerWeight = srcPose.cheerWeight ?? 0;
+        dstPose.waveWeight = srcPose.waveWeight ?? 0;
+        dstPose.rainHuddleWeight = srcPose.rainHuddleWeight ?? 0;
+        dstPose.activeEmote = srcPose.activeEmote ?? 'none';
       }
 
       const base = outCount * SCENE_STRIDE;
