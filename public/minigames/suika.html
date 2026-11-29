@@ -1289,9 +1289,9 @@
     }
 
     /* =====================================================================
-       RESPONSIVE: PORTRAIT MOBILE & TABLET (<= 840px, tall or narrow viewports)
+       RESPONSIVE: PORTRAIT MOBILE & TABLET (narrow or portrait <= 840px)
        ===================================================================== */
-    @media (max-width: 840px) and (min-height: 521px), (max-width: 560px) {
+    @media (max-width: 560px), (max-width: 840px) and (orientation: portrait) {
       .hs-sk-shell {
         gap: 4px;
         padding:
@@ -1443,18 +1443,24 @@
     }
 
     /* =====================================================================
-       RESPONSIVE: MOBILE LANDSCAPE & SHORT VIEWPORTS (max-height: 520px)
+       RESPONSIVE: LANDSCAPE COMPACT & MEDIUM WINDOWS (e.g. 650x550..960x640, mobile landscape)
        ===================================================================== */
-    @media (max-height: 520px) and (min-width: 561px) {
+    @media (max-height: 640px) and (min-width: 561px),
+           (min-width: 561px) and (max-width: 960px) and (orientation: landscape) {
       .hs-sk-shell {
-        gap: 4px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(174px, 28vw, 232px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 4px 6px;
         padding:
           max(4px, env(safe-area-inset-top, 0px))
-          max(8px, env(safe-area-inset-right, 0px))
+          max(6px, env(safe-area-inset-right, 0px))
           max(4px, env(safe-area-inset-bottom, 0px))
-          max(8px, env(safe-area-inset-left, 0px));
+          max(6px, env(safe-area-inset-left, 0px));
       }
       .hs-sk-header {
+        grid-column: 1 / -1;
+        grid-row: 1;
         flex-wrap: nowrap;
         padding: 3px 8px;
         gap: 5px;
@@ -1464,8 +1470,8 @@
       .hs-sk-title { font-size: 13px; white-space: nowrap; }
       .hs-sk-sub { display: none; }
       .hs-sk-mode-btn {
-        min-block-size: 40px;
-        padding: 0 9px;
+        min-block-size: 32px;
+        padding: 0 8px;
         font-size: 11px;
       }
       .hs-sk-stats {
@@ -1473,72 +1479,104 @@
         gap: 4px;
       }
       .hs-sk-pill {
-        min-block-size: 30px;
+        min-block-size: 28px;
         padding: 2px 7px;
         font-size: 11px;
       }
       .hs-sk-pill .lbl { display: none; }
       .hs-sk-pill img { width: 14px; height: 14px; }
-      .hs-sk-pill.is-combo { min-inline-size: 68px; }
+      .hs-sk-pill.is-combo { min-inline-size: 62px; }
       .hs-sk-icon-btn {
-        min-block-size: 40px;
-        padding: 0 8px;
+        min-block-size: 32px;
+        padding: 0 7px;
         font-size: 11px;
       }
       .hs-sk-evo-bar {
-        padding: 2px 8px;
-        gap: 5px;
+        grid-column: 2;
+        grid-row: 2;
+        padding: 4px 4px;
+        gap: 3px;
         border-radius: 9px;
       }
-      .hs-sk-evo-label { font-size: 10px; padding: 2px 6px; }
-      .hs-sk-evo-peak { display: none; }
+      .hs-sk-evo-track {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        overflow: visible;
+      }
+      .hs-sk-evo-label,
+      .hs-sk-evo-peak,
+      .hs-sk-evo-sep { display: none; }
       .hs-sk-evo-node { width: 23px; height: 23px; }
-      .hs-sk-evo-node img { width: 16px; height: 16px; }
+      .hs-sk-evo-node img { width: 17px; height: 17px; }
       .hs-sk-evo-node .evo-num { display: none; }
-      .hs-sk-evo-sep { font-size: 9px; }
 
       .hs-sk-stage-area {
-        grid-template-columns: minmax(0, 1fr) minmax(236px, min(264px, 38vw));
-        grid-template-rows: minmax(0, 1fr);
-        gap: 8px;
+        display: contents;
+      }
+      .hs-sk-board-wrap {
+        grid-column: 1;
+        grid-row: 2 / 4;
+        min-block-size: 0;
+        min-inline-size: 0;
+        gap: 0;
+      }
+      .hs-sk-banner {
+        position: absolute;
+        inset: auto 50% 8px auto;
+        transform: translateX(50%);
+        margin: 0;
       }
       .hs-sk-board-frame {
-        padding: 4px;
+        padding: 3px;
         border-width: 2px;
-        border-radius: 13px;
+        border-radius: 12px;
       }
       .hs-sk-dock {
-        padding: 6px;
-        gap: 5px;
-        border-radius: 12px;
+        grid-column: 2;
+        grid-row: 3;
+        min-block-size: 0;
+        min-inline-size: 0;
+        padding: 5px;
+        gap: 4px;
+        border-radius: 11px;
         justify-content: space-between;
       }
       .hs-sk-guide { display: none; }
-      .hs-sk-well {
-        min-block-size: 86px;
-        padding: 5px 5px;
+      .hs-sk-preview-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
       }
-      .hs-sk-well-orb { width: 40px; height: 40px; }
-      .hs-sk-well-orb img { width: 28px; height: 28px; }
+      .hs-sk-well {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        min-block-size: 68px;
+        padding: 4px 3px;
+        gap: 2px;
+      }
+      .hs-sk-well-orb { width: 34px; height: 34px; }
+      .hs-sk-well-orb img { width: 24px; height: 24px; }
       .hs-sk-well-name { font-size: 10px; }
       .hs-sk-fever-btn {
-        block-size: 40px;
+        block-size: 36px;
         font-size: 11px;
-        padding: 0 8px;
+        padding: 0 7px;
       }
       .hs-sk-tool-btn {
-        block-size: 40px;
+        block-size: 36px;
         font-size: 10.5px;
         padding: 3px 6px;
         gap: 4px;
       }
-      .hs-sk-tool-btn img { width: 18px; height: 18px; }
+      .hs-sk-tool-btn img { width: 17px; height: 17px; }
     }
 
-    @media (max-height: 520px) and (min-width: 561px) and (max-width: 740px) {
+    @media (max-height: 640px) and (min-width: 561px) and (max-width: 780px),
+           (min-width: 561px) and (max-width: 780px) and (orientation: landscape) {
       .hs-sk-title-wrap { display: none; }
-      .hs-sk-mode-btn { padding: 0 7px; font-size: 10.5px; }
-      .hs-sk-icon-btn { padding: 0 7px; font-size: 10.5px; }
+      .hs-sk-mode-btn { padding: 0 6px; font-size: 10px; }
+      .hs-sk-icon-btn { padding: 0 6px; font-size: 10px; }
     }
 
     /* Helper wrapper for dock meta layout */
@@ -1551,7 +1589,7 @@
       max-inline-size: 100%;
     }
 
-    @media (max-width: 840px) and (min-height: 521px), (max-width: 560px) {
+    @media (max-width: 560px), (max-width: 840px) and (orientation: portrait) {
       .hs-sk-well-meta { align-items: flex-start; }
     }
 
@@ -1679,14 +1717,14 @@
       display: none;
     }
 
-    /* Desktop/Mid-width Embed: Move 11-fruit evo ladder into Right Column so Barrel spans FULL height (~572×772)! */
-    @media (min-width: 580px) and (min-height: 400px) {
+    /* Desktop/Mid-width/Split-Pane Embed: Move 11-orb evo ladder & dock into Right Column so Barrel spans FULL height! */
+    @media (min-width: 470px) and (min-height: 360px) {
       body.is-embed .hs-sk-shell {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(178px, 21.5%, 220px);
+        grid-template-columns: minmax(0, 1fr) clamp(148px, 21.5%, 206px);
         grid-template-rows: auto auto minmax(0, 1fr);
-        gap: 3px 6px;
-        padding: 2px 4px;
+        gap: 3px 5px;
+        padding: 2px 3px;
       }
       body.is-embed .hs-sk-header {
         grid-column: 1 / -1;
@@ -1695,25 +1733,25 @@
       body.is-embed .hs-sk-evo-bar {
         grid-column: 2;
         grid-row: 2;
-        padding: 5px 4px;
-        border-radius: 10px;
+        padding: 4px 3px;
+        border-radius: 9px;
       }
       body.is-embed .hs-sk-evo-track {
         flex-wrap: wrap;
         justify-content: center;
-        gap: 3px;
+        gap: 2.5px;
         overflow: visible;
       }
       body.is-embed .hs-sk-evo-sep {
         display: none;
       }
       body.is-embed .hs-sk-evo-node {
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
       }
       body.is-embed .hs-sk-evo-node img {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
       }
       body.is-embed .hs-sk-stage-area {
         display: contents;
@@ -1729,77 +1767,131 @@
         grid-row: 3;
         min-block-size: 0;
         min-inline-size: 0;
+        padding: 4px;
+        gap: 4px;
       }
       body.is-embed .hs-sk-preview-pair {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5px;
+        gap: 4px;
       }
       body.is-embed .hs-sk-well {
         flex-direction: column;
         justify-content: center;
         text-align: center;
-        min-block-size: 80px;
-        padding: 4px;
-        gap: 3px;
+        min-block-size: 72px;
+        padding: 3px;
+        gap: 2px;
+      }
+      body.is-embed .hs-sk-well-meta {
+        align-items: center;
       }
       body.is-embed .hs-sk-well-orb {
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
       }
       body.is-embed .hs-sk-well-orb img {
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
       }
       body.is-embed .hs-sk-fever-btn {
-        block-size: 38px;
-        font-size: 11.5px;
+        block-size: 34px;
+        font-size: 11px;
       }
       body.is-embed .hs-sk-tool-btn {
-        block-size: 38px;
-        font-size: 11px;
+        block-size: 34px;
+        font-size: 10.5px;
       }
     }
 
-    @media (max-height: 520px) and (min-width: 561px) {
-      body.is-embed .hs-sk-shell {
-        padding: 1px 3px;
+    /* Compact Mid-Width Embed (470px–639px, e.g. split-pane browser): prevent header/sidebar wrapping or clipping */
+    @media (min-width: 470px) and (max-width: 639px) and (min-height: 360px) {
+      body.is-embed .hs-sk-header {
+        padding: 1.5px 3px;
         gap: 2px;
+        overflow: hidden;
       }
-      body.is-embed .hs-sk-stage-area {
-        grid-template-columns: minmax(0, 1fr) clamp(174px, 26vw, 214px);
-        gap: 5px;
+      body.is-embed .hs-sk-mode-btn {
+        padding: 0 5px;
+        font-size: 9.5px;
+        white-space: nowrap;
       }
-      body.is-embed .hs-sk-dock {
-        padding: 4px;
-        gap: 4px;
+      body.is-embed .hs-sk-stats > .hs-sk-pill:nth-child(2) {
+        display: none;
+      }
+      body.is-embed .hs-sk-pill {
+        padding: 1px 4px;
+        font-size: 9.5px;
+      }
+      body.is-embed .hs-sk-icon-btn {
+        padding: 0 5px;
+        font-size: 9.5px;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-sk-stage-card {
+        padding: 3px 4px;
+        gap: 3px;
+      }
+      body.is-embed .hs-sk-stage-step {
+        inline-size: 18px;
+        block-size: 18px;
+        font-size: 11px;
+      }
+      body.is-embed .hs-sk-stage-badge,
+      body.is-embed .hs-sk-goal-chip {
+        padding: 1px 4px;
+        font-size: 9px;
+      }
+      body.is-embed .hs-sk-stage-pts {
+        font-size: 8.5px;
       }
       body.is-embed .hs-sk-well {
-        min-block-size: 66px;
-        padding: 3px;
+        min-block-size: 62px;
+        padding: 2px;
       }
       body.is-embed .hs-sk-well-orb {
-        width: 30px;
-        height: 30px;
+        width: 28px;
+        height: 28px;
       }
       body.is-embed .hs-sk-well-orb img {
         width: 20px;
         height: 20px;
       }
+      body.is-embed .hs-sk-well-head {
+        font-size: 8px;
+      }
+      body.is-embed .hs-sk-well-name {
+        font-size: 9px;
+        max-inline-size: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      body.is-embed .hs-sk-dock-actions {
+        gap: 3px;
+      }
       body.is-embed .hs-sk-fever-btn,
       body.is-embed .hs-sk-tool-btn {
-        block-size: 32px;
+        block-size: 30px;
+        padding: 0 4px;
+        font-size: 9.5px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      body.is-embed .hs-sk-tool-btn img {
+        width: 14px;
+        height: 14px;
       }
     }
 
-    /* Narrow Portrait Phone Embed (<= 579px): Edge-to-edge 388px barrel + 2-row dock + ZERO header overflow! */
-    @media (max-width: 579px) {
+    /* Narrow Portrait Phone Embed (<= 469px): Edge-to-edge barrel + ultra-slim 3-row dock + ZERO header overflow! */
+    @media (max-width: 469px) {
       body.is-embed .hs-sk-shell {
         padding: 1px 0;
-        gap: 2px;
+        gap: 1.5px;
       }
       body.is-embed .hs-sk-header {
         margin-inline: 2px;
-        padding: 2px 3px;
+        padding: 1.5px 3px;
         gap: 2px;
         justify-content: space-between;
         overflow: hidden;
@@ -1813,7 +1905,7 @@
       }
       body.is-embed .hs-sk-mode-btn {
         flex: 0 1 auto;
-        min-block-size: 26px;
+        min-block-size: 24px;
         padding: 0 4px;
         font-size: 9.5px;
         letter-spacing: -0.02em;
@@ -1830,7 +1922,7 @@
         display: none;
       }
       body.is-embed .hs-sk-pill {
-        min-block-size: 24px;
+        min-block-size: 22px;
         padding: 1px 4px;
         font-size: 9.5px;
       }
@@ -1839,8 +1931,8 @@
         padding: 1px 4px;
       }
       body.is-embed .hs-sk-icon-btn {
-        min-block-size: 26px;
-        min-inline-size: 24px;
+        min-block-size: 24px;
+        min-inline-size: 22px;
         padding: 0 4px;
         font-size: 9.5px;
         white-space: nowrap;
@@ -1850,17 +1942,17 @@
         padding: 1px 3px;
       }
       body.is-embed .hs-sk-evo-node {
-        width: 19px;
-        height: 19px;
+        width: 18px;
+        height: 18px;
       }
       body.is-embed .hs-sk-evo-node img {
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
       }
       body.is-embed .hs-sk-stage-area {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) auto;
-        gap: 2px;
+        gap: 1.5px;
       }
       body.is-embed .hs-sk-board-frame {
         padding: 1px;
@@ -1870,69 +1962,69 @@
       }
       body.is-embed .hs-sk-dock {
         margin-inline: 2px;
-        padding: 3px 4px;
-        gap: 3px;
-        border-radius: 10px;
+        padding: 2px 3px;
+        gap: 2px;
+        border-radius: 9px;
       }
       body.is-embed .hs-sk-stage-card {
         flex-direction: row;
         align-items: center;
         gap: 4px;
-        padding: 2px 5px;
-        border-radius: 8px;
+        padding: 1.5px 4px;
+        border-radius: 7px;
       }
       body.is-embed .hs-sk-stage-top {
         flex: none;
         gap: 3px;
       }
       body.is-embed .hs-sk-stage-step {
-        inline-size: 20px;
-        block-size: 20px;
-        font-size: 12px;
+        inline-size: 18px;
+        block-size: 18px;
+        font-size: 11px;
       }
       body.is-embed .hs-sk-stage-badge {
-        padding: 1px 6px;
-        font-size: 10px;
-      }
-      body.is-embed .hs-sk-goal-chip {
         padding: 1px 5px;
         font-size: 9.5px;
       }
+      body.is-embed .hs-sk-goal-chip {
+        padding: 1px 4px;
+        font-size: 9px;
+      }
       body.is-embed .hs-sk-goal-chip img {
-        inline-size: 13px;
-        block-size: 13px;
+        inline-size: 12px;
+        block-size: 12px;
       }
       body.is-embed .hs-sk-stage-prog {
         flex: 1 1 auto;
-        gap: 4px;
+        gap: 3px;
       }
       body.is-embed .hs-sk-stage-track {
-        block-size: 7px;
+        block-size: 6px;
       }
       body.is-embed .hs-sk-stage-pts {
-        font-size: 9.5px;
+        font-size: 9px;
       }
       body.is-embed .hs-sk-preview-pair {
-        gap: 4px;
+        gap: 3px;
       }
       body.is-embed .hs-sk-well {
-        min-block-size: 30px;
-        padding: 2px 5px;
+        min-block-size: 26px;
+        padding: 1.5px 4px;
         gap: 4px;
       }
       body.is-embed .hs-sk-well-orb {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
       }
       body.is-embed .hs-sk-well-orb img {
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
       }
       body.is-embed .hs-sk-well-head {
-        font-size: 8.5px;
+        font-size: 8px;
       }
       body.is-embed .hs-sk-well-name {
-        font-size: 10px;
+        font-size: 9.5px;
       }
       /* Collapse bottom dock actions into ONE row: Snitch Tiến Hóa + Lắc Vại (#btnHoldWell above handles Hold/Swap!) */
       body.is-embed .hs-sk-dock-actions {
@@ -1947,18 +2039,18 @@
         display: none;
       }
       body.is-embed .hs-sk-fever-btn {
-        block-size: 32px;
-        font-size: 10px;
-        padding: 0 6px;
+        block-size: 28px;
+        font-size: 9.5px;
+        padding: 0 5px;
       }
       body.is-embed .hs-sk-tool-btn {
-        block-size: 32px;
-        font-size: 10px;
-        padding: 2px 5px;
+        block-size: 28px;
+        font-size: 9.5px;
+        padding: 1px 4px;
       }
       body.is-embed .hs-sk-tool-btn img {
-        width: 15px;
-        height: 15px;
+        width: 14px;
+        height: 14px;
       }
     }
   </style>
@@ -3137,10 +3229,11 @@
       if (wrapRect.width <= 0 || wrapRect.height <= 0) return;
 
       const framePad = IS_EMBED
-        ? (window.innerWidth <= 579 ? 2 : 6)
-        : (window.innerWidth <= 840 || window.innerHeight <= 520 ? 12 : 18);
-      // In embed mode, .hs-sk-banner is overlaid cleanly over the lower rim — 0px stolen from barrel height!
-      const bannerReserve = IS_EMBED
+        ? (window.innerWidth <= 469 ? 2 : 6)
+        : (window.innerWidth <= 960 || window.innerHeight <= 640 ? 8 : 16);
+      // Whenever .hs-sk-banner is overlaid cleanly over the lower rim (embed or compact landscape), 0px is stolen from barrel height!
+      const bannerFloating = boardBanner && getComputedStyle(boardBanner).position === 'absolute';
+      const bannerReserve = (IS_EMBED || bannerFloating)
         ? 0
         : (boardBanner ? Math.max(28, boardBanner.offsetHeight) : 28) + 10;
       const availW = Math.max(160, wrapRect.width - framePad);

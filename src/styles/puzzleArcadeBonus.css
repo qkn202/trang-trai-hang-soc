@@ -1027,17 +1027,48 @@
 
 /* Embedded Bonus Arcade Stage & Controls Bar — Maximum Full-Bleed Board Scale (Desktop + Mobile) */
 #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-modal-inner:has(.pa-layout-shell[data-pa-bonus-active='true']) {
-  padding: 4px;
+  padding: 3px;
 }
 
 #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] {
-  grid-template-columns: clamp(198px, 16.8%, 218px) minmax(0, 1fr);
-  column-gap: 6px;
+  grid-template-columns: clamp(174px, 15.5%, 202px) minmax(0, 1fr);
+  column-gap: 4px;
 }
 
 #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-dock-head-row .pa-currencies > .m3-res-chip {
   padding: 0 2px;
   font-size: var(--hs-text-11);
+}
+
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-mode-tabs > .pa-mode-tab {
+  min-inline-size: 0;
+  padding-inline: 4px;
+  font-size: var(--hs-text-11);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-bonus-stats-text,
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] > .pa-controls-bar .pa-bonus-molly-btn,
+#puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] > .pa-controls-bar .pa-bonus-specialty-tag {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 960px) {
+  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] .pa-side-dock .pa-top-bar {
+    padding: 4px;
+  }
+  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] > .pa-controls-bar .pa-bonus-molly-btn {
+    padding: 4px 6px;
+    font-size: var(--hs-text-11);
+    gap: 4px;
+  }
+  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell[data-pa-bonus-active='true'] > .pa-controls-bar .pa-bonus-specialty-desc {
+    display: none;
+  }
 }
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-modal-inner:has(.pa-layout-shell[data-pa-bonus-active='true']) {
@@ -1102,6 +1133,7 @@
   min-block-size: 0;
   inline-size: 100%;
   block-size: 100%;
+  container: bonus-stage / size;
   display: flex;
   overflow: clip;
   box-sizing: border-box;
