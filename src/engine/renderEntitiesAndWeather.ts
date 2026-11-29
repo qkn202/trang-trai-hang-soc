@@ -89,6 +89,25 @@ import {
 } from "./rendererShared";
 import type { IsometricRenderer } from './renderer';
 import { showsAfterStrip } from '../hpvn/emoji';
+import {
+  ActiveMapEasterEgg,
+  computeSunShadowTransform,
+  createFordAngliaPose,
+  createOwlFlockMemberPose,
+  createSunShadowTransform,
+  MapEasterEggSystem,
+  OWL_FLOCK_COUNT,
+  resolvePeriodToTimeOfDayHours,
+  sampleFordAngliaState,
+  sampleOwlFlockMember,
+  sharedMapEasterEggs,
+} from '../sim/mapEasterEggs';
+
+const ENTITY_SHADOW_SCRATCH = createSunShadowTransform();
+const ENTITY_SHADOW_VEC_SCRATCH = { dx: 0, dy: 3.2, alpha: 0.22 };
+const FORD_POSE_SCRATCH = createFordAngliaPose();
+const FORD_TRAIL_SCRATCH = createFordAngliaPose();
+const OWL_POSE_SCRATCH = createOwlFlockMemberPose();
 
 export function entitiesGetCompletionPop(self: IsometricRenderer, 
     uid: string,
@@ -227,15 +246,19 @@ export function entitiesGetSquashScale(self: IsometricRenderer, id: string, now:
     return { sx: 1 + wave, sy: 1 - wave * 0.88 };
 }
 
-export function entitiesGetSunShadowVector(self: IsometricRenderer, period: 'dawn' | 'day' | 'dusk' | 'night'): {
+export function entitiesGetSunShadowVector(_self: IsometricRenderer, period: 'dawn' | 'day' | 'dusk' | 'night'): {
     dx: number;
     dy: number;
     alpha: number;
   } {
-    if (period === 'dawn') return { dx: -16, dy: 5, alpha: 0.24 };
-    if (period === 'dusk') return { dx: 18, dy: 6, alpha: 0.28 };
-    if (period === 'night') return { dx: -9, dy: 4, alpha: 0.22 };
-    return { dx: 9, dy: 4, alpha: 0.22 };
+    const sun = computeSunShadowTransform(
+      resolvePeriodToTimeOfDayHours(period),
+      ENTITY_SHADOW_SCRATCH
+    );
+    ENTITY_SHADOW_VEC_SCRATCH.dx = sun.dx;
+    ENTITY_SHADOW_VEC_SCRATCH.dy = sun.dy;
+    ENTITY_SHADOW_VEC_SCRATCH.alpha = sun.alpha;
+    return ENTITY_SHADOW_VEC_SCRATCH;
 }
 
 export function entitiesSortDrawablesTopological(self: IsometricRenderer, items: TopologicalDrawCmd[]): TopologicalDrawCmd[] {
@@ -366,13 +389,601 @@ export function entitiesSortDrawablesTopological(self: IsometricRenderer, items:
     return ordered;
 }
 
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  outerR: number,
+  innerR: number
+): void {
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    const rad = k % 2 === 0 ? outerR : innerR;
+    const vx = x + Math.cos(a) * rad;
+    const vy = y + Math.sin(a) * rad;
+    if (k === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawFordAngliaFlyover(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  egg: ActiveMapEasterEgg,
+  cam: Camera,
+  viewW: number,
+  viewH: number
+): void {
+  const ctx = self.ctx;
+  const zoom = cam.zoom;
+  const reduced = self.reducedMotion;
+  const pose = sampleFordAngliaState(egg, FORD_POSE_SCRATCH, reduced ? 0.05 : undefined);
+  const progress = Math.min(1, Math.max(0, egg.elapsedSec / Math.max(0.001, egg.durationSec)));
+  const effAlpha = reduced ? Math.sin(progress * Math.PI) : pose.alpha;
+  if (effAlpha <= 0.01) return;
+
+  const gxInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pose.gx)));
+  const gyInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pose.gy)));
+  const groundElev = (sim.grid[gyInt]?.[gxInt]?.elevation ?? 0) * ELEV_PX;
+
+  const carPt = gridToScreen(pose.gx, pose.gy, cam, viewW, viewH, groundElev + pose.altPx);
+  if (carPt.sx < -160 || carPt.sx > viewW + 160 || carPt.sy < -160 || carPt.sy > viewH + 160) {
+    return;
+  }
+  const shadowPt = gridToScreen(pose.gx, pose.gy, cam, viewW, viewH, groundElev);
+  const aheadPt = gridToScreen(
+    pose.gx + pose.vx * 0.012,
+    pose.gy + pose.vy * 0.012,
+    cam,
+    viewW,
+    viewH,
+    groundElev + pose.altPx
+  );
+  const sdx = aheadPt.sx - carPt.sx;
+  const sdy = aheadPt.sy - carPt.sy;
+  const facingLeft = sdx < 0;
+  const rawPitch = Math.atan2(sdy, Math.abs(sdx) + 0.001);
+  const pitchRad = Math.max(-0.42, Math.min(0.42, rawPitch));
+
+  ctx.save();
+  ctx.globalAlpha = effAlpha;
+
+  // 1. Soft gliding shadow on valley ground below
+  const shadowScale = Math.max(0.42, 1.0 - pose.altPx / 210);
+  ctx.fillStyle = `rgba(18, 42, 34, ${(0.24 * shadowScale).toFixed(3)})`;
+  ctx.beginPath();
+  if (typeof ctx.ellipse === 'function') {
+    ctx.ellipse(shadowPt.sx, shadowPt.sy, 22 * zoom * shadowScale, 9.5 * zoom * shadowScale, 0, 0, Math.PI * 2);
+  } else {
+    ctx.arc(shadowPt.sx, shadowPt.sy, 14 * zoom * shadowScale, 0, Math.PI * 2);
+  }
+  ctx.fill();
+
+  // 2. Turquoise-gold magical exhaust sparkles trailing smoothly along the figure-8 wake
+  if (!reduced) {
+    for (let k = 1; k <= 14; k++) {
+      const trailT = pose.progress - k * 0.014;
+      if (trailT <= 0.005) continue;
+      const tp = sampleFordAngliaState(egg, FORD_TRAIL_SCRATCH, trailT);
+      const tGx = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(tp.gx)));
+      const tGy = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(tp.gy)));
+      const tElev = (sim.grid[tGy]?.[tGx]?.elevation ?? 0) * ELEV_PX;
+      const scr = gridToScreen(tp.gx, tp.gy, cam, viewW, viewH, tElev + tp.altPx);
+      const decay = 1 - k / 15;
+      const jitterX = Math.sin(k * 2.9 + egg.elapsedSec * 9.0) * (2.5 + k * 0.55) * zoom;
+      const jitterY = Math.cos(k * 2.3 + egg.elapsedSec * 7.5) * (2.0 + k * 0.4) * zoom;
+      const mx = scr.sx + jitterX;
+      const my = scr.sy + jitterY;
+      ctx.globalAlpha = effAlpha * decay * 0.88;
+      if (k % 3 === 0) {
+        entitiesDrawRadialGlow(self, mx, my, (6 + k * 0.45) * zoom, 'rgba(45, 212, 191, 0.52)');
+        ctx.fillStyle = '#fef08a';
+        drawFourPointStar(ctx, mx, my, (3.4 * decay + 1.2) * zoom, (1.1 * decay + 0.4) * zoom);
+      } else {
+        ctx.fillStyle = k % 2 === 0 ? '#5eead4' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(mx, my, (2.6 * decay + 1.0) * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = effAlpha;
+  }
+
+  // 3. Transform into the banking Ford Anglia local frame
+  ctx.translate(carPt.sx, carPt.sy);
+  const s = Math.max(0.68, zoom * 1.05);
+  ctx.scale?.(facingLeft ? -s : s, s);
+  ctx.rotate?.(reduced ? 0 : pitchRad * 0.65 + pose.bankRad * 0.55);
+
+  // Twin glowing warm headlight cones projecting ahead of the Anglia
+  const coneLen = 64 * pose.headlightIntensity;
+  const coneGrad =
+    typeof ctx.createLinearGradient === 'function'
+      ? (() => {
+          try {
+            const g = ctx.createLinearGradient(16, 0, 16 + coneLen, 4);
+            g.addColorStop(0, 'rgba(254, 249, 195, 0.62)');
+            g.addColorStop(0.55, 'rgba(253, 224, 71, 0.24)');
+            g.addColorStop(1, 'rgba(45, 212, 191, 0)');
+            return g;
+          } catch {
+            return 'rgba(254, 249, 195, 0.30)';
+          }
+        })()
+      : 'rgba(254, 249, 195, 0.30)';
+  ctx.fillStyle = coneGrad;
+  ctx.beginPath();
+  ctx.moveTo(18, -3.5);
+  ctx.lineTo(18 + coneLen, -17);
+  ctx.lineTo(18 + coneLen, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(19, 3.2);
+  ctx.lineTo(19 + coneLen * 0.92, -3);
+  ctx.lineTo(19 + coneLen * 0.92, 17);
+  ctx.closePath();
+  ctx.fill();
+
+  // Enchanted turquoise-gold undercarriage aura
+  entitiesDrawRadialGlow(self, 0, 4, 24, 'rgba(45, 212, 191, 0.42)');
+
+  // Wheels tucked slightly under the flying fenders
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#1c130d';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(-11.5, 7.2, 4.3, 0, Math.PI * 2);
+  ctx.arc(11.5, 7.2, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(-11.5, 7.2, 1.9, 0, Math.PI * 2);
+  ctx.arc(11.5, 7.2, 1.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lower Ford Anglia 105E turquoise chassis + tailfin silhouette
+  ctx.fillStyle = '#0d9488';
+  ctx.strokeStyle = '#1c130d';
+  ctx.lineWidth = 1.4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-20, 4);
+  ctx.lineTo(-19, -3.5);
+  ctx.lineTo(-12, -4.5);
+  ctx.lineTo(10, -4.5);
+  ctx.lineTo(19.5, -2.5);
+  ctx.lineTo(20.5, 4.5);
+  ctx.lineTo(16, 7);
+  ctx.lineTo(-16, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Upper sunlit turquoise hood & side highlight stripe
+  ctx.fillStyle = '#2dd4bf';
+  ctx.beginPath();
+  ctx.moveTo(-18.5, -2.6);
+  ctx.lineTo(18.5, -1.8);
+  ctx.lineTo(18.2, 1.6);
+  ctx.lineTo(-18.2, 1.2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Iconic Anglia reverse-raked cabin roof (cream ivory top) + glowing sky-glass windows
+  ctx.fillStyle = '#fffbeb';
+  ctx.strokeStyle = '#1c130d';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-11.5, -4.2);
+  ctx.lineTo(-13.2, -11.5);
+  ctx.lineTo(4.2, -11.5);
+  ctx.lineTo(9.8, -4.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cabin glass panes
+  ctx.fillStyle = '#bae6fd';
+  ctx.beginPath();
+  ctx.moveTo(-10.2, -4.8);
+  ctx.lineTo(-11.2, -9.8);
+  ctx.lineTo(-2.4, -9.8);
+  ctx.lineTo(-2.0, -4.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-0.4, -4.8);
+  ctx.lineTo(-0.6, -9.8);
+  ctx.lineTo(3.5, -9.8);
+  ctx.lineTo(7.8, -4.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Chrome front & rear bumpers + glowing round headlamps
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(-21.5, 2.2, 3.2, 3.0);
+  ctx.fillRect(18.6, 2.4, 3.4, 3.0);
+
+  ctx.fillStyle = '#fef9c3';
+  ctx.beginPath();
+  ctx.arc(19.6, -1.0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(20.0, -1.2, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tailpipe magical spark flare
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(-20.2, 5.2, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawOwlFlockEasterEgg(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  egg: ActiveMapEasterEgg,
+  cam: Camera,
+  viewW: number,
+  viewH: number
+): void {
+  const ctx = self.ctx;
+  const zoom = cam.zoom;
+  const reduced = self.reducedMotion;
+
+  for (let i = 0; i < OWL_FLOCK_COUNT; i++) {
+    const pose = sampleOwlFlockMember(egg, i, OWL_POSE_SCRATCH, reduced);
+    if (pose.alpha <= 0.01) continue;
+
+    const gxInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pose.gx)));
+    const gyInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pose.gy)));
+    const groundElev = (sim.grid[gyInt]?.[gxInt]?.elevation ?? 0) * ELEV_PX;
+
+    const owlPt = gridToScreen(pose.gx, pose.gy, cam, viewW, viewH, groundElev + pose.altPx);
+    if (owlPt.sx < -90 || owlPt.sx > viewW + 90 || owlPt.sy < -90 || owlPt.sy > viewH + 90) {
+      continue;
+    }
+    const shadowPt = gridToScreen(pose.gx, pose.gy, cam, viewW, viewH, groundElev);
+    const aheadPt = gridToScreen(
+      pose.gx + pose.vx * 0.01,
+      pose.gy + pose.vy * 0.01,
+      cam,
+      viewW,
+      viewH,
+      groundElev + pose.altPx
+    );
+    const facingLeft = aheadPt.sx < owlPt.sx;
+    const isSnowy = i % 2 === 0;
+
+    ctx.save();
+    ctx.globalAlpha = pose.alpha;
+
+    // Ground gliding shadow
+    const shScale = Math.max(0.35, 1 - pose.altPx / 240);
+    ctx.fillStyle = `rgba(34, 54, 36, ${(0.18 * shScale).toFixed(3)})`;
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') {
+      ctx.ellipse(shadowPt.sx, shadowPt.sy, 10 * zoom * shScale, 4.4 * zoom * shScale, 0, 0, Math.PI * 2);
+    } else {
+      ctx.arc(shadowPt.sx, shadowPt.sy, 6 * zoom * shScale, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // Fluttering feather motes trailing behind each owl
+    if (!reduced) {
+      for (let f = 0; f < 3; f++) {
+        const fPhase = (egg.elapsedSec * 1.4 + i * 0.43 + f * 0.31) % 1;
+        const fx = owlPt.sx + (facingLeft ? 1 : -1) * (10 + fPhase * 22) * zoom + Math.sin(fPhase * 9 + f) * 4 * zoom;
+        const fy = owlPt.sy + fPhase * 18 * zoom;
+        ctx.save();
+        ctx.globalAlpha = pose.alpha * (1 - fPhase) * 0.82;
+        ctx.translate(fx, fy);
+        ctx.rotate?.(fPhase * 3.4 + f);
+        ctx.fillStyle = isSnowy ? '#fffdf5' : '#f3d5a5';
+        ctx.beginPath();
+        if (typeof ctx.ellipse === 'function') {
+          ctx.ellipse(0, 0, 3.2 * zoom, 1.3 * zoom, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(0, 0, 1.8 * zoom, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Swooping owl body + animated wings
+    ctx.translate(owlPt.sx, owlPt.sy);
+    const sc = Math.max(0.58, zoom * 0.85 * pose.scale);
+    ctx.scale?.(facingLeft ? -sc : sc, sc);
+    const flap = pose.flap;
+
+    // Back wing
+    ctx.fillStyle = isSnowy ? '#dfe6f0' : '#b58352';
+    ctx.strokeStyle = 'rgba(74, 44, 22, 0.72)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(-2, -1);
+    ctx.quadraticCurveTo(-13, -12 * flap - 4, -20, -6 * flap + 2);
+    ctx.quadraticCurveTo(-12, 2, -2, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Plump body
+    ctx.fillStyle = isSnowy ? '#faf5ea' : '#d6a674';
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') {
+      ctx.ellipse(0, 1, 8.2, 5.8, 0.1, 0, Math.PI * 2);
+    } else {
+      ctx.arc(0, 1, 6.8, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = isSnowy ? '#ffffff' : '#e6be92';
+    ctx.beginPath();
+    ctx.arc(6.2, -2.5, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Front wing
+    ctx.fillStyle = isSnowy ? '#ffffff' : '#c99663';
+    ctx.beginPath();
+    ctx.moveTo(1.5, 0);
+    ctx.quadraticCurveTo(-8, -14 * flap - 5, -16, -9 * flap + 2.5);
+    ctx.quadraticCurveTo(-8, 4, 2.5, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Amber eye & beak
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(8.0, -3.1, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4a2c16';
+    ctx.beginPath();
+    ctx.arc(8.2, -3.1, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.moveTo(10.3, -2.5);
+    ctx.lineTo(13.2, -1.4);
+    ctx.lineTo(10.3, -0.7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function drawWindmillGustEasterEgg(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  egg: ActiveMapEasterEgg,
+  cam: Camera,
+  viewW: number,
+  viewH: number
+): void {
+  const ctx = self.ctx;
+  const zoom = cam.zoom;
+  const u = Math.min(1, Math.max(0, egg.elapsedSec / Math.max(0.001, egg.durationSec)));
+  const env = Math.sin(u * Math.PI);
+  if (env <= 0.01) return;
+
+  const gxInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(egg.originGx)));
+  const gyInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(egg.originGy)));
+  const groundElev = (sim.grid[gyInt]?.[gxInt]?.elevation ?? 0) * ELEV_PX;
+  const hubPt = gridToScreen(egg.originGx, egg.originGy, cam, viewW, viewH, groundElev + 44);
+  if (hubPt.sx < -180 || hubPt.sx > viewW + 180 || hubPt.sy < -180 || hubPt.sy > viewH + 180) {
+    return;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = env;
+
+  // Warm sunlit golden gust halo
+  entitiesDrawRadialGlow(self, hubPt.sx, hubPt.sy, (44 + u * 48) * zoom, 'rgba(253, 224, 71, 0.34)');
+
+  // Expanding swirling wind ribbons
+  if (!self.reducedMotion) {
+    ctx.lineCap = 'round';
+    for (let r = 0; r < 4; r++) {
+      const startAng = egg.seed + r * (Math.PI * 0.5) + u * 5.2;
+      const span = 1.35 + (r % 2) * 0.35;
+      const radX = (18 + u * (74 + r * 10)) * zoom;
+      const radY = radX * 0.48;
+      ctx.strokeStyle = r % 2 === 0 ? 'rgba(254, 240, 138, 0.72)' : 'rgba(255, 251, 235, 0.62)';
+      ctx.lineWidth = Math.max(1.4, (3.2 - u * 1.6) * zoom);
+      ctx.beginPath();
+      if (typeof ctx.ellipse === 'function') {
+        ctx.ellipse(hubPt.sx, hubPt.sy - u * 12 * zoom, radX, radY, 0, startAng, startAng + span);
+      } else {
+        ctx.arc(hubPt.sx, hubPt.sy - u * 12 * zoom, radX * 0.7, startAng, startAng + span);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // 22 swirling golden pollen motes & starlight glints radiating outward
+  const moteCount = self.reducedMotion ? 8 : 22;
+  for (let i = 0; i < moteCount; i++) {
+    const baseAng = (i / moteCount) * Math.PI * 2 + egg.seed;
+    const swirl = self.reducedMotion ? 0 : u * (3.6 + (i % 4) * 0.55);
+    const ang = baseAng + swirl;
+    const dist = (14 + u * (58 + (i % 5) * 14)) * zoom;
+    const lift = (u * (28 + (i % 3) * 12) + Math.sin(u * Math.PI * 2 + i) * 5) * zoom;
+    const px = hubPt.sx + Math.cos(ang) * dist;
+    const py = hubPt.sy + Math.sin(ang) * dist * 0.46 - lift;
+
+    ctx.globalAlpha = env * (0.55 + 0.45 * ((i % 3) / 2));
+    if (i % 4 === 0) {
+      ctx.fillStyle = '#fffbeb';
+      drawFourPointStar(ctx, px, py, 3.6 * zoom, 1.2 * zoom);
+    } else {
+      ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(px, py, (1.8 + (i % 3) * 0.7) * zoom, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawBurrowClockChimeEasterEgg(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  egg: ActiveMapEasterEgg,
+  cam: Camera,
+  viewW: number,
+  viewH: number
+): void {
+  const ctx = self.ctx;
+  const zoom = cam.zoom;
+  const u = Math.min(1, Math.max(0, egg.elapsedSec / Math.max(0.001, egg.durationSec)));
+  const env = Math.sin(u * Math.PI);
+  if (env <= 0.01) return;
+
+  const gxInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(egg.originGx)));
+  const gyInt = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(egg.originGy)));
+  const groundElev = (sim.grid[gyInt]?.[gxInt]?.elevation ?? 0) * ELEV_PX;
+  const risePx = self.reducedMotion ? 0 : u * 24;
+  const pt = gridToScreen(egg.originGx, egg.originGy, cam, viewW, viewH, groundElev + 62 + risePx);
+  if (pt.sx < -160 || pt.sx > viewW + 160 || pt.sy < -160 || pt.sy > viewH + 160) {
+    return;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = env;
+
+  // Warm hearth chime glow
+  entitiesDrawRadialGlow(self, pt.sx, pt.sy, (38 + u * 22) * zoom, 'rgba(251, 191, 36, 0.44)');
+
+  // 1. Concentric antique-gold chime sound ripples
+  for (let r = 0; r < 3; r++) {
+    const ru = (u * 1.45 + r * 0.33) % 1;
+    const rAlpha = Math.max(0, 1 - ru) * env * 0.72;
+    const rad = (14 + ru * 56) * zoom;
+    ctx.strokeStyle = `rgba(253, 224, 71, ${rAlpha.toFixed(3)})`;
+    ctx.lineWidth = Math.max(1.2, (2.6 - ru * 1.5) * zoom);
+    ctx.beginPath();
+    ctx.arc(pt.sx, pt.sy, rad, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 2. Iconic Antique Brass Weasley Family Clock Medallion with whirling hands
+  const clockR = 14.5 * zoom;
+  ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = Math.max(1.8, 2.5 * zoom);
+  ctx.beginPath();
+  ctx.arc(pt.sx, pt.sy, clockR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner brass bezel ring
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = Math.max(1.0, 1.3 * zoom);
+  ctx.beginPath();
+  ctx.arc(pt.sx, pt.sy, clockR * 0.78, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 9 playful Weasley clock hands spinning smoothly to "Nhà" / "Vườn"
+  ctx.lineCap = 'round';
+  for (let h = 0; h < 9; h++) {
+    const spin = self.reducedMotion ? 0 : (1 - u) * (1 - u) * (4.2 + h * 0.75);
+    const ang = -Math.PI * 0.5 + (h - 4) * 0.24 + spin;
+    const len = clockR * (h % 2 === 0 ? 0.68 : 0.52);
+    ctx.strokeStyle = h % 3 === 0 ? '#b91c1c' : '#78350f';
+    ctx.lineWidth = Math.max(1.0, 1.35 * zoom);
+    ctx.beginPath();
+    ctx.moveTo(pt.sx, pt.sy);
+    ctx.lineTo(pt.sx + Math.cos(ang) * len, pt.sy + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(pt.sx, pt.sy, 2.2 * zoom, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Chimney Starburst Sparkles bursting upward around the clock
+  const starCount = self.reducedMotion ? 8 : 16;
+  for (let i = 0; i < starCount; i++) {
+    const ang = (i / starCount) * Math.PI * 2 + egg.seed;
+    const spread = (16 + u * (36 + (i % 4) * 10)) * zoom;
+    const rise = u * (24 + (i % 3) * 14) * zoom;
+    const sx = pt.sx + Math.cos(ang) * spread;
+    const sy = pt.sy + Math.sin(ang) * spread * 0.62 - rise;
+    ctx.globalAlpha = env * Math.max(0.2, 1 - u * 0.65);
+    ctx.fillStyle = i % 3 === 0 ? '#fffbeb' : i % 2 === 0 ? '#fde047' : '#fb923c';
+    drawFourPointStar(ctx, sx, sy, (4.2 - u * 1.6) * zoom, (1.4 - u * 0.4) * zoom);
+  }
+
+  // 4. Floating chime musical notes
+  if (!self.reducedMotion && typeof ctx.fillText === 'function') {
+    ctx.font = `700 ${Math.max(11, Math.round(13 * zoom))}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'center';
+    for (let n = 0; n < 4; n++) {
+      const nx = pt.sx + (n - 1.5) * 15 * zoom + Math.sin(u * 6 + n) * 5 * zoom;
+      const ny = pt.sy - 14 * zoom - u * (30 + (n % 2) * 12) * zoom;
+      ctx.globalAlpha = env * 0.92;
+      ctx.strokeStyle = '#1c130d';
+      ctx.lineWidth = 2.6;
+      const glyph = n % 2 === 0 ? '♪' : '♫';
+      ctx.strokeText?.(glyph, nx, ny);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(glyph, nx, ny);
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Renders active Interactive Landmark Map Easter Eggs cleanly on Canvas2D (and WebGL2 overlay pass).
+ * Purely reads `easterEggs.getActiveEffects()` with zero per-frame allocations.
+ */
+export function entitiesDrawMapEasterEggs(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  easterEggs: MapEasterEggSystem = sharedMapEasterEggs
+): void {
+  const active = easterEggs.getActiveEffects();
+  if (active.length === 0) return;
+
+  for (let i = 0; i < active.length; i++) {
+    const egg = active[i];
+    if (egg.kind === 'ford_anglia_flyover') {
+      drawFordAngliaFlyover(self, sim, egg, cam, viewW, viewH);
+    } else if (egg.kind === 'owl_flock') {
+      drawOwlFlockEasterEgg(self, sim, egg, cam, viewW, viewH);
+    } else if (egg.kind === 'windmill_gust') {
+      drawWindmillGustEasterEgg(self, sim, egg, cam, viewW, viewH);
+    } else if (egg.kind === 'burrow_clock_chime') {
+      drawBurrowClockChimeEasterEgg(self, sim, egg, cam, viewW, viewH);
+    }
+  }
+}
+
 export function entitiesDrawSkyFireworks(self: IsometricRenderer, 
     sim: ParkSimulation,
     cam: Camera,
     viewW: number,
     viewH: number
   ): void {
-    if (sim.fireworks.length === 0) return;
     const ctx = self.ctx;
     for (const fw of sim.fireworks) {
       if (fw.life < 0) continue;
@@ -402,6 +1013,8 @@ export function entitiesDrawSkyFireworks(self: IsometricRenderer,
       ctx.fill();
       ctx.restore();
     }
+
+    entitiesDrawMapEasterEggs(self, sim, cam, viewW, viewH);
 }
 
 export function entitiesDrawEscapedCreature(self: IsometricRenderer, id: string, species: string, sx: number, sy: number, zoom: number): void {

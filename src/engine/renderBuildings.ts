@@ -54,6 +54,21 @@ import { JuiceFX } from './juiceFx';
 import { getHarmonizedSpriteScale } from '../render/spriteLightingProfile';
 import { computeWorkshopKineticState } from '../render/workshopKinetics';
 import {
+  computeSunShadowTransform,
+  createSunShadowTransform,
+  resolveSimTimeOfDayHours,
+  sharedMapEasterEggs,
+  type SunShadowTransform,
+} from '../sim/mapEasterEggs';
+export {
+  computeSunShadowTransform,
+  createSunShadowTransform,
+  resolveSimTimeOfDayHours,
+  type SunShadowTransform,
+};
+
+const BUILDING_SHADOW_SCRATCH: SunShadowTransform = createSunShadowTransform();
+import {
   InWorldTimerBadgeInfo,
   InWorldTimerKind,
   JuiceEventKind,
@@ -114,27 +129,74 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       ? buildingsComputePlotConnMask(self, sim, b.gx, b.gy, bw, bh, elev, connGroup, cam.viewRot ?? 0, now)
       : 0;
 
-    // Dynamic Time-of-Day Ground Shadow + Snug Ambient Occlusion Contact Shadow
+    // Dynamic Sun-Angle Ground Shadow + Snug Ambient Occlusion Contact Shadow (0 per-frame GC allocations)
     // Skip overlapping cast shadows across connected plots so merged soil/sand stays 100% seamless!
     if (!isConnectablePlot || (plotConnMask & 0xff) === 0) {
       const centerGroundY = (pTop.sy + pBottom.sy) * 0.5;
+      const sunShadow = computeSunShadowTransform(
+        resolveSimTimeOfDayHours(sim, now, self.reducedMotion),
+        BUILDING_SHADOW_SCRATCH
+      );
+      const isTreeLike = Boolean(
+        item.spriteKey?.startsWith('env_') ||
+          item.id === 'snowy_pines' ||
+          item.id.endsWith('_tree')
+      );
+      const shadowScale = isConnectablePlot ? 0.45 : isTreeLike ? 1.08 : 1.0;
+      const lenScale = isConnectablePlot ? 1.0 : sunShadow.lengthScale;
+      const alphaMult = cutaway
+        ? isNight
+          ? 0.35
+          : isWinter
+            ? 0.28
+            : 0.32
+        : isConnectablePlot
+          ? isWinter
+            ? 0.44
+            : 0.52
+          : isWinter
+            ? 0.78
+            : 0.96;
+      const effAlpha = Math.max(0.05, Math.min(0.45, sunShadow.alpha * alphaMult));
+      const sr = isWinter ? Math.round(sunShadow.cssR * 0.42 + 36 * 0.58) : sunShadow.cssR;
+      const sg = isWinter ? Math.round(sunShadow.cssG * 0.42 + 64 * 0.58) : sunShadow.cssG;
+      const sb = isWinter ? Math.round(sunShadow.cssB * 0.42 + 106 * 0.58) : sunShadow.cssB;
+      const shOffsetX = sunShadow.dx * cam.zoom * shadowScale * (0.72 + lenScale * 0.28);
+      const shOffsetY = sunShadow.dy * cam.zoom * shadowScale;
+      const shRx = footprintW * (isConnectablePlot ? 0.39 : isTreeLike ? 0.41 : 0.43) * (0.64 + lenScale * 0.38);
+      const shRy = footprintW * (isConnectablePlot ? 0.19 : 0.21) * (0.86 + lenScale * 0.14);
+      const shRot = isConnectablePlot ? 0 : sunShadow.skewX * 0.18;
+
       ctx.save();
-      ctx.fillStyle = isNight
-        ? `rgba(8, 12, 26, ${cutaway ? shadowVec.alpha * 0.35 : shadowVec.alpha * (isConnectablePlot ? 0.55 : 1)})`
-        : isWinter
-          ? `rgba(38, 66, 104, ${cutaway ? shadowVec.alpha * 0.28 : shadowVec.alpha * (isConnectablePlot ? 0.44 : 0.78)})`
-          : `rgba(34, 56, 26, ${cutaway ? shadowVec.alpha * 0.32 : shadowVec.alpha * (isConnectablePlot ? 0.5 : 0.92)})`;
+      ctx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${effAlpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.ellipse(
-        centerX + shadowVec.dx * cam.zoom * (isConnectablePlot ? 0.45 : 1),
-        centerGroundY + shadowVec.dy * cam.zoom * (isConnectablePlot ? 0.45 : 1),
-        footprintW * (isConnectablePlot ? 0.39 : 0.43),
-        footprintW * (isConnectablePlot ? 0.19 : 0.21),
-        0,
+        centerX + shOffsetX,
+        centerGroundY + shOffsetY,
+        shRx,
+        shRy,
+        shRot,
         0,
         Math.PI * 2
       );
       ctx.fill();
+
+      // Subtle elongated soft directional penumbra for tall buildings & trees at low dawn/dusk sun angles
+      if (!cutaway && !isConnectablePlot && lenScale > 1.06) {
+        const penAlpha = effAlpha * Math.min(0.55, (lenScale - 1.0) * 0.95);
+        ctx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${penAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(
+          centerX + shOffsetX * 1.48,
+          centerGroundY + shOffsetY * 1.25,
+          shRx * 0.82,
+          shRy * 0.78,
+          shRot * 1.15,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
 
       // Snug warm AO contact shadow + Honey-Limestone Courtyard Flagstone Apron hugging building foundation!
       if (!cutaway) {
@@ -977,10 +1039,28 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
     if (itemId === 'burrow_windmill_canon') {
       const sailsSp = self.sprites.get('prop_windmill_sails');
       if (sailsSp) {
+        const millCxGx = b.gx + item.width * 0.5;
+        const millCyGy = b.gy + item.height * 0.5;
+        const turboSpinRad = self.reducedMotion
+          ? 0
+          : sharedMapEasterEggs.getWindmillTurboSpinRad(millCxGx, millCyGy);
+        const turboMult = self.reducedMotion
+          ? 1
+          : sharedMapEasterEggs.getWindmillTurboMultiplier(millCxGx, millCyGy);
         const hubX = cx - drawW * 0.06 * flipSign;
         const hubY = bottomY - drawH * 0.67;
         const sailSize = drawW * 0.78;
-        const angle = self.reducedMotion ? 0.38 : self.tick * 0.022 + wsKin.extraRotorRad;
+        const angle = self.reducedMotion
+          ? 0.38
+          : self.tick * 0.022 + wsKin.extraRotorRad + turboSpinRad;
+        if (turboMult > 1.08) {
+          self.drawRadialGlow(
+            hubX,
+            hubY,
+            sailSize * 0.58,
+            `rgba(253, 224, 71, ${Math.min(0.45, (turboMult - 1) * 0.16).toFixed(3)})`
+          );
+        }
         ctx.save();
         ctx.translate(hubX, hubY);
         if (flipX) ctx.scale(-1, 1);
@@ -991,13 +1071,14 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
         ctx.restore();
 
         if (!self.reducedMotion) {
-          for (let m = 0; m < 3; m++) {
-            const mp = ((self.tick * 0.018 + m * 0.33 + b.gx * 0.1) % 1);
-            const mx = cx - drawW * 0.14 * flipSign + Math.sin(mp * Math.PI * 2 + m) * 8 * zoom;
+          const moteCount = turboMult > 1.08 ? 6 : 3;
+          for (let m = 0; m < moteCount; m++) {
+            const mp = ((self.tick * (0.018 * turboMult) + m / moteCount + b.gx * 0.1) % 1);
+            const mx = cx - drawW * 0.14 * flipSign + Math.sin(mp * Math.PI * 2 + m) * (8 + (turboMult - 1) * 5) * zoom;
             const my = bottomY - drawH * 0.32 + mp * 14 * zoom;
-            ctx.fillStyle = `rgba(254, 249, 195, ${(1 - mp) * 0.65})`;
+            ctx.fillStyle = `rgba(254, 249, 195, ${(1 - mp) * 0.72})`;
             ctx.beginPath();
-            ctx.arc(mx, my, 2 * zoom, 0, Math.PI * 2);
+            ctx.arc(mx, my, (2 + (turboMult > 1.08 ? 0.6 : 0)) * zoom, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -1008,10 +1089,20 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
     if (itemId === 'burrow_reed_pond_mill') {
       const wheelSp = self.sprites.get('prop_waterwheel_rotor');
       if (wheelSp) {
+        const millCxGx = b.gx + item.width * 0.5;
+        const millCyGy = b.gy + item.height * 0.5;
+        const turboSpinRad = self.reducedMotion
+          ? 0
+          : sharedMapEasterEggs.getWindmillTurboSpinRad(millCxGx, millCyGy);
+        const turboMult = self.reducedMotion
+          ? 1
+          : sharedMapEasterEggs.getWindmillTurboMultiplier(millCxGx, millCyGy);
         const wheelX = cx + drawW * 0.21 * flipSign;
         const wheelY = bottomY - drawH * 0.33;
         const wheelSize = drawW * 0.40;
-        const angle = self.reducedMotion ? 0.2 : self.tick * 0.032 + wsKin.extraRotorRad;
+        const angle = self.reducedMotion
+          ? 0.2
+          : self.tick * 0.032 + wsKin.extraRotorRad + turboSpinRad;
         ctx.save();
         ctx.translate(wheelX, wheelY);
         if (flipX) ctx.scale(-1, 1);
@@ -1022,11 +1113,14 @@ export function buildingsDrawLiveBuildingAnimations(self: IsometricRenderer,
         ctx.restore();
 
         if (!self.reducedMotion) {
-          for (let d = 0; d < 4; d++) {
-            const dp = ((self.tick * 0.045 + d * 0.25) % 1);
-            const sx = wheelX + (d - 1.5) * 4.5 * zoom + dp * 6 * zoom;
-            const sy = wheelY + wheelSize * 0.34 - Math.sin(dp * Math.PI) * 6 * zoom;
-            ctx.fillStyle = `rgba(224, 242, 254, ${(1 - dp) * 0.8})`;
+          const dropCount = turboMult > 1.08 ? 7 : 4;
+          for (let d = 0; d < dropCount; d++) {
+            const dp = ((self.tick * (0.045 * turboMult) + d / dropCount) % 1);
+            const sx = wheelX + (d - (dropCount - 1) * 0.5) * 4.5 * zoom + dp * 6 * zoom;
+            const sy = wheelY + wheelSize * 0.34 - Math.sin(dp * Math.PI) * (6 + (turboMult - 1) * 3) * zoom;
+            ctx.fillStyle = turboMult > 1.08 && d % 2 === 0
+              ? `rgba(254, 240, 138, ${(1 - dp) * 0.88})`
+              : `rgba(224, 242, 254, ${(1 - dp) * 0.8})`;
             ctx.beginPath();
             ctx.arc(sx, sy, (1.6 + (1 - dp) * 1.4) * zoom, 0, Math.PI * 2);
             ctx.fill();

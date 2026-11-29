@@ -58,6 +58,7 @@ import {
   GRASS_STRIDE,
   INTERACTOR_STRIDE,
   LIGHT_STRIDE,
+  MAX_PARTICLE_INSTANCES,
   PARTICLE_STRIDE,
   SCENE_STRIDE,
   SpriteAtlasHandle,
@@ -66,6 +67,18 @@ import {
   WATER_STRIDE,
   WorldRenderSnapshotCollector,
 } from '../worldSnapshot';
+import {
+  computeSunShadowTransform,
+  createFordAngliaPose,
+  createOwlFlockMemberPose,
+  createSunShadowTransform,
+  OWL_FLOCK_COUNT,
+  resolveSimTimeOfDayHours,
+  sampleFordAngliaState,
+  sampleOwlFlockMember,
+  sharedMapEasterEggs,
+  type SunShadowTransform,
+} from '../../sim/mapEasterEggs';
 
 const ATLAS_SIZE = 2048;
 
@@ -115,7 +128,7 @@ const ATLAS_LAYERS_DESKTOP = 8;
 const ATLAS_LAYERS_MOBILE = 4;
 const NORMAL_ATLAS_SIZE = ATLAS_SIZE >> 1; // 1024x1024 half-res normals/emissive (-75% VRAM)
 const ALBEDO_MIP_LEVELS = 4; // Trilinear GPU mipmaps eliminate zoom-out shimmer
-const MAX_PACKED_SPRITES = 768;
+export const MAX_PACKED_SPRITES = 768;
 const ATLAS_PAD = 4; // 4px padding keeps 4-level mipmaps bleed-free
 const STREAMING_UPLOADS_PER_FRAME = 8;
 const MIPMAP_COALESCE_FRAMES = 8;
@@ -1099,7 +1112,9 @@ layout(location = 3) in vec4 iShade; // [alpha, shadowScale, emissiveBoost, phas
 uniform vec3 uCamera;
 uniform vec2 uViewport;
 uniform sampler2D uUvTable;
-uniform vec2 uShadowSkew; // directional sun shadow offset per unit height
+uniform vec2 uShadowSkew; // directional sun shadow offset (dx, dy)
+uniform float uShadowLengthScale; // 0.85 at noon -> 1.45 at dawn/dusk
+uniform float uShadowAlphaScale;  // dynamic time-of-day shadow opacity multiplier
 uniform float uTime;
 uniform float uWindStrength;
 
@@ -1126,10 +1141,11 @@ void main() {
   float yNorm = aQuad.y;
 
   float sway = sin(uTime * 1.9 + iShade.w) * iAnim.y * uWindStrength * (yNorm * yNorm);
-  // Project upright silhouette onto the isometric ground plane with sun skew
+  // Project upright silhouette onto the isometric ground plane with dynamic sun angle & length scale
+  float projLen = h * 0.28 * uShadowLengthScale;
   vec2 groundOffset = vec2(
-    aQuad.x * absW * 0.92 + uShadowSkew.x * yNorm * (h * 0.018) + sway * 0.6,
-    -yNorm * h * 0.28 + uShadowSkew.y * yNorm * (h * 0.018)
+    aQuad.x * absW * 0.92 + uShadowSkew.x * yNorm * (h * 0.018) * uShadowLengthScale + sway * 0.6,
+    -yNorm * projLen + uShadowSkew.y * yNorm * (h * 0.016) * uShadowLengthScale
   );
 
   vec2 wp = iRect.xy + groundOffset;
@@ -1140,7 +1156,7 @@ void main() {
   float uCoord = flipSign < 0.0 ? (0.5 - aQuad.x) : (aQuad.x + 0.5);
   vUv = mix(uvRect.xy, uvRect.zw, vec2(uCoord, 1.0 - yNorm));
   vLayer = meta.x;
-  vShadowAlpha = 0.38 * iShade.y * (1.0 - yNorm * 0.48);
+  vShadowAlpha = uShadowAlphaScale * iShade.y * (1.0 - yNorm * 0.48);
 }
 `;
 
@@ -1455,6 +1471,23 @@ void main() {
     return;
   }
 
+  // 2b) Forced Additive HDR Magic Sparkles (Map Easter Eggs: Ford Anglia exhaust, golden pollen, starbursts — bypasses uIsSnow!)
+  if (vColor.x > 5.0) {
+    vec3 hdrCol = vec3(vColor.x - 6.0, vColor.y, vColor.z);
+    if (uHasParticleAtlas > 0.5) {
+      vec4 tex = sampleAtlasCell(7, vLocal, 0.0);
+      float a = tex.a;
+      if (a < 0.01) discard;
+      fragColor = vec4(hdrCol * tex.rgb * a, 0.0);
+    } else {
+      float d = length(vLocal);
+      if (d > 1.0) discard;
+      float glow = pow(1.0 - d, 2.2);
+      fragColor = vec4(hdrCol * glow, 0.0);
+    }
+    return;
+  }
+
   // 3) Seasonal painterly Spring blossom petals (vColor.x ~ 3.0) & Autumn maple leaves (vColor.x ~ 4.0)
   if (vColor.x > 2.5) {
     int leafCell = vColor.x > 3.5 ? 9 : 8;
@@ -1685,6 +1718,30 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private uniformLocs = new WeakMap<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private readonly lightPosUniform = new Float32Array(16 * 4);
   private readonly lightColUniform = new Float32Array(16 * 4);
+  private readonly sunShadowScratch: SunShadowTransform = createSunShadowTransform();
+  private readonly shadowTintUniform = new Float32Array(3);
+  private readonly fordPoseScratch = createFordAngliaPose();
+  private readonly owlPoseScratch = createOwlFlockMemberPose();
+  private cachedReducedMotion: boolean | null = null;
+  private reducedMotionMq: MediaQueryList | null = null;
+  private readonly handleReducedMotionChange = (ev: MediaQueryListEvent): void => {
+    this.cachedReducedMotion = ev.matches;
+  };
+
+  private isReducedMotion(): boolean {
+    if (this.cachedReducedMotion === null) {
+      const mq =
+        typeof window !== 'undefined'
+          ? window.matchMedia?.('(prefers-reduced-motion: reduce)')
+          : undefined;
+      this.cachedReducedMotion = Boolean(mq?.matches);
+      if (mq && !this.reducedMotionMq) {
+        this.reducedMotionMq = mq;
+        mq.addEventListener?.('change', this.handleReducedMotionChange);
+      }
+    }
+    return this.cachedReducedMotion;
+  }
 
   // Rolling FPS tracker
   private fpsAccumMs = 0;
@@ -2798,8 +2855,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       );
     }
 
-    // Pack light uniform arrays
-    const lc = this.snapshot.lightCount;
+    // Pack light uniform arrays & inject active Map Easter Egg dynamic GPU lights + HDR sparkles (zero GC allocations)
+    let lc = this.snapshot.lightCount;
     for (let i = 0; i < lc; i++) {
       const srcBase = i * LIGHT_STRIDE;
       const dstBase = i * 4;
@@ -2812,6 +2869,115 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       this.lightColUniform[dstBase + 1] = this.snapshot.lightData[srcBase + 5];
       this.lightColUniform[dstBase + 2] = this.snapshot.lightData[srcBase + 6];
       this.lightColUniform[dstBase + 3] = this.snapshot.lightData[srcBase + 7];
+    }
+
+    const reducedMotion = this.isReducedMotion();
+    const activeEggs = sharedMapEasterEggs.getActiveEffects();
+    let totalParticles = this.snapshot.particleCount;
+    if (activeEggs.length > 0) {
+      const viewRot = cam.viewRot ?? 0;
+      const pData = this.snapshot.particleData;
+      for (let eIdx = 0; eIdx < activeEggs.length; eIdx++) {
+        const egg = activeEggs[eIdx];
+        if (egg.kind === 'ford_anglia_flyover') {
+          const pose = sampleFordAngliaState(egg, this.fordPoseScratch, reducedMotion ? 0.05 : undefined);
+          const iso = worldIso(pose.gx, pose.gy, viewRot);
+          if (lc < 16 && pose.alpha > 0.05) {
+            const lb = lc * 4;
+            this.lightPosUniform[lb] = iso.wx;
+            this.lightPosUniform[lb + 1] = iso.wy;
+            this.lightPosUniform[lb + 2] = pose.altPx * 0.65;
+            this.lightPosUniform[lb + 3] = 225;
+            this.lightColUniform[lb] = 0.42;
+            this.lightColUniform[lb + 1] = 0.96;
+            this.lightColUniform[lb + 2] = 0.88;
+            this.lightColUniform[lb + 3] = 1.25 * pose.alpha;
+            lc++;
+          }
+          if (!reducedMotion) {
+            for (let k = 1; k <= 8 && totalParticles < MAX_PARTICLE_INSTANCES; k++) {
+              const tt = pose.progress - k * 0.016;
+              if (tt <= 0.01) continue;
+              const tp = sampleFordAngliaState(egg, this.fordPoseScratch, tt);
+              const tIso = worldIso(tp.gx, tp.gy, viewRot);
+              const pb = totalParticles * PARTICLE_STRIDE;
+              const decay = 1 - k / 9;
+              pData[pb] = tIso.wx + Math.sin(k * 2.7 + egg.elapsedSec * 8) * 6;
+              pData[pb + 1] = tIso.wy - tp.altPx + Math.cos(k * 2.1 + egg.elapsedSec * 7) * 4;
+              pData[pb + 2] = 4.5 + decay * 4.5;
+              // Encoded forced-HDR sparkle (vColor.x = 6.0 + r)
+              if (k % 2 === 0) {
+                pData[pb + 3] = 6.0 + 0.35 * decay;
+                pData[pb + 4] = 1.65 * decay;
+                pData[pb + 5] = 1.45 * decay;
+              } else {
+                pData[pb + 3] = 6.0 + 1.75 * decay;
+                pData[pb + 4] = 1.40 * decay;
+                pData[pb + 5] = 0.42 * decay;
+              }
+              totalParticles++;
+            }
+          }
+        } else if (egg.kind === 'owl_flock') {
+          const u = Math.min(1, egg.elapsedSec / Math.max(0.001, egg.durationSec));
+          const env = Math.sin(u * Math.PI);
+          if (!reducedMotion && env > 0.05) {
+            for (let oi = 0; oi < OWL_FLOCK_COUNT && totalParticles < MAX_PARTICLE_INSTANCES; oi++) {
+              const op = sampleOwlFlockMember(egg, oi, this.owlPoseScratch, false);
+              if (op.alpha <= 0.05) continue;
+              const oIso = worldIso(op.gx, op.gy, viewRot);
+              const pb = totalParticles * PARTICLE_STRIDE;
+              pData[pb] = oIso.wx;
+              pData[pb + 1] = oIso.wy - op.altPx;
+              pData[pb + 2] = 3.8 + op.scale * 2.2;
+              pData[pb + 3] = 6.0 + 1.35 * op.alpha;
+              pData[pb + 4] = 1.25 * op.alpha;
+              pData[pb + 5] = 0.92 * op.alpha;
+              totalParticles++;
+            }
+          }
+        } else if (egg.kind === 'windmill_gust' || egg.kind === 'burrow_clock_chime') {
+          const u = Math.min(1, egg.elapsedSec / Math.max(0.001, egg.durationSec));
+          const env = Math.sin(u * Math.PI);
+          const iso = worldIso(egg.originGx, egg.originGy, viewRot);
+          if (lc < 16 && env > 0.05) {
+            const lb = lc * 4;
+            this.lightPosUniform[lb] = iso.wx;
+            this.lightPosUniform[lb + 1] = iso.wy;
+            this.lightPosUniform[lb + 2] = 52;
+            this.lightPosUniform[lb + 3] = egg.kind === 'windmill_gust' ? 210 : 190;
+            this.lightColUniform[lb] = 1.0;
+            this.lightColUniform[lb + 1] = 0.84;
+            this.lightColUniform[lb + 2] = 0.36;
+            this.lightColUniform[lb + 3] = 1.15 * env;
+            lc++;
+          }
+          if (!reducedMotion && env > 0.05) {
+            const sparkCount = egg.kind === 'windmill_gust' ? 10 : 8;
+            for (let k = 0; k < sparkCount && totalParticles < MAX_PARTICLE_INSTANCES; k++) {
+              const ang = (k / sparkCount) * Math.PI * 2 + egg.seed + u * 3.8;
+              const dist = 16 + u * (egg.kind === 'windmill_gust' ? 76 : 48);
+              const pb = totalParticles * PARTICLE_STRIDE;
+              pData[pb] = iso.wx + Math.cos(ang) * dist;
+              pData[pb + 1] = iso.wy - (42 + u * 36) + Math.sin(ang) * dist * 0.45;
+              pData[pb + 2] = 3.8 + env * 3.4;
+              pData[pb + 3] = 6.0 + 1.85 * env;
+              pData[pb + 4] = 1.45 * env;
+              pData[pb + 5] = 0.40 * env;
+              totalParticles++;
+            }
+          }
+        }
+      }
+      if (totalParticles > this.snapshot.particleCount) {
+        this.snapshot.particleCount = totalParticles;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.particleInstanceBuf);
+        gl.bufferSubData(
+          gl.ARRAY_BUFFER,
+          0,
+          this.snapshot.particleData.subarray(0, totalParticles * PARTICLE_STRIDE)
+        );
+      }
     }
 
     // Resolve lighting mood vectors by Time of Day & Weather
@@ -2827,7 +2993,6 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     let sunDir: [number, number, number] = [-0.42, -0.52, 0.74];
     let sunCol: [number, number, number] = [0.22, 0.20, 0.14];
     let skyRefl: [number, number, number] = [0.38, 0.76, 0.98];
-    let shadowTint: [number, number, number] = [0.06, 0.12, 0.18];
     let winGlow = 0.20;
 
     if (p === 'dawn') {
@@ -2835,14 +3000,12 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       sunDir = [0.68, -0.38, 0.62];
       sunCol = [0.30, 0.24, 0.15];
       skyRefl = [0.46, 0.76, 0.95];
-      shadowTint = [0.06, 0.11, 0.16];
       winGlow = 0.30;
     } else if (p === 'dusk') {
       ambient = [0.92, 0.85, 0.89];
       sunDir = [-0.74, -0.35, 0.57];
       sunCol = [0.40, 0.26, 0.16];
       skyRefl = [0.84, 0.58, 0.52];
-      shadowTint = [0.07, 0.06, 0.16];
       winGlow = 0.68;
     } else if (p === 'night') {
       // Bright, crystal-clear silver-blue moonlit evening (100% readable across the entire map!)
@@ -2850,7 +3013,6 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       sunDir = [0.35, -0.55, 0.75];
       sunCol = [0.16, 0.22, 0.36];
       skyRefl = [0.28, 0.48, 0.74];
-      shadowTint = [0.04, 0.06, 0.14];
       winGlow = 0.82;
     }
 
@@ -2991,7 +3153,18 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
 
       gl.bindVertexArray(this.sceneVao);
 
-      // 5a. Directional Sun/Moon Ground Shadows (reset attribute offsets to 0 first)
+      // 5a. Dynamic Sun-Angle Projected Ground Shadows (zero per-frame GC allocations, reduced-motion aware)
+      const sunShadow = computeSunShadowTransform(
+        resolveSimTimeOfDayHours(sim, nowMs, reducedMotion),
+        this.sunShadowScratch
+      );
+      const winterShadowMix = winterSnowAmount * 0.45;
+      this.shadowTintUniform[0] = sunShadow.tintR * (1 - winterShadowMix) + 0.08 * winterShadowMix;
+      this.shadowTintUniform[1] = sunShadow.tintG * (1 - winterShadowMix) + 0.14 * winterShadowMix;
+      this.shadowTintUniform[2] = sunShadow.tintB * (1 - winterShadowMix) + 0.24 * winterShadowMix;
+      const shadowAlphaScale =
+        Math.max(0.18, Math.min(0.46, sunShadow.alpha * 1.48)) * (winterSnowAmount > 0.5 ? 0.78 : 1.0);
+
       gl.useProgram(this.shadowProg);
       gl.uniform3f(this.uLoc(this.shadowProg, 'uCamera'), renderCamX, renderCamY, cam.zoom);
       gl.uniform2f(this.uLoc(this.shadowProg, 'uViewport'), cssW, cssH);
@@ -2999,12 +3172,17 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       gl.uniform1i(this.uLoc(this.shadowProg, 'uUvTable'), 2);
       gl.uniform2f(
         this.uLoc(this.shadowProg, 'uShadowSkew'),
-        this.snapshot.sunShadowDx,
-        this.snapshot.sunShadowDy
+        sunShadow.dx,
+        sunShadow.dy
       );
+      gl.uniform1f(this.uLoc(this.shadowProg, 'uShadowLengthScale'), sunShadow.lengthScale);
+      gl.uniform1f(this.uLoc(this.shadowProg, 'uShadowAlphaScale'), shadowAlphaScale);
       gl.uniform1f(this.uLoc(this.shadowProg, 'uTime'), timeSec);
-      gl.uniform1f(this.uLoc(this.shadowProg, 'uWindStrength'), settings.windStrength);
-      gl.uniform3fv(this.uLoc(this.shadowProg, 'uShadowTint'), shadowTint);
+      gl.uniform1f(
+        this.uLoc(this.shadowProg, 'uWindStrength'),
+        reducedMotion ? 0.0 : settings.windStrength
+      );
+      gl.uniform3fv(this.uLoc(this.shadowProg, 'uShadowTint'), this.shadowTintUniform);
       this.drawInstancedSceneRange(0, this.snapshot.sceneCount);
       drawCalls++;
 
@@ -3175,6 +3353,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   public destroy(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.reducedMotionMq?.removeEventListener?.('change', this.handleReducedMotionChange);
+    this.reducedMotionMq = null;
     this.snapshot.destroy();
     this.uploadScratchCanvas.width = 1;
     this.uploadScratchCanvas.height = 1;
