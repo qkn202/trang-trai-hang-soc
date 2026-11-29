@@ -378,10 +378,10 @@ describe('Weekly House Derby & 7-Discipline House Cup Integration', () => {
       jigsaw: { Gryffindor: 50, Slytherin: 150, Ravenclaw: 250, Hufflepuff: 350 },
     };
 
-    it('keeps legacy 6-discipline payloads at exact length 6 while scoring 7-discipline & 10-discipline payloads incl. bonus arcade + farm in Medal Bracket & F2 Alliance Standings', () => {
+    it('keeps legacy 6-discipline payloads at exact length 6 and strictly scores 7-discipline payloads (6 classic + farm, excluding 3 bonus arcades)', () => {
       expect(HOUSE_CUP_DISCIPLINE_ORDER).toHaveLength(6);
-      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(10);
-      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[9]).toBe('farm');
+      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(7);
+      expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[6]).toBe('farm');
 
       // Legacy 6-discipline server reply -> length 6
       applyHouseCup({

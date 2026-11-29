@@ -12,9 +12,6 @@ export type HouseCupDisciplineId =
   | 'chess'
   | 'blocks'
   | 'jigsaw'
-  | 'block_blast'
-  | 'suika'
-  | 'pvz'
   | 'farm'
   | 'derby';
 
@@ -27,16 +24,9 @@ export const HOUSE_CUP_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   'jigsaw',
 ];
 
-export const HOUSE_CUP_BONUS_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
-  'block_blast',
-  'suika',
-  'pvz',
-];
-
-/** 10 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 6 mini-game cổ điển + 3 Bonus Arcade + Nông Trại (`farm`). */
+/** 7 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 6 mini-game cổ điển + Môn #7 Nông Trại (`farm`). (3 game giải trí mới chỉ tính BXH Cá Nhân Tổng, không tính Cúp Nhà.) */
 export const HOUSE_CUP_ALL_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   ...HOUSE_CUP_DISCIPLINE_ORDER,
-  ...HOUSE_CUP_BONUS_DISCIPLINE_ORDER,
   'farm',
 ];
 

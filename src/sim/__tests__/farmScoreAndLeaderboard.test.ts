@@ -61,7 +61,7 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     resetHouseCupViewForTest();
   });
 
-  it('registers farm as a scored discipline across all 10 Leaderboard, House Cup, and 200k Alliance Reward slots', () => {
+  it('registers farm as a scored discipline across Leaderboard (10 tabs), 7-discipline House Cup, and 200k Alliance Reward slots', () => {
     expect(SCORED_LEADERBOARD_GAMES).toEqual([
       'match3',
       'caro',
@@ -77,8 +77,8 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     expect(ALL_LEADERBOARD_GAMES).toEqual(SCORED_LEADERBOARD_GAMES);
     expect(isScoredLeaderboardGame('farm')).toBe(true);
     expect(LEADERBOARD_GAME_META.farm.tabVi).toBe('Nông Trại');
-    expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(10);
-    expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[9]).toBe('farm');
+    expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(7);
+    expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER[6]).toBe('farm');
 
     // 5+ farm milestones qualify for the 200,000 Galleons Alliance #1 pool just like 5+ minigame plays
     const eligBefore = evaluateAllianceWeeklyRewardEligibility({ farm: 4 });

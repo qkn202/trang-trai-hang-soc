@@ -16,6 +16,8 @@ import {
   fetchCloudLeaderboardEntries,
   fetchCloudOverallLeaderboardEntries,
   getActiveLeaderboardWeekKey,
+  HOUSE_CUP_LEADERBOARD_GAMES,
+  isOverallOnlyLeaderboardGame,
   isScoredLeaderboardGame,
   LEADERBOARD_GAME_META,
   LeaderboardRowEntry,
@@ -146,6 +148,9 @@ export class LeaderboardModalController {
     } else if (scope === 'overall' || scope === 'friends') {
       this.activeScope = 'overall';
     }
+    if (isOverallOnlyLeaderboardGame(this.activeGameId) && this.activeScope !== 'personal') {
+      this.activeScope = 'overall';
+    }
   }
 
   public syncCloud(): void {
@@ -156,7 +161,7 @@ export class LeaderboardModalController {
         Promise.all([
           fetchHouseCup().catch(() => null),
           fetchCloudOverallLeaderboardEntries(this.activeGameId).catch(() => []),
-          ...ALL_LEADERBOARD_GAMES.map((gid) => fetchCloudLeaderboardEntries(gid)),
+          ...HOUSE_CUP_LEADERBOARD_GAMES.map((gid) => fetchCloudLeaderboardEntries(gid)),
         ])
       )
       .then(() => {
@@ -204,16 +209,26 @@ export class LeaderboardModalController {
       return `<button type="button" role="tab" aria-selected="${isAct}" data-lb-game="${gid}" class="lb-game-tab ${isAct ? 'active' : ''}" title="${escapeHtml(m.titleVi)}"><span class="lb-tab-copy"><strong>${escapeHtml(m.tabVi)}</strong></span></button>`;
     }).join('');
 
-    const normalizedScope: 'valley' | 'overall' | 'personal' =
-      this.activeScope === 'friends' ? 'overall' : this.activeScope;
+    const isOverallOnly = isOverallOnlyLeaderboardGame(this.activeGameId);
+    const normalizedScope: 'valley' | 'overall' | 'personal' = isOverallOnly
+      ? this.activeScope === 'personal'
+        ? 'personal'
+        : 'overall'
+      : this.activeScope === 'friends'
+        ? 'overall'
+        : this.activeScope;
     const scope = (id: 'valley' | 'overall' | 'personal', label: string) =>
       `<button type="button" role="tab" aria-selected="${normalizedScope === id}" data-lb-scope="${id}" class="lb-scope-pill ${normalizedScope === id ? 'active' : ''}">${label}</button>`;
     const meta = LEADERBOARD_GAME_META[this.activeGameId];
     const isFarm = this.activeGameId === 'farm';
     const weekKey = getActiveLeaderboardWeekKey(undefined, this.activeGameId);
     const schedulePill = formatHouseCupWeeklySchedulePillVi();
-    const kickerHtml =
-      normalizedScope === 'overall'
+    const kickerHtml = isOverallOnly
+      ? `<div class="hs-lb-week-bar is-overall">
+          <span class="hs-lb-week-key">BXH Cá Nhân Tổng</span>
+          <span class="hs-lb-week-sched">Tổng màn đã chơi · Không tính Cúp Nhà</span>
+        </div>`
+      : normalizedScope === 'overall'
         ? `<div class="hs-lb-week-bar is-overall">
             <span class="hs-lb-week-key">Xếp Hạng Tổng · Top 3</span>
             <span class="hs-lb-week-sched">${isFarm ? 'Tổng mốc vụ mùa · Mọi thời đại' : 'Tổng màn đã chơi · Mọi thời đại'}</span>
@@ -222,10 +237,13 @@ export class LeaderboardModalController {
             <span class="hs-lb-week-key">BXH Tuần ${escapeHtml(weekKey)}</span>
             <span class="hs-lb-week-sched">${escapeHtml(schedulePill)}</span>
           </div>`;
+    const scopePillsHtml = isOverallOnly
+      ? `${scope('overall', 'Xếp Hạng Tổng')}${scope('personal', 'Kỷ Lục')}`
+      : `${scope('valley', 'Thung Lũng')}${scope('overall', 'Xếp Hạng Tổng')}${scope('personal', 'Kỷ Lục')}`;
     const playCtaLabel = isFarm ? 'Về vườn' : 'Chơi';
     const toolbarHtml = `
       <div class="hs-lb-bar">
-        <div class="lb-scope-pills" role="tablist" aria-label="Phạm vi bảng xếp hạng">${scope('valley', 'Thung Lũng')}${scope('overall', 'Xếp Hạng Tổng')}${scope('personal', 'Kỷ Lục')}</div>
+        <div class="lb-scope-pills" role="tablist" aria-label="Phạm vi bảng xếp hạng">${scopePillsHtml}</div>
         <button id="btnLbPlayActiveGame" type="button" class="brass-btn gold-cta hs-lb-play" aria-label="${escapeHtml(playCtaLabel)} ${escapeHtml(meta.shortVi)}">${playCtaLabel}</button>
       </div>
       ${kickerHtml}`;
@@ -317,18 +335,21 @@ export class LeaderboardModalController {
   }
 
   private renderStandingHtml(scope: 'valley' | 'overall'): string {
-    const standing = this.sim.getMinigameLeaderboard(this.activeGameId, scope, 'all');
+    const isOverallOnly = isOverallOnlyLeaderboardGame(this.activeGameId);
+    const effectiveScope: 'valley' | 'overall' = isOverallOnly ? 'overall' : scope;
+    const standing = this.sim.getMinigameLeaderboard(this.activeGameId, effectiveScope, 'all');
     const isFarm = this.activeGameId === 'farm';
-    if (scope === 'overall') {
-      const topEntries = standing.entries.slice(0, 3);
-      if (!topEntries.length) {
+    if (effectiveScope === 'overall') {
+      const listEntries = isOverallOnly ? standing.entries : standing.entries.slice(0, 3);
+      if (!listEntries.length) {
         return `<p class="hs-lb-note">${isFarm ? 'Chưa có chủ vườn nào vượt mốc vụ mùa.' : 'Chưa có học viên hoàn thành màn nào.'}</p>`;
       }
-      if (topEntries.length < 3) {
-        return `<ol class="hs-lb-list">${topEntries.map((e) => rowHtml(e, true, isFarm)).join('')}</ol>`;
+      if (listEntries.length < 3) {
+        return `<ol class="hs-lb-list">${listEntries.map((e) => rowHtml(e, true, isFarm)).join('')}</ol>`;
       }
-      const top = ([1, 2, 3] as const).map((place) => podiumHtml(topEntries[place - 1], place, true, isFarm)).join('');
-      return `<ol class="hs-lb-podium" aria-label="Top 3 xếp hạng tổng">${top}</ol>`;
+      const top = ([1, 2, 3] as const).map((place) => podiumHtml(listEntries[place - 1], place, true, isFarm)).join('');
+      const rest = isOverallOnly ? listEntries.slice(3).map((e) => rowHtml(e, true, isFarm)).join('') : '';
+      return `<ol class="hs-lb-podium" aria-label="Top 3 xếp hạng tổng">${top}</ol>${rest ? `<ol class="hs-lb-list" start="4">${rest}</ol>` : ''}`;
     }
 
     const { entries } = standing;
@@ -344,15 +365,21 @@ export class LeaderboardModalController {
 
   private renderRecordsHtml(): string {
     const rows = this.sim.getAllPersonalLeaderboardSummaries().map((s) => {
-      const cupTag = s.cupContributionPoints > 0
-        ? `<span class="hs-lb-house-pts">· +${s.cupContributionPoints} đ Nhà</span>`
-        : '';
+      const isOverallOnly = isOverallOnlyLeaderboardGame(s.gameId);
+      const cupTag =
+        !isOverallOnly && s.cupContributionPoints > 0
+          ? `<span class="hs-lb-house-pts">· +${s.cupContributionPoints} đ Nhà</span>`
+          : '';
       const allTimeCompact = s.allTimeStageDisplayVi.replace(/\/[\d.,]+$/, '');
+      const subHtml = isOverallOnly
+        ? `<span class="hs-lb-lv">BXH Tổng #${s.valleyRank}/${s.valleyTotal}</span><span>· Không tính Cúp Nhà</span>`
+        : `<span class="hs-lb-lv">${escapeHtml(s.primaryDisplayVi)}</span><span>· Hạng ${s.valleyRank}/${s.valleyTotal}</span>${cupTag}<span class="hs-lb-lv">· Đỉnh ${escapeHtml(allTimeCompact)}</span>`;
+      const ptsDisplay = isOverallOnly ? s.primaryDisplayVi : s.ratingDisplayVi;
       return `
       <li class="hs-lb-row is-game">
         <img class="hs-lb-av" src="${s.meta.spriteIcon}" alt="">
-        <span class="hs-lb-who"><span class="hs-lb-line"><span class="hs-lb-name">${escapeHtml(s.meta.tabVi)}</span></span><span class="hs-lb-sub"><span class="hs-lb-lv">${escapeHtml(s.primaryDisplayVi)}</span><span>· Hạng ${s.valleyRank}/${s.valleyTotal}</span>${cupTag}<span class="hs-lb-lv">· Đỉnh ${escapeHtml(allTimeCompact)}</span></span></span>
-        <span class="hs-lb-pts">${escapeHtml(s.ratingDisplayVi)}</span>
+        <span class="hs-lb-who"><span class="hs-lb-line"><span class="hs-lb-name">${escapeHtml(s.meta.tabVi)}</span></span><span class="hs-lb-sub">${subHtml}</span></span>
+        <span class="hs-lb-pts">${escapeHtml(ptsDisplay)}</span>
         <button type="button" class="hs-lb-hit" data-lb-jump-play="${s.gameId}" aria-label="Chơi ${escapeHtml(s.meta.shortVi)}"></button>
       </li>`;
     }).join('');
@@ -365,8 +392,15 @@ export class LeaderboardModalController {
         const gid = btn.dataset.lbGame as LeaderboardGameId | undefined;
         if (!gid || !ALL_LEADERBOARD_GAMES.includes(gid)) return;
         this.sim.audio.playClick();
+        const wasOverallOnly = isOverallOnlyLeaderboardGame(this.activeGameId);
+        const nextOverallOnly = isOverallOnlyLeaderboardGame(gid);
         this.activeGameId = gid;
-        if (this.activeScope === 'personal') {
+        if (nextOverallOnly) {
+          this.activeScope = 'overall';
+        } else if (
+          this.activeScope === 'personal' ||
+          (wasOverallOnly && this.activeScope === 'overall')
+        ) {
           this.activeScope = 'valley';
         }
         this.render();
@@ -374,7 +408,7 @@ export class LeaderboardModalController {
           .catch(() => {})
           .then(() =>
             Promise.all([
-              fetchCloudLeaderboardEntries(gid),
+              nextOverallOnly ? Promise.resolve([]) : fetchCloudLeaderboardEntries(gid),
               fetchCloudOverallLeaderboardEntries(gid),
             ])
           )

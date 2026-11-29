@@ -25,6 +25,22 @@ import {
   houseWeekPoints,
 } from '../hpvn/houseCup';
 
+/** 7 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Môn #7 Nông Trại). */
+export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
+  'match3',
+  'caro',
+  'sudoku',
+  'chess',
+  'blocks',
+  'jigsaw',
+  'farm',
+];
+
+/** 3 mini-game giải trí mới: KHÔNG tính điểm Cúp 4 Nhà, chỉ xếp BXH Cá Nhân Tổng mọi thời đại. */
+export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<
+  'block_blast' | 'suika' | 'pvz'
+> = ['block_blast', 'suika', 'pvz'];
+
 export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'match3',
   'caro',
@@ -40,6 +56,26 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
 
 export const ALL_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = SCORED_LEADERBOARD_GAMES;
 
+export function isOverallOnlyLeaderboardGame(
+  gameId: string
+): gameId is 'block_blast' | 'suika' | 'pvz' {
+  return gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz';
+}
+
+export function isHouseCupLeaderboardGame(
+  gameId: string
+): gameId is 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm' {
+  return (
+    gameId === 'match3' ||
+    gameId === 'caro' ||
+    gameId === 'sudoku' ||
+    gameId === 'chess' ||
+    gameId === 'blocks' ||
+    gameId === 'jigsaw' ||
+    gameId === 'farm'
+  );
+}
+
 export function isScoredLeaderboardGame(
   gameId: string
 ): gameId is
@@ -53,18 +89,7 @@ export function isScoredLeaderboardGame(
   | 'suika'
   | 'pvz'
   | 'farm' {
-  return (
-    gameId === 'match3' ||
-    gameId === 'caro' ||
-    gameId === 'sudoku' ||
-    gameId === 'chess' ||
-    gameId === 'blocks' ||
-    gameId === 'jigsaw' ||
-    gameId === 'block_blast' ||
-    gameId === 'suika' ||
-    gameId === 'pvz' ||
-    gameId === 'farm'
-  );
+  return isHouseCupLeaderboardGame(gameId) || isOverallOnlyLeaderboardGame(gameId);
 }
 
 export function normalizeScoredLeaderboardGame(gameId?: string): LeaderboardGameId {
@@ -182,11 +207,11 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     shortVi: 'Khảm Ngọc Hang Sóc',
     tabVi: 'Khảm Ngọc',
     titleVi: 'Khảm Ngọc Hang Sóc',
-    cupTitleVi: 'BXH Tuần Khảm Ngọc Hang Sóc (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
+    cupTitleVi: 'BXH Cá Nhân Tổng Khảm Ngọc Hang Sóc (Không tính Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
+    primaryColVi: 'Tổng Màn',
+    secondaryColVi: 'Tổng Màn',
+    detailColVi: 'Tổng Thắng & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
   suika: {
@@ -196,11 +221,11 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     shortVi: 'Hợp Quả Hang Sóc',
     tabVi: 'Hợp Quả',
     titleVi: 'Hợp Quả Hang Sóc',
-    cupTitleVi: 'BXH Tuần Hợp Quả Hang Sóc (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
+    cupTitleVi: 'BXH Cá Nhân Tổng Hợp Quả Hang Sóc (Không tính Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
+    primaryColVi: 'Tổng Màn',
+    secondaryColVi: 'Tổng Màn',
+    detailColVi: 'Tổng Thắng & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
   pvz: {
@@ -210,11 +235,11 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     shortVi: 'Vườn Thủ Hang Sóc',
     tabVi: 'Vườn Thủ',
     titleVi: 'Vườn Thủ Hang Sóc',
-    cupTitleVi: 'BXH Tuần Vườn Thủ Hang Sóc (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
+    cupTitleVi: 'BXH Cá Nhân Tổng Vườn Thủ Hang Sóc (Không tính Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
+    primaryColVi: 'Tổng Màn',
+    secondaryColVi: 'Tổng Màn',
+    detailColVi: 'Tổng Thắng & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
   farm: {
@@ -872,15 +897,15 @@ function formatDetailDisplayVi(
   }
   if (gameId === 'block_blast') {
     const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'suika') {
     const eff = efficiency && efficiency > 0 ? ` • 🎃Bậc ${efficiency}` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'pvz') {
     const eff = efficiency && efficiency > 0 ? ` • 🌊${efficiency} đợt` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'farm') {
     const eff = efficiency && efficiency > 0 ? ` • 🌾${efficiency.toLocaleString('vi-VN')} XP` : '';
@@ -1562,7 +1587,7 @@ function buildUnifiedHouseCupStandings(
     });
   }
 
-  for (const gid of SCORED_LEADERBOARD_GAMES) {
+  for (const gid of HOUSE_CUP_LEADERBOARD_GAMES) {
     const gPool = buildRawPoolForScoredGame(
       state,
       gid,
@@ -1764,8 +1789,9 @@ function buildOverallMinigameLeaderboard(
   const friendUidSlugSet = new Set<string>();
   const friendCodeSet = new Set<string>();
 
+  const isOverallOnly = isOverallOnlyLeaderboardGame(gameId);
   const pool: Array<UnrankedLeaderboardRow> = [];
-  if (playerRaw.primaryValue > 0) {
+  if (isOverallOnly || playerRaw.primaryValue > 0) {
     pool.push(playerRaw);
   }
 
@@ -1917,7 +1943,7 @@ function buildOverallMinigameLeaderboard(
             rank: idx + 1,
           }));
 
-  const topEntries = filteredEntries.slice(0, OVERALL_TOP_LIMIT);
+  const topEntries = isOverallOnly ? filteredEntries : filteredEntries.slice(0, OVERALL_TOP_LIMIT);
   const houseStandings = buildUnifiedHouseCupStandings(
     state,
     'valley',
@@ -1952,7 +1978,7 @@ export function buildMinigameLeaderboard(
   nowMs?: number
 ): LeaderboardStandingResult {
   const gameId = normalizeScoredLeaderboardGame(rawGameId);
-  if (scope === 'overall') {
+  if (scope === 'overall' || isOverallOnlyLeaderboardGame(gameId)) {
     return buildOverallMinigameLeaderboard(state, gameId, extraCloudEntries, houseFilter, nowMs);
   }
   const weekKey = getActiveLeaderboardWeekKey(nowMs, gameId);
@@ -2035,8 +2061,18 @@ export function buildAllPersonalRecordsSummary(
 ): PersonalDisciplineSummaryRow[] {
   const lb = ensureMinigameLeaderboardState(state, nowMs);
   return ALL_LEADERBOARD_GAMES.map((gid) => {
-    const valley = buildMinigameLeaderboard(state, gid, 'valley', cloudCache?.[gid], 'all', nowMs);
-    const friends = buildMinigameLeaderboard(state, gid, 'friends', cloudCache?.[gid], 'all', nowMs);
+    const overallOnly = isOverallOnlyLeaderboardGame(gid);
+    const valley = buildMinigameLeaderboard(
+      state,
+      gid,
+      overallOnly ? 'overall' : 'valley',
+      cloudCache?.[gid],
+      'all',
+      nowMs
+    );
+    const friends = overallOnly
+      ? valley
+      : buildMinigameLeaderboard(state, gid, 'friends', cloudCache?.[gid], 'all', nowMs);
     const rec = lb.records[gid];
     const allTimeBestStage = Math.max(rec.bestStage, valley.playerEntry.allTimeBestStage ?? 0);
     return {
@@ -2052,7 +2088,7 @@ export function buildAllPersonalRecordsSummary(
       detailDisplayVi: valley.playerEntry.detailDisplayVi,
       allTimeBestStage,
       allTimeStageDisplayVi: formatAllTimeStageDisplayVi(gid, allTimeBestStage),
-      cupContributionPoints: valley.playerEntry.cupContributionPoints,
+      cupContributionPoints: overallOnly ? 0 : valley.playerEntry.cupContributionPoints,
       bestSessionScore: rec.bestSessionScore,
       league: valley.playerEntry.league,
     };
@@ -2089,10 +2125,13 @@ export function recordMinigameSessionResult(
   }
 
   // Ghi nhận bestStage trước khi ensureMinigameLeaderboardState đồng bộ từ state (vốn có thể đã cộng màn mới)
+  const overallOnly = isOverallOnlyLeaderboardGame(gameId);
+  const targetScope: 'valley' | 'overall' = overallOnly ? 'overall' : 'valley';
   const existingRecordBeforeEnsure = state.minigameLeaderboard?.records?.[gameId];
   const existingBestStageBeforeEnsure = existingRecordBeforeEnsure?.bestStage;
   const activeWeekKey = getActiveLeaderboardWeekKey(input.nowMs, gameId);
-  const sameWeekAsSnapshot = existingRecordBeforeEnsure?.weekly?.weekKey === activeWeekKey;
+  const sameWeekAsSnapshot =
+    overallOnly || existingRecordBeforeEnsure?.weekly?.weekKey === activeWeekKey;
 
   const previousRankFromSnapshot =
     input.previousRankOverride && input.previousRankOverride > 0
@@ -2102,7 +2141,7 @@ export function recordMinigameSessionResult(
         : undefined;
 
   const beforeStanding = !previousRankFromSnapshot
-    ? buildMinigameLeaderboard(state, gameId, 'valley', undefined, 'all', input.nowMs)
+    ? buildMinigameLeaderboard(state, gameId, targetScope, undefined, 'all', input.nowMs)
     : null;
   const lb = ensureMinigameLeaderboardState(state, input.nowMs);
   const rec = lb.records[gameId];
@@ -2173,31 +2212,36 @@ export function recordMinigameSessionResult(
     computedRating
   );
 
-  // Cập nhật điểm tuần Cách A khớp 100% Cúp Nhà (20 / 25 / 30 / 35 đ/màn theo khung độ khó màn vượt mới)
-  const maxStage = getMaxLeaderboardStageForGame(gameId);
-  const stageBands = houseCupStageScoreBands();
-  if (nextBestStage > prevBestStage) {
-    const progress = computeWeeklyStageProgressScore(prevBestStage, nextBestStage, 10, stageBands);
-    weekly.stagesCleared += progress.deltaStages;
-    weekly.weightedScore += progress.weightedScore;
-  } else if (prevBestStage >= maxStage) {
-    // Người chơi đã chạm đỉnh tháp (7777): chơi thắng lại màn đỉnh vẫn ghi 1 màn tuần theo khung cao nhất
-    weekly.stagesCleared += 1;
-    weekly.weightedScore += computeStageDifficultyPoints(maxStage, stageBands);
-  }
-  weekly.wins += 1;
-  weekly.bestStreak = Math.max(weekly.bestStreak, Math.floor(input.streak ?? 0), 1);
-  if (sessionScore > 0) {
-    weekly.bestSessionScore = Math.max(weekly.bestSessionScore, sessionScore);
-  }
   const nowTs = input.nowMs ?? Date.now();
-  weekly.updatedAt = nowTs;
+  if (overallOnly) {
+    // 3 minigame mới KHÔNG tính BXH Tuần / Cúp Nhà: giữ weekly trống, chỉ cập nhật BXH Cá Nhân Tổng mọi thời đại
+    rec.weekly = createEmptyWeeklyProgress(activeWeekKey);
+  } else {
+    // Cập nhật điểm tuần Cách A khớp 100% Cúp Nhà (20 / 25 / 30 / 35 đ/màn theo khung độ khó màn vượt mới)
+    const maxStage = getMaxLeaderboardStageForGame(gameId);
+    const stageBands = houseCupStageScoreBands();
+    if (nextBestStage > prevBestStage) {
+      const progress = computeWeeklyStageProgressScore(prevBestStage, nextBestStage, 10, stageBands);
+      weekly.stagesCleared += progress.deltaStages;
+      weekly.weightedScore += progress.weightedScore;
+    } else if (prevBestStage >= maxStage) {
+      // Người chơi đã chạm đỉnh tháp (7777): chơi thắng lại màn đỉnh vẫn ghi 1 màn tuần theo khung cao nhất
+      weekly.stagesCleared += 1;
+      weekly.weightedScore += computeStageDifficultyPoints(maxStage, stageBands);
+    }
+    weekly.wins += 1;
+    weekly.bestStreak = Math.max(weekly.bestStreak, Math.floor(input.streak ?? 0), 1);
+    if (sessionScore > 0) {
+      weekly.bestSessionScore = Math.max(weekly.bestSessionScore, sessionScore);
+    }
+    weekly.updatedAt = nowTs;
+  }
   rec.updatedAt = nowTs;
 
   // HPVN: no house points here: the server awards them from the saved wins (trang-trai-hang-soc-boards.js)
   const playerHouse = getPlayerHogwartsHouse(state);
 
-  const afterStanding = buildMinigameLeaderboard(state, gameId, 'valley', undefined, 'all', input.nowMs);
+  const afterStanding = buildMinigameLeaderboard(state, gameId, targetScope, undefined, 'all', input.nowMs);
   const newRank = afterStanding.playerRank;
   const rankUpBy = Math.max(0, previousRank - newRank);
   rec.lastRankValley = newRank;
@@ -2295,7 +2339,7 @@ function hasWeeklyBoardMarker(result: CloudBoardReply): boolean {
 // HPVN: the boards come from the HPVN server (trangTraiHangSoc op 'board'), which ranks each member's
 // weekly Cách A progress matching Cúp Nhà; the page never posts a score.
 export async function fetchCloudLeaderboardEntries(gameId: LeaderboardGameId): Promise<CloudLeaderboardEntry[]> {
-  if (!isScoredLeaderboardGame(gameId) || !identity) return cloudEntriesMemoryCache[gameId] ?? [];
+  if (!isHouseCupLeaderboardGame(gameId) || !identity) return cloudEntriesMemoryCache[gameId] ?? [];
   const requestedWeekKey = getActiveLeaderboardWeekKey(undefined, gameId);
   try {
     const result = await request<CloudBoardReply>('farm', {
@@ -2341,7 +2385,7 @@ export async function fetchCloudOverallLeaderboardEntries(
       op: 'board',
       game: gameId,
       period: 'all_time',
-      limit: OVERALL_TOP_LIMIT,
+      limit: isOverallOnlyLeaderboardGame(gameId) ? 50 : OVERALL_TOP_LIMIT,
     });
     if (Array.isArray(result?.entries)) {
       const isAllTimeReply =

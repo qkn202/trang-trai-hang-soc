@@ -14,7 +14,6 @@ import {
   submitPlayerCloudLeaderboardEntry,
 } from './minigameLeaderboard';
 import type { ParkSimulation } from './simulation';
-import { trialsRecordMinigamePlay } from './simulationTrials';
 import { recordWeeklyDerbyProgress } from './weeklyDerbyEngine';
 
 export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'upgrade_orb' | 'sun_surge';
@@ -412,7 +411,7 @@ export function completeBonusArcadeVictory(
     sim.state.sandboxMode || sim.state.sandboxTainted || sim.isHeadmasterPreview
   );
   const prevUnlocked = rec.unlockedStage;
-  const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'valley') : 0;
+  const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'overall') : 0;
   const prevBestStage = Math.max(
     sim.state.minigameLeaderboard?.records?.[gameId]?.bestStage ?? 0,
     Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, prevUnlocked - 1))
@@ -494,7 +493,6 @@ export function completeBonusArcadeVictory(
       previousRankOverride: prevLbRank,
       nowMs: now,
     });
-    trialsRecordMinigamePlay(sim, gameId, false, true);
   }
 
   sim.audio.playLevelUp?.();

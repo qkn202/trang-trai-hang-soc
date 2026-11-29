@@ -664,9 +664,6 @@ const CUP_DISCIPLINE_META: Record<HouseCupDisciplineId, { nameVi: string; sprite
   chess: { nameVi: 'Bắn Cá', spriteIcon: '/game/trang-trai-hang-soc/paintings/plimpy_icon.webp?v=sea2' },
   blocks: { nameVi: 'Sinh Vật', spriteIcon: '/game/trang-trai-hang-soc/sprites/beast_niffler.webp' },
   jigsaw: { nameVi: 'Tranh Ghép', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_jigsaw.webp' },
-  block_blast: { nameVi: 'Khảm Ngọc', spriteIcon: '/game/trang-trai-hang-soc/sprites/res_brick.webp' },
-  suika: { nameVi: 'Hợp Quả', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp' },
-  pvz: { nameVi: 'Vườn Thủ', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp' },
   farm: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
   derby: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
 };
@@ -860,18 +857,7 @@ function extractLocalWeeklyClearedByDiscipline(
   const out: Partial<Record<HouseCupDisciplineId, number>> = {};
   const activeWeek = getActiveHouseCupWeekKey();
   if (records) {
-    const ids = [
-      'match3',
-      'caro',
-      'sudoku',
-      'chess',
-      'blocks',
-      'jigsaw',
-      'block_blast',
-      'suika',
-      'pvz',
-      'farm',
-    ] as const;
+    const ids = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw', 'farm'] as const;
     for (const id of ids) {
       const w = records[id]?.weekly;
       if (w && w.weekKey === activeWeek && w.stagesCleared > 0) {
@@ -1033,9 +1019,9 @@ export function questsUiRenderHouseCupIntroDialog(hud: GameHUD): void {
     (hud.root.querySelector('#houseCupIntroDialog') as HTMLDialogElement | null)?.close();
     const last = hud.sim.getLastPlayedMinigame();
     if (isMedalMode) {
-      const activeIds = new Set(summaries.map((s) => s.id));
+      const activeIds = new Set<string>(summaries.map((s) => s.id));
       if (last !== 'seedquiz' && activeIds.has(last)) {
-        openHouseCupDiscipline(hud, last);
+        openHouseCupDiscipline(hud, last as HouseCupDisciplineId);
         return;
       }
       // Prefer the closest trailing discipline for the player's House when switching from an unscored game
@@ -1054,10 +1040,7 @@ export function questsUiRenderHouseCupIntroDialog(hud: GameHUD): void {
       last === 'sudoku' ||
       last === 'chess' ||
       last === 'blocks' ||
-      last === 'jigsaw' ||
-      last === 'block_blast' ||
-      last === 'suika' ||
-      last === 'pvz'
+      last === 'jigsaw'
     ) {
       hud.openPuzzleArcadeDialog(last);
     } else {

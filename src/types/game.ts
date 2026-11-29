@@ -1962,9 +1962,6 @@ export interface GameState {
       | 'chess'
       | 'blocks'
       | 'jigsaw'
-      | 'block_blast'
-      | 'suika'
-      | 'pvz'
       | 'farm',
       number
     >

@@ -474,9 +474,6 @@ export type MinigamePlayDisciplineId =
   | 'chess'
   | 'blocks'
   | 'jigsaw'
-  | 'block_blast'
-  | 'suika'
-  | 'pvz'
   | 'farm';
 
 /** Ghi nhận 1 ván minigame hoàn tất (thắng hoặc thua tự nhiên) hoặc 1 mốc Nông Trại để máy chủ HPVN xét mốc tối thiểu 5 ván/mốc thưởng Liên Minh. */
@@ -507,11 +504,9 @@ export function trialsRecordMinigamePlay(
               ? Math.max(0, Math.floor(pa?.chessCleared ?? 0))
               : kind === 'blocks'
                 ? Math.max(0, Math.floor(pa?.blockCleared ?? 0))
-                : kind === 'block_blast' || kind === 'suika' || kind === 'pvz'
-                  ? Math.max(0, Math.floor(sim.state.bonusArcade?.[kind]?.winsCount ?? 0))
-                  : kind === 'farm'
-                    ? Math.max(0, Math.floor(sim.state.farmScore?.clearedMilestones ?? 0))
-                    : Math.max(0, Math.floor(pa?.jigsawCleared ?? 0));
+                : kind === 'farm'
+                  ? Math.max(0, Math.floor(sim.state.farmScore?.clearedMilestones ?? 0))
+                  : Math.max(0, Math.floor(pa?.jigsawCleared ?? 0));
     prev = Math.max(0, clearedNow - (alreadyIncrementedCleared ? 1 : 0));
   }
   const next = prev + 1;
