@@ -658,6 +658,8 @@ export type ValleyVillagerId =
   | 'neville'
   | 'dobby';
 
+export type VillagerEmoteKind = 'none' | 'cheer' | 'wave' | 'rain_huddle';
+
 export interface ValleyVillagerEntity {
   id: ValleyVillagerId;
   nameVi: string;
@@ -679,6 +681,8 @@ export interface ValleyVillagerEntity {
   walkPhase: number;
   greetReactTimer?: number;
   tendingSpotTimer?: number;
+  emoteKind?: VillagerEmoteKind;
+  emoteTimer?: number;
 }
 
 export interface RibbonUnveilCelebration {

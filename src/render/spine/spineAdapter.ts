@@ -4,7 +4,7 @@
 //   so characters walk seamlessly BEHIND fences/roofs in front of them and IN FRONT OF ground/crops behind them!
 // - Zero Rive runtime (single bone pipeline = Spine 2D).
 
-import { ValleyVillagerId } from '../../types/game';
+import { ValleyVillagerId, VillagerEmoteKind } from '../../types/game';
 import {
   ensureSharedVillagerSpineRuntime,
   getNamedSpineBundle,
@@ -13,6 +13,8 @@ import {
   SpineBundleGroup,
   SpinePoseEvaluator,
 } from './spineSkeletonRuntime';
+
+export type VillagerEmoteName = VillagerEmoteKind;
 
 export interface SkeletalEntityPose {
   villagerId: ValleyVillagerId;
@@ -30,6 +32,11 @@ export interface SkeletalEntityPose {
   greetWave?: number;
   tendingLean?: number;
   phaseSeed?: number;
+  /** Expressive Spine emote blend channels [0..1] (joyful cheer hop, friendly wave, rain shelter huddle). */
+  cheerWeight?: number;
+  waveWeight?: number;
+  rainHuddleWeight?: number;
+  activeEmote?: VillagerEmoteName;
 }
 
 export interface RangeSliceSegment {
@@ -99,7 +106,7 @@ uniform vec3 uCamera;
 uniform vec2 uViewport;
 uniform vec4 uPoseRect;    // (wx, wy, signedDrawW, drawH)
 uniform vec4 uBoneParams;  // (timeSec, walkPhase, isWalking, spriteId)
-uniform vec4 uPoseExtra;   // (greetWave, tendingLean, phaseSeed, 0.0)
+uniform vec4 uPoseExtra;   // (greetOrEmoteWave, tendingLean, phaseSeed, rainHuddle)
 
 out vec2 vLocalUv;
 out float vSpriteId;
@@ -113,14 +120,16 @@ void main() {
   float greetWave = uPoseExtra.x;
   float tendingLean = uPoseExtra.y;
   float pSeed = uPoseExtra.z;
+  float rainHuddle = uPoseExtra.w;
 
-  // 5-Zone Anatomical 2.5D Rig (8x10 grid): L/R Alternating Feet, Hip Bob, Counter Arms, Torso Breath, Greet Wave & Tending Nod
+  // 5-Zone Anatomical 2.5D Rig (8x10 grid): L/R Alternating Feet, Hip Bob, Counter Arms, Torso Breath, Greet/Cheer/Wave & Rain Huddle Fallback
   float idleMask = 1.0 - walking;
   float upperWeight = smoothstep(0.35, 0.72, h);
   float breath = sin(t * 2.4 + pSeed) * (0.4 + 0.75 * idleMask);
   float chestIdleWave = sin(t * 2.4 + pSeed) * 1.15 * idleMask * upperWeight;
   float hipBob = abs(sin(phase)) * 2.4 * walking * smoothstep(0.05, 0.35, h);
-  float greetHop = abs(sin(t * 8.5)) * 4.5 * greetWave * smoothstep(0.05, 0.35, h);
+  float greetHop = abs(sin(t * 8.5)) * 4.8 * greetWave * smoothstep(0.05, 0.35, h);
+  float rainBounce = sin(t * 4.5 + pSeed) * 0.85 * rainHuddle * smoothstep(0.08, 0.40, h);
 
   // Zone 1 & 2: Left vs Right foot alternating stride + vertical lift
   float legWeight = 1.0 - smoothstep(0.08, 0.30, h);
@@ -129,7 +138,7 @@ void main() {
   float footLiftY = max(0.0, legSwing) * 3.2 * walking * legWeight;
   float footStrideX = legSwing * 2.6 * walking * legWeight;
 
-  // Zone 3: Outer arms & cloak sleeves counter-swinging opposite legs + cheerful greet wave
+  // Zone 3: Outer arms & cloak sleeves counter-swinging opposite legs + cheerful greet/wave
   float armMask =
     smoothstep(0.24, 0.38, h) *
     (1.0 - smoothstep(0.64, 0.76, h)) *
@@ -140,14 +149,17 @@ void main() {
   float waveLiftY = max(0.0, sin(t * 11.0 + pSeed)) * 2.4 * greetWave * armMask;
   float tendNodX = sin(t * 3.2 + pSeed) * 1.8 * tendingLean * idleMask * upperWeight;
 
-  // Zone 4 & 5: Torso breath stretch + head/hat follow-through tilt
-  float verticalStretch = 1.0 + breath * 0.022 * smoothstep(0.20, 0.95, h);
+  // Zone 4 & 5: Torso breath stretch + cozy rain huddle hunch + head/hat follow-through tilt
+  float dirSign = uPoseRect.z < 0.0 ? -1.0 : 1.0;
+  float rainHunchX = upperWeight * 2.4 * rainHuddle * dirSign;
+  float rainDropY = -upperWeight * 2.4 * rainHuddle + rainBounce;
+  float verticalStretch = (1.0 + breath * 0.022 * smoothstep(0.20, 0.95, h)) * (1.0 - rainHuddle * 0.035);
   float headMask = smoothstep(0.66, 0.92, h);
   float headTiltX = (walking * sin(phase * 1.05 - 0.38) * 2.3 + breath * 0.7) * headMask;
 
   vec2 deformed = vec2(
-    aLocal.x * uPoseRect.z + footStrideX + armSwingX + headTiltX + chestIdleWave + waveOscX + tendNodX,
-    -aLocal.y * uPoseRect.w * verticalStretch - hipBob - footLiftY - greetHop - waveLiftY
+    aLocal.x * uPoseRect.z + footStrideX + armSwingX + headTiltX + chestIdleWave + waveOscX + tendNodX + rainHunchX,
+    -aLocal.y * uPoseRect.w * verticalStretch - hipBob - footLiftY - greetHop - waveLiftY - rainDropY
   );
 
   vec2 wp = uPoseRect.xy + deformed;
@@ -157,9 +169,9 @@ void main() {
 
   vLocalUv = vec2(aLocal.x + 0.5, 1.0 - aLocal.y);
   vSpriteId = uBoneParams.w;
-  float dirSign = uPoseRect.z < 0.0 ? -1.0 : 1.0;
   float sunRim = clamp(0.5 - aLocal.x * dirSign, 0.0, 1.0) * smoothstep(0.35, 0.95, h);
-  vShade = 0.95 + 0.06 * h + 0.05 * sunRim;
+  float rainHoodGlint = smoothstep(0.76, 0.98, h) * rainHuddle * 0.10;
+  vShade = 0.95 + 0.06 * h + 0.05 * sunRim + rainHoodGlint;
 }
 `;
 
@@ -565,12 +577,17 @@ export class SpineSlotAdapter {
       pose.isWalking ? 1.0 : 0.0,
       pose.spriteId
     );
+    const fallbackEmoteWave = Math.max(
+      pose.greetWave ?? 0,
+      pose.cheerWeight ?? 0,
+      (pose.waveWeight ?? 0) * 0.75
+    );
     gl.uniform4f(
       this.uPoseExtraLoc,
-      pose.greetWave ?? 0,
+      fallbackEmoteWave,
       pose.tendingLean ?? 0,
       pose.phaseSeed ?? 0,
-      0
+      pose.rainHuddleWeight ?? 0
     );
     gl.uniform3fv(this.uAmbientTintLoc, ambient);
     gl.uniform1f(this.uAlphaLoc, pose.alpha);

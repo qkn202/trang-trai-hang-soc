@@ -119,6 +119,7 @@ export interface SpineAnimationDef {
 export interface SpineSkinPhysics {
   propStabilize: number;
   greetScale: number;
+  backArmScale: number;
 }
 
 export interface SpineSkeletonData {
@@ -265,7 +266,7 @@ interface RawSkeletonJson {
     }>;
   skinBones?: Record<string, Record<string, [number, number, number]>>;
   skinSizes?: Record<string, [number, number]>;
-  skinPhysics?: Record<string, { propStabilize?: number; greetScale?: number }>;
+  skinPhysics?: Record<string, { propStabilize?: number; greetScale?: number; backArmScale?: number }>;
   animations?: Record<
     string,
     {
@@ -286,6 +287,9 @@ const DEFAULT_ANIM_DURATIONS: Record<string, number> = {
   walk: 1.0,
   greet: 0.9,
   tend: 1.8,
+  cheer: 1.1,
+  wave: 1.2,
+  rain_huddle: 1.4,
 };
 
 /**
@@ -409,6 +413,7 @@ export function parseSpineSkeletonJson(
     skinPhysics.set(cid, {
       propStabilize: Number(phy?.propStabilize) || 0.5,
       greetScale: Number(phy?.greetScale) || 0.35,
+      backArmScale: phy?.backArmScale !== undefined ? Number(phy.backArmScale) : 0.75,
     });
   }
 
@@ -553,6 +558,7 @@ function positiveMod(val: number, period: number): number {
 
 function slotShadeFactor(slotName: string): number {
   if (slotName === 'leg_l' || slotName === 'arm_back') return 0.91;
+  if (slotName === 'umbrella') return 1.04;
   if (slotName === 'head' || slotName === 'prop_main') return 1.03;
   return 1.0;
 }
@@ -562,6 +568,9 @@ export const SPINE_CROSSFADE_DURATION_SEC = 0.22;
 interface CrossfadeTrackState {
   walkMix: number;
   tendMix: number;
+  cheerMix: number;
+  waveMix: number;
+  rainHuddleMix: number;
   lastTimeSec: number;
 }
 
@@ -672,6 +681,19 @@ export class SpinePoseEvaluator {
     return this.crossfadeByEntity.get(entityKey)?.walkMix ?? 0;
   }
 
+  public getEntityEmoteMixes(entityKey: string): {
+    cheerMix: number;
+    waveMix: number;
+    rainHuddleMix: number;
+  } {
+    const tr = this.crossfadeByEntity.get(entityKey);
+    return {
+      cheerMix: tr?.cheerMix ?? 0,
+      waveMix: tr?.waveMix ?? 0,
+      rainHuddleMix: tr?.rainHuddleMix ?? 0,
+    };
+  }
+
   public evaluate(
     skel: SpineSkeletonData,
     pose: SkeletalEntityPose,
@@ -690,19 +712,30 @@ export class SpinePoseEvaluator {
     const physics = skel.skinPhysics.get(skinKey);
     const propStabilize = physics ? physics.propStabilize : 0.5;
     const greetScale = physics ? physics.greetScale : 0.35;
+    const backArmScale = physics ? physics.backArmScale : 0.75;
 
     const bones = skel.bones;
     const boneCount = Math.min(bones.length, MAX_BONES);
     const skinSetup = skel.skinBones.get(skinKey);
 
-    // Pillar 3: Smooth 0.22s crossfade track blending (eliminates 1-frame snap between idle/walk/tend!)
+    // Pillar 3: Smooth 0.22s crossfade track blending (eliminates 1-frame snap between idle/walk/tend & expressive emotes!)
     const targetWalk = pose.isWalking ? 1 : 0;
     const targetTend = !pose.isWalking && pose.tendingLean ? Math.max(0, Math.min(1, pose.tendingLean)) : 0;
+    const targetCheer = pose.cheerWeight ? Math.max(0, Math.min(1, pose.cheerWeight)) : 0;
+    const targetWave = pose.waveWeight ? Math.max(0, Math.min(1, pose.waveWeight)) : 0;
+    const targetRainHuddle = pose.rainHuddleWeight ? Math.max(0, Math.min(1, pose.rainHuddleWeight)) : 0;
     const groupPrefix = pose.bundleGroup && pose.bundleGroup !== 'villagers' ? `${pose.bundleGroup}:` : '';
     const entityKey = `${groupPrefix}${skinKey}:${Math.round((pose.phaseSeed ?? 0) * 100)}`;
     let track = this.crossfadeByEntity.get(entityKey);
     if (!track) {
-      track = { walkMix: targetWalk, tendMix: targetTend, lastTimeSec: timeSec };
+      track = {
+        walkMix: targetWalk,
+        tendMix: targetTend,
+        cheerMix: targetCheer,
+        waveMix: targetWave,
+        rainHuddleMix: targetRainHuddle,
+        lastTimeSec: timeSec,
+      };
       this.crossfadeByEntity.set(entityKey, track);
     } else {
       const dt = Math.max(0, Math.min(0.25, timeSec - track.lastTimeSec));
@@ -710,6 +743,9 @@ export class SpinePoseEvaluator {
       const step = dt > 0 ? Math.min(1, dt / SPINE_CROSSFADE_DURATION_SEC) : 0;
       track.walkMix += (targetWalk - track.walkMix) * step;
       track.tendMix += (targetTend - track.tendMix) * step;
+      track.cheerMix += (targetCheer - track.cheerMix) * step;
+      track.waveMix += (targetWave - track.waveMix) * step;
+      track.rainHuddleMix += (targetRainHuddle - track.rainHuddleMix) * step;
     }
     const walkWeight = track.walkMix;
     const idleWeight = 1 - walkWeight;
@@ -718,6 +754,9 @@ export class SpinePoseEvaluator {
     const animWalk = skel.animations.get('walk') ?? null;
     const animGreet = skel.animations.get('greet') ?? null;
     const animTend = skel.animations.get('tend') ?? null;
+    const animCheer = skel.animations.get('cheer') ?? null;
+    const animWave = skel.animations.get('wave') ?? null;
+    const animRainHuddle = skel.animations.get('rain_huddle') ?? null;
 
     const phaseSeed = pose.phaseSeed ?? 0;
     const idleT = animIdle ? positiveMod(timeSec + phaseSeed * 0.37, animIdle.duration) : 0;
@@ -725,11 +764,26 @@ export class SpinePoseEvaluator {
       ? positiveMod(pose.walkPhase / (Math.PI * 2), 1.0) * animWalk.duration
       : 0;
 
-    const greetRaw = pose.greetWave ? Math.max(0, Math.min(1, pose.greetWave)) : 0;
+    // Expressive emotes (`cheer`, `wave`, `rain_huddle`); suppress legacy `greet` only when explicit `cheer`/`wave` drives the reaction
+    const cheerWeight = track.cheerMix;
+    const waveWeight = track.waveMix;
+    const rainHuddleWeight = track.rainHuddleMix;
+    const explicitEmoteSupplantsGreet = cheerWeight > 0.05 || waveWeight > 0.05;
+
+    const greetRaw =
+      !explicitEmoteSupplantsGreet && pose.greetWave
+        ? Math.max(0, Math.min(1, pose.greetWave))
+        : 0;
     const greetWeight = greetRaw > 0.001 ? Math.sin(greetRaw * Math.PI * 0.5) : 0;
     const greetT = animGreet ? positiveMod((1 - greetRaw) * 0.68 + 0.22, animGreet.duration) : 0;
 
-    const tendWeight = track.tendMix;
+    const cheerT = animCheer ? positiveMod(timeSec + phaseSeed * 0.19, animCheer.duration) : 0;
+    const waveT = animWave ? positiveMod(timeSec + phaseSeed * 0.23, animWave.duration) : 0;
+    const rainHuddleT = animRainHuddle
+      ? positiveMod(timeSec + phaseSeed * 0.31, animRainHuddle.duration)
+      : 0;
+
+    const tendWeight = track.tendMix * (1 - Math.max(cheerWeight, waveWeight));
     const tendT = animTend ? positiveMod(timeSec * 0.9 + phaseSeed * 0.2, animTend.duration) : 0;
 
     const degToRad = Math.PI / 180;
@@ -793,6 +847,47 @@ export class SpinePoseEvaluator {
         }
       }
 
+      if (cheerWeight > 0.001 && animCheer) {
+        const tl = animCheer.bonesByIndex[i];
+        if (tl) {
+          const armScale = b.name === 'arm_back' ? backArmScale : 1;
+          dx += sampleTranslateX(tl.translate, cheerT) * armScale * cheerWeight;
+          dy += sampleTranslateY(tl.translate, cheerT) * armScale * cheerWeight;
+          const chRot = sampleRotate(tl.rotate, cheerT);
+          const rotFactor =
+            b.name === 'arm_front' ? greetScale : b.name === 'arm_back' ? backArmScale : 1;
+          dRot += chRot * rotFactor * cheerWeight;
+          sx += (sampleScaleX(tl.scale, cheerT) - 1) * cheerWeight;
+          sy += (sampleScaleY(tl.scale, cheerT) - 1) * cheerWeight;
+        }
+      }
+
+      if (waveWeight > 0.001 && animWave) {
+        const tl = animWave.bonesByIndex[i];
+        if (tl) {
+          const armScale = b.name === 'arm_back' ? backArmScale : 1;
+          dx += sampleTranslateX(tl.translate, waveT) * armScale * waveWeight;
+          dy += sampleTranslateY(tl.translate, waveT) * armScale * waveWeight;
+          const wvRot = sampleRotate(tl.rotate, waveT);
+          const rotFactor =
+            b.name === 'arm_front' ? greetScale : b.name === 'arm_back' ? backArmScale : 1;
+          dRot += wvRot * rotFactor * waveWeight;
+          sx += (sampleScaleX(tl.scale, waveT) - 1) * waveWeight;
+          sy += (sampleScaleY(tl.scale, waveT) - 1) * waveWeight;
+        }
+      }
+
+      if (rainHuddleWeight > 0.001 && animRainHuddle) {
+        const tl = animRainHuddle.bonesByIndex[i];
+        if (tl) {
+          dx += sampleTranslateX(tl.translate, rainHuddleT) * rainHuddleWeight;
+          dy += sampleTranslateY(tl.translate, rainHuddleT) * rainHuddleWeight;
+          dRot += sampleRotate(tl.rotate, rainHuddleT) * rainHuddleWeight;
+          sx += (sampleScaleX(tl.scale, rainHuddleT) - 1) * rainHuddleWeight;
+          sy += (sampleScaleY(tl.scale, rainHuddleT) - 1) * rainHuddleWeight;
+        }
+      }
+
       if (tendWeight > 0.001 && animTend) {
         const tl = animTend.bonesByIndex[i];
         if (tl) {
@@ -839,6 +934,8 @@ export class SpinePoseEvaluator {
     let qIdx = 0;
     for (let s = 0; s < slots.length && qIdx < MAX_SPINE_QUADS; s++) {
       const slot = slots[s];
+      const isRainUmbrella = slot.name === 'umbrella';
+      if (isRainUmbrella && rainHuddleWeight <= 0.05) continue;
       const att = skin.get(slot.name);
       if (!att || !att.region) continue;
 
@@ -855,8 +952,9 @@ export class SpinePoseEvaluator {
       const ar = att.rotation * degToRad;
       const ca = Math.cos(ar);
       const sa = Math.sin(ar);
-      const hw = att.width * 0.5;
-      const hh = att.height * 0.5;
+      const canopyOpen = isRainUmbrella ? Math.min(1, (rainHuddleWeight - 0.05) / 0.25) : 1;
+      const hw = att.width * 0.5 * canopyOpen;
+      const hh = att.height * 0.5 * canopyOpen;
       const ax = att.x;
       const ay = att.y;
 

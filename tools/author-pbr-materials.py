@@ -2,10 +2,11 @@
 """
 tools/author-pbr-materials.py — Artist-Grade PBR-Lite Normal & Material Mask Authoring Pipeline.
 
-Reads the 24 Hero Landmark & Workshop sprites from `public/sprites/*.webp` (strictly READ-ONLY!)
-and authors pixel-accurate tangent Normal Maps (`<key>_normal.webp`) + Semantic PBR Material Masks
-(`<key>_mask.webp`: R=emissive, G=specular, B=snowCap, A=rainWet) under `public/materials/`,
-registering all 24 in `public/materials/materials-manifest.json`.
+Reads 120 Hero Landmark, Workshop, Cottage, Market Stall, Flora, Arch & Yule sprites from
+`public/sprites/*.webp` (strictly READ-ONLY!) and authors pixel-accurate tangent Normal Maps
+(`<key>_normal.webp`) + Semantic PBR Material Masks (`<key>_mask.webp`: R=emissive, G=specular,
+B=snowCap, A=rainWet) under `public/materials/`, registering all 120 in
+`public/materials/materials-manifest.json`.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SPRITES_DIR = ROOT / "public" / "sprites"
 OUT_DIR = ROOT / "public" / "materials"
 
-# 60 Hero Landmarks, Workshops, Habitats, Signature Flora & Yule Showpieces (120 WebP maps total)
+# 120 Hero Landmarks, Workshops, Cottages, Stalls, Flora, Arches & Yule Showpieces (240 WebP maps total)
 # Archetype tunes semantic HSV material detection (glass, hearth fire, lanterns, roofs, foliage)
 HERO_MATERIAL_SPECS: dict[str, dict] = {
     # --- 24 Core Landmarks & Workshops ---
@@ -87,6 +88,71 @@ HERO_MATERIAL_SPECS: dict[str, dict] = {
     "yule_four_house_hourglasses": {"emissive": "festive_lanterns", "roof": "glass_dome", "base_spec": 0.82, "snow": False},
     "yule_four_house_pillar": {"emissive": "festive_lanterns", "roof": "wet_stone", "base_spec": 0.52, "snow": False},
     "yule_frost_rose_trellis": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.64, "snow": False},
+    # --- 10 Remaining Valley Farm Plots, Props, Flora & Boats ---
+    "creature_feeder_toy": {"emissive": "none", "roof": "warm_wood", "base_spec": 0.28, "snow": True},
+    "crop_plot_tilled": {"emissive": "none", "roof": "warm_wood", "base_spec": 0.10, "snow": True},
+    "crop_plot_sprouts": {"emissive": "none", "roof": "foliage", "base_spec": 0.12, "snow": True},
+    "env_flower_patch": {"emissive": "none", "roof": "foliage", "base_spec": 0.10, "snow": True},
+    "env_mossy_rock": {"emissive": "none", "roof": "wet_stone", "base_spec": 0.34, "snow": True},
+    "prop_construction_site": {"emissive": "none", "roof": "warm_wood", "base_spec": 0.24, "snow": True},
+    "prop_ribbon_unveil": {"emissive": "festive_lanterns", "roof": "silk_canopy", "base_spec": 0.44, "snow": False},
+    "prop_waterwheel_rotor": {"emissive": "none", "roof": "water_mill", "base_spec": 0.56, "snow": True},
+    "prop_windmill_sails": {"emissive": "none", "roof": "warm_wood", "base_spec": 0.28, "snow": True},
+    "vehicle_lake_boat": {"emissive": "festive_lanterns", "roof": "water_mill", "base_spec": 0.58, "snow": True},
+    # --- 16 Cottages, Workshops, Coldframes, Shops & Grand Seasonal Landmarks ---
+    "yule_great_hall_tree": {"emissive": "festive_lanterns", "roof": "foliage", "base_spec": 0.34, "snow": False},
+    "yule_gringotts_dragon_dome": {"emissive": "fire_hearth", "roof": "glass_dome", "base_spec": 0.72, "snow": False},
+    "yule_hogwarts_boathouse_ice": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.78, "snow": False},
+    "yule_hogwarts_snow_loco": {"emissive": "fire_hearth", "roof": "metal_car", "base_spec": 0.68, "snow": False},
+    "yule_hogs_head_porch": {"emissive": "cottage_windows", "roof": "slate_cone", "base_spec": 0.46, "snow": False},
+    "yule_lovegood_rook_house": {"emissive": "cottage_windows", "roof": "wet_stone", "base_spec": 0.48, "snow": False},
+    "yule_puddifoot_tea_pavilion": {"emissive": "cottage_windows", "roof": "glazed_candy", "base_spec": 0.58, "snow": False},
+    "yule_shell_cottage_mini": {"emissive": "cottage_windows", "roof": "terracotta", "base_spec": 0.52, "snow": False},
+    "yule_shrieking_shack_hill": {"emissive": "cottage_windows", "roof": "slate_cone", "base_spec": 0.42, "snow": False},
+    "yule_weasley_wheezes_facade": {"emissive": "festive_lanterns", "roof": "glazed_candy", "base_spec": 0.56, "snow": False},
+    "yule_winter_flora_conservatory": {"emissive": "greenhouse_glow", "roof": "glass_dome", "base_spec": 0.80, "snow": False},
+    "yule_zonkos_joke_corner": {"emissive": "cottage_windows", "roof": "glazed_candy", "base_spec": 0.54, "snow": False},
+    "yule_vn_stone_cathedral": {"emissive": "cottage_windows", "roof": "wet_stone", "base_spec": 0.54, "snow": False},
+    "yule_vn_nativity_grotto": {"emissive": "festive_lanterns", "roof": "wet_stone", "base_spec": 0.48, "snow": False},
+    "yule_firewood_snow_shed": {"emissive": "none", "roof": "warm_wood", "base_spec": 0.30, "snow": False},
+    "yule_sprout_winter_coldframe": {"emissive": "greenhouse_glow", "roof": "glass_dome", "base_spec": 0.74, "snow": False},
+    # --- 12 Market Stalls, Carts, Booths & Street Furniture ---
+    "yule_roasted_chestnut_stand": {"emissive": "fire_hearth", "roof": "warm_wood", "base_spec": 0.44, "snow": False},
+    "yule_quill_wrapping_booth": {"emissive": "festive_lanterns", "roof": "warm_wood", "base_spec": 0.44, "snow": False},
+    "yule_wizard_cracker_cart": {"emissive": "festive_lanterns", "roof": "glazed_candy", "base_spec": 0.50, "snow": False},
+    "yule_honeydukes_winter_cabinet": {"emissive": "cottage_windows", "roof": "glass_dome", "base_spec": 0.66, "snow": False},
+    "yule_molly_pudding_table": {"emissive": "fire_hearth", "roof": "warm_wood", "base_spec": 0.46, "snow": False},
+    "yule_vn_banh_mi_soymilk_cart": {"emissive": "festive_lanterns", "roof": "metal_car", "base_spec": 0.52, "snow": False},
+    "yule_vn_phin_coffee_cart": {"emissive": "festive_lanterns", "roof": "warm_wood", "base_spec": 0.50, "snow": False},
+    "yule_vn_grilled_corn_stall": {"emissive": "fire_hearth", "roof": "warm_wood", "base_spec": 0.44, "snow": False},
+    "yule_vn_hoian_lantern_stand": {"emissive": "festive_lanterns", "roof": "silk_canopy", "base_spec": 0.54, "snow": False},
+    "yule_vn_christmas_cyclo": {"emissive": "festive_lanterns", "roof": "metal_car", "base_spec": 0.60, "snow": False},
+    "yule_ministry_phonebox": {"emissive": "cottage_windows", "roof": "glass_dome", "base_spec": 0.70, "snow": False},
+    "yule_owl_post_box": {"emissive": "festive_lanterns", "roof": "metal_car", "base_spec": 0.56, "snow": False},
+    # --- 12 Arches, Lampposts, Walls, Hedges & Frozen Ponds/Fountains ---
+    "yule_hogsmeade_arch": {"emissive": "festive_lanterns", "roof": "wet_stone", "base_spec": 0.50, "snow": False},
+    "yule_hogsmeade_twin_lamp": {"emissive": "festive_lanterns", "roof": "metal_car", "base_spec": 0.72, "snow": False},
+    "yule_lantern_stone_wall": {"emissive": "festive_lanterns", "roof": "wet_stone", "base_spec": 0.50, "snow": False},
+    "yule_honeydukes_cane_arch": {"emissive": "festive_lanterns", "roof": "glazed_candy", "base_spec": 0.62, "snow": False},
+    "yule_ice_swan_arch": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.84, "snow": False},
+    "yule_yuleball_ice_arch": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.84, "snow": False},
+    "yule_vn_bamboo_star_arch": {"emissive": "festive_lanterns", "roof": "warm_wood", "base_spec": 0.46, "snow": False},
+    "yule_candy_cane_fence": {"emissive": "none", "roof": "glazed_candy", "base_spec": 0.54, "snow": False},
+    "yule_holly_hedgerow": {"emissive": "none", "roof": "foliage", "base_spec": 0.16, "snow": False},
+    "yule_ice_phoenix_fountain": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.86, "snow": False},
+    "yule_ice_stag_sculpture": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.84, "snow": False},
+    "yule_frozen_skate_pond": {"emissive": "ice_magic", "roof": "water_mill", "base_spec": 0.80, "snow": False},
+    # --- 10 Orchards, Enchanted Trees, Magical Relics & Topiaries ---
+    "yule_golden_mistletoe_oak": {"emissive": "festive_lanterns", "roof": "foliage", "base_spec": 0.24, "snow": False},
+    "yule_holly_berry_tree": {"emissive": "none", "roof": "foliage", "base_spec": 0.20, "snow": False},
+    "yule_dirigible_plum_tree": {"emissive": "festive_lanterns", "roof": "foliage", "base_spec": 0.28, "snow": False},
+    "yule_silver_fir_trio": {"emissive": "ice_magic", "roof": "foliage", "base_spec": 0.26, "snow": False},
+    "yule_weeping_frost_willow": {"emissive": "ice_magic", "roof": "foliage", "base_spec": 0.28, "snow": False},
+    "yule_whomping_willow_winter": {"emissive": "none", "roof": "foliage", "base_spec": 0.18, "snow": False},
+    "yule_hermione_bluebell_jars": {"emissive": "ice_magic", "roof": "glass_dome", "base_spec": 0.84, "snow": False},
+    "yule_mirror_of_erised": {"emissive": "ice_magic", "roof": "metal_car", "base_spec": 0.80, "snow": False},
+    "yule_sword_frozen_pool": {"emissive": "ice_magic", "roof": "water_mill", "base_spec": 0.82, "snow": False},
+    "yule_stag_patronus_topiary": {"emissive": "ice_magic", "roof": "foliage", "base_spec": 0.36, "snow": False},
 }
 
 
@@ -292,8 +358,8 @@ def author_material_pair(key: str, spec: dict) -> dict | None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     normal_name = f"{key}_normal.webp"
     mask_name = f"{key}_mask.webp"
-    Image.fromarray(normal_rgba, mode="RGBA").save(OUT_DIR / normal_name, format="WEBP", quality=92, method=6)
-    Image.fromarray(mask_rgba, mode="RGBA").save(OUT_DIR / mask_name, format="WEBP", quality=92, method=6)
+    Image.fromarray(normal_rgba, mode="RGBA").save(OUT_DIR / normal_name, format="WEBP", quality=88, method=6)
+    Image.fromarray(mask_rgba, mode="RGBA").save(OUT_DIR / mask_name, format="WEBP", quality=88, method=6)
 
     return {
         "normal": normal_name,

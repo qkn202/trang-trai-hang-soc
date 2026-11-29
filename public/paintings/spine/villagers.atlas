@@ -1,5 +1,5 @@
 villagers_atlas.webp
-size: 1024, 212
+size: 1024, 216
 format: RGBA8888
 filter: Linear, Linear
 repeat: none
@@ -122,191 +122,205 @@ ron/prop_main
   orig: 39, 57
   offset: 0, 0
   index: -1
-ron/leg_r
+shared/umbrella_crimson
   rotate: false
   xy: 133, 110
+  size: 94, 56
+  orig: 94, 56
+  offset: 0, 0
+  index: -1
+shared/umbrella_navy
+  rotate: false
+  xy: 230, 110
+  size: 94, 56
+  orig: 94, 56
+  offset: 0, 0
+  index: -1
+ron/leg_r
+  rotate: false
+  xy: 327, 110
   size: 43, 55
   orig: 43, 55
   offset: 0, 0
   index: -1
 arthur/leg_r
   rotate: false
-  xy: 179, 110
+  xy: 373, 110
   size: 25, 55
   orig: 25, 55
   offset: 0, 0
   index: -1
 hermione/leg_r
   rotate: false
-  xy: 207, 110
+  xy: 401, 110
   size: 28, 54
   orig: 28, 54
   offset: 0, 0
   index: -1
 ron/arm_back
   rotate: false
-  xy: 238, 110
+  xy: 432, 110
   size: 23, 53
   orig: 23, 53
   offset: 0, 0
   index: -1
 arthur/arm_front
   rotate: false
-  xy: 264, 110
+  xy: 458, 110
   size: 42, 51
   orig: 42, 51
   offset: 0, 0
   index: -1
 hagrid/leg_l
   rotate: false
-  xy: 309, 110
+  xy: 503, 110
   size: 52, 49
   orig: 52, 49
   offset: 0, 0
   index: -1
 arthur/leg_l
   rotate: false
-  xy: 364, 110
+  xy: 558, 110
   size: 33, 49
   orig: 33, 49
   offset: 0, 0
   index: -1
 ron/leg_l
   rotate: false
-  xy: 400, 110
+  xy: 594, 110
   size: 30, 49
   orig: 30, 49
   offset: 0, 0
   index: -1
 molly/arm_front
   rotate: false
-  xy: 433, 110
+  xy: 627, 110
   size: 45, 48
   orig: 45, 48
   offset: 0, 0
   index: -1
 hermione/arm_front
   rotate: false
-  xy: 481, 110
+  xy: 675, 110
   size: 41, 47
   orig: 41, 47
   offset: 0, 0
   index: -1
 ron/arm_front
   rotate: false
-  xy: 525, 110
+  xy: 719, 110
   size: 25, 47
   orig: 25, 47
   offset: 0, 0
   index: -1
 ginny/leg_r
   rotate: false
-  xy: 553, 110
+  xy: 747, 110
   size: 23, 47
   orig: 23, 47
   offset: 0, 0
   index: -1
 hermione/leg_l
   rotate: false
-  xy: 579, 110
+  xy: 773, 110
   size: 30, 46
   orig: 30, 46
   offset: 0, 0
   index: -1
 ginny/arm_front
   rotate: false
-  xy: 612, 110
+  xy: 806, 110
   size: 43, 45
   orig: 43, 45
   offset: 0, 0
   index: -1
 hermione/prop_main
   rotate: false
-  xy: 658, 110
+  xy: 852, 110
   size: 41, 45
   orig: 41, 45
   offset: 0, 0
   index: -1
 molly/prop_main
   rotate: false
-  xy: 702, 110
+  xy: 896, 110
   size: 50, 41
   orig: 50, 41
   offset: 0, 0
   index: -1
 hagrid/leg_r
   rotate: false
-  xy: 755, 110
+  xy: 949, 110
   size: 40, 40
   orig: 40, 40
   offset: 0, 0
   index: -1
 ginny/leg_l
   rotate: false
-  xy: 798, 110
+  xy: 992, 110
   size: 27, 40
   orig: 27, 40
   offset: 0, 0
   index: -1
 molly/leg_r
   rotate: false
-  xy: 828, 110
+  xy: 3, 172
   size: 40, 39
   orig: 40, 39
   offset: 0, 0
   index: -1
 hermione/prop_sub
   rotate: false
-  xy: 871, 110
+  xy: 46, 172
   size: 20, 39
   orig: 20, 39
   offset: 0, 0
   index: -1
 hagrid/arm_front
   rotate: false
-  xy: 894, 110
+  xy: 69, 172
   size: 47, 37
   orig: 47, 37
   offset: 0, 0
   index: -1
 arthur/prop_main
   rotate: false
-  xy: 944, 110
+  xy: 119, 172
   size: 18, 37
   orig: 18, 37
   offset: 0, 0
   index: -1
 arthur/arm_back
   rotate: false
-  xy: 965, 110
+  xy: 140, 172
   size: 36, 36
   orig: 36, 36
   offset: 0, 0
   index: -1
 arthur/prop_sub
   rotate: false
-  xy: 3, 172
+  xy: 179, 172
   size: 24, 35
   orig: 24, 35
   offset: 0, 0
   index: -1
 molly/leg_l
   rotate: false
-  xy: 30, 172
+  xy: 206, 172
   size: 37, 33
   orig: 37, 33
   offset: 0, 0
   index: -1
 molly/back_accent
   rotate: false
-  xy: 70, 172
+  xy: 246, 172
   size: 23, 33
   orig: 23, 33
   offset: 0, 0
   index: -1
 hermione/back_accent
   rotate: false
-  xy: 96, 172
+  xy: 272, 172
   size: 35, 23
   orig: 35, 23
   offset: 0, 0

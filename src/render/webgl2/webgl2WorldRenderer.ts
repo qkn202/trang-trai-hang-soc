@@ -29,6 +29,8 @@ import {
   SpriteSource,
 } from '../../engine/spriteLoader';
 import type { ParkSimulation } from '../../sim/simulation';
+import type { SeasonId } from '../../engine/presentationCeiling';
+import type { WeatherKind } from '../../types/game';
 import {
   GPU_QUALITY_PROFILES,
   GpuFrameStats,
@@ -778,6 +780,149 @@ void main() {
 }
 `;
 
+export interface WaterReflectionUniforms {
+  skyZenith: [number, number, number];
+  skyHorizon: [number, number, number];
+  cloudReflect: [number, number, number];
+  sunDir: [number, number, number];
+  rainAmount: number;
+  frostSheen: number;
+  glintStrength: number;
+  motionScale: number;
+}
+
+export function createWaterReflectionUniforms(): WaterReflectionUniforms {
+  return {
+    skyZenith: [0.30, 0.64, 0.95],
+    skyHorizon: [0.62, 0.86, 0.99],
+    cloudReflect: [0.98, 0.99, 0.97],
+    sunDir: [-0.42, -0.52, 0.74],
+    rainAmount: 0,
+    frostSheen: 0,
+    glintStrength: 1.05,
+    motionScale: 1,
+  };
+}
+
+/**
+ * Pure deterministic Ottery River reflection & specular shimmer uniform solver.
+ * Tuned for warm golden dawn/dusk, sunlit cerulean day, moonlit silver-indigo night,
+ * rippled rain/storm reflection, gentle frost sheen in snow, and reduced-motion compliance.
+ */
+export function computeWaterReflectionUniforms(
+  period: 'dawn' | 'day' | 'dusk' | 'night',
+  weatherKind: WeatherKind,
+  seasonId: SeasonId,
+  reducedMotion: boolean,
+  out: WaterReflectionUniforms = createWaterReflectionUniforms()
+): WaterReflectionUniforms {
+  let zr = 0.30;
+  let zg = 0.64;
+  let zb = 0.95;
+  let hr = 0.62;
+  let hg = 0.86;
+  let hb = 0.99;
+  let cr = 0.98;
+  let cg = 0.99;
+  let cb = 0.97;
+  let sx = -0.42;
+  let sy = -0.52;
+  let sz = 0.74;
+  let glint = 1.05;
+
+  if (period === 'dawn') {
+    zr = 0.38;
+    zg = 0.60;
+    zb = 0.88;
+    hr = 0.98;
+    hg = 0.78;
+    hb = 0.58;
+    cr = 1.0;
+    cg = 0.92;
+    cb = 0.80;
+    sx = 0.66;
+    sy = -0.38;
+    sz = 0.65;
+    glint = 1.24;
+  } else if (period === 'dusk') {
+    zr = 0.32;
+    zg = 0.34;
+    zb = 0.66;
+    hr = 0.96;
+    hg = 0.64;
+    hb = 0.44;
+    cr = 1.0;
+    cg = 0.78;
+    cb = 0.60;
+    sx = -0.72;
+    sy = -0.35;
+    sz = 0.60;
+    glint = 1.32;
+  } else if (period === 'night') {
+    zr = 0.10;
+    zg = 0.18;
+    zb = 0.38;
+    hr = 0.26;
+    hg = 0.44;
+    hb = 0.70;
+    cr = 0.46;
+    cg = 0.60;
+    cb = 0.84;
+    sx = 0.36;
+    sy = -0.52;
+    sz = 0.77;
+    glint = 1.55;
+  }
+
+  const isRain = weatherKind === 'rain' || weatherKind === 'storm';
+  const isSnow = weatherKind === 'snow';
+  const isWinterFrost = isSnow || (seasonId === 'winter' && !isRain);
+  const rainAmount = weatherKind === 'storm' ? 1.0 : weatherKind === 'rain' ? 0.78 : 0.0;
+  const frostSheen = isSnow ? 0.90 : isWinterFrost ? 0.62 : 0.0;
+
+  if (isRain) {
+    const slateMix = weatherKind === 'storm' ? 0.52 : 0.42;
+    zr = zr * (1 - slateMix) + 0.34 * slateMix;
+    zg = zg * (1 - slateMix) + 0.44 * slateMix;
+    zb = zb * (1 - slateMix) + 0.56 * slateMix;
+    hr = hr * (1 - slateMix) + 0.54 * slateMix;
+    hg = hg * (1 - slateMix) + 0.64 * slateMix;
+    hb = hb * (1 - slateMix) + 0.74 * slateMix;
+    cr = cr * (1 - slateMix) + 0.52 * slateMix;
+    cg = cg * (1 - slateMix) + 0.59 * slateMix;
+    cb = cb * (1 - slateMix) + 0.68 * slateMix;
+    glint *= weatherKind === 'storm' ? 0.34 : 0.44;
+  } else if (isWinterFrost) {
+    zr = zr * 0.86 + 0.42 * 0.14;
+    zg = zg * 0.86 + 0.70 * 0.14;
+    zb = zb * 0.86 + 0.96 * 0.14;
+    hr = hr * 0.82 + 0.82 * 0.18;
+    hg = hg * 0.82 + 0.92 * 0.18;
+    hb = hb * 0.82 + 1.0 * 0.18;
+    glint *= 0.94;
+  } else if (weatherKind === 'cloudy' || weatherKind === 'fog') {
+    glint *= 0.68;
+  }
+
+  out.skyZenith[0] = zr;
+  out.skyZenith[1] = zg;
+  out.skyZenith[2] = zb;
+  out.skyHorizon[0] = hr;
+  out.skyHorizon[1] = hg;
+  out.skyHorizon[2] = hb;
+  out.cloudReflect[0] = cr;
+  out.cloudReflect[1] = cg;
+  out.cloudReflect[2] = cb;
+  out.sunDir[0] = sx;
+  out.sunDir[1] = sy;
+  out.sunDir[2] = sz;
+  out.rainAmount = rainAmount;
+  out.frostSheen = frostSheen;
+  out.glintStrength = reducedMotion ? glint * 0.75 : glint;
+  out.motionScale = reducedMotion ? 0.0 : 1.0;
+  return out;
+}
+
 const WATER_VS = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aCorner;
@@ -790,6 +935,7 @@ uniform vec2 uViewport;
 out vec2 vLocal;
 out vec2 vWorldPos;
 out vec4 vWaterMeta;
+out vec2 vScreenUv;
 
 void main() {
   vec2 offset = vec2(aCorner.x * ${TILE_W * 0.5 * 1.045}, aCorner.y * ${TILE_H * 0.5 * 1.045});
@@ -800,20 +946,26 @@ void main() {
   vLocal = aCorner;
   vWorldPos = wp;
   vWaterMeta = iWaterMeta;
+  vScreenUv = clamp(sp / max(uViewport, vec2(1.0)), vec2(0.0), vec2(1.0));
 }
 `;
 
-const WATER_FS = `#version 300 es
+export const WATER_FS = `#version 300 es
 precision highp float;
 in vec2 vLocal;
 in vec2 vWorldPos;
 in vec4 vWaterMeta;
+in vec2 vScreenUv;
 
 uniform float uTime;
 uniform float uWinterSnow;
 uniform vec3 uAmbientTint;
+uniform vec3 uSkyZenithColor;
 uniform vec3 uSkyReflectColor;
+uniform vec3 uCloudReflectColor;
 uniform vec3 uSunColor;
+uniform vec3 uWaterSunDir;
+uniform vec4 uWaterWeatherParams; // (rainAmount, frostSheen, glintStrength, motionScale)
 uniform int uInteractorCount;
 uniform vec4 uInteractors[16]; // (wx, wy, radius, strength)
 uniform int uLightCount;
@@ -849,11 +1001,31 @@ void main() {
   float manhattan = abs(vLocal.x) + abs(vLocal.y);
   if (manhattan > 1.04) discard;
 
+  float rainAmt = uWaterWeatherParams.x;
+  float frostSheen = uWaterWeatherParams.y;
+  float glintStrength = uWaterWeatherParams.z;
+  float motionScale = uWaterWeatherParams.w;
+  float animT = uTime * motionScale;
+
   // Dual-octave flow-mapped water normal
   vec2 flowUv = vec2(vWorldPos.x * 0.038, vWorldPos.y * 0.068);
-  float n1 = vnoise(flowUv + vec2(uTime * 0.55, uTime * 0.85));
-  float n2 = vnoise(flowUv * 2.1 - vec2(uTime * 0.42, -uTime * 0.62));
-  vec2 waveGrad = vec2(n1 - n2, (n1 + n2) - 1.0) * 0.55;
+  float n1 = vnoise(flowUv + vec2(animT * 0.55, animT * 0.85));
+  float n2 = vnoise(flowUv * 2.1 - vec2(animT * 0.42, -animT * 0.62));
+  vec2 waveGrad = vec2(n1 - n2, (n1 + n2) - 1.0) * (0.55 + rainAmt * 0.18);
+
+  // Lightweight tiled raindrop ripple rings (0 ALU when clear)
+  float rainRingGlow = 0.0;
+  if (rainAmt > 0.01) {
+    vec2 rUv = vWorldPos * 0.095;
+    vec2 rCell = floor(rUv);
+    vec2 rFrac = fract(rUv) - 0.5;
+    float rSeed = hash(rCell);
+    float rLife = fract(animT * (0.72 + rSeed * 0.46) + rSeed * 7.3);
+    float rDist = length(rFrac * vec2(1.0, 1.45));
+    float rRing = smoothstep(0.085, 0.0, abs(rDist - rLife * 0.42)) * (1.0 - rLife);
+    waveGrad += normalize(rFrac + vec2(0.001)) * rRing * 0.44 * rainAmt;
+    rainRingGlow = rRing * rainAmt;
+  }
 
   // Interactive concentric ripples around cursor & riverside villagers!
   float interactiveRing = 0.0;
@@ -863,7 +1035,7 @@ void main() {
     float d = length((vWorldPos - intr.xy) * vec2(1.0, 1.7));
     if (d < intr.z * 1.35) {
       float falloff = smoothstep(intr.z * 1.35, 0.0, d);
-      float ring = sin(d * 0.36 - uTime * 6.8) * falloff * intr.w;
+      float ring = sin(d * 0.36 - animT * 6.8) * falloff * intr.w;
       interactiveRing += ring;
       waveGrad += normalize(vWorldPos - intr.xy + vec2(0.001)) * ring * 0.35;
     }
@@ -874,20 +1046,48 @@ void main() {
   vec3 baseWater = mix(waterShallow, waterDeep, vWaterMeta.y);
 
   // Refractive sunlit caustics dancing on shallow pebbles
-  float caus = causticPattern(vWorldPos + waveGrad * 22.0, uTime);
-  baseWater += uSunColor * caus * (1.25 - vWaterMeta.y * 0.55) * 0.42;
+  float caus = causticPattern(vWorldPos + waveGrad * 22.0, animT);
+  baseWater += uSunColor * caus * (1.25 - vWaterMeta.y * 0.55) * (0.42 * (1.0 - rainAmt * 0.55));
 
-  // Sky reflection + sparkling sun/moon specular glints
+  // Procedural sky-gradient + drifting cloud reflection sheared along Ottery River ripples (1 vnoise + 1 sin!)
   vec3 normal = normalize(vec3(waveGrad.x, waveGrad.y, 1.0));
-  vec3 sunDir = normalize(vec3(-0.45, -0.55, 0.70));
-  float spec = pow(max(dot(normal, sunDir), 0.0), 22.0);
-  vec3 col = mix(baseWater * uAmbientTint, uSkyReflectColor, 0.12);
-  col += uSunColor * spec * 0.95;
+  float skyGradT = clamp(vScreenUv.y * 0.78 + 0.14 + waveGrad.y * 0.16, 0.0, 1.0);
+  vec3 reflectedSky = mix(uSkyZenithColor, uSkyReflectColor, skyGradT);
+  vec2 cloudReflUv = vec2(vWorldPos.x * 0.0052 + animT * 0.052, vWorldPos.y * 0.0092 - animT * 0.020) + waveGrad * 0.24;
+  float cBase = vnoise(cloudReflUv);
+  float cPuff = 0.5 + 0.5 * sin(cloudReflUv.x * 5.2 + cBase * 3.6 - cloudReflUv.y * 3.1);
+  float cloudRefl = smoothstep(0.50, 0.80, cBase * 0.68 + cPuff * 0.32);
+  float cloudBlend = cloudRefl * mix(0.36, 0.22, rainAmt) * (1.0 - frostSheen * 0.32);
+  reflectedSky = mix(reflectedSky, uCloudReflectColor, cloudBlend);
+  reflectedSky += vec3(0.16, 0.20, 0.28) * rainRingGlow;
+
+  // Depth & grazing Fresnel sky reflection + Sun/Moon glint ripple sparkle
+  float fresnel = clamp(0.16 + vWaterMeta.y * 0.16 + (1.0 - normal.z) * 0.44 + frostSheen * 0.06, 0.14, 0.48);
+  vec3 col = mix(baseWater * uAmbientTint, reflectedSky, fresnel);
+
+  vec3 sunDir = normalize(uWaterSunDir);
+  vec3 halfVec = normalize(sunDir + vec3(0.0, 0.18, 0.984));
+  float nDotH = max(dot(normal, halfVec), 0.0);
+  float specBroad = pow(nDotH, 18.0) * 0.48;
+  float glintTwinkle = mix(
+    0.72,
+    0.55 + 0.45 * sin(vWorldPos.x * 0.16 + vWorldPos.y * 0.24 + animT * 3.6 + n1 * 6.283),
+    motionScale
+  );
+  float specPinpoint = pow(nDotH, 52.0) * (0.85 + 0.95 * glintTwinkle);
+  col += uSunColor * (specBroad + specPinpoint) * glintStrength;
   col += vec3(0.75, 0.96, 1.0) * max(0.0, interactiveRing) * 0.28;
+
+  // Gentle crystalline frost sheen across winter/snowy River Ottery
+  if (frostSheen > 0.01) {
+    float frostMask = smoothstep(0.42, 0.84, n1 * 0.6 + n2 * 0.4) * (0.24 + 0.36 * (1.0 - normal.z));
+    vec3 frostCol = vec3(0.84, 0.94, 1.0) * max(uAmbientTint, vec3(0.55));
+    col = mix(col, frostCol, frostMask * frostSheen * 0.40);
+  }
 
   // Subtle crystalline glacier ice floes drifting along River Ottery in Winter Christmas mode!
   if (uWinterSnow > 0.01) {
-    vec2 floeUv = vec2(vWorldPos.x * 0.052, vWorldPos.y * 0.088 + uTime * 0.05);
+    vec2 floeUv = vec2(vWorldPos.x * 0.052, vWorldPos.y * 0.088 + animT * 0.05);
     float floeField = vnoise(floeUv) * 0.72 + vnoise(floeUv * 2.4 + vec2(7.3, 19.1)) * 0.28;
     float floeRim = smoothstep(0.74, 0.78, floeField);
     float floeCore = smoothstep(0.78, 0.84, floeField);
@@ -908,8 +1108,8 @@ void main() {
     if ((mask & 4) != 0) shoreDist = min(shoreDist, 1.0 - v); // ry + 1 bank
     if ((mask & 8) != 0) shoreDist = min(shoreDist, 1.0 + u); // rx - 1 bank
     if ((mask & 2) != 0) shoreDist = min(shoreDist, 1.0 - u); // rx + 1 bank
-    float waveNoise = vnoise(vWorldPos * 0.09 + vec2(uTime * 0.9, -uTime * 0.6)) * 0.14;
-    float lap = sin(uTime * 2.6 + (vWorldPos.x + vWorldPos.y) * 0.065) * 0.06 + waveNoise;
+    float waveNoise = vnoise(vWorldPos * 0.09 + vec2(animT * 0.9, -animT * 0.6)) * 0.14;
+    float lap = sin(animT * 2.6 + (vWorldPos.x + vWorldPos.y) * 0.065) * 0.06 + waveNoise;
     float foamWidth = mix(0.28, 0.42, uWinterSnow);
     float foam = smoothstep(foamWidth + lap * (1.0 - uWinterSnow * 0.55), 0.04, shoreDist);
     vec3 shoreCol = mix(vec3(0.90, 0.98, 1.0), vec3(0.95, 0.985, 1.0), uWinterSnow);
@@ -925,7 +1125,7 @@ void main() {
     float dist = length(d);
     if (dist < lp.w * 1.15) {
       float att = pow(clamp(1.0 - dist / (lp.w * 1.15), 0.0, 1.0), 1.8);
-      float shimmer = 0.65 + 0.35 * sin(waveGrad.x * 9.0 + uTime * 5.0);
+      float shimmer = mix(0.78, 0.65 + 0.35 * sin(waveGrad.x * 9.0 + animT * 5.0), motionScale);
       col += lc.rgb * att * lc.w * shimmer * 0.72;
     }
   }
@@ -1719,6 +1919,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private readonly lightPosUniform = new Float32Array(16 * 4);
   private readonly lightColUniform = new Float32Array(16 * 4);
   private readonly sunShadowScratch: SunShadowTransform = createSunShadowTransform();
+  private readonly waterReflScratch: WaterReflectionUniforms = createWaterReflectionUniforms();
   private readonly shadowTintUniform = new Float32Array(3);
   private readonly fordPoseScratch = createFordAngliaPose();
   private readonly owlPoseScratch = createOwlFlockMemberPose();
@@ -1777,13 +1978,19 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     });
     const gl = this.gpuDevice.gl;
     this.gl = gl;
+    const isTouch = isTouchOrIOSDevice();
     this.atlasBudget = computeWebGL2AtlasBudget(
-      isTouchOrIOSDevice(),
+      isTouch,
       this.gpuDevice.supportsHalfFloatHdr
     );
     this.useHalfFloatFbo = this.atlasBudget.useHalfFloatFbo;
     this.gpuCompressedSupport = detectGpuCompressedSupport(gl);
     this.spineAdapter = new SpineSlotAdapter(gl);
+    this.materialMaps.setCacheLimits(
+      isTouch
+        ? { maxCachedEntries: 28, maxConcurrentLoads: 3 }
+        : { maxCachedEntries: 64, maxConcurrentLoads: 6 }
+    );
     this.materialMaps.onMaterialReady = (key) => {
       this.uploadAuthoredMaterialForKey(key);
     };
@@ -2992,27 +3199,23 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     let ambient: [number, number, number] = [1.03, 1.03, 1.01];
     let sunDir: [number, number, number] = [-0.42, -0.52, 0.74];
     let sunCol: [number, number, number] = [0.22, 0.20, 0.14];
-    let skyRefl: [number, number, number] = [0.38, 0.76, 0.98];
     let winGlow = 0.20;
 
     if (p === 'dawn') {
       ambient = [1.00, 0.97, 0.92];
       sunDir = [0.68, -0.38, 0.62];
       sunCol = [0.30, 0.24, 0.15];
-      skyRefl = [0.46, 0.76, 0.95];
       winGlow = 0.30;
     } else if (p === 'dusk') {
       ambient = [0.92, 0.85, 0.89];
       sunDir = [-0.74, -0.35, 0.57];
       sunCol = [0.40, 0.26, 0.16];
-      skyRefl = [0.84, 0.58, 0.52];
       winGlow = 0.68;
     } else if (p === 'night') {
       // Bright, crystal-clear silver-blue moonlit evening (100% readable across the entire map!)
       ambient = winterSnowAmount > 0.5 ? [0.80, 0.87, 0.99] : [0.74, 0.81, 0.95];
       sunDir = [0.35, -0.55, 0.75];
       sunCol = [0.16, 0.22, 0.36];
-      skyRefl = [0.28, 0.48, 0.74];
       winGlow = 0.82;
     }
 
@@ -3078,18 +3281,35 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       drawCalls++;
     }
 
-    // PASS 3: Refractive River Ottery Water + Caustics + SDF Foam + Interactive Ripples
+    // PASS 3: Refractive River Ottery Water + Sky/Cloud Reflection + Sun/Moon Glints + Caustics + SDF Foam + Interactive Ripples
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     if (this.snapshot.waterCount > 0) {
+      const waterRefl = computeWaterReflectionUniforms(
+        p,
+        w,
+        this.snapshot.seasonId,
+        reducedMotion,
+        this.waterReflScratch
+      );
       gl.useProgram(this.waterProg);
       gl.uniform3f(this.uLoc(this.waterProg, 'uCamera'), renderCamX, renderCamY, cam.zoom);
       gl.uniform2f(this.uLoc(this.waterProg, 'uViewport'), cssW, cssH);
-      gl.uniform1f(this.uLoc(this.waterProg, 'uTime'), timeSec);
+      gl.uniform1f(this.uLoc(this.waterProg, 'uTime'), reducedMotion ? 0 : timeSec);
       gl.uniform1f(this.uLoc(this.waterProg, 'uWinterSnow'), winterSnowAmount);
       gl.uniform3fv(this.uLoc(this.waterProg, 'uAmbientTint'), ambient);
-      gl.uniform3fv(this.uLoc(this.waterProg, 'uSkyReflectColor'), skyRefl);
+      gl.uniform3fv(this.uLoc(this.waterProg, 'uSkyZenithColor'), waterRefl.skyZenith);
+      gl.uniform3fv(this.uLoc(this.waterProg, 'uSkyReflectColor'), waterRefl.skyHorizon);
+      gl.uniform3fv(this.uLoc(this.waterProg, 'uCloudReflectColor'), waterRefl.cloudReflect);
       gl.uniform3fv(this.uLoc(this.waterProg, 'uSunColor'), sunCol);
+      gl.uniform3fv(this.uLoc(this.waterProg, 'uWaterSunDir'), waterRefl.sunDir);
+      gl.uniform4f(
+        this.uLoc(this.waterProg, 'uWaterWeatherParams'),
+        waterRefl.rainAmount,
+        waterRefl.frostSheen,
+        waterRefl.glintStrength,
+        waterRefl.motionScale
+      );
       gl.uniform1i(
         this.uLoc(this.waterProg, 'uInteractorCount'),
         this.snapshot.interactorCount
@@ -3356,6 +3576,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     this.reducedMotionMq?.removeEventListener?.('change', this.handleReducedMotionChange);
     this.reducedMotionMq = null;
     this.snapshot.destroy();
+    this.materialMaps.clearCache();
     this.uploadScratchCanvas.width = 1;
     this.uploadScratchCanvas.height = 1;
     const gl = this.gl;

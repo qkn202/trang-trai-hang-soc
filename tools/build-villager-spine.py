@@ -2,12 +2,11 @@
 """
 tools/build-villager-spine.py
 Builds multi-part Spine 2D skeleton assets from the existing artist villager sprites (read-only):
-  - public/paintings/spine/villagers_atlas.webp (<= 150 KB RGBA WebP)
+  - public/paintings/spine/villagers_atlas.webp (<= 145 KB RGBA WebP)
   - public/paintings/spine/villagers.atlas        (Spine/libGDX TextureAtlas)
-  - public/paintings/spine/villagers.skel.json    (Spine 4.1-compatible skeleton, skins, & 4 animations)
+  - public/paintings/spine/villagers.skel.json    (Spine 4.1-compatible skeleton, skins, brass rain canopy, & 7 animations: idle, walk, greet, tend, cheer, wave, rain_huddle)
 
-Also writes a visual multi-pose inspection grid to:
-  /Users/khang/.gemini/antigravity/brain/5e0a2950-f062-4ee1-bc26-9ce392e5bd26/scratch/spine_poses_preview.png
+Also writes a visual multi-pose inspection grid to the scratch directory.
 """
 
 from __future__ import annotations
@@ -25,10 +24,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES_DIR = os.path.join(ROOT, "public", "sprites")
 OUT_DIR = os.path.join(ROOT, "public", "paintings", "spine")
 PREVIEW_PATH = (
-    "/Users/khang/.gemini/antigravity/brain/5e0a2950-f062-4ee1-bc26-9ce392e5bd26/scratch/spine_poses_preview.png"
+    "/Users/khang/.gemini/antigravity/brain/2ce7acfa-c6d8-4e3d-bd44-ea5a96a03a6b/scratch/spine_poses_preview.png"
 )
 
-# Slot draw order (back-to-front)
+# Slot draw order (back-to-front); `umbrella` renders conditionally during `rain_huddle`
 SLOT_ORDER = [
     "back_accent",
     "leg_l",
@@ -39,7 +38,107 @@ SLOT_ORDER = [
     "head",
     "arm_front",
     "prop_main",
+    "umbrella",
 ]
+
+
+def build_painted_rain_umbrella(variant: str) -> Image.Image:
+    """
+    Paints a cozy storybook 2.5D scalloped brass-trimmed rain canopy umbrella (`94x56` RGBA).
+    Rendered strictly during `rain_huddle` so villagers stay dry beneath a warm lantern-lit rim!
+    """
+    W, H = 94, 56
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+
+    if variant == "crimson":
+        canopy_dark = (128, 28, 36, 255)
+        canopy_mid = (182, 44, 48, 255)
+        canopy_lit = (224, 88, 72, 255)
+        under_col = (72, 18, 24, 245)
+    else:
+        canopy_dark = (34, 56, 102, 255)
+        canopy_mid = (54, 88, 146, 255)
+        canopy_lit = (96, 140, 198, 255)
+        under_col = (22, 34, 62, 245)
+
+    brass_dark = (142, 98, 32, 255)
+    brass_mid = (218, 172, 68, 255)
+    brass_hi = (255, 232, 152, 255)
+    outline = (58, 34, 22, 255)
+
+    cx = W // 2
+    # Warm carved oak handle shaft descending cleanly from dome underside
+    draw.line([(cx, 32), (cx, 53)], fill=(68, 40, 22, 255), width=4)
+    draw.line([(cx - 1, 32), (cx - 1, 52)], fill=(122, 78, 42, 255), width=1)
+    # Curved brass J-handle ferrule near bottom
+    draw.arc([cx - 5, 47, cx + 1, 54], start=0, end=180, fill=brass_mid, width=2)
+
+    # Dark underside oval for 2.5D depth
+    draw.ellipse([7, 29, W - 8, 41], fill=under_col, outline=outline, width=2)
+
+    # Scalloped upper canopy dome silhouette built with pixel shading
+    arr = np.array(im, dtype=np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    rx = 40.0
+    ry = 25.0
+    dx = (xx - cx) / rx
+    dy = (yy - 34.0) / ry
+    # Gentle 4-lobe scallop wave along lower rim
+    scallop = 0.08 * np.abs(np.cos(dx * math.pi * 2.0))
+    dome_r = dx * dx + np.where(dy < 0, dy * dy, 9.0)
+    in_dome = (dy <= scallop) & (dome_r <= 1.0) & (yy >= 8.0)
+
+    # Painterly top-left sunlit shading + warm brass rib accents
+    light = np.clip(0.58 - dx * 0.44 - dy * 0.42, 0.0, 1.0)
+    c_dark = np.array(canopy_dark[:3], dtype=np.float32)
+    c_mid = np.array(canopy_mid[:3], dtype=np.float32)
+    c_lit = np.array(canopy_lit[:3], dtype=np.float32)
+
+    for ch in range(3):
+        lo_blend = c_dark[ch] + (c_mid[ch] - c_dark[ch]) * np.clip(light * 2.0, 0.0, 1.0)
+        hi_blend = c_mid[ch] + (c_lit[ch] - c_mid[ch]) * np.clip((light - 0.5) * 2.0, 0.0, 1.0)
+        val = np.where(light < 0.5, lo_blend, hi_blend)
+        arr[:, :, ch] = np.where(in_dome, val, arr[:, :, ch])
+    arr[:, :, 3] = np.where(in_dome, 255.0, arr[:, :, 3])
+
+    # Soft rain-sheen highlight patch on upper-left dome
+    sheen = np.exp(-(((dx + 0.34) / 0.28) ** 2 + ((dy + 0.52) / 0.24) ** 2))
+    for ch in range(3):
+        arr[:, :, ch] = np.where(
+            in_dome,
+            np.clip(arr[:, :, ch] + sheen * 54.0, 0.0, 255.0),
+            arr[:, :, ch],
+        )
+
+    im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
+    draw = ImageDraw.Draw(im)
+
+    # Outer cozy brown storybook outline around upper arch
+    draw.arc([cx - 40, 9, cx + 40, 59], start=180, end=360, fill=outline, width=2)
+
+    # Warm brass curved ribs radiating from finial crown
+    rib_ends = [(-38, 35), (-20, 36), (0, 36), (20, 36), (38, 35)]
+    for rx_end, ry_end in rib_ends:
+        mid_x = cx + rx_end * 0.56
+        mid_y = 19
+        pts = [(cx, 10), (mid_x, mid_y), (cx + rx_end, ry_end)]
+        draw.line(pts, fill=brass_dark, width=3)
+        draw.line(pts, fill=brass_mid, width=1)
+        # Tiny golden brass tip bead at each rib end
+        ex, ey = cx + rx_end, ry_end
+        draw.ellipse([ex - 2, ey - 2, ex + 2, ey + 2], fill=brass_hi, outline=brass_dark, width=1)
+
+    # Golden scalloped brass rim piping along lower arch edge
+    for i in range(4):
+        sx0 = int(cx - 38 + i * 19)
+        sx1 = sx0 + 19
+        draw.arc([sx0, 31, sx1, 39], start=185, end=355, fill=brass_hi, width=2)
+
+    # Glowing brass spire finial at top of dome
+    draw.polygon([(cx, 2), (cx - 4, 11), (cx + 4, 11)], fill=brass_mid, outline=outline)
+    draw.ellipse([cx - 3, 5, cx + 3, 11], fill=brass_hi)
+    return im
 
 
 def _poly_mask(H: int, W: int, pts: list[tuple[float, float]]) -> np.ndarray:
@@ -248,10 +347,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (20.0, 0.0, 0.0, 14.0),
             "arm_front": (58.0, 20.0, -155.0, 32.0),
             "prop_main": (12.0, -44.0, -115.0, 28.0),
+            "umbrella": (128.0, -2.0, -90.0, 44.0),
         },
         "prop_stabilize": 0.72,
         "greet_scale": 0.25,  # Keep held tray away from face during greet cheer
+        "back_arm_scale": 0.75,
         "emissive_main": 0.0,
+        "umbrella_variant": "crimson",
     },
     "arthur": {
         "body_cx": 43.0,
@@ -266,10 +368,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (24.0, -14.0, 82.0, 18.0),
             "arm_front": (52.0, 18.0, -152.0, 32.0),
             "prop_main": (28.0, 8.0, 62.0, 22.0),
+            "umbrella": (124.0, -2.0, -90.0, 44.0),
         },
         "prop_stabilize": 0.50,
         "greet_scale": 0.45,
+        "back_arm_scale": 0.82,
         "emissive_main": 0.0,
+        "umbrella_variant": "navy",
     },
     "ginny": {
         "body_cx": 50.0,
@@ -284,10 +389,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (18.0, 0.0, 0.0, 12.0),
             "arm_front": (56.0, 14.0, -145.0, 32.0),
             "prop_main": (20.0, -18.0, -55.0, 34.0),
+            "umbrella": (126.0, -2.0, -90.0, 44.0),
         },
         "prop_stabilize": 0.65,
         "greet_scale": 0.28,  # Keep sunflower bouquet below chin during greet
+        "back_arm_scale": 0.75,
         "emissive_main": 0.0,
+        "umbrella_variant": "crimson",
     },
     "ron": {
         "body_cx": 62.0,
@@ -302,10 +410,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (26.0, 0.0, 0.0, 14.0),
             "arm_front": (54.0, 18.0, -175.0, 34.0),
             "prop_main": (28.0, 6.0, 0.0, 32.0),
+            "umbrella": (124.0, -2.0, -90.0, 44.0),
         },
         "prop_stabilize": 0.30,
         "greet_scale": 0.55,
+        "back_arm_scale": 0.72,
         "emissive_main": 0.0,
+        "umbrella_variant": "crimson",
     },
     "hermione": {
         "body_cx": 52.0,
@@ -320,10 +431,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (24.0, -2.0, 0.0, 22.0),
             "arm_front": (52.0, 18.0, -148.0, 32.0),
             "prop_main": (12.0, -26.0, -110.0, 26.0),
+            "umbrella": (124.0, -2.0, -90.0, 44.0),
         },
         "prop_stabilize": 0.65,
         "greet_scale": 0.35,
+        "back_arm_scale": 0.32,  # Keep held side basket cleanly joined at shoulder
         "emissive_main": 0.0,
+        "umbrella_variant": "crimson",
     },
     "hagrid": {
         "body_cx": 84.0,
@@ -338,10 +452,13 @@ CHAR_SPECS: dict[str, dict[str, Any]] = {
             "prop_sub": (26.0, 10.0, -55.0, 28.0),
             "arm_front": (58.0, 38.0, -162.0, 34.0),
             "prop_main": (16.0, 22.0, -18.0, 42.0),
+            "umbrella": (132.0, 2.0, -90.0, 50.0),
         },
         "prop_stabilize": 0.25,
         "greet_scale": 0.35,
+        "back_arm_scale": 0.16,  # Keep cradled pumpkin tucked against coat seam
         "emissive_main": 0.95,
+        "umbrella_variant": "navy",
     },
 }
 
@@ -583,6 +700,7 @@ def compute_setup_worlds(bones_cfg: dict[str, tuple[float, ...]]) -> dict[str, t
         ("prop_sub", "arm_back"),
         ("arm_front", "torso"),
         ("prop_main", "arm_front"),
+        ("umbrella", "torso"),
     ]
     for bname, pname in hierarchy:
         cfg = bones_cfg[bname]
@@ -612,7 +730,7 @@ def invert_to_bone_local(
 
 
 def build_animations() -> dict[str, Any]:
-    """Shared 4 balanced multi-bone animations (safe face clearance + cozy spring hops)."""
+    """Shared 7 balanced multi-bone animations (idle, walk, greet, tend + expressive cheer, wave, rain_huddle)."""
     return {
         "idle": {
             "bones": {
@@ -896,6 +1014,272 @@ def build_animations() -> dict[str, Any]:
                 },
             }
         },
+        "cheer": {
+            "bones": {
+                "hip": {
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.20, "x": 0.0, "y": 10.5},
+                        {"time": 0.42, "x": 0.0, "y": 1.0},
+                        {"time": 0.66, "x": 0.0, "y": 9.2},
+                        {"time": 0.88, "x": 0.0, "y": 0.6},
+                        {"time": 1.1, "x": 0.0, "y": 0.0},
+                    ]
+                },
+                "torso": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": 4.6},
+                        {"time": 0.55, "value": -2.2},
+                        {"time": 0.78, "value": 4.2},
+                        {"time": 1.1, "value": 0.0},
+                    ],
+                    "scale": [
+                        {"time": 0.0, "x": 1.0, "y": 1.0},
+                        {"time": 0.12, "x": 1.048, "y": 0.962},
+                        {"time": 0.28, "x": 0.972, "y": 1.044},
+                        {"time": 0.55, "x": 1.032, "y": 0.980},
+                        {"time": 0.76, "x": 0.978, "y": 1.038},
+                        {"time": 1.1, "x": 1.0, "y": 1.0},
+                    ],
+                },
+                "head": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.24, "value": 7.4},
+                        {"time": 0.55, "value": -4.2},
+                        {"time": 0.78, "value": 6.6},
+                        {"time": 1.1, "value": 0.0},
+                    ]
+                },
+                "leg_l": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": 10.0},
+                        {"time": 0.45, "value": 0.0},
+                        {"time": 0.68, "value": -8.5},
+                        {"time": 1.1, "value": 0.0},
+                    ]
+                },
+                "leg_r": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": -10.0},
+                        {"time": 0.45, "value": 0.0},
+                        {"time": 0.68, "value": 8.5},
+                        {"time": 1.1, "value": 0.0},
+                    ]
+                },
+                "arm_back": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": 36.0},
+                        {"time": 0.45, "value": 20.0},
+                        {"time": 0.68, "value": 40.0},
+                        {"time": 0.90, "value": 16.0},
+                        {"time": 1.1, "value": 0.0},
+                    ],
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.22, "x": 3.4, "y": 1.0},
+                        {"time": 0.68, "x": 3.8, "y": 1.2},
+                        {"time": 1.1, "x": 0.0, "y": 0.0},
+                    ],
+                },
+                "arm_front": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": -14.0},
+                        {"time": 0.45, "value": 4.0},
+                        {"time": 0.68, "value": -16.0},
+                        {"time": 1.1, "value": 0.0},
+                    ],
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.22, "x": 2.8, "y": 0.8},
+                        {"time": 0.68, "x": 3.0, "y": 0.8},
+                        {"time": 1.1, "x": 0.0, "y": 0.0},
+                    ],
+                },
+                "back_accent": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.24, "value": 20.0},
+                        {"time": 0.55, "value": -6.0},
+                        {"time": 0.78, "value": 18.0},
+                        {"time": 1.1, "value": 0.0},
+                    ]
+                },
+                "prop_main": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.22, "value": 8.5},
+                        {"time": 0.55, "value": -4.0},
+                        {"time": 0.78, "value": 8.0},
+                        {"time": 1.1, "value": 0.0},
+                    ]
+                },
+            }
+        },
+        "wave": {
+            "bones": {
+                "hip": {
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.30, "x": 0.8, "y": 2.2},
+                        {"time": 0.60, "x": 0.0, "y": 0.4},
+                        {"time": 0.90, "x": -0.8, "y": 2.0},
+                        {"time": 1.2, "x": 0.0, "y": 0.0},
+                    ]
+                },
+                "torso": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.30, "value": 2.8},
+                        {"time": 0.60, "value": 1.0},
+                        {"time": 0.90, "value": 3.2},
+                        {"time": 1.2, "value": 0.0},
+                    ],
+                    "scale": [
+                        {"time": 0.0, "x": 1.0, "y": 1.0},
+                        {"time": 0.60, "x": 1.018, "y": 0.992},
+                        {"time": 1.2, "x": 1.0, "y": 1.0},
+                    ],
+                },
+                "head": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.28, "value": -8.6},
+                        {"time": 0.62, "value": 6.4},
+                        {"time": 0.92, "value": -7.4},
+                        {"time": 1.2, "value": 0.0},
+                    ]
+                },
+                "arm_back": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.20, "value": 26.0},
+                        {"time": 0.40, "value": 44.0},
+                        {"time": 0.60, "value": 24.0},
+                        {"time": 0.80, "value": 44.0},
+                        {"time": 1.00, "value": 22.0},
+                        {"time": 1.2, "value": 0.0},
+                    ],
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.40, "x": 3.2, "y": 0.8},
+                        {"time": 0.80, "x": 3.2, "y": 0.8},
+                        {"time": 1.2, "x": 0.0, "y": 0.0},
+                    ],
+                },
+                "arm_front": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.30, "value": -6.0},
+                        {"time": 0.60, "value": 3.0},
+                        {"time": 0.90, "value": -6.5},
+                        {"time": 1.2, "value": 0.0},
+                    ]
+                },
+                "back_accent": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.35, "value": 9.0},
+                        {"time": 0.85, "value": -4.0},
+                        {"time": 1.2, "value": 0.0},
+                    ]
+                },
+                "prop_main": {
+                    "rotate": [
+                        {"time": 0.0, "value": 0.0},
+                        {"time": 0.30, "value": 4.5},
+                        {"time": 0.60, "value": -2.5},
+                        {"time": 0.90, "value": 4.5},
+                        {"time": 1.2, "value": 0.0},
+                    ]
+                },
+            }
+        },
+        "rain_huddle": {
+            "bones": {
+                "hip": {
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": -2.6},
+                        {"time": 0.35, "x": 0.4, "y": -4.0},
+                        {"time": 0.70, "x": 0.0, "y": -2.2},
+                        {"time": 1.05, "x": -0.4, "y": -3.8},
+                        {"time": 1.4, "x": 0.0, "y": -2.6},
+                    ]
+                },
+                "torso": {
+                    "rotate": [
+                        {"time": 0.0, "value": -7.2},
+                        {"time": 0.35, "value": -9.4},
+                        {"time": 0.70, "value": -6.8},
+                        {"time": 1.05, "value": -9.0},
+                        {"time": 1.4, "value": -7.2},
+                    ],
+                    "scale": [
+                        {"time": 0.0, "x": 1.022, "y": 0.962},
+                        {"time": 0.70, "x": 1.036, "y": 0.948},
+                        {"time": 1.4, "x": 1.022, "y": 0.962},
+                    ],
+                },
+                "head": {
+                    "rotate": [
+                        {"time": 0.0, "value": -6.5},
+                        {"time": 0.35, "value": -9.0},
+                        {"time": 0.70, "value": -5.8},
+                        {"time": 1.05, "value": -8.5},
+                        {"time": 1.4, "value": -6.5},
+                    ],
+                    "translate": [
+                        {"time": 0.0, "x": -2.8, "y": 0.6},
+                        {"time": 0.70, "x": -3.6, "y": 0.8},
+                        {"time": 1.4, "x": -2.8, "y": 0.6},
+                    ],
+                },
+                "arm_front": {
+                    "rotate": [
+                        {"time": 0.0, "value": 8.5},
+                        {"time": 0.70, "value": 11.5},
+                        {"time": 1.4, "value": 8.5},
+                    ]
+                },
+                "arm_back": {
+                    "rotate": [
+                        {"time": 0.0, "value": -7.0},
+                        {"time": 0.70, "value": -10.5},
+                        {"time": 1.4, "value": -7.0},
+                    ]
+                },
+                "back_accent": {
+                    "rotate": [
+                        {"time": 0.0, "value": -6.0},
+                        {"time": 0.35, "value": 4.5},
+                        {"time": 0.70, "value": -8.0},
+                        {"time": 1.05, "value": 3.5},
+                        {"time": 1.4, "value": -6.0},
+                    ]
+                },
+                "umbrella": {
+                    "rotate": [
+                        {"time": 0.0, "value": 6.5},
+                        {"time": 0.35, "value": 10.5},
+                        {"time": 0.70, "value": 5.5},
+                        {"time": 1.05, "value": 9.5},
+                        {"time": 1.4, "value": 6.5},
+                    ],
+                    "translate": [
+                        {"time": 0.0, "x": 0.0, "y": 0.0},
+                        {"time": 0.35, "x": 1.8, "y": 0.8},
+                        {"time": 0.70, "x": -0.6, "y": 0.0},
+                        {"time": 1.05, "x": 1.5, "y": -0.6},
+                        {"time": 1.4, "x": 0.0, "y": 0.0},
+                    ],
+                },
+            }
+        },
     }
 
 
@@ -921,15 +1305,16 @@ def _sample_curve(frames: list[dict[str, Any]] | None, time_s: float, dur_s: flo
 
 def render_preview(skel: dict[str, Any], atlas_im: Image.Image) -> None:
     anims = skel["animations"]
-    bg = Image.new("RGBA", (1020, 960), (96, 150, 82, 255))
-    draw = ImageDraw.Draw(bg)
-
     poses = [
         ("idle", 0.0, "Setup / Idle"),
         ("walk", 0.0, "Walk Stride A"),
-        ("walk", 0.5, "Walk Stride B"),
-        ("greet", 0.22, "Greet Cheer"),
+        ("cheer", 0.22, "Cheer Hop"),
+        ("wave", 0.40, "Friendly Wave"),
+        ("rain_huddle", 0.35, "Rain Huddle + Brass Canopy"),
     ]
+    row_h = 250
+    bg = Image.new("RGBA", (1020, 40 + len(poses) * row_h), (96, 150, 82, 255))
+    draw = ImageDraw.Draw(bg)
     chars = list(CHAR_SPECS.keys())
 
     region_crops: dict[str, Image.Image] = {}
@@ -963,13 +1348,24 @@ def render_preview(skel: dict[str, Any], atlas_im: Image.Image) -> None:
         ("prop_sub", "arm_back"),
         ("arm_front", "torso"),
         ("prop_main", "arm_front"),
+        ("umbrella", "torso"),
     ]
 
+    anim_durations = {
+        "idle": 2.4,
+        "walk": 1.0,
+        "greet": 0.9,
+        "tend": 1.8,
+        "cheer": 1.1,
+        "wave": 1.2,
+        "rain_huddle": 1.4,
+    }
+
     for row, (anim_name, anim_t, label) in enumerate(poses):
-        dur = 1.0 if anim_name == "walk" else (0.9 if anim_name == "greet" else 2.4)
+        dur = anim_durations.get(anim_name, 1.0)
         anim_bones = anims[anim_name]["bones"]
-        base_y = 225 + row * 235
-        draw.text((12, base_y - 205), label, fill=(255, 255, 210, 255))
+        base_y = 245 + row * row_h
+        draw.text((12, base_y - 220), label, fill=(255, 255, 210, 255))
         draw.line([(0, base_y), (1020, base_y)], fill=(60, 100, 50, 180), width=1)
 
         for col, cid in enumerate(chars):
@@ -986,8 +1382,12 @@ def render_preview(skel: dict[str, Any], atlas_im: Image.Image) -> None:
                 d_tr = _sample_curve(tr.get("translate"), anim_t, dur, ("x", "y"), 0.0)
                 d_rot = _sample_curve(tr.get("rotate"), anim_t, dur, ("value",), 0.0)["value"]
                 d_sc = _sample_curve(tr.get("scale"), anim_t, dur, ("x", "y"), 1.0)
-                if bname == "arm_front" and anim_name == "greet":
+                if bname == "arm_front" and anim_name in ("greet", "cheer", "wave"):
                     d_rot *= CHAR_SPECS[cid]["greet_scale"]
+                if bname == "arm_back" and anim_name in ("cheer", "wave"):
+                    b_scale = CHAR_SPECS[cid].get("back_arm_scale", 0.75)
+                    d_rot *= b_scale
+                    d_tr = {"x": d_tr["x"] * b_scale, "y": d_tr["y"] * b_scale}
                 cum_rot = parent_drot[pname] + d_rot
                 if bname == "prop_main":
                     # Stabilize upright held items cleanly against parent arm swing
@@ -1005,6 +1405,8 @@ def render_preview(skel: dict[str, Any], atlas_im: Image.Image) -> None:
 
             skin = next(sk for sk in skel["skins"] if sk["name"] == cid)["attachments"]
             for slot_name in SLOT_ORDER:
+                if slot_name == "umbrella" and anim_name != "rain_huddle":
+                    continue
                 att_map = skin.get(slot_name)
                 if not att_map:
                     continue
@@ -1057,6 +1459,15 @@ def main() -> None:
     char_sizes: dict[str, list[int]] = {}
     skin_physics: dict[str, dict[str, float]] = {}
 
+    # Shared cozy painted brass-trimmed rain canopy attachments (crimson & navy)
+    umbrella_regions: dict[str, tuple[str, int, int]] = {}
+    for variant in ("crimson", "navy"):
+        umb_im = build_painted_rain_umbrella(variant)
+        uw, uh = umb_im.size
+        reg_name = f"shared/umbrella_{variant}"
+        regions.append({"name": reg_name, "image": umb_im, "w": uw, "h": uh})
+        umbrella_regions[variant] = (reg_name, uw, uh)
+
     for cid, spec in CHAR_SPECS.items():
         parts_rgba, (W, H) = segment_character_parts(cid)
         char_sizes[cid] = [W, H]
@@ -1068,12 +1479,28 @@ def main() -> None:
         skin_physics[cid] = {
             "propStabilize": float(spec["prop_stabilize"]),
             "greetScale": float(spec["greet_scale"]),
+            "backArmScale": float(spec.get("back_arm_scale", 0.75)),
         }
         worlds = compute_setup_worlds(bones_cfg)
         body_cx = spec["body_cx"]
 
         s_att: dict[str, Any] = {}
         for slot_name in SLOT_ORDER:
+            if slot_name == "umbrella":
+                variant = spec.get("umbrella_variant", "crimson")
+                reg_name, uw, uh = umbrella_regions[variant]
+                umb_scale = 1.18 if cid == "hagrid" else 1.06
+                s_att[slot_name] = {
+                    reg_name: {
+                        "x": 0.0,
+                        "y": 7.0,
+                        "rotation": 0.0,
+                        "width": round(uw * umb_scale, 1),
+                        "height": round(uh * umb_scale, 1),
+                        "emissive": 0.18,
+                    }
+                }
+                continue
             rgba = parts_rgba.get(slot_name)
             if rgba is None:
                 continue
@@ -1164,6 +1591,7 @@ def main() -> None:
         {"name": "prop_sub", "parent": "arm_back", "length": molly_b["prop_sub"][3], "x": molly_b["prop_sub"][0], "y": molly_b["prop_sub"][1], "rotation": molly_b["prop_sub"][2]},
         {"name": "arm_front", "parent": "torso", "length": molly_b["arm_front"][3], "x": molly_b["arm_front"][0], "y": molly_b["arm_front"][1], "rotation": molly_b["arm_front"][2]},
         {"name": "prop_main", "parent": "arm_front", "length": molly_b["prop_main"][3], "x": molly_b["prop_main"][0], "y": molly_b["prop_main"][1], "rotation": molly_b["prop_main"][2]},
+        {"name": "umbrella", "parent": "torso", "length": molly_b["umbrella"][3], "x": molly_b["umbrella"][0], "y": molly_b["umbrella"][1], "rotation": molly_b["umbrella"][2]},
     ]
     slots_json = [{"name": s, "bone": s, "attachment": s} for s in SLOT_ORDER]
     skins_json = [
@@ -1173,12 +1601,12 @@ def main() -> None:
 
     skel_json = {
         "skeleton": {
-            "hash": "hangsoc_villagers_spine_v2",
+            "hash": "hangsoc_villagers_spine_v3",
             "spine": "4.1.24",
             "x": -78.0,
             "y": 0.0,
             "width": 156.0,
-            "height": 192.0,
+            "height": 224.0,
             "images": "./",
         },
         "bones": bones_json,

@@ -24,7 +24,16 @@ import {
   SPINE_CROSSFADE_DURATION_SEC,
   SpinePoseEvaluator,
 } from '../spine/spineSkeletonRuntime';
-import { PARTICLE_STRIDE, SpriteIdResolver, WorldRenderSnapshotCollector } from '../worldSnapshot';
+import {
+  PARTICLE_STRIDE,
+  resolveVillagerEmoteState,
+  SpriteIdResolver,
+  WorldRenderSnapshotCollector,
+} from '../worldSnapshot';
+import {
+  computeWaterReflectionUniforms,
+  WATER_FS,
+} from '../webgl2/webgl2WorldRenderer';
 
 const storageMap = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -78,18 +87,32 @@ describe('5-Pillar AAA Graphics Pipeline Verification', () => {
     const packed = packAuthoredNormalAndMaskRgba(normal, mask, 1, 1, 0.4);
     expect(Array.from(packed)).toEqual([200, 90, 180, 220]);
 
-    const reg = new MaterialMapRegistry();
+    const reg = new MaterialMapRegistry({ maxCachedEntries: 2, maxConcurrentLoads: 2 });
     // Request BEFORE manifest finishes loading -> queued safely without 404 probes, then replayed on registerManifest
     reg.requestLoad('burrow_house_canon');
     reg.registerManifest({
       version: 1,
       entries: {
         burrow_house_canon: { normal: 'burrow_house_canon_normal.webp', mask: 'burrow_house_canon_mask.webp' },
+        molly_apple_bakery: { normal: 'molly_apple_bakery_normal.webp', mask: 'molly_apple_bakery_mask.webp' },
+        yule_hogsmeade_arch: { normal: 'yule_hogsmeade_arch_normal.webp', mask: 'yule_hogsmeade_arch_mask.webp' },
       },
     });
-    expect(reg.getEntryCount()).toBe(1);
+    expect(reg.getEntryCount()).toBe(3);
     expect(reg.hasAuthoredEntry('burrow_house_canon')).toBe(true);
     expect(reg.hasAuthoredEntry('unknown_prop')).toBe(false);
+
+    // Bounded mobile LRU cache retains hot entries and evicts oldest beyond maxCachedEntries
+    reg.putLoaded({ key: 'burrow_house_canon', normalImg: null, maskImg: null, authoredRes: 372 });
+    reg.putLoaded({ key: 'molly_apple_bakery', normalImg: null, maskImg: null, authoredRes: 372 });
+    // Touch burrow_house_canon so molly_apple_bakery becomes least-recently-used
+    expect(reg.getLoaded('burrow_house_canon')).toBeDefined();
+    reg.putLoaded({ key: 'yule_hogsmeade_arch', normalImg: null, maskImg: null, authoredRes: 346 });
+    expect(reg.getCachedCount()).toBe(2);
+    expect(reg.getEvictedCount()).toBe(1);
+    expect(reg.getLoaded('burrow_house_canon')).toBeDefined();
+    expect(reg.getLoaded('yule_hogsmeade_arch')).toBeDefined();
+    expect(reg.getLoaded('molly_apple_bakery')).toBeUndefined();
   });
 
   it('Pillar 2 — Offline hitmasks.bin hydrates SpriteRegistry with 0ms CPU and KTX2 parses multi-level mipmaps', () => {
@@ -341,16 +364,21 @@ describe('5-Pillar AAA Graphics Pipeline Verification', () => {
     expect(fxAtlasStat.size).toBeGreaterThan(15_000);
     expect(fxAtlasStat.size).toBeLessThan(150_000);
 
-    // 2. 60 hero landmarks registered in materials-manifest.json with all 120 WebP maps present on disk
+    // 2. Expanded 110+ hero landmarks, workshops, cottages, stalls & Yule pieces registered in materials-manifest.json
     const matManifest = JSON.parse(
       fs.readFileSync(pubUrl('materials/materials-manifest.json'), 'utf-8')
     ) as { entries: Record<string, { normal: string; mask: string }> };
     const matKeys = Object.keys(matManifest.entries);
-    expect(matKeys.length).toBeGreaterThanOrEqual(60);
+    expect(matKeys.length).toBeGreaterThanOrEqual(110);
+    expect(matManifest.entries['yule_hogsmeade_twin_lamp']).toBeDefined();
+    expect(matManifest.entries['yule_winter_flora_conservatory']).toBeDefined();
+    expect(matManifest.entries['vehicle_lake_boat']).toBeDefined();
     for (const k of matKeys) {
       const e = matManifest.entries[k];
       expect(fs.existsSync(pubUrl(`materials/${e.normal}`))).toBe(true);
       expect(fs.existsSync(pubUrl(`materials/${e.mask}`))).toBe(true);
+      expect(fs.statSync(pubUrl(`materials/${e.normal}`)).size).toBeLessThanOrEqual(150_000);
+      expect(fs.statSync(pubUrl(`materials/${e.mask}`)).size).toBeLessThanOrEqual(150_000);
     }
 
     // 3. Multi-part Spine 4.2 workshops & beasts bundles parse cleanly and evaluate non-zero quads
@@ -486,5 +514,125 @@ describe('5-Pillar AAA Graphics Pipeline Verification', () => {
     expect(cleared.sx + 120).toBeLessThanOrEqual(1268);
     const openField = computeSafeZonePlaquePosition(640, 400, 220, 56, 1280, 820);
     expect(openField).toEqual({ sx: 640, sy: 400 });
+  });
+
+  it('Ottery River Water Pass — sky/cloud reflection uniforms, weather response, reducedMotion, and GLSL integrity', () => {
+    const day = computeWaterReflectionUniforms('day', 'sunny', 'spring', false);
+    const dawn = computeWaterReflectionUniforms('dawn', 'sunny', 'spring', false);
+    const dusk = computeWaterReflectionUniforms('dusk', 'sunny', 'autumn', false);
+    const night = computeWaterReflectionUniforms('night', 'sunny', 'spring', false);
+    const rain = computeWaterReflectionUniforms('day', 'rain', 'spring', false);
+    const storm = computeWaterReflectionUniforms('dusk', 'storm', 'autumn', false);
+    const snow = computeWaterReflectionUniforms('day', 'snow', 'winter', false);
+    const reduced = computeWaterReflectionUniforms('day', 'sunny', 'spring', true);
+
+    // Day sky reflection is sunlit cerulean (B > R), dawn/dusk horizon is warm golden (R > B), night is moonlit silver-indigo (B > R, darker zenith)
+    expect(day.skyHorizon[2]).toBeGreaterThan(day.skyHorizon[0]);
+    expect(dawn.skyHorizon[0]).toBeGreaterThan(dawn.skyHorizon[2]);
+    expect(dusk.skyHorizon[0]).toBeGreaterThan(dusk.skyHorizon[2]);
+    expect(night.skyZenith[2]).toBeGreaterThan(night.skyZenith[0]);
+    expect(night.skyZenith[0]).toBeLessThan(day.skyZenith[0]);
+    expect(night.glintStrength).toBeGreaterThan(day.glintStrength);
+
+    // Rain / storm trigger raindrop ripple interference and dampen sun glints; snow raises frost sheen
+    expect(rain.rainAmount).toBeGreaterThan(0.7);
+    expect(storm.rainAmount).toBe(1.0);
+    expect(rain.glintStrength).toBeLessThan(day.glintStrength);
+    expect(snow.frostSheen).toBeGreaterThanOrEqual(0.85);
+    expect(day.frostSheen).toBe(0);
+
+    // Reduced motion freezes motionScale to 0 and softens glint pulse
+    expect(reduced.motionScale).toBe(0);
+    expect(day.motionScale).toBe(1);
+    expect(reduced.glintStrength).toBeLessThan(day.glintStrength);
+
+    // Shader source integrity: GLSL ES 3.00 header, balanced braces, all reflection uniforms & cheap single-vnoise cloud reflection
+    expect(WATER_FS).toContain('#version 300 es');
+    expect(WATER_FS).toContain('uniform vec3 uSkyZenithColor;');
+    expect(WATER_FS).toContain('uniform vec3 uSkyReflectColor;');
+    expect(WATER_FS).toContain('uniform vec3 uCloudReflectColor;');
+    expect(WATER_FS).toContain('uniform vec3 uWaterSunDir;');
+    expect(WATER_FS).toContain('uniform vec4 uWaterWeatherParams;');
+    expect(WATER_FS).toContain('in vec2 vScreenUv;');
+    const openBraces = (WATER_FS.match(/\{/g) ?? []).length;
+    const closeBraces = (WATER_FS.match(/\}/g) ?? []).length;
+    expect(openBraces).toBe(closeBraces);
+    expect(openBraces).toBeGreaterThan(8);
+  });
+
+  it('Spine Villager Emotes — worldSnapshot wires greet wave, harvest/unveil cheer, and rain_huddle cleanly', () => {
+    const baseV = {
+      state: 'admiring' as const,
+      moodBubble: '✨',
+      bubbleTimer: 0,
+      greetReactTimer: 0,
+      emoteKind: undefined,
+      emoteTimer: 0,
+    };
+
+    // Greet tap triggers wave; explicit cheer triggers cheer; rain/storm triggers rain_huddle
+    const waveRes = resolveVillagerEmoteState(
+      { ...baseV, emoteKind: 'wave', emoteTimer: 1.8, greetReactTimer: 1.8 },
+      'sunny',
+      false,
+      10_000,
+      0,
+      false
+    );
+    expect(waveRes.activeEmote).toBe('wave');
+    expect(waveRes.waveWeight).toBeGreaterThan(0.8);
+
+    const cheerRes = resolveVillagerEmoteState(
+      { ...baseV, emoteKind: 'cheer', emoteTimer: 2.0 },
+      'sunny',
+      false,
+      10_000,
+      0,
+      false
+    );
+    expect(cheerRes.activeEmote).toBe('cheer');
+    expect(cheerRes.cheerWeight).toBeGreaterThan(0.8);
+
+    const rainRes = resolveVillagerEmoteState(baseV, 'rain', false, 10_000, 0, false);
+    expect(rainRes.activeEmote).toBe('rain_huddle');
+    expect(rainRes.rainHuddleWeight).toBe(1);
+
+    // Reduced motion suppresses celebratory hops/waves while keeping protective rain canopy active
+    const reducedRain = resolveVillagerEmoteState(
+      { ...baseV, emoteKind: 'cheer', emoteTimer: 2.0 },
+      'storm',
+      false,
+      10_000,
+      0,
+      true
+    );
+    expect(reducedRain.cheerWeight).toBe(0);
+    expect(reducedRain.rainHuddleWeight).toBe(1);
+    expect(reducedRain.activeEmote).toBe('rain_huddle');
+
+    // Live simulation greet & rain collection populate Spine skeletalPoses with emote channels
+    const sim = new ParkSimulation(createMockAudio());
+    const molly = sim.villagers.find((v) => v.id === 'molly')!;
+    molly.gx = 17;
+    molly.gy = 24;
+    sim.greetVillager('molly');
+    expect(molly.emoteKind).toBe('wave');
+
+    vi.spyOn(sim, 'getCurrentWeather').mockReturnValue({
+      kind: 'rain',
+      icon: '🌧️',
+      labelVi: 'Mưa rào',
+      buffVi: 'Tự tưới cây',
+      startsInSec: 0,
+    });
+    const collector = new WorldRenderSnapshotCollector();
+    const cam: Camera = { x: 0, y: 1200, zoom: 0.7, viewRot: 0 };
+    collector.collect(sim, cam, 1600, 1200, 15_000, createMockResolver(), 200, 8, { wx: 0, wy: 0, active: false }, false);
+    const mollyPose = collector.skeletalPoses
+      .slice(0, collector.skeletalCount)
+      .find((p) => p.bundleGroup === 'villagers' && p.villagerId === 'molly');
+    expect(mollyPose).toBeDefined();
+    expect(mollyPose!.waveWeight).toBeGreaterThan(0);
+    expect(mollyPose!.rainHuddleWeight).toBe(1);
   });
 });
