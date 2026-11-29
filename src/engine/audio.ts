@@ -7,11 +7,20 @@ import {
   computeSpatialCue,
   FanfareKind,
   getFanfareSequence,
+  MinigameDuckingOptions,
   softClipGain,
 } from './audioCeiling';
 
 export { AudioCeilingController, computeSpatialCue, getFanfareSequence, pickBgmMood, softClipGain };
-export type { AudioBusName, AudioBusVolumes, BgmMood, BgmWeather, FanfareKind, TimeOfDay };
+export type {
+  AudioBusName,
+  AudioBusVolumes,
+  BgmMood,
+  BgmWeather,
+  FanfareKind,
+  MinigameDuckingOptions,
+  TimeOfDay,
+};
 
 // Procedural Symphonic Music Box (Celesta & Harp) Fallback Melodies & Basses for 5 Moods
 const DAY_MELODY = [
@@ -181,7 +190,15 @@ export type SfxAtlasCueId =
   | 'step_grass'
   | 'step_stone'
   | 'step_wood'
-  | 'pet_chirp';
+  | 'pet_chirp'
+  | 'gem_place'
+  | 'gem_shatter'
+  | 'fruit_drop'
+  | 'fruit_merge_juicy'
+  | 'plant_pop'
+  | 'pea_shoot'
+  | 'zombie_bonk'
+  | 'arcade_win_chime';
 
 export type FootstepSurface = 'grass' | 'stone' | 'wood';
 
@@ -210,6 +227,14 @@ export const SFX_ATLAS_CUES: Record<SfxAtlasCueId, { offset: number; duration: n
   step_stone: { offset: 17.95, duration: 0.26 },
   step_wood: { offset: 18.35, duration: 0.3 },
   pet_chirp: { offset: 18.8, duration: 0.55 },
+  gem_place: { offset: 19.55, duration: 0.36 },
+  gem_shatter: { offset: 20.05, duration: 0.78 },
+  fruit_drop: { offset: 20.98, duration: 0.38 },
+  fruit_merge_juicy: { offset: 21.5, duration: 0.62 },
+  plant_pop: { offset: 22.28, duration: 0.42 },
+  pea_shoot: { offset: 22.85, duration: 0.3 },
+  zombie_bonk: { offset: 23.3, duration: 0.38 },
+  arcade_win_chime: { offset: 23.85, duration: 1.18 },
 };
 
 export interface ProximityAmbientInput {
@@ -286,6 +311,12 @@ const ORGANIC_FOLEY_CUES: ReadonlySet<SfxAtlasCueId> = new Set([
   'pet_chirp',
   'hearth_crackle',
   'orchard_birds',
+  'gem_place',
+  'gem_shatter',
+  'fruit_drop',
+  'plant_pop',
+  'pea_shoot',
+  'zombie_bonk',
 ]);
 
 /**
@@ -347,13 +378,35 @@ export class MagicalAudio {
   private readonly lastFoleyCueStamp = new Map<SfxAtlasCueId, { atMs: number; hits: number }>();
   private masterFilter: BiquadFilterNode | null = null;
   private modalMuffled = false;
+  private minigameDucked = false;
+  private minigameDuckRampSec = 0.45;
   private sfxVoiceTimestamps: number[] = [];
   private unlockListenersRemoved = false;
 
+  private getTargetMasterCutoffHz(): number {
+    if (this.modalMuffled) return 1800;
+    if (this.minigameDucked) return 2600;
+    return 20000;
+  }
+
+  private applyMasterFilterTarget(timeConstant = 0.16): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this.getMasterOutput(this.ctx);
+    if (this.masterFilter) {
+      const targetFreq = this.getTargetMasterCutoffHz();
+      if (typeof this.masterFilter.frequency.setTargetAtTime === 'function') {
+        this.masterFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, timeConstant);
+      } else {
+        this.masterFilter.frequency.value = targetFreq;
+      }
+    }
+  }
+
   private flushPendingAmbience(): void {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    if (this.modalMuffled) {
-      this.setModalMuffle(true);
+    if (this.modalMuffled || this.minigameDucked) {
+      const tc = this.minigameDucked ? Math.max(0.08, this.minigameDuckRampSec * 0.35) : 0.16;
+      this.applyMasterFilterTarget(tc);
     }
     if (this.pendingRainLevel !== null) {
       const target = this.pendingRainLevel;
@@ -498,7 +551,7 @@ export class MagicalAudio {
       try {
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = this.modalMuffled ? 1800 : 20000;
+        filter.frequency.value = this.getTargetMasterCutoffHz();
         filter.Q.value = 0.707;
         filter.connect(ctx.destination);
         this.masterFilter = filter;
@@ -674,7 +727,9 @@ export class MagicalAudio {
 
       if (slot.audio) {
         const musicBus = this.ceiling.getEffectiveBusGain('music');
-        const effectiveVol = Math.max(0, Math.min(1, slot.gain * this.bgmMasterVolume * musicBus));
+        const effectiveVol = softClipGain(
+          Math.max(0, Math.min(1, slot.gain * this.bgmMasterVolume * musicBus))
+        );
         const routedGain = this.ensureBgmWebAudioRoute(slot);
         if (routedGain && this.ctx) {
           routedGain.gain.setTargetAtTime(effectiveVol, this.ctx.currentTime, 0.04);
@@ -955,22 +1010,99 @@ export class MagicalAudio {
   }
 
   /**
+   * Smooth gain ducking when transitioning between the Valley and Minigame halls
+   * (especially embedded Bonus Arcade halls with their own adaptive BGM & foley).
+   * Ramps BGM & ambience smoothly via AudioCeilingController + Web Audio setTargetAtTime without clipping.
+   */
+  public setMinigameDucking(active: boolean, options?: MinigameDuckingOptions): void {
+    this.minigameDucked = Boolean(active);
+    const rampSec =
+      options && typeof options.rampSec === 'number' && Number.isFinite(options.rampSec)
+        ? Math.max(0.05, Math.min(3.0, options.rampSec))
+        : 0.45;
+    this.minigameDuckRampSec = rampSec;
+    this.ceiling.setMinigameDucking(this.minigameDucked, options);
+
+    const timeConstant = Math.max(0.05, rampSec * 0.34);
+    this.applyMasterFilterTarget(timeConstant);
+
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    // Schedule smooth Web Audio gain glides on routed BGM decks toward target floor (no sudden step or clipping)
+    const targetMusicFloor = this.minigameDucked
+      ? Math.max(0, Math.min(0.85, options?.musicFloor ?? 0.14))
+      : 1.0;
+    const baseMusic = this.ceiling.getVolumes().master * this.ceiling.getVolumes().music;
+    const targetMusicBus = softClipGain(
+      baseMusic * Math.min(this.modalMuffled ? 0.38 : 1.0, targetMusicFloor)
+    );
+    for (const slot of [this.slotA, this.slotB]) {
+      const targetVol = softClipGain(
+        Math.max(0, Math.min(1, slot.gain * this.bgmMasterVolume * targetMusicBus))
+      );
+      if (slot.gainNode) {
+        if (typeof slot.gainNode.gain.setTargetAtTime === 'function') {
+          slot.gainNode.gain.setTargetAtTime(targetVol, now, timeConstant);
+        } else {
+          slot.gainNode.gain.value = targetVol;
+        }
+      } else if (slot.audio && !slot.audio.paused) {
+        slot.audio.volume = targetVol;
+      }
+    }
+
+    // Smoothly glide running rain ambience too
+    if (this.rainGain && this.lastRainLevel > 0) {
+      const targetAmbFloor = this.minigameDucked
+        ? Math.max(0, Math.min(0.85, options?.ambienceFloor ?? 0.12))
+        : 1.0;
+      const vols = this.ceiling.getVolumes();
+      const targetAmbBus = softClipGain(
+        vols.master *
+          vols.ambience *
+          this.ceiling.getStems().ambience *
+          Math.min(this.modalMuffled ? 0.45 : 1.0, targetAmbFloor)
+      );
+      const rainTarget = Math.max(0.0001, this.lastRainLevel * 0.036 * targetAmbBus);
+      if (typeof this.rainGain.gain.setTargetAtTime === 'function') {
+        this.rainGain.gain.setTargetAtTime(rainTarget, now, timeConstant);
+      } else {
+        this.rainGain.gain.value = rainTarget;
+      }
+    }
+  }
+
+  public isMinigameDucked(): boolean {
+    return this.minigameDucked;
+  }
+
+  /**
+   * Plays one of the physical-modeling Bonus Arcade foley cues directly from sfx_atlas.mp3
+   * through the SFX bus & polyphony guard (used by TypeScript callers & verification).
+   */
+  public playArcadeFoley(
+    cue: SfxAtlasCueId,
+    gainVal = 0.34,
+    playbackRate = 1.0,
+    pan = 0
+  ): boolean {
+    const highPriority = cue === 'arcade_win_chime' || cue === 'fanfare_win';
+    if (!this.enabled || !this.canPlaySfxVoice(undefined, highPriority)) return false;
+    const sfxGain = this.ceiling.getEffectiveBusGain('sfx');
+    if (sfxGain <= 0.001) return false;
+    const safeGain = softClipGain(Math.max(0.001, gainVal) * sfxGain);
+    return this.playAtlasCue(cue, safeGain, playbackRate, pan);
+  }
+
+  /**
    * Warm BiquadFilter low-pass muffle (1,800 Hz inside cozy halls/dialogs, 20,000 Hz open valley air)
    * paired with smooth BGM & ambience ducking.
    */
   public setModalMuffle(muffled: boolean): void {
     this.modalMuffled = Boolean(muffled);
     this.ceiling.setModalDucking(this.modalMuffled);
-    if (!this.ctx || this.ctx.state !== 'running') return;
-    this.getMasterOutput(this.ctx);
-    if (this.masterFilter) {
-      const targetFreq = this.modalMuffled ? 1800 : 20000;
-      if (typeof this.masterFilter.frequency.setTargetAtTime === 'function') {
-        this.masterFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.16);
-      } else {
-        this.masterFilter.frequency.value = targetFreq;
-      }
-    }
+    this.applyMasterFilterTarget(0.16);
   }
 
   public isModalMuffled(): boolean {

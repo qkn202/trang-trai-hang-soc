@@ -36,6 +36,15 @@ export interface FanfareNote {
   gain: number;
 }
 
+export interface MinigameDuckingOptions {
+  /** Target music bus multiplier while a minigame hall is active (default 0.14). */
+  musicFloor?: number;
+  /** Target ambience bus multiplier while a minigame hall is active (default 0.12). */
+  ambienceFloor?: number;
+  /** Smooth ramp duration in seconds (default 0.45s). */
+  rampSec?: number;
+}
+
 export const DEFAULT_BUS_VOLUMES: Readonly<AudioBusVolumes> = {
   master: 0.9,
   music: 0.8,
@@ -123,6 +132,13 @@ export class AudioCeilingController {
   private currentDuckMusic = 1.0;
   private currentDuckAmbience = 1.0;
 
+  private minigameDuckActive = false;
+  private currentMinigameMusic = 1.0;
+  private currentMinigameAmbience = 1.0;
+  private minigameMusicFloor = 0.14;
+  private minigameAmbienceFloor = 0.12;
+  private minigameRampSec = 0.45;
+
   private stems: AdaptiveStemGains = {
     ambience: 0.75,
     melody: 0.85,
@@ -166,6 +182,30 @@ export class AudioCeilingController {
     return this.modalDuckActive;
   }
 
+  public setMinigameDucking(active: boolean, options?: MinigameDuckingOptions): void {
+    this.minigameDuckActive = Boolean(active);
+    if (options && typeof options.musicFloor === 'number' && Number.isFinite(options.musicFloor)) {
+      this.minigameMusicFloor = Math.max(0, Math.min(0.85, options.musicFloor));
+    }
+    if (options && typeof options.ambienceFloor === 'number' && Number.isFinite(options.ambienceFloor)) {
+      this.minigameAmbienceFloor = Math.max(0, Math.min(0.85, options.ambienceFloor));
+    }
+    if (options && typeof options.rampSec === 'number' && Number.isFinite(options.rampSec)) {
+      this.minigameRampSec = Math.max(0.05, Math.min(3.0, options.rampSec));
+    }
+  }
+
+  public isMinigameDucked(): boolean {
+    return this.minigameDuckActive;
+  }
+
+  public getMinigameDuckGains(): { music: number; ambience: number } {
+    return {
+      music: Number(this.currentMinigameMusic.toFixed(4)),
+      ambience: Number(this.currentMinigameAmbience.toFixed(4)),
+    };
+  }
+
   public triggerIntensityPulse(delta = 0.25): void {
     const bump = Math.max(0, Math.min(1, Number.isFinite(delta) ? delta : 0.25));
     this.targetIntensity = Number(Math.min(1, this.targetIntensity + bump).toFixed(3));
@@ -200,6 +240,23 @@ export class AudioCeilingController {
       this.currentDuckAmbience = Math.max(targetAmbDuck, this.currentDuckAmbience - duckStep);
     }
 
+    // Smooth minigame hall ducking ramp (default 0.45s transition)
+    const targetMinigameMusic = this.minigameDuckActive ? this.minigameMusicFloor : 1.0;
+    const targetMinigameAmb = this.minigameDuckActive ? this.minigameAmbienceFloor : 1.0;
+    const mgStep = dt / Math.max(0.05, this.minigameRampSec);
+
+    if (this.currentMinigameMusic < targetMinigameMusic) {
+      this.currentMinigameMusic = Math.min(targetMinigameMusic, this.currentMinigameMusic + mgStep);
+    } else if (this.currentMinigameMusic > targetMinigameMusic) {
+      this.currentMinigameMusic = Math.max(targetMinigameMusic, this.currentMinigameMusic - mgStep);
+    }
+
+    if (this.currentMinigameAmbience < targetMinigameAmb) {
+      this.currentMinigameAmbience = Math.min(targetMinigameAmb, this.currentMinigameAmbience + mgStep);
+    } else if (this.currentMinigameAmbience > targetMinigameAmb) {
+      this.currentMinigameAmbience = Math.max(targetMinigameAmb, this.currentMinigameAmbience - mgStep);
+    }
+
     // Smooth 3-stem intensity swell & natural decay
     const intensityRate = this.stems.intensity < this.targetIntensity ? 1.8 : 0.65;
     if (this.stems.intensity < this.targetIntensity) {
@@ -220,11 +277,13 @@ export class AudioCeilingController {
   public getEffectiveBusGain(bus: Exclude<AudioBusName, 'master'>): number {
     const base = this.volumes.master * this.volumes[bus];
     if (bus === 'music') {
+      const duckMul = Math.min(this.currentDuckMusic, this.currentMinigameMusic);
       const stemBoost = 1 + this.stems.intensity * 0.12;
-      return softClipGain(base * this.currentDuckMusic * stemBoost);
+      return softClipGain(base * duckMul * stemBoost);
     }
     if (bus === 'ambience') {
-      return softClipGain(base * this.currentDuckAmbience * this.stems.ambience);
+      const ambDuckMul = Math.min(this.currentDuckAmbience, this.currentMinigameAmbience);
+      return softClipGain(base * ambDuckMul * this.stems.ambience);
     }
     return softClipGain(base);
   }

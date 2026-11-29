@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   AudioCeilingController,
+  computeFoleyPlaybackVariation,
   computeSpatialCue,
   getFanfareSequence,
   MagicalAudio,
   pickBgmMood,
+  SFX_ATLAS_CUES,
+  SfxAtlasCueId,
   softClipGain,
 } from '../audio';
 
@@ -337,6 +340,358 @@ describe('Adaptive BGM Mood Engine (pickBgmMood)', () => {
         audio.playThunder(0.9, 0);
         expect(gainConnectTargets).toContain(masterFilterNode);
         expect(gainConnectTargets).not.toContain(destinationNode);
+      } finally {
+        if (origWin === undefined) {
+          delete (globalThis as unknown as { window?: Window }).window;
+        } else {
+          (globalThis as unknown as { window?: Window }).window = origWin;
+        }
+      }
+    });
+  });
+
+  describe('Step 2 — Bonus Arcade Physical Foley Atlas, HSFoley Bridge, Warm BGM & Smooth Minigame Ducking', () => {
+    const BONUS_ARCADE_CUES: readonly SfxAtlasCueId[] = [
+      'gem_place',
+      'gem_shatter',
+      'fruit_drop',
+      'fruit_merge_juicy',
+      'plant_pop',
+      'pea_shoot',
+      'zombie_bonk',
+      'arcade_win_chime',
+    ];
+
+    async function loadNodeFsAndPath() {
+      const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
+        existsSync: (p: string) => boolean;
+        statSync: (p: string) => { size: number };
+        readFileSync: (p: string, enc: string) => string;
+      };
+      const pathMod = (await import(/* @vite-ignore */ 'node:' + 'path')) as {
+        resolve: (...parts: string[]) => string;
+      };
+      const proc = (globalThis as unknown as { process: { cwd: () => string } }).process;
+      return { fs, path: pathMod, rootDir: proc.cwd() };
+    }
+
+    it('registers all 30 SFX atlas cues (including 8 Bonus Arcade foley cues) with non-overlapping monotonic bounds and lean MP3 (< 450 KB)', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const entries = Object.entries(SFX_ATLAS_CUES);
+      expect(entries.length).toBe(30);
+
+      for (const cue of BONUS_ARCADE_CUES) {
+        expect(SFX_ATLAS_CUES[cue], `missing cue ${cue}`).toBeDefined();
+        expect(SFX_ATLAS_CUES[cue].duration).toBeGreaterThanOrEqual(0.28);
+        expect(SFX_ATLAS_CUES[cue].offset).toBeGreaterThan(19.0);
+      }
+
+      let prevEnd = -1;
+      for (const [id, spec] of entries) {
+        expect(spec.duration, `${id} duration`).toBeGreaterThan(0.2);
+        expect(spec.offset, `${id} offset must not overlap previous cue`).toBeGreaterThan(prevEnd);
+        prevEnd = spec.offset + spec.duration;
+      }
+      expect(prevEnd).toBeLessThanOrEqual(25.25);
+
+      const atlasPath = path.resolve(rootDir, 'public/audio/sfx_atlas.mp3');
+      expect(fs.existsSync(atlasPath)).toBe(true);
+      const atlasBytes = fs.statSync(atlasPath).size;
+      expect(atlasBytes).toBeGreaterThan(250_000);
+      expect(atlasBytes).toBeLessThan(450 * 1024);
+
+      // Organic percussive bonus cues get subtle variation; musical triumph & marimba stay strictly in tune
+      expect(computeFoleyPlaybackVariation('arcade_win_chime', 2, 0.9)).toEqual({
+        rateMult: 1.0,
+        shelfGainDb: 0,
+      });
+      expect(computeFoleyPlaybackVariation('fruit_merge_juicy', 2, 0.9)).toEqual({
+        rateMult: 1.0,
+        shelfGainDb: 0,
+      });
+      const peaVar = computeFoleyPlaybackVariation('pea_shoot', 1, 0.9);
+      expect(peaVar.rateMult).not.toBe(1.0);
+      expect(peaVar.rateMult).toBeGreaterThanOrEqual(0.93);
+      expect(peaVar.rateMult).toBeLessThanOrEqual(1.07);
+    });
+
+    it('ships all 5 warm-mastered acoustic BGM tracks within size caps (400 KB .. 900 KB)', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      for (const mood of ['day', 'night', 'festival', 'rain', 'storm']) {
+        const mp3Path = path.resolve(rootDir, `public/audio/bgm_${mood}.mp3`);
+        expect(fs.existsSync(mp3Path), `${mp3Path} exists`).toBe(true);
+        const bytes = fs.statSync(mp3Path).size;
+        expect(bytes, `bgm_${mood}.mp3 > 400 KB`).toBeGreaterThan(400 * 1024);
+        expect(bytes, `bgm_${mood}.mp3 <= 900 KB`).toBeLessThanOrEqual(900 * 1024);
+      }
+    });
+
+    it('keeps public/minigames/hs-foley.js cue table in 1:1 sync with SFX_ATLAS_CUES, handles mute/offline fallback, and wires suika.html', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const foleySrc = fs.readFileSync(path.resolve(rootDir, 'public/minigames/hs-foley.js'), 'utf8');
+      const suikaHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/suika.html'), 'utf8');
+
+      expect(suikaHtml).toContain('<script src="./hs-foley.js"></script>');
+      expect(suikaHtml).toContain("'fruit_drop'");
+      expect(suikaHtml).toContain("'fruit_merge_juicy'");
+      expect(suikaHtml).toContain("'arcade_win_chime'");
+
+      // Execute hs-foley.js in an isolated fake window with mock WebAudio & fetch
+      const startedCalls: Array<{ offset: number; duration: number; rate: number; gain: number }> = [];
+      let fetchCount = 0;
+      const fakeDecodedBuffer = { duration: 25.25 };
+      const fakeCtx = {
+        state: 'running',
+        currentTime: 2.0,
+        destination: { tag: 'dest' },
+        resume: vi.fn(() => Promise.resolve()),
+        suspend: vi.fn(() => Promise.resolve()),
+        createDynamicsCompressor: vi.fn(() => ({
+          threshold: { value: 0 },
+          knee: { value: 0 },
+          ratio: { value: 0 },
+          attack: { value: 0 },
+          release: { value: 0 },
+          connect: vi.fn(),
+        })),
+        createGain: vi.fn(() => {
+          const node = {
+            _lastGain: 1,
+            gain: {
+              value: 1,
+              setValueAtTime: vi.fn((v: number) => {
+                node._lastGain = v;
+              }),
+              exponentialRampToValueAtTime: vi.fn(),
+              setTargetAtTime: vi.fn(),
+            },
+            connect: vi.fn(),
+          };
+          return node;
+        }),
+        createBufferSource: vi.fn(() => {
+          let rateVal = 1.0;
+          let lastGain = 0;
+          return {
+            buffer: null,
+            playbackRate: {
+              setValueAtTime: vi.fn((r: number) => {
+                rateVal = r;
+              }),
+            },
+            connect: vi.fn((g: { _lastGain?: number }) => {
+              lastGain = g?._lastGain ?? 0;
+            }),
+            start: vi.fn((_when: number, offset: number, duration: number) => {
+              startedCalls.push({ offset, duration, rate: rateVal, gain: lastGain });
+            }),
+          };
+        }),
+        decodeAudioData: vi.fn((_ab: ArrayBuffer, ok?: (buf: unknown) => void) => {
+          ok?.(fakeDecodedBuffer);
+          return Promise.resolve(fakeDecodedBuffer);
+        }),
+      };
+
+      const fakeGlobal: Record<string, unknown> = {
+        AudioContext: function FakeAC() {
+          return fakeCtx;
+        },
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      };
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn(() => {
+        fetchCount++;
+        return Promise.resolve({
+          ok: true,
+          arrayBuffer: () => Promise.resolve(new ArrayBuffer(16)),
+        } as unknown as Response);
+      });
+
+      try {
+        const loader = new Function('window', 'globalThis', foleySrc);
+        loader(fakeGlobal, fakeGlobal);
+
+        const hsFoley = fakeGlobal.HSFoley as {
+          ATLAS_URL: string;
+          CUES: Record<string, { offset: number; duration: number }>;
+          play: (cue: string, opts?: { rate?: number; gain?: number; jitter?: number }) => boolean;
+          unlock: () => boolean;
+          setMuted: (m: boolean) => boolean;
+          isMuted: () => boolean;
+          isReady: () => boolean;
+        };
+
+        expect(hsFoley).toBeDefined();
+        expect(hsFoley.ATLAS_URL).toBe('../audio/sfx_atlas.mp3');
+        expect(Object.keys(hsFoley.CUES).sort()).toEqual(Object.keys(SFX_ATLAS_CUES).sort());
+        for (const [id, spec] of Object.entries(SFX_ATLAS_CUES)) {
+          expect(hsFoley.CUES[id]).toEqual(spec);
+        }
+
+        // Playing before unlock/decode fails gracefully without throwing
+        expect(hsFoley.play('fruit_drop')).toBe(false);
+
+        // First gesture unlocks & loads atlas once
+        expect(hsFoley.unlock()).toBe(true);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(fetchCount).toBe(1);
+        expect(hsFoley.isReady()).toBe(true);
+
+        // Playing new bonus cues uses exact offsets & respects options
+        expect(hsFoley.play('fruit_merge_juicy', { rate: 1.25, gain: 0.5, jitter: 0 })).toBe(true);
+        expect(startedCalls).toHaveLength(1);
+        expect(startedCalls[0].offset).toBe(SFX_ATLAS_CUES.fruit_merge_juicy.offset);
+        expect(startedCalls[0].duration).toBe(SFX_ATLAS_CUES.fruit_merge_juicy.duration);
+        expect(startedCalls[0].rate).toBeCloseTo(1.25, 3);
+
+        // Mute sync silences playback cleanly
+        hsFoley.setMuted(true);
+        expect(hsFoley.isMuted()).toBe(true);
+        expect(hsFoley.play('gem_place')).toBe(false);
+        expect(startedCalls).toHaveLength(1);
+        hsFoley.setMuted(false);
+        expect(hsFoley.play('gem_shatter', { gain: 0.48 })).toBe(true);
+        expect(startedCalls).toHaveLength(2);
+
+        // Offline / blocked fetch fallback fails silently without throwing
+        globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline')));
+        const offlineGlobal: Record<string, unknown> = {
+          AudioContext: function FakeAC() {
+            return fakeCtx;
+          },
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        };
+        loader(offlineGlobal, offlineGlobal);
+        const offlineFoley = offlineGlobal.HSFoley as typeof hsFoley;
+        expect(() => offlineFoley.unlock()).not.toThrow();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(offlineFoley.isReady()).toBe(false);
+        expect(offlineFoley.play('fruit_drop')).toBe(false);
+      } finally {
+        globalThis.fetch = origFetch;
+      }
+    });
+
+    it('ramps music & ambience smoothly on setMinigameDucking without clipping and restores cleanly', () => {
+      const ctrl = new AudioCeilingController();
+      const baseMusic = ctrl.getEffectiveBusGain('music');
+      const baseAmb = ctrl.getEffectiveBusGain('ambience');
+      const baseSfx = ctrl.getEffectiveBusGain('sfx');
+
+      ctrl.setMinigameDucking(true, { musicFloor: 0.14, ambienceFloor: 0.12, rampSec: 0.4 });
+      expect(ctrl.isMinigameDucked()).toBe(true);
+
+      // Halfway through 0.4s ramp: smoothly descending (no abrupt snap to floor)
+      ctrl.tick(0.15);
+      const midMusic = ctrl.getEffectiveBusGain('music');
+      expect(midMusic).toBeLessThan(baseMusic);
+      expect(midMusic).toBeGreaterThan(baseMusic * 0.25);
+
+      // Finish ramp: reaches deep minigame floor while keeping SFX un-ducked
+      for (let i = 0; i < 10; i++) ctrl.tick(0.05);
+      const duckedMusic = ctrl.getEffectiveBusGain('music');
+      const duckedAmb = ctrl.getEffectiveBusGain('ambience');
+      expect(duckedMusic).toBeLessThan(baseMusic * 0.2);
+      expect(duckedAmb).toBeLessThan(baseAmb * 0.2);
+      expect(ctrl.getEffectiveBusGain('sfx')).toBeCloseTo(baseSfx, 3);
+
+      // Exiting minigame hall restores smoothly back to Valley volume without clipping
+      ctrl.setMinigameDucking(false);
+      expect(ctrl.isMinigameDucked()).toBe(false);
+      for (let i = 0; i < 12; i++) {
+        ctrl.tick(0.05);
+        expect(ctrl.getEffectiveBusGain('music')).toBeLessThanOrEqual(0.94);
+      }
+      expect(ctrl.getEffectiveBusGain('music')).toBeCloseTo(baseMusic, 2);
+      expect(ctrl.getEffectiveBusGain('ambience')).toBeCloseTo(baseAmb, 2);
+    });
+
+    it('schedules smooth Web Audio ramps in MagicalAudio.setMinigameDucking and plays playArcadeFoley safely', () => {
+      const origWin = globalThis.window;
+      const filterTargets: number[] = [];
+      const bgmGainTargets: number[] = [];
+      const startedCues: Array<{ offset: number; duration: number }> = [];
+      const destinationNode = { tag: 'dest' };
+
+      const mockCtx = {
+        state: 'running' as AudioContextState,
+        currentTime: 4,
+        sampleRate: 44100,
+        destination: destinationNode,
+        createBiquadFilter: vi.fn(() => ({
+          type: 'lowpass',
+          frequency: {
+            value: 20000,
+            setTargetAtTime: vi.fn((val: number) => filterTargets.push(val)),
+            setValueAtTime: vi.fn(),
+          },
+          Q: { value: 0.707 },
+          gain: { setValueAtTime: vi.fn() },
+          connect: vi.fn(),
+        })),
+        createGain: vi.fn(() => ({
+          gain: {
+            value: 1,
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+            setTargetAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+        })),
+        createBufferSource: vi.fn(() => ({
+          buffer: null,
+          playbackRate: { setValueAtTime: vi.fn() },
+          connect: vi.fn(),
+          start: vi.fn((_w: number, offset: number, duration: number) => {
+            startedCues.push({ offset, duration });
+          }),
+        })),
+      } as unknown as AudioContext;
+
+      try {
+        (globalThis as unknown as { window: unknown }).window = {
+          AudioContext: function MockAC() {
+            return mockCtx;
+          },
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        };
+
+        const audio = new MagicalAudio();
+        (audio as unknown as { ctx: AudioContext }).ctx = mockCtx;
+        (audio as unknown as { sfxAtlasBuffer: unknown }).sfxAtlasBuffer = { duration: 25.25 };
+        // Attach a mocked routed BGM gain node on slotA to verify smooth gain target glide
+        const slotA = (audio as unknown as {
+          slotA: { gain: number; gainNode: { gain: { setTargetAtTime: (v: number, t: number, tau: number) => void } } };
+        }).slotA;
+        slotA.gain = 1.0;
+        slotA.gainNode = {
+          gain: {
+            setTargetAtTime: vi.fn((val: number) => bgmGainTargets.push(val)),
+          },
+        };
+
+        audio.setMinigameDucking(true, { musicFloor: 0.14, rampSec: 0.45 });
+        expect(audio.isMinigameDucked()).toBe(true);
+        expect(filterTargets.at(-1)).toBe(2600);
+        expect(bgmGainTargets.length).toBeGreaterThanOrEqual(1);
+        expect(bgmGainTargets[0]).toBeLessThan(0.08);
+
+        audio.setMinigameDucking(false, { rampSec: 0.45 });
+        expect(audio.isMinigameDucked()).toBe(false);
+        expect(filterTargets.at(-1)).toBe(20000);
+        expect(bgmGainTargets.at(-1)!).toBeGreaterThan(bgmGainTargets[0]);
+        expect(bgmGainTargets.at(-1)!).toBeLessThanOrEqual(0.94);
+
+        // Play new physical arcade foley cues cleanly
+        expect(audio.playArcadeFoley('zombie_bonk', 0.35, 1.0)).toBe(true);
+        expect(audio.playArcadeFoley('arcade_win_chime', 0.4, 1.0)).toBe(true);
+        expect(startedCues).toHaveLength(2);
+        expect(startedCues[0]).toEqual(SFX_ATLAS_CUES.zombie_bonk);
+        expect(startedCues[1]).toEqual(SFX_ATLAS_CUES.arcade_win_chime);
       } finally {
         if (origWin === undefined) {
           delete (globalThis as unknown as { window?: Window }).window;
