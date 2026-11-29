@@ -1950,6 +1950,7 @@
     </div>
   </dialog>
 
+  <script src="./hs-foley.js"></script>
   <script>
   (() => {
     'use strict';
@@ -2258,6 +2259,8 @@
 
     function ensureAudio() {
       if (!soundEnabled) return null;
+      window.HSFoley?.setMuted?.(false);
+      window.HSFoley?.unlock?.();
       unlockAdaptiveBgm();
       if (!audioCtx) {
         try {
@@ -2316,6 +2319,7 @@
     function playPlaceSfx() {
       const ctx = ensureAudio();
       if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('gem_place', { gain: 0.44, rate: 1.0, jitter: 0.045 });
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -2364,6 +2368,7 @@
     function playBlastSfx(combo = 1, isMega = false) {
       const ctx = ensureAudio();
       if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('gem_shatter', { gain: isMega ? 0.54 : 0.44, rate: Math.min(1.38, 0.94 + combo * 0.05), jitter: 0.02 });
       const now = ctx.currentTime;
 
       const sub = ctx.createOscillator();
@@ -2412,6 +2417,7 @@
     function playWinFanfare() {
       const ctx = ensureAudio();
       if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('arcade_win_chime', { gain: 0.56, rate: 1.0, jitter: 0 });
       const now = ctx.currentTime;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
         const osc = ctx.createOscillator();
@@ -4987,6 +4993,8 @@
     function applySoundEnabled(nextEnabled) {
       soundEnabled = Boolean(nextEnabled);
       safeSet(STORAGE_KEYS.muted, soundEnabled ? '0' : '1');
+      window.HSFoley?.setMuted?.(!soundEnabled);
+      if (soundEnabled) window.HSFoley?.unlock?.();
       if (!soundEnabled && audioCtx?.state === 'running') {
         audioCtx.suspend().catch(() => {});
       } else if (soundEnabled && audioCtx?.state === 'suspended' && !visibilityPaused) {

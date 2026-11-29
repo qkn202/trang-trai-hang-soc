@@ -1925,6 +1925,7 @@
     </footer>
   </dialog>
 
+  <script src="./hs-foley.js"></script>
   <script>
   (() => {
     'use strict';
@@ -2658,7 +2659,9 @@
         unlock() {
           if (unlocked) return;
           unlocked = true;
+          window.HSFoley?.setMuted?.(muted);
           if (!muted && !hiddenSuspended) {
+            window.HSFoley?.unlock?.();
             ensure();
             const tr = getOrCreateBgmTrack(desiredBgmMood);
             if (tr) safePlayAudio(tr.el);
@@ -2701,9 +2704,11 @@
           muted = Boolean(nextMuted);
           saveData.muted = muted;
           writeSave(saveData);
+          window.HSFoley?.setMuted?.(muted);
           if (muted) {
             pauseAllBgm();
           } else if (unlocked && !hiddenSuspended) {
+            window.HSFoley?.unlock?.();
             ensure();
             const tr = getOrCreateBgmTrack(desiredBgmMood);
             if (tr) safePlayAudio(tr.el);
@@ -2715,9 +2720,11 @@
           muted = !muted;
           saveData.muted = muted;
           writeSave(saveData);
+          window.HSFoley?.setMuted?.(muted);
           if (muted) {
             pauseAllBgm();
           } else {
+            window.HSFoley?.unlock?.();
             ensure();
             if (!hiddenSuspended) {
               const tr = getOrCreateBgmTrack(desiredBgmMood);
@@ -2764,9 +2771,10 @@
           }
         },
         plant() {
-          playAtlas('place', 0.42, 1.04, 0.05);
-          tone(180, 310, 0.11, 'triangle', 0.18);
-          noise(0.09, 900, 0.10);
+          window.HSFoley?.play?.('plant_pop', { gain: 0.46, rate: 1.0, jitter: 0.05 });
+          playAtlas('place', 0.34, 1.04, 0.05);
+          tone(180, 310, 0.11, 'triangle', 0.14);
+          noise(0.09, 900, 0.08);
         },
         shovel() {
           playAtlas('step_grass', 0.45, 0.85, 0.05);
@@ -2812,14 +2820,16 @@
             tone(420, 160, 0.22, 'sawtooth', 0.15);
             tone(840, 320, 0.18, 'triangle', 0.09);
           } else {
-            playAtlas('match_pop', 0.20, 1.22, 0.06);
-            tone(520, 300, 0.07, 'triangle', 0.10);
+            window.HSFoley?.play?.('pea_shoot', { gain: 0.36, rate: 1.0, jitter: 0.06, throttleMs: 55 });
+            playAtlas('match_pop', 0.16, 1.22, 0.06);
+            tone(520, 300, 0.07, 'triangle', 0.08);
           }
         },
         hit(heavy = false) {
           if (!throttle('hit', 45)) return;
-          playAtlas(heavy ? 'crate_crack' : 'click', heavy ? 0.30 : 0.18, heavy ? 0.92 : 1.15, 0.06);
-          tone(heavy ? 140 : 210, 90, 0.07, 'square', heavy ? 0.10 : 0.06);
+          window.HSFoley?.play?.('zombie_bonk', { gain: heavy ? 0.44 : 0.34, rate: heavy ? 0.9 : 1.06, jitter: 0.05, throttleMs: 45 });
+          playAtlas(heavy ? 'crate_crack' : 'click', heavy ? 0.24 : 0.14, heavy ? 0.92 : 1.15, 0.06);
+          tone(heavy ? 140 : 210, 90, 0.07, 'square', heavy ? 0.08 : 0.05);
         },
         boom(big = false) {
           if (!throttle('boom', 70)) return;
@@ -2873,7 +2883,8 @@
           }
         },
         victory() {
-          playAtlas('fanfare_win', 0.55, 1.0, 0.0);
+          window.HSFoley?.play?.('arcade_win_chime', { gain: 0.56, rate: 1.0, jitter: 0 });
+          playAtlas('fanfare_win', 0.45, 1.0, 0.0);
           [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
             tone(f, f, 0.34, 'triangle', 0.18, i * 0.11);
           });
