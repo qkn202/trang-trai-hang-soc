@@ -113,6 +113,9 @@ import {
 import {
   drawFishShooterBackdrop as renderFishShooterBackdrop,
   drawFishShooterScene as renderFishShooterScene,
+  resetFishSceneFx,
+  stepFishShooterFx,
+  triggerFishCaptureBurst,
 } from './puzzleRenderers/fishShooterRenderer';
 import {
   captureJigsawTrayScrollState as captureJigsawTrayScroll,
@@ -1484,6 +1487,7 @@ export class PuzzleArcadeModalController {
     this.fishAutoSaveAccumSec = 0;
     this.fishShakeTimer = 0;
     this.fishShakeAmp = 0;
+    resetFishSceneFx(this.fishEngine);
     this.hitStopTimer = 0;
     this.inspectingTurningPoint = false;
     this.particles = [];
@@ -3342,6 +3346,9 @@ export class PuzzleArcadeModalController {
       const res = fe.useFrostShockwaveSkill();
       if (res.ok) {
         this.bumpCompanionCharge();
+        for (const ev of res.caughtEvents) {
+          triggerFishCaptureBurst(fe, ev);
+        }
         const virt = this.getVirtualCanvasSize();
         this.spawnBurst(virt.w * 0.5, virt.h * 0.45, '#67e8f9', 26);
         this.sim.audio.playPowerupBlast();
@@ -5058,6 +5065,7 @@ export class PuzzleArcadeModalController {
         this.checkAndClaimVictory();
       } else if (this.mode === 'chess') {
         if (this.fishWinRevealTimer > 0) {
+          stepFishShooterFx(this.fishEngine, dt, performance.now() * 0.001);
           this.fishWinRevealTimer -= dt;
           if (this.fishWinRevealTimer <= 0) {
             this.fishWinRevealTimer = 0;
@@ -5090,6 +5098,7 @@ export class PuzzleArcadeModalController {
               }
             }
             const tick = this.fishEngine.tick(dt, Boolean(this.sim.state.sandboxMode));
+            stepFishShooterFx(this.fishEngine, dt, performance.now() * 0.001);
             const virt = this.getVirtualCanvasSize();
             const vp = this.getFishViewportMetrics(virt.w, virt.h);
             if (tick.wallBounces?.length) {
@@ -5115,7 +5124,9 @@ export class PuzzleArcadeModalController {
             for (const ev of tick.caughtEvents) {
               const cx = vp.offsetX + ev.x * vp.scaleX;
               const cy = vp.offsetY + ev.y * vp.scaleY;
-              this.spawnBurst(cx, cy, ev.isExplosion ? '#67e8f9' : '#fde047', ev.isExplosion ? 14 : 8);
+              triggerFishCaptureBurst(this.fishEngine, ev);
+              this.spawnBurst(cx, cy, ev.isExplosion ? '#67e8f9' : '#34d399', ev.isExplosion ? 10 : 6);
+              this.spawnBurst(cx, cy, '#fde047', ev.isExplosion ? 8 : 5);
               if (ev.isExplosion) {
                 this.sim.audio.playPowerupBlast();
                 const reducedMotion =

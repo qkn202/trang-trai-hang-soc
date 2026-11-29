@@ -18,6 +18,284 @@ import {
 // RENDERER 6: BẮN CÁ HỒ ĐEN — THỢ SĂN HỒ ĐEN HOGWARTS (7.777 MÀN)
 // --------------------------------------------------------------------------
 
+export interface FishTrailBubble {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  age: number;
+  duration: number;
+  wobblePhase: number;
+  wobbleFreq: number;
+  wobbleAmp: number;
+  tint: 'aqua' | 'emerald' | 'gold' | 'pearl';
+}
+
+export interface FishCaptureBubblePop {
+  angle: number;
+  speed: number;
+  radius: number;
+  popFrac: number;
+  riseSpeed: number;
+  tint: 'emerald' | 'gold' | 'aqua';
+}
+
+export interface FishCaptureBurstVfx {
+  x: number;
+  y: number;
+  radius: number;
+  pointsEarned: number;
+  species: FishSpeciesId;
+  isExplosion: boolean;
+  age: number;
+  duration: number;
+  seed: number;
+  bubbles: FishCaptureBubblePop[];
+}
+
+interface FishSceneFxState {
+  trailBubbles: FishTrailBubble[];
+  captureBursts: FishCaptureBurstVfx[];
+  fishEmitCooldown: Map<number, number>;
+  lastStepSec: number;
+  rngState: number;
+}
+
+interface CreatureSwimProfile {
+  axis: 'x' | 'y';
+  strips: number;
+  waveAmp: number;
+  waveK: number;
+  headPinPower: number;
+  breathAmp: number;
+  breathAxis: 'y' | 'both' | 'bell';
+}
+
+export const CREATURE_SWIM_PROFILES: Readonly<Record<FishSpeciesId, CreatureSwimProfile>> = {
+  // Cá Plimpy Lam (Lantern Anglerfish): crisp high-energy horizontal tail-wag, steady lure
+  minnow: { axis: 'x', strips: 4, waveAmp: 0.082, waveK: 2.85, headPinPower: 1.55, breathAmp: 0.028, breathAxis: 'both' },
+  // Quỷ Nước Grindylow / Kelpie Sea-Dragon: upright leafy sea-dragon, horizontal strip fin/tail flutter
+  clown: { axis: 'y', strips: 4, waveAmp: 0.088, waveK: 3.05, headPinPower: 1.4, breathAmp: 0.026, breathAxis: 'both' },
+  // Thủy Xà Slytherin (Emerald Sea-Serpent / Kelpie): travelling serpentine S-wave across 5 segments
+  emerald_koi: { axis: 'x', strips: 5, waveAmp: 0.104, waveK: 3.85, headPinPower: 1.15, breathAmp: 0.024, breathAxis: 'both' },
+  // Sứa Ánh Trăng (Moon Crystal Jellyfish): rhythmic contracting bell + sweeping trailing tentacles
+  moon_jelly: { axis: 'y', strips: 4, waveAmp: 0.098, waveK: 3.45, headPinPower: 1.35, breathAmp: 0.062, breathAxis: 'bell' },
+  // Cá Nóc Gai Tinh Quang (Glowing Pufferfish): plump breathing belly + nimble caudal fin flutter
+  puffer_bomb: { axis: 'x', strips: 4, waveAmp: 0.066, waveK: 2.45, headPinPower: 1.85, breathAmp: 0.052, breathAxis: 'both' },
+  // Cá Đuối Hoàng Kim (Celestial Manta Ray): sweeping vertical wing glide + golden whip tail undulation
+  golden_ray: { axis: 'x', strips: 4, waveAmp: 0.076, waveK: 3.15, headPinPower: 1.4, breathAmp: 0.074, breathAxis: 'y' },
+  // Mực Khổng Lồ Hồ Đen (Giant Squid Boss): majestic mantle jet-pulse + writhing tentacle wave
+  leviathan_carp: { axis: 'x', strips: 4, waveAmp: 0.078, waveK: 2.95, headPinPower: 0.9, breathAmp: 0.048, breathAxis: 'both' },
+};
+
+const fishSceneFxMap = new WeakMap<FishShooterEngine, FishSceneFxState>();
+const MAX_FISH_TRAIL_BUBBLES = 76;
+const MAX_FISH_CAPTURE_BURSTS = 18;
+
+function isReducedMotionPreferred(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function nextFxRand(state: FishSceneFxState): number {
+  state.rngState = (state.rngState * 1664525 + 1013904223) >>> 0;
+  return state.rngState / 4294967296;
+}
+
+function getFishSceneFxState(engine: FishShooterEngine): FishSceneFxState {
+  let st = fishSceneFxMap.get(engine);
+  if (!st) {
+    st = {
+      trailBubbles: [],
+      captureBursts: [],
+      fishEmitCooldown: new Map<number, number>(),
+      lastStepSec: -1,
+      rngState: ((engine.stage * 2654435761) ^ 0x5f3759df) >>> 0,
+    };
+    fishSceneFxMap.set(engine, st);
+  }
+  return st;
+}
+
+export function resetFishSceneFx(engine: FishShooterEngine | null): void {
+  if (!engine) return;
+  fishSceneFxMap.delete(engine);
+}
+
+export function triggerFishCaptureBurst(
+  engine: FishShooterEngine | null,
+  ev: {
+    x: number;
+    y: number;
+    species: FishSpeciesId;
+    pointsEarned: number;
+    isExplosion?: boolean;
+  }
+): void {
+  if (!engine) return;
+  const st = getFishSceneFxState(engine);
+  const def = FISH_SPECIES_CATALOG[ev.species];
+  const isBoss = ev.species === 'leviathan_carp';
+  const isRare = isBoss || ev.species === 'golden_ray' || ev.species === 'emerald_koi';
+  const bubbleCount = isBoss ? 14 : isRare || ev.isExplosion ? 11 : 8;
+  const baseRadius = Math.max(30, def.radius * (isBoss ? 1.85 : isRare ? 1.72 : 1.62));
+  const bubbles: FishCaptureBubblePop[] = [];
+  const tints: ReadonlyArray<'emerald' | 'gold' | 'aqua'> = ['emerald', 'gold', 'aqua'];
+  for (let i = 0; i < bubbleCount; i++) {
+    const baseAng = (Math.PI * 2 * i) / bubbleCount + (nextFxRand(st) - 0.5) * 0.34;
+    bubbles.push({
+      angle: baseAng,
+      speed: (isBoss ? 68 : 48) + nextFxRand(st) * (isRare ? 54 : 38),
+      radius: (isBoss ? 3.8 : 2.6) + nextFxRand(st) * 3.4,
+      popFrac: 0.44 + nextFxRand(st) * 0.36,
+      riseSpeed: 28 + nextFxRand(st) * 42,
+      tint: tints[i % tints.length],
+    });
+  }
+  if (st.captureBursts.length >= MAX_FISH_CAPTURE_BURSTS) {
+    st.captureBursts.shift();
+  }
+  st.captureBursts.push({
+    x: ev.x,
+    y: ev.y,
+    radius: baseRadius,
+    pointsEarned: ev.pointsEarned,
+    species: ev.species,
+    isExplosion: Boolean(ev.isExplosion),
+    age: 0,
+    duration: isBoss ? 0.78 : isRare ? 0.68 : 0.58,
+    seed: nextFxRand(st) * Math.PI * 2,
+    bubbles,
+  });
+}
+
+function getBubbleEmitConfig(species: FishSpeciesId): {
+  intervalSec: number;
+  burstCount: number;
+  tint: FishTrailBubble['tint'];
+  radiusMin: number;
+  radiusMax: number;
+} {
+  switch (species) {
+    case 'leviathan_carp': // Giant Squid Boss — lush rising jet-propulsion plumes
+      return { intervalSec: 0.11, burstCount: 2, tint: 'gold', radiusMin: 2.6, radiusMax: 5.2 };
+    case 'golden_ray': // Rare Golden Manta Ray — shimmering celestial trail
+      return { intervalSec: 0.14, burstCount: 1, tint: 'gold', radiusMin: 2.1, radiusMax: 4.0 };
+    case 'emerald_koi': // Rare Kelpie / Slytherin Sea-Serpent — emerald wake bubbles
+      return { intervalSec: 0.13, burstCount: 1, tint: 'emerald', radiusMin: 2.0, radiusMax: 3.9 };
+    case 'clown': // Swift Grindylow / Kelpie Sea-Dragon
+      return { intervalSec: 0.16, burstCount: 1, tint: 'emerald', radiusMin: 1.8, radiusMax: 3.3 };
+    case 'minnow': // Fast Plimpy — crisp nimble bubble stream
+      return { intervalSec: 0.17, burstCount: 1, tint: 'aqua', radiusMin: 1.6, radiusMax: 2.9 };
+    case 'puffer_bomb':
+      return { intervalSec: 0.28, burstCount: 1, tint: 'aqua', radiusMin: 1.8, radiusMax: 3.2 };
+    case 'moon_jelly':
+      return { intervalSec: 0.3, burstCount: 1, tint: 'pearl', radiusMin: 1.6, radiusMax: 3.0 };
+  }
+}
+
+export function stepFishShooterFx(
+  engine: FishShooterEngine | null,
+  dt: number,
+  nowSec?: number
+): void {
+  if (!engine) return;
+  const clampedDt = Math.max(0, Math.min(0.05, Number.isFinite(dt) ? dt : 0));
+  if (clampedDt <= 0) return;
+
+  const st = getFishSceneFxState(engine);
+  if (typeof nowSec === 'number' && Number.isFinite(nowSec)) {
+    st.lastStepSec = nowSec;
+  }
+
+  // Advance rising bubble trails
+  for (let i = st.trailBubbles.length - 1; i >= 0; i--) {
+    const b = st.trailBubbles[i];
+    b.age += clampedDt;
+    if (b.age >= b.duration || b.y < 14) {
+      st.trailBubbles.splice(i, 1);
+      continue;
+    }
+    b.x += (b.vx + Math.sin(b.age * b.wobbleFreq + b.wobblePhase) * b.wobbleAmp) * clampedDt;
+    b.y += b.vy * clampedDt;
+    b.vx *= Math.max(0, 1 - 2.4 * clampedDt);
+  }
+
+  // Emit buoyant wake bubbles behind swimming Black Lake creatures
+  const reducedMotion = isReducedMotionPreferred();
+  const frozen = engine.freezeTimer > 0;
+  const emitMult = (frozen ? 0.25 : 1.0) * (reducedMotion ? 0.38 : 1.0);
+  if (engine.status === 'playing' && st.trailBubbles.length < MAX_FISH_TRAIL_BUBBLES) {
+    for (const fish of engine.fishList) {
+      const cfg = getBubbleEmitConfig(fish.species);
+      const speedBoost = Math.max(0.7, Math.min(1.45, fish.speed / 100));
+      const prevCd = st.fishEmitCooldown.get(fish.uid) ?? nextFxRand(st) * cfg.intervalSec;
+      const nextCd = prevCd - clampedDt * emitMult * speedBoost;
+      if (nextCd <= 0) {
+        st.fishEmitCooldown.set(fish.uid, cfg.intervalSec * (0.8 + nextFxRand(st) * 0.45));
+        const tailX = fish.x - fish.dir * fish.radius * 0.88;
+        const tailWagY = Math.sin(fish.tailPhase) * fish.radius * 0.22;
+        for (let n = 0; n < cfg.burstCount; n++) {
+          if (st.trailBubbles.length >= MAX_FISH_TRAIL_BUBBLES) break;
+          st.trailBubbles.push({
+            x: tailX + (nextFxRand(st) - 0.5) * fish.radius * 0.38,
+            y: fish.y + tailWagY + (nextFxRand(st) - 0.5) * fish.radius * 0.45,
+            vx: -fish.dir * (10 + nextFxRand(st) * 18),
+            vy: -(28 + nextFxRand(st) * 36),
+            radius: cfg.radiusMin + nextFxRand(st) * (cfg.radiusMax - cfg.radiusMin),
+            age: 0,
+            duration: 0.95 + nextFxRand(st) * 0.85,
+            wobblePhase: nextFxRand(st) * Math.PI * 2,
+            wobbleFreq: 4.2 + nextFxRand(st) * 3.4,
+            wobbleAmp: 12 + nextFxRand(st) * 14,
+            tint:
+              fish.species === 'leviathan_carp' && n % 2 === 1
+                ? 'emerald'
+                : cfg.tint,
+          });
+        }
+      } else {
+        st.fishEmitCooldown.set(fish.uid, nextCd);
+      }
+    }
+    if (st.fishEmitCooldown.size > 56) {
+      const aliveUids = new Set(engine.fishList.map((f) => f.uid));
+      for (const uid of st.fishEmitCooldown.keys()) {
+        if (!aliveUids.has(uid)) st.fishEmitCooldown.delete(uid);
+      }
+    }
+  }
+
+  // Advance emerald-gold spell-net capture bursts
+  for (let i = st.captureBursts.length - 1; i >= 0; i--) {
+    const burst = st.captureBursts[i];
+    burst.age += clampedDt;
+    if (burst.age >= burst.duration) {
+      st.captureBursts.splice(i, 1);
+    }
+  }
+}
+
+export function computeCreatureSwimKinematics(
+  fish: SwimmingFish,
+  frozen: boolean,
+  reducedMotion = false
+): {
+  bankTilt: number;
+  speedNorm: number;
+  motionScale: number;
+} {
+  const vyApprox = Math.cos(fish.wavePhase) * fish.waveAmp * fish.waveFreq;
+  const vxApprox = Math.max(40, fish.speed);
+  const rawBank = Math.atan2(vyApprox, vxApprox) * 0.88;
+  const chillDamp = frozen ? 0.14 : (fish.chillTimer ?? 0) > 0 ? 0.45 : 1.0;
+  const motionScale = (reducedMotion ? 0.28 : 1.0) * chillDamp;
+  const bankTilt = Math.max(-0.24, Math.min(0.24, rawBank)) * (frozen ? 0.35 : 1.0);
+  const speedNorm = Math.max(0.55, Math.min(1.55, fish.speed / 105));
+  return { bankTilt, speedNorm, motionScale };
+}
+
 export function drawFishShooterBackdrop(
   host: PuzzleArcadeRenderHost,
   ctx: CanvasRenderingContext2D,
@@ -95,25 +373,95 @@ export function drawFishShooterBackdrop(
     }
   }
 
-  const now = performance.now() * 0.001;
+  const reducedMotion = isReducedMotionPreferred();
+  const now = performance.now() * 0.001 * (reducedMotion ? 0.25 : 1.0);
 
-  // Shimmering Scottish Black Lake emerald-moonlight shafts
-  for (let i = 0; i < 4; i++) {
-    const sway = Math.sin(now * 0.65 + i * 1.55) * 26;
-    const topX = virtW * (0.16 + i * 0.22) + sway;
-    const grad = ctx.createLinearGradient(topX, 0, topX + 34, virtH * 0.84);
-    grad.addColorStop(0, 'rgba(110, 231, 183, 0.12)');
-    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
+  // Ambient Underwater Caustic Sunbeams & Surface Refraction Ripples from the Black Lake surface
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Upper surface undulating caustic ribbon band
+  for (let band = 0; band < 2; band++) {
+    const bandY = 10 + band * 14;
+    const amp = band === 0 ? 5.5 : 4.0;
+    const freq = band === 0 ? 0.018 : 0.026;
+    const speed = band === 0 ? 1.15 : -0.85;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let x = 0; x <= virtW; x += 28) {
+      const wy =
+        bandY +
+        Math.sin(x * freq + now * speed + band * 1.4) * amp +
+        Math.cos(x * freq * 1.6 - now * 0.7) * (amp * 0.45);
+      ctx.lineTo(x, wy);
+    }
+    ctx.lineTo(virtW, 0);
+    ctx.closePath();
+    const surfGrad = ctx.createLinearGradient(0, 0, 0, bandY + amp + 14);
+    surfGrad.addColorStop(
+      0,
+      band === 0 ? 'rgba(167, 243, 208, 0.14)' : 'rgba(186, 230, 253, 0.10)'
+    );
+    surfGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = surfGrad;
+    ctx.fill();
+  }
+
+  // 6 drifting angled Black Lake caustic sunbeam shafts (3 soft broad rays + 3 shimmering fine caustics)
+  for (let i = 0; i < 6; i++) {
+    const isFine = i >= 3;
+    const laneIdx = i % 3;
+    const drift = Math.sin(now * (isFine ? 0.58 : 0.36) + i * 1.45) * (isFine ? 34 : 26);
+    const shimmer = 0.68 + 0.32 * Math.sin(now * (isFine ? 1.85 : 1.05) + i * 2.1);
+    const topX = virtW * (isFine ? 0.2 + laneIdx * 0.29 : 0.14 + laneIdx * 0.33) + drift;
+    const topHalfW = (isFine ? 11 : 26) * (0.85 + 0.18 * Math.cos(now * 0.9 + i));
+    const slantX = virtW * (isFine ? 0.11 : 0.14);
+    const bottomHalfW = isFine ? 42 : 84;
+    const rayH = virtH * (isFine ? 0.78 : 0.9);
+
+    const grad = ctx.createLinearGradient(topX, 0, topX + slantX * 0.65, rayH);
+    grad.addColorStop(
+      0,
+      isFine
+        ? `rgba(254, 249, 195, ${(0.095 * shimmer).toFixed(3)})`
+        : `rgba(110, 231, 183, ${(0.115 * shimmer).toFixed(3)})`
+    );
+    grad.addColorStop(
+      0.42,
+      isFine
+        ? `rgba(110, 231, 183, ${(0.055 * shimmer).toFixed(3)})`
+        : `rgba(56, 189, 248, ${(0.055 * shimmer).toFixed(3)})`
+    );
     grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(topX - 22, 0);
-    ctx.lineTo(topX + 22, 0);
-    ctx.lineTo(topX + 74, virtH * 0.85);
-    ctx.lineTo(topX - 64, virtH * 0.85);
+    ctx.moveTo(topX - topHalfW, 0);
+    ctx.lineTo(topX + topHalfW, 0);
+    ctx.lineTo(topX + slantX + bottomHalfW, rayH);
+    ctx.lineTo(topX + slantX - bottomHalfW, rayH);
     ctx.closePath();
     ctx.fill();
   }
+
+  // Luminous underwater caustic dust/plankton motes drifting inside the shafts
+  for (let m = 0; m < 14; m++) {
+    const mx =
+      ((virtW * (0.08 + ((m * 67) % 85) / 100) + now * (4.5 + (m % 3) * 2.2) + Math.sin(now * 0.9 + m) * 14) %
+        (virtW + 24)) -
+      12;
+    const my =
+      virtH * (0.1 + ((m * 43) % 66) / 100) + Math.sin(now * (0.75 + (m % 4) * 0.2) + m * 1.3) * 10;
+    const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now * 1.6 + m * 0.9));
+    const mr = 1.1 + (m % 3) * 0.65;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle =
+      m % 3 === 0
+        ? `rgba(254, 240, 138, ${(0.34 * twinkle).toFixed(3)})`
+        : `rgba(167, 243, 208, ${(0.36 * twinkle).toFixed(3)})`;
+    ctx.fill();
+  }
+  ctx.restore();
 
   // Swaying foreground Cỏ Mang Cá (Gillyweed) fronds on left & right lakebed corners
   const kelpAnchors = [0.04, 0.085, 0.915, 0.96];
@@ -130,7 +478,7 @@ export function drawFishShooterBackdrop(
     ctx.stroke();
   }
 
-  // Rising Bubble-Head Charm (Bùa Đầu Bong Bóng) magical bubbles
+  // Rising Bubble-Head Charm (Bùa Đầu Bong Bóng) ambient background bubbles
   for (let i = 0; i < 12; i++) {
     const prog = (now * (0.11 + (i % 4) * 0.032) + i * 0.19) % 1;
     const bx = virtW * (0.07 + ((i * 83) % 86) / 100) + Math.sin(now * 1.9 + i) * 7;
@@ -414,23 +762,117 @@ export function drawFishEntity(
       ctx.fill();
     }
 
-    const swimTilt = Math.sin(fish.tailPhase) * 0.082;
-    const squash = 1 + Math.sin(fish.tailPhase * 1.35) * 0.032;
-    ctx.save();
-    ctx.rotate(swimTilt);
-    ctx.scale(squash, 2 - squash);
-    const dSz = r * sizeMult;
-    ctx.drawImage(
-      atlas,
-      cellCol * 256,
-      cellRow * 256,
-      256,
-      256,
-      -dSz * 0.5,
-      -dSz * 0.5,
-      dSz,
-      dSz
+    const reducedMotion = isReducedMotionPreferred();
+    const { bankTilt, speedNorm, motionScale } = computeCreatureSwimKinematics(
+      fish,
+      frozen,
+      reducedMotion
     );
+    const profile = CREATURE_SWIM_PROFILES[fish.species];
+    const dSz = r * sizeMult;
+    const swimBob = Math.sin(fish.tailPhase * 0.72) * 0.036 * motionScale;
+    const breathWave = Math.sin(fish.tailPhase * 1.15) * profile.breathAmp * motionScale;
+    const sx =
+      profile.breathAxis === 'y'
+        ? 1 - breathWave * 0.35
+        : profile.breathAxis === 'bell'
+          ? 1 + breathWave * 0.35
+          : 1 + breathWave;
+    const sy =
+      profile.breathAxis === 'y'
+        ? 1 + breathWave
+        : profile.breathAxis === 'bell'
+          ? 1 - breathWave * 0.45
+          : 1 - breathWave * 0.85;
+
+    ctx.save();
+    ctx.rotate(bankTilt + swimBob);
+    ctx.scale(sx, sy);
+
+    const cellX = cellCol * 256;
+    const cellY = cellRow * 256;
+    const strips = profile.strips;
+    const speedAmpScale = (0.72 + speedNorm * 0.28) * motionScale;
+    const phase = fish.tailPhase;
+
+    if (profile.axis === 'x') {
+      // C0-continuous vertical-slice sinusoidal body-undulation & tail-wag (tail u=0 -> head u=1)
+      const stripSrcW = 256 / strips;
+      const stripDstW = dSz / strips;
+      const dispAt = (u: number): number => {
+        const distFromHead = Math.max(0, 1 - u);
+        const weight = Math.pow(distFromHead, profile.headPinPower);
+        return Math.sin(phase - distFromHead * profile.waveK) * dSz * profile.waveAmp * weight * speedAmpScale;
+      };
+      for (let i = 0; i < strips; i++) {
+        const u0 = i / strips;
+        const u1 = (i + 1) / strips;
+        const y0 = dispAt(u0);
+        const y1 = dispAt(u1);
+        const yMid = (y0 + y1) * 0.5;
+        const xMid = -dSz * 0.5 + (i + 0.5) * stripDstW;
+        const slope = (y1 - y0) / Math.max(1, stripDstW);
+        const overlapSrc = i < strips - 1 ? 1.5 : 0;
+        const overlapDst = (overlapSrc / 256) * dSz;
+
+        ctx.save();
+        ctx.translate(xMid, yMid);
+        ctx.transform(1, slope, 0, 1, 0, 0);
+        ctx.drawImage(
+          atlas,
+          cellX + i * stripSrcW,
+          cellY,
+          stripSrcW + overlapSrc,
+          256,
+          -stripDstW * 0.5,
+          -dSz * 0.5,
+          stripDstW + overlapDst,
+          dSz
+        );
+        ctx.restore();
+      }
+    } else {
+      // C0-continuous horizontal-slice wave flutter (head/bell u=0 -> tail/tentacles u=1)
+      const stripSrcH = 256 / strips;
+      const stripDstH = dSz / strips;
+      const dispAt = (u: number): number => {
+        const distFromTop = Math.max(0, u);
+        const weight = Math.pow(distFromTop, profile.headPinPower);
+        return Math.sin(phase - distFromTop * profile.waveK) * dSz * profile.waveAmp * weight * speedAmpScale;
+      };
+      for (let i = 0; i < strips; i++) {
+        const u0 = i / strips;
+        const u1 = (i + 1) / strips;
+        const uMid = (u0 + u1) * 0.5;
+        const x0 = dispAt(u0);
+        const x1 = dispAt(u1);
+        const xMid = (x0 + x1) * 0.5;
+        const yMid = -dSz * 0.5 + (i + 0.5) * stripDstH;
+        const slope = (x1 - x0) / Math.max(1, stripDstH);
+        const bellScaleX =
+          profile.breathAxis === 'bell'
+            ? 1 + Math.sin(phase * 0.85) * 0.075 * (1 - uMid) * motionScale
+            : 1;
+        const overlapSrc = i < strips - 1 ? 1.5 : 0;
+        const overlapDst = (overlapSrc / 256) * dSz;
+
+        ctx.save();
+        ctx.translate(xMid, yMid);
+        ctx.transform(bellScaleX, 0, slope, 1, 0, 0);
+        ctx.drawImage(
+          atlas,
+          cellX,
+          cellY + i * stripSrcH,
+          256,
+          stripSrcH + overlapSrc,
+          -dSz * 0.5,
+          -stripDstH * 0.5,
+          dSz,
+          stripDstH + overlapDst
+        );
+        ctx.restore();
+      }
+    }
     ctx.restore();
 
     if (fish.hitFlash > 0) {
@@ -1028,6 +1470,237 @@ export function drawFishAmmoDrop(
   ctx.restore();
 }
 
+function drawFishTrailBubbles(
+  ctx: CanvasRenderingContext2D,
+  fx: FishSceneFxState,
+  toX: (ax: number) => number,
+  toY: (ay: number) => number,
+  unitScale: number
+): void {
+  if (fx.trailBubbles.length === 0) return;
+  ctx.save();
+  for (const b of fx.trailBubbles) {
+    const t = Math.min(1, b.age / Math.max(0.05, b.duration));
+    const fadeIn = Math.min(1, t * 5);
+    const fadeOut = Math.max(0, 1 - Math.max(0, (t - 0.55) / 0.45));
+    const alpha = fadeIn * fadeOut * 0.72;
+    if (alpha <= 0.02) continue;
+
+    const bx = toX(b.x);
+    const by = toY(b.y);
+    const rad = Math.max(1.3, b.radius * (0.85 + t * 0.32) * unitScale);
+
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(bx, by, rad, 0, Math.PI * 2);
+    ctx.fillStyle =
+      b.tint === 'gold'
+        ? 'rgba(254, 240, 138, 0.22)'
+        : b.tint === 'emerald'
+          ? 'rgba(110, 231, 183, 0.22)'
+          : b.tint === 'pearl'
+            ? 'rgba(224, 242, 254, 0.24)'
+            : 'rgba(125, 211, 252, 0.20)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(0.85, 1.15 * unitScale);
+    ctx.strokeStyle =
+      b.tint === 'gold'
+        ? 'rgba(253, 224, 71, 0.72)'
+        : b.tint === 'emerald'
+          ? 'rgba(52, 211, 153, 0.74)'
+          : b.tint === 'pearl'
+            ? 'rgba(224, 242, 254, 0.76)'
+            : 'rgba(165, 243, 252, 0.70)';
+    ctx.stroke();
+
+    // Specular highlight dot on top-left of bubble
+    if (rad >= 2.1) {
+      ctx.beginPath();
+      ctx.arc(bx - rad * 0.32, by - rad * 0.32, Math.max(0.65, rad * 0.24), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawFishCaptureBursts(
+  ctx: CanvasRenderingContext2D,
+  fx: FishSceneFxState,
+  toX: (ax: number) => number,
+  toY: (ay: number) => number,
+  unitScale: number
+): void {
+  if (fx.captureBursts.length === 0) return;
+  ctx.save();
+  for (const burst of fx.captureBursts) {
+    const t = Math.min(1, burst.age / Math.max(0.1, burst.duration));
+    const cx = toX(burst.x);
+    const cy = toY(burst.y);
+    const easeOut = 1 - Math.pow(1 - t, 2.5);
+    const netR = burst.radius * (0.42 + easeOut * 0.96) * unitScale;
+    const netAlpha =
+      t < 0.18 ? t / 0.18 : Math.max(0, Math.pow(1 - (t - 0.18) / 0.82, 1.25));
+
+    // A. Initial Radiant Emerald-Gold Impact Flash Halo
+    if (t < 0.42) {
+      const flashAlpha = Math.max(0, 1 - t / 0.42);
+      const flashR = netR * (0.82 + t * 0.7);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = flashAlpha * 0.75;
+      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, flashR);
+      halo.addColorStop(0, '#fef9c3');
+      halo.addColorStop(0.35, 'rgba(52, 211, 153, 0.65)');
+      halo.addColorStop(0.72, 'rgba(250, 204, 21, 0.22)');
+      halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // B. Expanding Sparkling Emerald-Gold Magical Rune Net Mesh
+    if (netAlpha > 0.02) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(burst.seed + t * 0.58);
+      ctx.globalAlpha = netAlpha;
+
+      const spokes = 8;
+      const innerR = netR * 0.54;
+      const midR = netR * 0.78;
+
+      // Woven curved emerald diamond lattice
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.86)';
+      ctx.lineWidth = Math.max(1.1, 1.65 * unitScale);
+      for (let s = 0; s < spokes; s++) {
+        const a0 = (Math.PI * 2 * s) / spokes;
+        const a1 = (Math.PI * 2 * (s + 1)) / spokes;
+        const aMid = (a0 + a1) * 0.5;
+
+        // Radial strand from center out to enchanted perimeter
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * innerR * 0.34, Math.sin(a0) * innerR * 0.34);
+        ctx.lineTo(Math.cos(a0) * netR, Math.sin(a0) * netR);
+        ctx.stroke();
+
+        // Outer scalloped net mesh chord
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * netR, Math.sin(a0) * netR);
+        ctx.quadraticCurveTo(
+          Math.cos(aMid) * midR * 1.04,
+          Math.sin(aMid) * midR * 1.04,
+          Math.cos(a1) * netR,
+          Math.sin(a1) * netR
+        );
+        ctx.stroke();
+
+        // Cross-woven diamond mesh chord connecting inner ring to neighboring outer node
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        ctx.lineTo(Math.cos(aMid) * netR * 0.92, Math.sin(aMid) * netR * 0.92);
+        ctx.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+        ctx.stroke();
+      }
+
+      // Golden enchanted outer rune ring & inner emerald binding circle
+      ctx.beginPath();
+      ctx.arc(0, 0, netR, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = Math.max(1.5, 2.2 * unitScale);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+      ctx.lineWidth = Math.max(1.0, 1.3 * unitScale);
+      ctx.stroke();
+
+      // Golden rune knot beads & sparkling 4-point stars on alternating vertices
+      for (let s = 0; s < spokes; s++) {
+        const ang = (Math.PI * 2 * s) / spokes;
+        const vx = Math.cos(ang) * netR;
+        const vy = Math.sin(ang) * netR;
+        if (s % 2 === 0) {
+          ctx.fillStyle = '#fef9c3';
+          drawFourPointStar(
+            ctx,
+            vx,
+            vy,
+            Math.max(3.6, 5.8 * unitScale * (1 - t * 0.35)),
+            Math.max(1.3, 2.0 * unitScale)
+          );
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(vx, vy, Math.max(1.6, 2.4 * unitScale), 0, Math.PI * 2);
+          ctx.fillStyle = '#34d399';
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // C. Radiant Emerald-Gold Bubble Pop Ring
+    for (const bp of burst.bubbles) {
+      const dist = bp.speed * easeOut * burst.duration * 0.92;
+      const bx = cx + Math.cos(bp.angle) * dist * unitScale;
+      const by = cy + (Math.sin(bp.angle) * dist - bp.riseSpeed * t * burst.duration) * unitScale;
+      const bRad = Math.max(1.5, bp.radius * (0.75 + t * 0.55) * unitScale);
+      const col =
+        bp.tint === 'gold' ? '#fde047' : bp.tint === 'emerald' ? '#34d399' : '#67e8f9';
+
+      if (t < bp.popFrac) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 0.88 * (1 - t * 0.35));
+        ctx.beginPath();
+        ctx.arc(bx, by, bRad, 0, Math.PI * 2);
+        ctx.fillStyle =
+          bp.tint === 'gold'
+            ? 'rgba(254, 240, 138, 0.28)'
+            : bp.tint === 'emerald'
+              ? 'rgba(52, 211, 153, 0.28)'
+              : 'rgba(103, 232, 249, 0.26)';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, 1.35 * unitScale);
+        ctx.strokeStyle = col;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bx - bRad * 0.32, by - bRad * 0.32, Math.max(0.7, bRad * 0.26), 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      } else if (t < bp.popFrac + 0.24) {
+        // Crisp radiant bubble pop ring + tiny burst flecks
+        const popT = (t - bp.popFrac) / 0.24;
+        const popR = bRad * (1.05 + popT * 1.15);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - popT);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(0.9, 1.5 * unitScale * (1 - popT * 0.5));
+        ctx.beginPath();
+        ctx.arc(bx, by, popR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let f = 0; f < 3; f++) {
+          const fa = bp.angle + f * ((Math.PI * 2) / 3) + popT * 0.4;
+          const fx2 = bx + Math.cos(fa) * popR * 1.15;
+          const fy2 = by + Math.sin(fa) * popR * 1.15;
+          ctx.beginPath();
+          ctx.arc(fx2, fy2, Math.max(0.8, 1.4 * unitScale * (1 - popT)), 0, Math.PI * 2);
+          ctx.fillStyle = '#fef9c3';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 export function drawFishShooterScene(
   host: PuzzleArcadeRenderHost,
   ctx: CanvasRenderingContext2D,
@@ -1041,6 +1714,12 @@ export function drawFishShooterScene(
   const toX = (ax: number) => vp.offsetX + ax * vp.scaleX;
   const toY = (ay: number) => vp.offsetY + ay * vp.scaleY;
 
+  const fx = getFishSceneFxState(engine);
+  if (fx.lastStepSec < 0 || nowSec - fx.lastStepSec > 0.03) {
+    const fallbackDt = fx.lastStepSec < 0 ? 0.016 : Math.min(0.05, Math.max(0, nowSec - fx.lastStepSec));
+    stepFishShooterFx(engine, fallbackDt, nowSec);
+  }
+
   const wardX = toX(6);
   const wardY = toY(6);
   const wardW = (engine.arenaW - 12) * vp.scaleX;
@@ -1050,6 +1729,9 @@ export function drawFishShooterScene(
   ctx.save();
   drawRoundedRect(ctx, wardX, wardY, wardW, wardH, 12);
   ctx.clip();
+
+  // 0. Rising Bubble Trails behind fast/rare Black Lake creatures (Kelpie, Giant Squid, Plimpy)
+  drawFishTrailBubbles(ctx, fx, toX, toY, vp.unitScale);
 
   // 1. Swimming Black Lake Magical Creatures
   const frozen = engine.freezeTimer > 0;
@@ -1167,6 +1849,9 @@ export function drawFishShooterScene(
     }
     ctx.restore();
   }
+
+  // 2A. Sparkling Emerald-Gold Spell-Net Capture Bursts (woven rune net + radiant bubble pop)
+  drawFishCaptureBursts(ctx, fx, toX, toY, vp.unitScale);
 
   // 2B. Crackling Chain-Lightning Arcs jumping across sea creatures
   for (const arc of engine.lightningArcs) {
@@ -1690,19 +2375,55 @@ export function drawFishShooterScene(
   ctx.fillText(pedLabel, tx, badgeY + badgeH * 0.5);
   ctx.restore();
 
-  // 7. Floating "+Points" Catch Popups
+  // 7. Floating "+Points" Catch Popups with radiant emerald-gold score flash & pop-in bounce
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const pop of engine.popups) {
-    const alpha = Math.max(0, 1 - pop.age / pop.duration);
+    const t = Math.min(1, pop.age / Math.max(0.05, pop.duration));
+    const alpha = Math.max(0, 1 - Math.pow(t, 1.45));
+    const px = toX(pop.x);
+    const py = toY(pop.y);
+    const popScale =
+      t < 0.14
+        ? 0.62 + (t / 0.14) * 0.54
+        : t < 0.3
+          ? 1.16 - ((t - 0.14) / 0.16) * 0.16
+          : 1.0;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(popScale, popScale);
     ctx.globalAlpha = alpha;
+
+    // Luminous emerald-gold flash flare behind fresh capture score popup
+    if (t < 0.38) {
+      const flareAlpha = (1 - t / 0.38) * 0.55;
+      const flareR = 24 * vp.unitScale * (0.7 + t * 1.1);
+      const flareGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, flareR);
+      flareGrad.addColorStop(0, `rgba(254, 240, 138, ${flareAlpha.toFixed(3)})`);
+      flareGrad.addColorStop(0.55, `rgba(52, 211, 153, ${(flareAlpha * 0.55).toFixed(3)})`);
+      flareGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = flareGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, flareR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny sparkling twin stars beside high-value catch text
+      ctx.fillStyle = '#fef9c3';
+      drawFourPointStar(ctx, -20 * vp.unitScale, -4, 3.8 * (1 - t), 1.3 * (1 - t));
+      ctx.fill();
+      drawFourPointStar(ctx, 20 * vp.unitScale, 3, 3.2 * (1 - t), 1.1 * (1 - t));
+      ctx.fill();
+    }
+
     ctx.font = '800 13px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.lineWidth = 3;
-    ctx.strokeText(pop.text, toX(pop.x), toY(pop.y));
+    ctx.strokeStyle = 'rgba(6, 28, 36, 0.90)';
+    ctx.lineWidth = 3.2;
+    ctx.strokeText(pop.text, 0, 0);
     ctx.fillStyle = pop.color;
-    ctx.fillText(pop.text, toX(pop.x), toY(pop.y));
+    ctx.fillText(pop.text, 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 }
