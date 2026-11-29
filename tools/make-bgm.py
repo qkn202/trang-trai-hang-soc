@@ -113,48 +113,69 @@ def _bandpass_noise(length: int, f_lo: float, f_hi: float, seed: int) -> np.ndar
 
 # ---------------------------------------------------------------- instruments
 
+def _smooth_ends(sig: np.ndarray, fade_in_samples: int = 64, fade_out_samples: int = 512) -> np.ndarray:
+    """Applies click-free linear/cosine onset and tail release fades."""
+    fi = min(fade_in_samples, len(sig) // 4)
+    if fi > 1:
+        sig[:fi] *= np.linspace(0.0, 1.0, fi)
+    fo = min(fade_out_samples, len(sig) // 3)
+    if fo > 1:
+        sig[-fo:] *= 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo)))
+    return sig
+
+
 def render_celesta(midi: float, dur: float) -> np.ndarray:
-    """Felt-hammer celesta: warm tine partials + subtle felt mallet onset."""
+    """Felt-hammer Mustel celesta: warm tine partials, wooden resonator box & soft felt mallet onset."""
     f = midi_to_hz(midi)
-    partials = [(1.0, 1.0, 1.0), (2.0, 0.38, 0.62), (3.01, 0.19, 0.42),
-                (4.18, 0.09, 0.26), (5.43, 0.04, 0.16)]
+    # Softened upper tine partials for silky warmth without phone-speaker shrillness
+    partials = [(1.0, 1.0, 1.0), (2.0, 0.36, 0.60), (3.01, 0.14, 0.36),
+                (4.18, 0.055, 0.22), (5.43, 0.022, 0.13)]
     total = int((dur + 2.2) * SR)
     out = np.zeros(total)
     t = np.arange(total) / SR
     for mult, amp, decay_scale in partials:
         fq = f * mult
-        if fq > SR * 0.44:
+        if fq > SR * 0.42:
             continue
         decay = min(2.4, dur * 0.9 + 0.5) * decay_scale
-        env = np.exp(-t / max(0.05, decay)) * (1.0 - np.exp(-t / 0.0045))
+        env = np.exp(-t / max(0.05, decay)) * (1.0 - np.exp(-t / 0.0052))
         out += amp * np.sin(2 * np.pi * fq * t) * env
-    # Soft felt hammer thud (2.5ms)
-    hammer = _bandpass_noise(total, 650.0, 2200.0, int(midi * 17)) * np.exp(-t / 0.008) * 0.09
-    out += hammer
-    fade = min(64, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
-    return out
+    # Warm wooden resonator cabinet body (subtle sub-octave warmth + 225 Hz spruce chamber)
+    if f >= 360.0:
+        sub_env = np.exp(-t / 0.28) * (1.0 - np.exp(-t / 0.007))
+        out += 0.13 * np.sin(2 * np.pi * (f * 0.5) * t) * sub_env
+    box = 0.065 * np.sin(2 * np.pi * 225.0 * t) * np.exp(-t / 0.085) * (1.0 - np.exp(-t / 0.004))
+    # Soft warm felt hammer thud (320-1450 Hz)
+    hammer = _bandpass_noise(total, 320.0, 1450.0, int(midi * 17)) * np.exp(-t / 0.010) * 0.08
+    out += box + hammer
+    return _smooth_ends(out, 72, 640)
 
 
 def render_harp(midi: float, dur: float) -> np.ndarray:
-    """Plucked concert harp string + wooden soundboard body resonance."""
+    """Plucked concert harp string with per-harmonic physical damping & dual spruce soundboard warmth."""
     f = midi_to_hz(midi)
-    total = int((dur + 1.0) * SR)
+    total = int((dur + 1.15) * SR)
     t = np.arange(total) / SR
     out = np.zeros(total)
+    onset = 1.0 - np.exp(-t / 0.0036)
+    base_decay = max(0.42, min(0.88, dur * 0.65 + 0.36))
     for k in range(1, 9):
         fq = f * k
-        if fq > SR * 0.44:
+        if fq > SR * 0.42:
             continue
-        amp = 1.0 / (k ** 1.38)
-        out += amp * np.sin(2 * np.pi * fq * t + k * 0.28)
-    # Warm wooden box resonance near 215 Hz on pluck onset
-    body = 0.16 * np.sin(2 * np.pi * 215.0 * t) * np.exp(-t / 0.075)
-    env = np.exp(-t / 0.46) * (1.0 - np.exp(-t / 0.003))
-    out = out * env + body * (1.0 - np.exp(-t / 0.002))
-    fade = min(64, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
-    return out
+        amp = 1.0 / (k ** 1.50)
+        # Upper harp harmonics damp naturally faster than the warm fundamental
+        dec_k = base_decay / (1.0 + 0.34 * (k - 1))
+        out += amp * np.sin(2 * np.pi * fq * t + k * 0.28) * np.exp(-t / dec_k)
+    out *= onset
+    # Dual spruce soundboard body resonances (196 Hz Helmholtz air + 372 Hz wood plate) + warm fingertip pluck
+    body = (
+        0.18 * np.sin(2 * np.pi * 196.0 * t) * np.exp(-t / 0.095)
+        + 0.09 * np.sin(2 * np.pi * 372.0 * t) * np.exp(-t / 0.055)
+    ) * (1.0 - np.exp(-t / 0.0025))
+    pluck = _bandpass_noise(total, 240.0, 1280.0, int(midi * 41)) * np.exp(-t / 0.008) * 0.055
+    out = out + body + pluck
+    return _smooth_ends(out, 72, 540)
 
 
 def render_cello(midi: float, dur: float) -> np.ndarray:
@@ -168,16 +189,14 @@ def render_cello(midi: float, dur: float) -> np.ndarray:
     out = np.zeros(total)
     for k in range(1, 10):
         fq = f * k
-        if fq > SR * 0.44:
+        if fq > SR * 0.42:
             break
-        amp = 1.0 / (k ** 1.62)
+        amp = 1.0 / (k ** 1.66)
         out += amp * np.sin(k * phase)
     env = adsr(total, 0.10, 0.26, 0.74, 0.32)
-    rosin = _bandpass_noise(total, 420.0, 1600.0, int(midi * 23)) * np.exp(-t / 0.05) * 0.04
+    rosin = _bandpass_noise(total, 360.0, 1350.0, int(midi * 23)) * np.exp(-t / 0.05) * 0.036
     out = out * env + rosin * env
-    fade = min(180, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
-    return out
+    return _smooth_ends(out, 180, 480)
 
 
 def render_wood_flute(midi: float, dur: float) -> np.ndarray:
@@ -185,22 +204,20 @@ def render_wood_flute(midi: float, dur: float) -> np.ndarray:
     f = midi_to_hz(midi)
     total = int((dur + 0.30) * SR)
     t = np.arange(total) / SR
-    vib_amt = np.clip((t - 0.16) / 0.22, 0.0, 1.0) * 0.0055
+    vib_amt = np.clip((t - 0.16) / 0.22, 0.0, 1.0) * 0.0052
     inst_f = f * (1.0 + vib_amt * np.sin(2 * np.pi * 5.3 * t))
     phase = 2 * np.pi * np.cumsum(inst_f) / SR
-    harmonics = [(1, 1.0), (2, 0.44), (3, 0.20), (4, 0.07)]
+    harmonics = [(1, 1.0), (2, 0.42), (3, 0.17), (4, 0.055)]
     tone = np.zeros(total)
     for k, amp in harmonics:
-        if f * k < SR * 0.44:
+        if f * k < SR * 0.42:
             tone += amp * np.sin(k * phase)
-    breath_env = np.exp(-t / 0.045) * (1.0 - np.exp(-t / 0.006))
-    breath = _bandpass_noise(total, max(350.0, f * 0.8), min(5200.0, f * 4.5), int(midi * 31)) * breath_env * 0.22
-    sustained_air = _bandpass_noise(total, f * 1.2, min(4800.0, f * 3.8), int(midi * 37)) * 0.032
+    breath_env = np.exp(-t / 0.048) * (1.0 - np.exp(-t / 0.007))
+    breath = _bandpass_noise(total, max(320.0, f * 0.8), min(3400.0, f * 3.6), int(midi * 31)) * breath_env * 0.18
+    sustained_air = _bandpass_noise(total, f * 1.1, min(3200.0, f * 3.0), int(midi * 37)) * 0.024
     env = adsr(total, 0.068, 0.14, 0.78, 0.22)
     out = (tone + sustained_air) * env + breath
-    fade = min(120, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
-    return out
+    return _smooth_ends(out, 120, 420)
 
 
 def render_warm_strings(tones_midi: list[float], dur: float) -> np.ndarray:
@@ -217,42 +234,49 @@ def render_warm_strings(tones_midi: list[float], dur: float) -> np.ndarray:
             ph = 2 * np.pi * np.cumsum(f * vib) / SR
             voice = np.zeros(total)
             for k in range(1, 7):
-                if f * k < SR * 0.42:
-                    voice += (1.0 / (k ** 1.85)) * np.sin(k * ph + d_idx * 0.6)
+                if f * k < SR * 0.40:
+                    voice += (1.0 / (k ** 1.92)) * np.sin(k * ph + d_idx * 0.6)
             out += voice
     out /= max(1.0, len(tones_midi) * 2.0)
     env = adsr(total, 0.30, 0.25, 0.72, 0.50)
     out *= env
-    fade = min(220, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
-    return out
+    return _smooth_ends(out, 220, 520)
 
 
 def render_bell(midi: float, dur: float, gain: float = 1.0) -> np.ndarray:
-    """Soft mallet bell for phrasing sparkle."""
+    """Soft felt-mallet bell for gentle phrasing sparkle."""
     f = midi_to_hz(midi)
     total = int((dur + 1.4) * SR)
     t = np.arange(total) / SR
     out = np.zeros(total)
-    for mult, amp, dec in [(1.0, 1.0, 1.0), (2.76, 0.26, 0.6), (5.4, 0.09, 0.35)]:
-        if f * mult < SR * 0.45:
-            out += amp * np.sin(2 * np.pi * f * mult * t) * np.exp(-t / (1.1 * dec))
-    out *= (1.0 - np.exp(-t / 0.002))
-    fade = min(64, len(out))
-    out[:fade] *= np.linspace(0, 1, fade)
+    for mult, amp, dec in [(1.0, 1.0, 1.0), (2.76, 0.20, 0.52), (5.4, 0.045, 0.26)]:
+        if f * mult < SR * 0.42:
+            out += amp * np.sin(2 * np.pi * f * mult * t) * np.exp(-t / (1.05 * dec))
+    out *= (1.0 - np.exp(-t / 0.0032))
+    mallet = _bandpass_noise(total, 400.0, 1650.0, int(midi * 53)) * np.exp(-t / 0.007) * 0.05
+    out = _smooth_ends(out + mallet, 72, 540)
     return out * gain
 
 
-# ---------------------------------------------------------------- stereo reverb
+# ---------------------------------------------------------------- stereo reverb & warm mastering
+
+def _damp_ir_warm(ir: np.ndarray, cutoff_hz: float = 3600.0) -> np.ndarray:
+    """Applies cozy wooden-chamber high-frequency air absorption to hall reverb IR."""
+    spec = np.fft.rfft(ir)
+    freqs = np.fft.rfftfreq(len(ir), 1.0 / SR)
+    lp = 1.0 / np.sqrt(1.0 + (freqs / cutoff_hz) ** 4)
+    warm = 1.0 + 0.12 * np.exp(-0.5 * ((freqs - 240.0) / 140.0) ** 2)
+    return np.fft.irfft(spec * lp * warm, n=len(ir))
+
 
 def make_ir_pair(seconds: float = 1.9, decay: float = 3.2) -> tuple[np.ndarray, np.ndarray]:
-    """Decorrelated L/R hall impulse responses with warm early reflections."""
+    """Decorrelated L/R warm wooden-chamber hall impulse responses with early reflections."""
     n_s = int(seconds * SR)
     t = np.arange(n_s) / SR
     rng_l = np.random.default_rng(7)
     rng_r = np.random.default_rng(19)
-    ir_l = rng_l.normal(0, 1, n_s) * np.exp(-t * decay)
-    ir_r = rng_r.normal(0, 1, n_s) * np.exp(-t * decay)
+    ir_l = _damp_ir_warm(rng_l.normal(0, 1, n_s) * np.exp(-t * decay), 3600.0)
+    ir_r = _damp_ir_warm(rng_r.normal(0, 1, n_s) * np.exp(-t * decay), 3600.0)
     for delay_ms, g in [(17, 0.42), (29, 0.31), (43, 0.24), (67, 0.16)]:
         dl = int(delay_ms * SR / 1000)
         dr = int((delay_ms + 3.5) * SR / 1000)
@@ -286,14 +310,83 @@ def circular_reverb_stereo(
     return dry_l * (1.0 - mix) + room_l * mix, dry_r * (1.0 - mix) + room_r * mix
 
 
-def normalize_stereo(left: np.ndarray, right: np.ndarray, peak: float = 0.86) -> tuple[np.ndarray, np.ndarray]:
-    m = max(float(np.max(np.abs(left))), float(np.max(np.abs(right))))
-    if m < 1e-9:
-        return left, right
-    scale = peak / m
-    k = 1.05
-    nl = np.tanh(left * scale * k) / np.tanh(k)
-    nr = np.tanh(right * scale * k) / np.tanh(k)
+def _k_weighted_lufs(left: np.ndarray, right: np.ndarray) -> float:
+    """Frequency-domain K-weighted integrated loudness approximation (ITU-R BS.1770 / EBU R128)."""
+    n_s = len(left)
+    freqs = np.fft.rfftfreq(n_s, 1.0 / SR)
+    # Stage 1: +4 dB high-shelf above ~1681 Hz; Stage 2: RLB high-pass at ~38 Hz
+    f_safe = np.maximum(freqs, 1e-3)
+    rlb = 1.0 / np.sqrt(1.0 + (38.0 / f_safe) ** 4)
+    shelf_db = 4.0 / (1.0 + (1681.0 / f_safe) ** 2)
+    k_weight = rlb * (10.0 ** (shelf_db / 20.0))
+    k_weight[0] = 0.0
+    sl = np.fft.rfft(left) * k_weight
+    sr = np.fft.rfft(right) * k_weight
+    # Parseval energy for rfft (double interior bins)
+    weights = np.full(len(freqs), 2.0)
+    weights[0] = 1.0
+    if n_s % 2 == 0:
+        weights[-1] = 1.0
+    ms_l = float(np.sum(weights * (np.abs(sl) ** 2)) / (n_s * n_s))
+    ms_r = float(np.sum(weights * (np.abs(sr) ** 2)) / (n_s * n_s))
+    energy = max(1e-12, ms_l + ms_r)
+    return -0.691 + 10.0 * math.log10(energy)
+
+
+def _soft_knee_limit(sig: np.ndarray, knee: float = 0.68, ceiling: float = 0.835) -> np.ndarray:
+    """Transparent analog soft-knee limiter protecting headroom without squashing dynamics."""
+    mag = np.abs(sig)
+    span = max(1e-4, ceiling - knee)
+    excess = np.maximum(0.0, mag - knee)
+    limited_mag = np.where(mag <= knee, mag, knee + span * np.tanh(excess / span))
+    return np.sign(sig) * limited_mag
+
+
+def normalize_stereo(
+    left: np.ndarray,
+    right: np.ndarray,
+    target_lufs: float = -14.0,
+    peak_ceiling: float = 0.835,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Warm acoustic mastering chain (strictly circular FFT -> zero-click seamless loop boundaries):
+      1. DC kill + 28 Hz subsonic cleanup
+      2. Cozy wooden low-mid warmth (+1.8 dB @ 230 Hz)
+      3. Phone-speaker ear-comfort dip (-1.4 dB @ 3.15 kHz) + silky high-frequency roll-off (5.6 kHz)
+      4. Consistent K-weighted perceived loudness matching (-14.0 LUFS across all 5 moods)
+      5. Transparent soft-knee peak ceiling (<= -1.5 dBFS)
+    """
+    n_s = len(left)
+    freqs = np.fft.rfftfreq(n_s, 1.0 / SR)
+    f_safe = np.maximum(freqs, 1e-3)
+
+    # Smooth circular mastering EQ curve
+    hp = 1.0 / np.sqrt(1.0 + (28.0 / f_safe) ** 4)
+    warm_body_db = 1.8 * np.exp(-0.5 * ((freqs - 230.0) / 160.0) ** 2)
+    harsh_dip_db = -1.4 * np.exp(-0.5 * ((freqs - 3150.0) / 1100.0) ** 2)
+    hf_rolloff = 1.0 / np.sqrt(1.0 + (freqs / 5600.0) ** 4)
+    eq = hp * hf_rolloff * (10.0 ** ((warm_body_db + harsh_dip_db) / 20.0))
+    eq[0] = 0.0
+
+    nl = np.fft.irfft(np.fft.rfft(left) * eq, n=n_s)
+    nr = np.fft.irfft(np.fft.rfft(right) * eq, n=n_s)
+
+    # 2-pass perceived loudness calibration + transparent soft-knee headroom protection
+    for _ in range(2):
+        cur_lufs = _k_weighted_lufs(nl, nr)
+        gain_lin = 10.0 ** ((target_lufs - cur_lufs) / 20.0)
+        nl = _soft_knee_limit(nl * gain_lin, knee=0.68, ceiling=peak_ceiling)
+        nr = _soft_knee_limit(nr * gain_lin, knee=0.68, ceiling=peak_ceiling)
+
+    # 3.5 ms raised-cosine zero-crossing boundary taper guarantees zero click even on
+    # non-gapless mobile <audio loop> decoders without any audible dip.
+    taper = min(int(0.0035 * SR), n_s // 20)
+    if taper > 4:
+        ramp = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, taper)))
+        nl[:taper] *= ramp
+        nr[:taper] *= ramp
+        nl[-taper:] *= ramp[::-1]
+        nr[-taper:] *= ramp[::-1]
+
     return nl, nr
 
 
@@ -711,16 +804,23 @@ def main():
     for name, builder in TRACKS.items():
         print(f"  rendering stereo {name} ...")
         left, right = builder()
-        left, right = normalize_stereo(left, right)
+        left, right = normalize_stereo(left, right, target_lufs=-14.0, peak_ceiling=0.835)
+        lufs_est = _k_weighted_lufs(left, right)
+        peak_lin = max(float(np.max(np.abs(left))), float(np.max(np.abs(right))))
+        seam_delta = max(abs(float(left[-1] - left[0])), abs(float(right[-1] - right[0])))
         wav_path = os.path.join(TMP_DIR, name + ".wav")
         mp3_path = os.path.join(OUT_DIR, name + ".mp3")
         write_wav_stereo(wav_path, left, right)
         encode_mp3(wav_path, mp3_path, bitrate="96k")
         size_kb = os.path.getsize(mp3_path) / 1024.0
         dur_s = len(left) / SR
-        print(f"    -> {mp3_path}  ({size_kb:.1f} KB, {dur_s:.1f}s)")
+        print(
+            f"    -> {mp3_path}  ({size_kb:.1f} KB, {dur_s:.1f}s, "
+            f"est={lufs_est:.2f} LUFS, peak={peak_lin:.3f}, seam={seam_delta:.5f})"
+        )
         assert dur_s >= 60.0, f"{name} duration {dur_s:.1f}s is less than 60s!"
-        assert 400.0 <= size_kb <= 980.0, f"{name} size {size_kb:.1f} KB outside 400..980 KB!"
+        assert 400.0 <= size_kb <= 900.0, f"{name} size {size_kb:.1f} KB outside 400..900 KB!"
+        assert seam_delta < 0.02, f"{name} loop seam discontinuity {seam_delta:.5f} too large!"
     for f in os.listdir(TMP_DIR):
         os.remove(os.path.join(TMP_DIR, f))
     os.rmdir(TMP_DIR)

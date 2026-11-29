@@ -471,9 +471,230 @@ def synth_pet_chirp(rng: np.random.Generator) -> np.ndarray:
     return (out + puff) * 0.78
 
 
+def _tail_fade(sig: np.ndarray, fade_ms: float = 12.0) -> np.ndarray:
+    """Smooth zero-click fade-out on cue tail."""
+    k = min(int(round(fade_ms * 0.001 * SR)), len(sig) // 3)
+    if k > 1:
+        sig = sig.copy()
+        sig[-k:] *= np.linspace(1.0, 0.0, k)
+    return sig
+
+
+def synth_gem_place(rng: np.random.Generator) -> np.ndarray:
+    """Crisp carved stone/crystal set thock for Khảm Ngọc (Block Blast)."""
+    n = int(0.36 * SR)
+    t = np.arange(n) / SR
+    # Dense carved stone/slate seat impact (downward micro-pitch lock)
+    f_body = 148.0 + 132.0 * np.exp(-t * 42.0)
+    body = np.sin(2 * math.pi * np.cumsum(f_body) / SR) * env_ad(n, 0.0008, 0.042) * 0.54
+    # Carved obsidian / quartz modal knock + crisp crystal facet kiss
+    modes = (
+        0.44 * np.sin(2 * math.pi * 312.0 * t) * env_ad(n, 0.0007, 0.032)
+        + 0.34 * np.sin(2 * math.pi * 742.0 * t) * env_ad(n, 0.0005, 0.020)
+        + 0.24 * np.sin(2 * math.pi * 1680.0 * t) * env_ad(n, 0.0004, 0.014)
+        + 0.16 * np.sin(2 * math.pi * 3240.0 * t) * env_ad(n, 0.0004, 0.018)
+        + 0.09 * np.sin(2 * math.pi * 4980.0 * t) * env_ad(n, 0.0003, 0.012)
+    )
+    click = bandpass_1pole(rng.normal(0, 1, n), 1300, 5600) * env_ad(n, 0.0004, 0.0065) * 0.44
+    sig = _warm_saturate(_early_reflections(body + modes + click, [(6.5, 0.14), (13.0, 0.07)]))
+    return _tail_fade(sig * 0.78)
+
+
+def synth_gem_shatter(rng: np.random.Generator) -> np.ndarray:
+    """Crystalline glass chime + multi-facet burst for Khảm Ngọc line clears."""
+    n = int(0.78 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    # Tactile fracture punch (warm low thump + crisp glass snap)
+    f_sub = 66.0 + 118.0 * np.exp(-t * 32.0)
+    out += np.sin(2 * math.pi * np.cumsum(f_sub) / SR) * env_ad(n, 0.0012, 0.068) * 0.42
+    out += bandpass_1pole(rng.normal(0, 1, n), 2400, 8800) * env_ad(n, 0.0005, 0.016) * 0.44
+    # 7 staggered vitreous crystal shards (inharmonic glass bar partials 1 : 2.32 : 3.85)
+    shards = [
+        (0.004, 1567.98, 0.30, 0.18),
+        (0.022, 2093.00, 0.28, 0.20),
+        (0.046, 2637.02, 0.25, 0.22),
+        (0.074, 3135.96, 0.22, 0.19),
+        (0.108, 1975.53, 0.20, 0.21),
+        (0.145, 3520.00, 0.17, 0.16),
+        (0.188, 4186.01, 0.14, 0.14),
+    ]
+    for d_s, f0, amp, dec_s in shards:
+        i0 = int(d_s * SR)
+        m = n - i0
+        tm = np.arange(m) / SR
+        shard = (
+            0.62 * np.sin(2 * math.pi * f0 * tm) * env_ad(m, 0.0006, dec_s)
+            + 0.26 * np.sin(2 * math.pi * min(SR * 0.42, f0 * 2.32) * tm) * env_ad(m, 0.0005, dec_s * 0.52)
+            + 0.12 * np.sin(2 * math.pi * min(SR * 0.44, f0 * 3.85) * tm) * env_ad(m, 0.0004, dec_s * 0.28)
+        )
+        out[i0:] += shard * amp
+    # Sparkling micro-grain scatter tail
+    scatter = bandpass_1pole(rng.normal(0, 1, n), 3400, 9200) * env_ad(n, 0.018, 0.14) * 0.14
+    sig = _warm_saturate(_early_reflections(out + scatter, [(10.5, 0.16), (22.0, 0.09)]), drive=1.12)
+    return _tail_fade(sig * 0.74, 18.0)
+
+
+def synth_fruit_drop(rng: np.random.Generator) -> np.ndarray:
+    """Soft hollow oak-barrel plop for Hợp Quả (Suika)."""
+    n = int(0.38 * SR)
+    t = np.arange(n) / SR
+    # Warm damped oak-barrel Helmholtz cavity drop (220Hz -> 114Hz)
+    f_plop = 114.0 + 108.0 * np.exp(-t * 28.0)
+    plop = np.sin(2 * math.pi * np.cumsum(f_plop) / SR) * env_ad(n, 0.0022, 0.072) * 0.62
+    # Hollow oak stave modes (warm wood cavity)
+    oak = (
+        0.34 * np.sin(2 * math.pi * 278.0 * t) * env_ad(n, 0.0018, 0.044)
+        + 0.20 * np.sin(2 * math.pi * 512.0 * t) * env_ad(n, 0.0012, 0.025)
+        + 0.10 * np.sin(2 * math.pi * 890.0 * t) * env_ad(n, 0.0008, 0.014)
+    )
+    # Soft fleshy thump + dry oak rim touch
+    knock = bandpass_1pole(rng.normal(0, 1, n), 320, 1850) * env_ad(n, 0.0012, 0.016) * 0.28
+    sig = _warm_saturate(_early_reflections(plop + oak + knock, [(8.8, 0.15), (17.6, 0.08)]))
+    return _tail_fade(sig * 0.78)
+
+
+def synth_fruit_merge_juicy(rng: np.random.Generator) -> np.ndarray:
+    """Warm juicy pop + rising harmonic rosewood marimba ping (tuned to C5 = 523.25Hz) for Hợp Quả."""
+    n = int(0.62 * SR)
+    t = np.arange(n) / SR
+    # 1. Succulent upward bubble/fruit suction pop (235Hz -> 645Hz)
+    f_pop = 235.0 + 410.0 * (1.0 - np.exp(-t * 48.0))
+    pop = np.sin(2 * math.pi * np.cumsum(f_pop) / SR) * env_ad(n, 0.0016, 0.048) * 0.44
+    # 2. Fresh orchard juice splash + 2 bright droplet micro-blips
+    splash = bandpass_1pole(rng.normal(0, 1, n), 2100, 6800) * env_ad(n, 0.002, 0.024) * 0.22
+    droplets = np.zeros(n)
+    for d_s, f_a, f_b, amp in [(0.016, 760.0, 1380.0, 0.16), (0.044, 980.0, 1680.0, 0.13)]:
+        i0 = int(d_s * SR)
+        m = min(int(0.075 * SR), n - i0)
+        td = np.arange(m) / SR
+        fi = f_a * ((f_b / f_a) ** np.clip(td / 0.042, 0.0, 1.0))
+        droplets[i0 : i0 + m] += np.sin(2 * math.pi * np.cumsum(fi) / SR) * env_ad(m, 0.0012, 0.026) * amp
+    # 3. Rising warm rosewood marimba ping tuned cleanly to C5 (523.25Hz) + G5 fifth + C6 wood overtone
+    d_m = int(0.020 * SR)
+    marimba = np.zeros(n)
+    tm = np.arange(n - d_m) / SR
+    f0 = 523.25
+    marimba[d_m:] = (
+        0.56 * np.sin(2 * math.pi * f0 * tm) * env_ad(n - d_m, 0.0022, 0.19)
+        + 0.28 * np.sin(2 * math.pi * (f0 * 1.5) * tm) * env_ad(n - d_m, 0.0020, 0.13)
+        + 0.16 * np.sin(2 * math.pi * (f0 * 2.0) * tm) * env_ad(n - d_m, 0.0014, 0.085)
+        + 0.08 * np.sin(2 * math.pi * (f0 * 3.98) * tm) * env_ad(n - d_m, 0.0008, 0.032)
+    )
+    sig = _warm_saturate(_early_reflections(pop + splash + droplets + marimba, [(9.5, 0.14), (19.5, 0.07)]))
+    return _tail_fade(sig * 0.78, 16.0)
+
+
+def synth_plant_pop(rng: np.random.Generator) -> np.ndarray:
+    """Organic garden leaf/root pop for Vườn Thủ (PvZ)."""
+    n = int(0.42 * SR)
+    t = np.arange(n) / SR
+    # Warm garden loam tuck thump (142Hz -> 72Hz)
+    f_soil = 72.0 + 70.0 * np.exp(-t * 26.0)
+    soil = np.sin(2 * math.pi * np.cumsum(f_soil) / SR) * env_ad(n, 0.0025, 0.068) * 0.48
+    # Buoyant organic root/stem pop rising at +18ms (210Hz -> 520Hz)
+    pop = np.zeros(n)
+    i_pop = int(0.018 * SR)
+    mp = n - i_pop
+    tp = np.arange(mp) / SR
+    f_stem = 210.0 + 310.0 * (1.0 - np.exp(-tp * 44.0))
+    pop[i_pop:] = (
+        0.46 * np.sin(2 * math.pi * np.cumsum(f_stem) / SR) * env_ad(mp, 0.0018, 0.062)
+        + 0.18 * np.sin(2 * math.pi * 659.25 * tp) * env_ad(mp, 0.0025, 0.075)
+    )
+    # Fresh foliage leaf-unfurl rustle (two-stage soft green flutter)
+    leaf1 = bandpass_1pole(rng.normal(0, 1, n), 1500, 5600) * env_ad(n, 0.006, 0.034) * 0.30
+    leaf2 = np.zeros(n)
+    i_l2 = int(0.055 * SR)
+    m2 = n - i_l2
+    leaf2[i_l2:] = bandpass_1pole(rng.normal(0, 1, m2), 2100, 6400) * env_ad(m2, 0.008, 0.048) * 0.22
+    sig = _warm_saturate(_early_reflections(soil + pop + leaf1 + leaf2, [(8.0, 0.12), (16.5, 0.06)]))
+    return _tail_fade(sig * 0.78)
+
+
+def synth_pea_shoot(rng: np.random.Generator) -> np.ndarray:
+    """Tight woody blowdart thwip for Vườn Thủ (PvZ) peashooters."""
+    n = int(0.30 * SR)
+    t = np.arange(n) / SR
+    # Tight hollow bamboo/reed tube pop (540Hz -> 215Hz crisp pneumatic snap)
+    f_tube = 215.0 + 325.0 * np.exp(-t * 58.0)
+    tube = np.sin(2 * math.pi * np.cumsum(f_tube) / SR) * env_ad(n, 0.0010, 0.032) * 0.58
+    # Woody bore second resonance
+    wood = 0.24 * np.sin(2 * math.pi * 680.0 * t) * env_ad(n, 0.0008, 0.018)
+    # Compressed-air blowdart puff + crisp reed lip release
+    puff = bandpass_1pole(rng.normal(0, 1, n), 950, 3900) * env_ad(n, 0.0009, 0.019) * 0.42
+    snap = bandpass_1pole(rng.normal(0, 1, n), 2200, 5800) * env_ad(n, 0.0004, 0.006) * 0.24
+    sig = _warm_saturate(_early_reflections(tube + wood + puff + snap, [(5.5, 0.10), (11.5, 0.05)]))
+    return _tail_fade(sig * 0.80)
+
+
+def synth_zombie_bonk(rng: np.random.Generator) -> np.ndarray:
+    """Hollow timber/pot bonk for Vườn Thủ (PvZ) hits."""
+    n = int(0.38 * SR)
+    t = np.arange(n) / SR
+    # Hollow clay-pot / oak-bucket pitch dip (335Hz -> 212Hz)
+    f_bonk = 212.0 + 123.0 * np.exp(-t * 36.0)
+    cavity = np.sin(2 * math.pi * np.cumsum(f_bonk) / SR) * env_ad(n, 0.0009, 0.056) * 0.60
+    # Hollow timber & ceramic modal overtones
+    modes = (
+        0.38 * np.sin(2 * math.pi * 488.0 * t) * env_ad(n, 0.0008, 0.034)
+        + 0.24 * np.sin(2 * math.pi * 816.0 * t) * env_ad(n, 0.0006, 0.020)
+        + 0.14 * np.sin(2 * math.pi * 1360.0 * t) * env_ad(n, 0.0005, 0.011)
+    )
+    # Blunt percussive impact thwack
+    thwack = bandpass_1pole(rng.normal(0, 1, n), 380, 2350) * env_ad(n, 0.0006, 0.012) * 0.40
+    sig = _warm_saturate(_early_reflections(cavity + modes + thwack, [(7.2, 0.14), (15.0, 0.07)]))
+    return _tail_fade(sig * 0.80)
+
+
+def synth_arcade_win_chime(_rng: np.random.Generator) -> np.ndarray:
+    """Warm brass + celesta 3-note triumph for Bonus Arcade stage victory."""
+    n = int(1.18 * SR)
+    out = np.zeros(n)
+    # 3-note heroic rising cadence: G4/C5 -> E5 -> G5+C6 full warm bloom
+    notes = [
+        (0.00, 392.00, 0.24, 0.32),  # G4 brass pickup
+        (0.14, 523.25, 0.28, 0.36),  # C5 confident step
+        (0.28, 659.25, 0.62, 0.42),  # E5 triumphant peak
+    ]
+    for d_s, freq, dec_s, amp in notes:
+        i0 = int(d_s * SR)
+        m = n - i0
+        tm = np.arange(m) / SR
+        # Warm French horn / mellow brass voice (soft swell, warm 1..4 harmonics)
+        brass_env = env_ad(m, 0.016, dec_s)
+        brass = (
+            0.58 * np.sin(2 * math.pi * freq * tm)
+            + 0.28 * np.sin(2 * math.pi * (freq * 2.0) * tm)
+            + 0.11 * np.sin(2 * math.pi * (freq * 3.0) * tm)
+            + 0.04 * np.sin(2 * math.pi * (freq * 4.0) * tm)
+        ) * brass_env
+        # Sparkling felt-hammer celesta octave chime
+        cel_f = freq * 2.0
+        cel = (
+            0.48 * np.sin(2 * math.pi * cel_f * tm) * env_ad(m, 0.0025, dec_s * 0.92)
+            + 0.20 * np.sin(2 * math.pi * (cel_f * 2.0) * tm) * env_ad(m, 0.0018, dec_s * 0.55)
+            + 0.08 * np.sin(2 * math.pi * (cel_f * 3.01) * tm) * env_ad(m, 0.0012, dec_s * 0.32)
+        )
+        out[i0:] += (brass * 0.62 + cel * 0.48) * amp
+
+    # Warm final major triad resonance bloom at 0.30s (C5 + G5 + C6)
+    i_ch = int(0.30 * SR)
+    mc = n - i_ch
+    tc = np.arange(mc) / SR
+    for freq, amp in [(523.25, 0.22), (783.99, 0.24), (1046.50, 0.26)]:
+        out[i_ch:] += (
+            amp * np.sin(2 * math.pi * freq * tc) * env_ad(mc, 0.018, 0.48)
+            + (amp * 0.30) * np.sin(2 * math.pi * (freq * 2.0) * tc) * env_ad(mc, 0.010, 0.28)
+        )
+
+    sig = _warm_saturate(_early_reflections(out, [(12.0, 0.16), (25.5, 0.09)]), drive=1.10)
+    return _tail_fade(sig * 0.72, 24.0)
+
+
 def main() -> None:
     rng = np.random.default_rng(7772026)
-    # Fixed offsets matching SFX_ATLAS_CUES in src/engine/audio.ts
+    # Fixed offsets matching SFX_ATLAS_CUES in src/engine/audio.ts and public/minigames/hs-foley.js
     cues = [
         ("click", 0.0, synth_click(rng)),
         ("place", 0.6, synth_place(rng)),
@@ -497,9 +718,18 @@ def main() -> None:
         ("step_stone", 17.95, synth_step_stone(rng)),
         ("step_wood", 18.35, synth_step_wood(rng)),
         ("pet_chirp", 18.8, synth_pet_chirp(rng)),
+        # Bonus Arcade physical foley cues
+        ("gem_place", 19.55, synth_gem_place(rng)),
+        ("gem_shatter", 20.05, synth_gem_shatter(rng)),
+        ("fruit_drop", 20.98, synth_fruit_drop(rng)),
+        ("fruit_merge_juicy", 21.50, synth_fruit_merge_juicy(rng)),
+        ("plant_pop", 22.28, synth_plant_pop(rng)),
+        ("pea_shoot", 22.85, synth_pea_shoot(rng)),
+        ("zombie_bonk", 23.30, synth_zombie_bonk(rng)),
+        ("arcade_win_chime", 23.85, synth_arcade_win_chime(rng)),
     ]
 
-    total_sec = 19.6
+    total_sec = 25.25
     total_samples = int(total_sec * SR)
     left = np.zeros(total_samples, dtype=np.float64)
     right = np.zeros(total_samples, dtype=np.float64)
@@ -558,6 +788,7 @@ def main() -> None:
 
     size_kb = os.path.getsize(out_mp3) / 1024.0
     print(f"Generated {out_mp3} ({size_kb:.1f} KB)")
+    assert size_kb < 450.0, f"sfx_atlas.mp3 size {size_kb:.1f} KB exceeds 450 KB budget!"
 
 
 if __name__ == "__main__":
