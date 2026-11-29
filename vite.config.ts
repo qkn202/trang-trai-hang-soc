@@ -109,7 +109,7 @@ export default defineConfig({
           ) {
             return 'ui-hud';
           }
-          if (id.includes('/src/data/')) {
+          if (id.includes('/src/data/') || id.includes('/src/engine/villagerLocomotion')) {
             return 'game-data';
           }
           if (
