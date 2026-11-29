@@ -18,6 +18,10 @@
   flex: 1 1 auto;
   min-inline-size: 0;
 }
+html[data-yule-theme='true'] #seedQuizDialog .modal-header .modal-title {
+  color: var(--yule-frost-white, #f8fcff);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
 #seedQuizDialog .sq-header-subview-btn {
   flex: none;
   min-inline-size: 72px;
@@ -663,8 +667,9 @@
 @media (max-width: 440px) {
   .hs-cup-ally-vs { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .hs-cup-ally-divider { justify-self: center; }
-  .hs-cup-name { font-size: 14px; gap: 5px; }
-  .hs-cup-medals { padding: 2px 6px; }
+  .hs-cup-row { column-gap: 10px; }
+  .hs-cup-name { font-size: 14px; gap: 5px; flex-wrap: wrap; row-gap: 2px; padding-inline-end: 4px; }
+  .hs-cup-medals { padding: 2px 6px; margin-inline-end: 2px; }
   .hs-cup-disc-grid { grid-template-columns: minmax(0, 1fr); }
 }
 

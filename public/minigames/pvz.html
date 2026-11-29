@@ -864,7 +864,7 @@
       gap: 4px;
       padding-left: 7px;
       border-left: 2px dashed var(--farm-sheet-border);
-      inline-size: 196px;
+      inline-size: 214px;
     }
 
     .hs-pvz-tool {
@@ -872,11 +872,11 @@
       display: flex;
       flex-direction: row;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
+      justify-content: flex-start;
+      gap: 5px;
       min-inline-size: 0;
       min-block-size: 32px;
-      padding: 2px 6px;
+      padding: 2px 18px 2px 6px;
       border-radius: 9px;
       border: 1.5px solid var(--farm-brass-bright);
       background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-dark) 100%);
@@ -928,12 +928,16 @@
 
     .hs-pvz-tool-key {
       position: absolute;
-      top: 1.5px;
-      right: 4px;
-      font-size: 8.5px;
+      top: 2px;
+      right: 3px;
+      padding: 1px 3px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 8px;
       font-weight: 800;
+      line-height: 1;
       color: var(--farm-brass-bright);
-      opacity: 0.85;
+      opacity: 0.9;
       pointer-events: none;
     }
 
@@ -10210,10 +10214,13 @@
     buildSeedBar();
     const initialRect = canvas.getBoundingClientRect();
     computeLayout(initialRect.width || 800, initialRect.height || 420);
-    const qsStage = !IS_EMBED ? Number(URL_PARAMS.get('stage')) : 0;
+    const qsStage = (!IS_EMBED || URL_PARAMS.get('preview') === '100') ? Number(URL_PARAMS.get('stage')) : 0;
     const bootStage = Number.isInteger(qsStage) && qsStage >= 1 && qsStage <= MAX_STAGE
       ? qsStage
       : saveData.currentStage;
+    if (URL_PARAMS.get('preview') === '100' && bootStage > saveData.unlockedStage) {
+      saveData.unlockedStage = bootStage;
+    }
     startRun('adventure', bootStage);
     postToParent({ type: 'ready' });
     requestAnimationFrame(loop);

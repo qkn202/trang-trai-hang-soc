@@ -898,6 +898,14 @@ export function headerRefreshFloatingBanner(hud: GameHUD): void {
       return;
     }
 
+    if (hud.quickStashBrushActive) {
+      banner.classList.remove('hidden');
+      txt.textContent = '📦 Cất 1 chạm — Chạm công trình/trang trí để cất vào Kho (0 Sickle)';
+      btnSec.classList.add('hidden');
+      btnExit.textContent = '✕';
+      return;
+    }
+
     if (hud.moveModeActive) {
       banner.classList.remove('hidden');
       if (hud.movingBuildingUid) {

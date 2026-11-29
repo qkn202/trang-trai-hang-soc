@@ -1006,15 +1006,14 @@ body:has(.hud-shell-root) .legal-trigger-btn {
 }
 
 .hg-menu-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ink);
   line-height: 1.15;
   text-align: center;
   max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: keep-all;
 }
 
 .hg-menu-games-box {
@@ -1056,6 +1055,7 @@ body:has(.hud-shell-root) .legal-trigger-btn {
 }
 
 .hg-game-pill {
+  position: relative;
   min-height: 40px;
   padding: 6px 8px;
   border-radius: 11px;
@@ -1070,10 +1070,16 @@ body:has(.hud-shell-root) .legal-trigger-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 6px;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.hg-game-pill .badge-dot {
+  position: static;
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .hg-game-pill small {

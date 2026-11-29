@@ -1045,6 +1045,7 @@ progress {
 #layoutEditBar {
   left: 50%;
   right: auto;
+  top: calc(max(8px, var(--host-inset-top, 0px)) + 56px);
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100vw - 16px);
@@ -1054,6 +1055,10 @@ progress {
   gap: 6px;
   padding: 7px 10px;
   z-index: 46;
+}
+
+body:has(#layoutEditBar:not(.hidden)) #floatingModeBanner {
+  margin-top: 72px;
 }
 
 #layoutEditBar .layout-edit-title {
@@ -1485,7 +1490,8 @@ dialog::backdrop {
   top: calc(max(8px, var(--host-inset-top, 0px)) + 52px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 21;
+  z-index: 32;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1509,6 +1515,7 @@ dialog::backdrop {
 .yule-event-banner-progress { margin-left: auto; min-width: 30px; color: var(--yule-gold-soft, #fde68a); font-size: var(--hs-text-12, 12px); font-weight: 900; text-align: right; }
 @media (max-width: 640px) { .yule-event-banner { top: calc(max(8px, var(--host-inset-top, 0px)) + 50px); min-width: 0; max-width: calc(100vw - 16px); } }
 body:has(#floatingModeBanner:not(.hidden)) #yuleEventBanner,
+body:has(#layoutEditBar:not(.hidden)) #yuleEventBanner,
 body:has(#touchConfirmBar:not(.hidden)) #yuleEventBanner,
 body:has(#managePopoverMenu:not(.hidden)) #yuleEventBanner,
 body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
@@ -4166,8 +4173,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* ===== HPVN phone: minigame tabs + toasts (owner 14/11; tabs: «đợt 3b» segmented row) ===== */
 /* jigsaw tray filters on phones: all six chips and the tray toggle on one line (quadrants read «↖ I (4)») */
 @media (max-width: 599px) {
-  .pa-jigsaw-filter-scroll { gap: 3px; }
-  .pa-jigsaw-filter-chip, .pa-jigsaw-tray-toggle-btn { min-inline-size: 0; min-block-size: 36px; padding: 2px var(--hs-space-2); gap: 2px; font-size: var(--hs-text-11); }
+  .pa-jigsaw-filter-scroll { gap: 2px; }
+  .pa-jigsaw-filter-chip, .pa-jigsaw-tray-toggle-btn { min-inline-size: 0; min-block-size: 36px; padding: 2px 5px; gap: 2px; font-size: var(--hs-text-11); }
   .pa-jig-word { display: none; }
 }
 /* toast rules: see «HPVN UI refresh — đợt 1» below */
@@ -4509,7 +4516,7 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) .suitcase-summary-bar { justify-content: space-between; color: var(--hs-ink); font-size: var(--hs-text-14); font-weight: var(--hs-weight-label); }
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) :is(.lb-cell-contender, .lb-cell-league, .lb-cell-primary, .lb-cell-rating, .lb-cell-detail) { border: 0; background: none; box-shadow: none; }
 :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .modal-inner > [id$='DialogContent'] { font-variant-numeric: tabular-nums; }
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .modal-inner > [id$='DialogContent'] :is(.workshop-tabs, .hs-tabs, .lb-game-tabs) { position: sticky; top: 0; z-index: 2; }
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .modal-inner > [id$='DialogContent'] :is(.workshop-tabs, .hs-tabs, .lb-game-tabs) { position: sticky; top: 0; z-index: 4; background: var(--hs-paper, #fbf1d8); padding-block: 4px 8px; box-shadow: 0 4px 10px -6px rgba(58, 36, 23, 0.28); }
 /* one scroller per dialog: lists that scrolled inside their own box (Lễ Hội tiers) now run in the content */
 #harvestFeastDialog .feast-tier-list { max-block-size: none; overflow: visible; padding-inline-end: 0; }
 /* 16px between sections at every width (the rule sat in the phone block only) */
