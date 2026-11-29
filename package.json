@@ -13,9 +13,11 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:hpvn": "vitest run && node scripts/test-hpvn-core.mjs"
+    "test:hpvn": "vitest run && node scripts/test-hpvn-core.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "typescript": "^5.7.2",
     "vite": "^6.2.0",
     "vitest": "^5.1.0"
