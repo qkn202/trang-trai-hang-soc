@@ -1908,6 +1908,62 @@
       { id: 'amethyst', name: 'Thạch Anh Phép Thuật',  top: '#d482ff', mid: '#8430b8', bot: '#46126b', rim: '#f3d5ff' },
     ];
 
+    // 4-House Mascot Combo Spell Motifs mapped from cleared gem color (0..3)
+    const HOUSE_MOTIFS = [
+      {
+        id: 'gryffindor',
+        name: 'Gryffindor Sư Tử Lửa',
+        banner: '🔥 GRYFFINDOR BÙNG CHÁY!',
+        crestKey: 'crest_gryffindor',
+        style: 'lion_fire',
+        beamPrimary: '#ff4b2b',
+        beamEdge: '#c81d18',
+        beamCore: '#fff6a6',
+        ribbonTop: '#b91c1c',
+        ribbonBot: '#5c0e0e',
+        accent: '#ffe484',
+      },
+      {
+        id: 'slytherin',
+        name: 'Slytherin Xà Ngọc',
+        banner: '🐍 SLYTHERIN LỤC BẢO!',
+        crestKey: 'crest_slytherin',
+        style: 'serpent_jade',
+        beamPrimary: '#22c55e',
+        beamEdge: '#0f6e38',
+        beamCore: '#dcfce7',
+        ribbonTop: '#1a663d',
+        ribbonBot: '#0b361f',
+        accent: '#a7f3d0',
+      },
+      {
+        id: 'ravenclaw',
+        name: 'Ravenclaw Đại Bàng Sét',
+        banner: '⚡ RAVENCLAW LÔI ĐIỆN!',
+        crestKey: 'crest_ravenclaw',
+        style: 'eagle_bolt',
+        beamPrimary: '#38bdf8',
+        beamEdge: '#1d4ed8',
+        beamCore: '#f0f9ff',
+        ribbonTop: '#1d4e89',
+        ribbonBot: '#0c2445',
+        accent: '#bae6fd',
+      },
+      {
+        id: 'hufflepuff',
+        name: 'Hufflepuff Lửng Hoàng Kim',
+        banner: '🌻 HUFFLEPUFF HOÀNG KIM!',
+        crestKey: 'crest_hufflepuff',
+        style: 'badger_gold',
+        beamPrimary: '#f5b301',
+        beamEdge: '#b87200',
+        beamCore: '#fffbe0',
+        ribbonTop: '#c48200',
+        ribbonBot: '#633d00',
+        accent: '#fff6a6',
+      },
+    ];
+
     // Load real Hang Sóc & Hogwarts hand-painted .webp sprites rendered on Canvas
     const SPRITE_URLS = {
       ruby: '../sprites/m3_gem_ruby.webp',
@@ -1917,6 +1973,10 @@
       amethyst: '../sprites/m3_gem_amethyst.webp',
       bomb: '../sprites/m3_sp_bomb.webp',
       crate: '../sprites/m3_obs_box_1.webp',
+      crest_gryffindor: '../sprites/crest-gryffindor.webp',
+      crest_slytherin: '../sprites/crest-slytherin.webp',
+      crest_ravenclaw: '../sprites/crest-ravenclaw.webp',
+      crest_hufflepuff: '../sprites/crest-hufflepuff.webp',
     };
     const SPRITES = {};
     for (const [k, url] of Object.entries(SPRITE_URLS)) {
@@ -1950,15 +2010,103 @@
     const SHAPES_ASC = [...SHAPES].sort((a, b) => a.cells.length - b.cells.length);
 
     // =========================================================================
-    // 2. PROCEDURAL WEB AUDIO SYNTH (Compressor-Protected + Cached Noise)
+    // 2. ADAPTIVE MP3 BGM + PROCEDURAL WEB AUDIO SYNTH (Zero Autoplay Errors!)
     // =========================================================================
     let audioCtx = null;
     let masterOut = null;
     let cachedNoiseBuf = null;
     let soundEnabled = safeGet(STORAGE_KEYS.muted, '0') !== '1';
 
+    // Adaptive MP3 BGM Controller (bgm_day.mp3 <-> bgm_festival.mp3 on high combos/House beams)
+    const BGM_BASE_VOL_DAY = 0.25;
+    const BGM_BASE_VOL_FEST = 0.29;
+    let bgmUnlocked = false;
+    let bgmDay = null;
+    let bgmFestival = null;
+    let bgmFestivalHold = 0;
+    let bgmMix = 0;
+
+    function createBgmTrack(src) {
+      try {
+        const el = new Audio(src);
+        el.loop = true;
+        el.preload = 'none';
+        el.volume = 0;
+        el.playsInline = true;
+        return el;
+      } catch {
+        return null;
+      }
+    }
+
+    function safePlayTrack(track) {
+      if (!track) return;
+      try {
+        if (track.paused) {
+          const p = track.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch {}
+    }
+
+    function safePauseTrack(track) {
+      if (!track) return;
+      try {
+        if (!track.paused) track.pause();
+      } catch {}
+    }
+
+    function unlockAdaptiveBgm() {
+      bgmUnlocked = true;
+      if (!bgmDay) bgmDay = createBgmTrack('../audio/bgm_day.mp3');
+      if (!bgmFestival) bgmFestival = createBgmTrack('../audio/bgm_festival.mp3');
+      syncAdaptiveBgmPlayback();
+    }
+
+    function syncAdaptiveBgmPlayback() {
+      if (!bgmUnlocked) return;
+      if (!soundEnabled || visibilityPaused) {
+        safePauseTrack(bgmDay);
+        safePauseTrack(bgmFestival);
+        return;
+      }
+      const dayVol = BGM_BASE_VOL_DAY * (1 - bgmMix);
+      const festVol = BGM_BASE_VOL_FEST * bgmMix;
+      if (bgmDay) {
+        bgmDay.volume = Math.max(0, Math.min(1, dayVol));
+        if (dayVol > 0.008) safePlayTrack(bgmDay);
+        else safePauseTrack(bgmDay);
+      }
+      if (bgmFestival) {
+        bgmFestival.volume = Math.max(0, Math.min(1, festVol));
+        if (festVol > 0.008) safePlayTrack(bgmFestival);
+        else safePauseTrack(bgmFestival);
+      }
+    }
+
+    function triggerFestivalBgmSurge(holdSec = 8.5) {
+      bgmFestivalHold = Math.max(bgmFestivalHold, holdSec);
+    }
+
+    function updateAdaptiveBgm(dt) {
+      if (bgmFestivalHold > 0) {
+        bgmFestivalHold = Math.max(0, bgmFestivalHold - dt);
+      }
+      const wantFestival =
+        state.combo >= 3 ||
+        bgmFestivalHold > 0 ||
+        isDragonRageReady() ||
+        state.status === 'won';
+      const target = wantFestival ? 1 : 0;
+      const step = dt * (wantFestival ? 1.55 : 0.72);
+      if (bgmMix < target) bgmMix = Math.min(target, bgmMix + step);
+      else if (bgmMix > target) bgmMix = Math.max(target, bgmMix - step);
+      syncAdaptiveBgmPlayback();
+    }
+
     function ensureAudio() {
       if (!soundEnabled) return null;
+      unlockAdaptiveBgm();
       if (!audioCtx) {
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -1985,6 +2133,32 @@
         audioCtx.resume().catch(() => {});
       }
       return audioCtx;
+    }
+
+    function playHouseSpellSfx(houseIdx = 0) {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const chords = [
+        [392.0, 493.88, 587.33, 783.99],   // Gryffindor heroic G-major brass chime
+        [329.63, 392.0, 493.88, 659.25],   // Slytherin sleek emerald E-minor shimmer
+        [440.0, 554.37, 659.25, 880.0],    // Ravenclaw electric A-major sparkle
+        [349.23, 440.0, 523.25, 698.46],   // Hufflepuff warm golden F-major bloom
+      ];
+      const notes = chords[houseIdx % chords.length];
+      notes.forEach((f, i) => {
+        const t = now + i * 0.042;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = houseIdx === 2 ? 'sawtooth' : (i % 2 === 0 ? 'triangle' : 'sine');
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.02, t + 0.22);
+        g.gain.setValueAtTime(houseIdx === 2 ? 0.08 : 0.13, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
     }
 
     function playPlaceSfx() {
@@ -2158,6 +2332,7 @@
       particles: [],
       shockwaves: [],
       floaters: [],
+      houseBanners: [],
       // Pointer, drag & hover state
       drag: null,
       hoverCell: null, // { r, c } on board for Hammer reticle & desktop click-place preview
@@ -2418,6 +2593,8 @@
       state.particles = [];
       state.shockwaves = [];
       state.floaters = [];
+      state.houseBanners = [];
+      bgmFestivalHold = 0;
       state.cascadePending = null;
       state.stageBombsCleared = 0;
       state.stageCratesCleared = 0;
@@ -2694,11 +2871,16 @@
 
       let clearedCount = 0;
       let sumR = 0, sumC = 0;
+      const houseCounts = [0, 0, 0, 0];
       for (const key of toClear) {
         const [r, c] = key.split(',').map(Number);
         const cell = state.grid[r][c];
         if (!cell) continue;
-        if (cell.special === 'crate') state.stageCratesCleared++;
+        if (cell.special === 'crate') {
+          state.stageCratesCleared++;
+        } else if (cell.colorIdx >= 0 && cell.colorIdx < 4) {
+          houseCounts[cell.colorIdx]++;
+        }
         const colStyle = GEM_STYLES[cell.colorIdx] || GEM_STYLES[3];
         spawnExplosionFx(r, c, colStyle.mid, toClear.size >= 14 ? 10 : 8, false);
         state.grid[r][c] = null;
@@ -2717,7 +2899,8 @@
 
       const lineCount = fullRows.length + fullCols.length;
       const isCross = fullRows.length > 0 && fullCols.length > 0;
-      const isMega = isCross || chainBombCount > 0 || lightningTriggered > 0 || clearedCount >= 14 || isCascade;
+      const isHouseCombo = lineCount >= 2 || state.combo >= 3;
+      const isMega = isCross || isHouseCombo || chainBombCount > 0 || lightningTriggered > 0 || clearedCount >= 14 || isCascade;
 
       const pts = Math.round(
         clearedCount * 22 * (1 + (state.combo - 1) * 0.45) +
@@ -2746,6 +2929,65 @@
 
       const centerR = clearedCount > 0 ? sumR / clearedCount : anchorR;
       const centerC = clearedCount > 0 ? sumC / clearedCount : anchorC;
+
+      // 4-House Mascot Combo Spell Beam FX on multi-line clears (2+) or 3+ combo streaks!
+      if (isHouseCombo) {
+        let bestHouseIdx = 0;
+        let bestCount = -1;
+        for (let hi = 0; hi < 4; hi++) {
+          if (houseCounts[hi] > bestCount) {
+            bestCount = houseCounts[hi];
+            bestHouseIdx = hi;
+          }
+        }
+        if (bestCount <= 0) {
+          bestHouseIdx = (state.combo + Math.round(centerR + centerC)) % 4;
+        }
+        const house = HOUSE_MOTIFS[bestHouseIdx];
+        const beamRows = fullRows.length > 0 ? fullRows : (fullCols.length === 0 ? [Math.max(0, Math.min(GRID - 1, Math.round(centerR)))] : []);
+        const beamCols = fullCols.length > 0 ? fullCols : (fullRows.length === 0 ? [Math.max(0, Math.min(GRID - 1, Math.round(centerC)))] : []);
+
+        beamRows.forEach((r, idx) => {
+          state.beams.push({
+            type: 'row',
+            index: r,
+            age: 0,
+            maxAge: 0.64,
+            color: house.beamPrimary,
+            edgeColor: house.beamEdge,
+            coreColor: house.beamCore,
+            houseStyle: house.style,
+            sweepDir: idx % 2 === 0 ? 1 : -1,
+          });
+        });
+        beamCols.forEach((c, idx) => {
+          state.beams.push({
+            type: 'col',
+            index: c,
+            age: 0,
+            maxAge: 0.64,
+            color: house.beamPrimary,
+            edgeColor: house.beamEdge,
+            coreColor: house.beamCore,
+            houseStyle: house.style,
+            sweepDir: idx % 2 === 0 ? 1 : -1,
+          });
+        });
+
+        spawnGoldenSparkShower(beamRows, beamCols, house, centerR, centerC);
+        state.houseBanners.push({
+          house,
+          text: house.banner,
+          sub: `COMBO ×${state.combo} · +${pts.toLocaleString('vi-VN')}`,
+          y: Math.max(0.24, Math.min(0.76, (centerR + 0.5) / GRID)),
+          age: 0,
+          maxAge: 1.45,
+        });
+        if (state.houseBanners.length > 2) state.houseBanners.shift();
+        playHouseSpellSfx(bestHouseIdx);
+        triggerFestivalBgmSurge(9.0);
+      }
+
       const headline = customHeadline || (
         isCascade
           ? `SẬP TẦNG ×${state.combo}!`
@@ -2762,8 +3004,11 @@
                     : 'NỔ ĐẸP!'
       );
       const subText = customSub || `+${pts.toLocaleString('vi-VN')}`;
-      addFloater(centerR, centerC, headline, subText, isMega ? '#fff6a6' : '#ffe58f', isMega ? 1.15 : 1);
-      announceSR(`${headline} ${subText}`);
+      const activeHouseBanner = isHouseCombo ? state.houseBanners[state.houseBanners.length - 1]?.text : '';
+      if (!isHouseCombo || customHeadline) {
+        addFloater(centerR, centerC, headline, subText, isMega ? '#fff6a6' : '#ffe58f', isMega ? 1.15 : 1);
+      }
+      announceSR(`${activeHouseBanner || headline} ${subText}`);
 
       // Apply Tetris Gravity Cascade whenever horizontal gaps could exist
       const shouldDrop =
@@ -2986,6 +3231,7 @@
       // Only consume Rage after confirming valid targets; prevent self-recharging
       state.rage = 0;
       state.hammerArmed = false;
+      triggerFestivalBgmSurge(8.0);
       for (const { r } of chosenRows) {
         state.beams.push({ type: 'row', index: r, age: 0, maxAge: 0.52, color: '#ff851b' });
       }
@@ -3000,6 +3246,43 @@
       if (!state.cascadePending) checkWinOrLoss();
       syncHudDOM();
       renderTrayCanvases();
+    }
+
+    function spawnGoldenSparkShower(rows, cols, house, centerR, centerC) {
+      const { pad, cell, size } = getBoardMetrics();
+      const total = REDUCED_MOTION ? 10 : 38;
+      for (let i = 0; i < total; i++) {
+        let sx, sy;
+        if (rows.length > 0 && (cols.length === 0 || i % 2 === 0)) {
+          const r = rows[i % rows.length];
+          sx = pad + Math.random() * cell * GRID;
+          sy = pad + (r + 0.5) * cell + (Math.random() - 0.5) * cell * 0.6;
+        } else if (cols.length > 0) {
+          const c = cols[i % cols.length];
+          sx = pad + (c + 0.5) * cell + (Math.random() - 0.5) * cell * 0.6;
+          sy = pad + Math.random() * cell * GRID;
+        } else {
+          const pt = cellCenter(centerR, centerC);
+          sx = pt.x + (Math.random() - 0.5) * size * 0.55;
+          sy = pt.y + (Math.random() - 0.5) * size * 0.35;
+        }
+        const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.9;
+        const spd = 70 + Math.random() * 195;
+        const roll = Math.random();
+        state.particles.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 45,
+          size: 4 + Math.random() * 6.5,
+          color: roll < 0.45 ? '#ffe694' : roll < 0.72 ? '#fff9d6' : house.beamPrimary,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 15,
+          age: 0,
+          maxAge: 0.56 + Math.random() * 0.44,
+          shape: roll < 0.62 ? 'star' : 'diamond',
+        });
+      }
     }
 
     function spawnConfettiBurst(centerR, centerC, count = 34) {
@@ -3545,8 +3828,20 @@
       btnSpellShuffle.classList.toggle('is-hint', rescueNeeded && state.shuffleQty > 0);
     }
 
-    function getDragLiftY(pointerType, rows, cell) {
-      return pointerType === 'touch' ? -Math.max(58, rows * cell * 0.52 + 26) : 0;
+    function getDragLiftY(pointerType, rows, cell, clientY = null) {
+      if (pointerType !== 'touch') return 0;
+      const pieceH = rows * cell;
+      // Lift dragged piece cleanly (~56px+) above finger so thumb NEVER blocks target cells on 375x812 phones!
+      const baseLift = Math.max(56, Math.round(pieceH * 0.48 + 24));
+      if (!Number.isFinite(clientY)) return -baseLift;
+      const rect = boardCanvas.getBoundingClientRect();
+      const topLimit = Math.max(8, rect.top - cell * 0.18);
+      const desiredTop = clientY - baseLift - pieceH * 0.5;
+      if (desiredTop >= topLimit) return -baseLift;
+      // Gracefully scale lift downward near the top edge so Row 0 remains effortless to target!
+      const overshoot = topLimit - desiredTop;
+      const scaledLift = Math.max(18, baseLift - overshoot * 0.78);
+      return -Math.round(scaledLift);
     }
 
     function renderDragGhost(nowSec) {
@@ -3571,9 +3866,31 @@
 
       const { cell } = getBoardMetrics();
       const { rows, cols } = getShapeBounds(piece.cells);
-      const liftY = getDragLiftY(state.drag.pointerType, rows, cell);
+      const liftY = getDragLiftY(state.drag.pointerType, rows, cell, state.drag.clientY);
       const drawX = state.drag.clientX - (cols * cell) / 2;
       const drawY = state.drag.clientY + liftY - (rows * cell) / 2;
+
+      // Subtle tactile touch-lift golden beacon & wand thread on touch drags
+      if (state.drag.pointerType === 'touch' && liftY < -14) {
+        const pieceBottomY = drawY + rows * cell;
+        gctx.save();
+        gctx.strokeStyle = 'rgba(255, 230, 148, 0.52)';
+        gctx.lineWidth = 2;
+        gctx.setLineDash([4, 4]);
+        gctx.beginPath();
+        gctx.moveTo(state.drag.clientX, state.drag.clientY - 10);
+        gctx.lineTo(state.drag.clientX, pieceBottomY + 2);
+        gctx.stroke();
+        gctx.setLineDash([]);
+        gctx.fillStyle = 'rgba(244, 198, 104, 0.22)';
+        gctx.strokeStyle = 'rgba(255, 230, 148, 0.65)';
+        gctx.lineWidth = 1.6;
+        gctx.beginPath();
+        gctx.arc(state.drag.clientX, state.drag.clientY, 10, 0, Math.PI * 2);
+        gctx.fill();
+        gctx.stroke();
+        gctx.restore();
+      }
 
       for (let i = 0; i < piece.cells.length; i++) {
         const [r, c] = piece.cells[i];
@@ -3710,34 +4027,116 @@
         bctx.restore();
       }
 
-      // Blazing Cross-Fire Beams
+      // Blazing Cross-Fire & 4-House Mascot Sweeping Spell Beams
       for (const b of state.beams) {
-        const t = 1 - b.age / b.maxAge;
+        const p = Math.min(1, b.age / b.maxAge);
+        const t = 1 - p;
+        const sweepP = Math.min(1, p * 2.15);
+        const dir = b.sweepDir || 1;
+        const span = cell * GRID + 12;
+        const coreCol = b.coreColor || '#fff6a6';
         bctx.save();
         bctx.globalCompositeOperation = 'lighter';
         bctx.globalAlpha = Math.max(0, t);
         if (b.type === 'row') {
           const cy = pad + (b.index + 0.5) * cell;
-          const h = cell * (0.4 + t * 0.65);
+          const h = cell * (b.houseStyle ? (0.52 + t * 0.85) : (0.4 + t * 0.65));
+          const xStart = dir > 0 ? pad - 6 : pad - 6 + span * (1 - sweepP);
+          const drawW = b.houseStyle ? span * sweepP : span;
           const g = bctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
-          g.addColorStop(0, 'rgba(255,133,27,0)');
-          g.addColorStop(0.35, b.color);
-          g.addColorStop(0.5, '#fff6a6');
-          g.addColorStop(0.65, b.color);
-          g.addColorStop(1, 'rgba(255,133,27,0)');
+          g.addColorStop(0, 'rgba(255,220,120,0)');
+          g.addColorStop(0.28, b.edgeColor || b.color);
+          g.addColorStop(0.42, b.color);
+          g.addColorStop(0.5, coreCol);
+          g.addColorStop(0.58, b.color);
+          g.addColorStop(0.72, b.edgeColor || b.color);
+          g.addColorStop(1, 'rgba(255,220,120,0)');
           bctx.fillStyle = g;
-          bctx.fillRect(pad - 6, cy - h / 2, cell * GRID + 12, h);
+          bctx.fillRect(xStart, cy - h / 2, drawW, h);
+
+          // House-specific sweeping spell motif inside the beam!
+          if (b.houseStyle && !REDUCED_MOTION) {
+            const headX = dir > 0 ? xStart + drawW : xStart;
+            const flare = bctx.createRadialGradient(headX, cy, 2, headX, cy, cell * 0.95);
+            flare.addColorStop(0, coreCol);
+            flare.addColorStop(0.45, b.color);
+            flare.addColorStop(1, 'rgba(255,255,255,0)');
+            bctx.fillStyle = flare;
+            bctx.beginPath();
+            bctx.arc(headX, cy, cell * 0.95, 0, Math.PI * 2);
+            bctx.fill();
+
+            bctx.strokeStyle = coreCol;
+            bctx.lineWidth = Math.max(2, cell * 0.065);
+            bctx.beginPath();
+            const segs = 14;
+            for (let s = 0; s <= segs; s++) {
+              const frac = s / segs;
+              const px = xStart + frac * drawW;
+              let py = cy;
+              if (b.houseStyle === 'serpent_jade') {
+                py = cy + Math.sin(frac * Math.PI * 4 - nowSec * 22) * (h * 0.24);
+              } else if (b.houseStyle === 'eagle_bolt') {
+                py = cy + ((s % 2 === 0 ? 1 : -1) * (s === 0 || s === segs ? 0 : h * 0.24));
+              } else if (b.houseStyle === 'lion_fire') {
+                py = cy + Math.sin(frac * Math.PI * 6 + nowSec * 28) * (h * 0.16);
+              } else {
+                py = cy + Math.cos(frac * Math.PI * 3 - nowSec * 18) * (h * 0.14);
+              }
+              if (s === 0) bctx.moveTo(px, py);
+              else bctx.lineTo(px, py);
+            }
+            bctx.stroke();
+          }
         } else {
           const cx = pad + (b.index + 0.5) * cell;
-          const w = cell * (0.4 + t * 0.65);
+          const w = cell * (b.houseStyle ? (0.52 + t * 0.85) : (0.4 + t * 0.65));
+          const yStart = dir > 0 ? pad - 6 : pad - 6 + span * (1 - sweepP);
+          const drawH = b.houseStyle ? span * sweepP : span;
           const g = bctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
-          g.addColorStop(0, 'rgba(255,133,27,0)');
-          g.addColorStop(0.35, b.color);
-          g.addColorStop(0.5, '#fff6a6');
-          g.addColorStop(0.65, b.color);
-          g.addColorStop(1, 'rgba(255,133,27,0)');
+          g.addColorStop(0, 'rgba(255,220,120,0)');
+          g.addColorStop(0.28, b.edgeColor || b.color);
+          g.addColorStop(0.42, b.color);
+          g.addColorStop(0.5, coreCol);
+          g.addColorStop(0.58, b.color);
+          g.addColorStop(0.72, b.edgeColor || b.color);
+          g.addColorStop(1, 'rgba(255,220,120,0)');
           bctx.fillStyle = g;
-          bctx.fillRect(cx - w / 2, pad - 6, w, cell * GRID + 12);
+          bctx.fillRect(cx - w / 2, yStart, w, drawH);
+
+          if (b.houseStyle && !REDUCED_MOTION) {
+            const headY = dir > 0 ? yStart + drawH : yStart;
+            const flare = bctx.createRadialGradient(cx, headY, 2, cx, headY, cell * 0.95);
+            flare.addColorStop(0, coreCol);
+            flare.addColorStop(0.45, b.color);
+            flare.addColorStop(1, 'rgba(255,255,255,0)');
+            bctx.fillStyle = flare;
+            bctx.beginPath();
+            bctx.arc(cx, headY, cell * 0.95, 0, Math.PI * 2);
+            bctx.fill();
+
+            bctx.strokeStyle = coreCol;
+            bctx.lineWidth = Math.max(2, cell * 0.065);
+            bctx.beginPath();
+            const segs = 14;
+            for (let s = 0; s <= segs; s++) {
+              const frac = s / segs;
+              const py = yStart + frac * drawH;
+              let px = cx;
+              if (b.houseStyle === 'serpent_jade') {
+                px = cx + Math.sin(frac * Math.PI * 4 - nowSec * 22) * (w * 0.24);
+              } else if (b.houseStyle === 'eagle_bolt') {
+                px = cx + ((s % 2 === 0 ? 1 : -1) * (s === 0 || s === segs ? 0 : w * 0.24));
+              } else if (b.houseStyle === 'lion_fire') {
+                px = cx + Math.sin(frac * Math.PI * 6 + nowSec * 28) * (w * 0.16);
+              } else {
+                px = cx + Math.cos(frac * Math.PI * 3 - nowSec * 18) * (w * 0.14);
+              }
+              if (s === 0) bctx.moveTo(px, py);
+              else bctx.lineTo(px, py);
+            }
+            bctx.stroke();
+          }
         }
         bctx.restore();
       }
@@ -3755,7 +4154,7 @@
         bctx.restore();
       }
 
-      // Crystal Shards & Fiery Embers
+      // Crystal Shards, Golden Spark Shower Stars & Fiery Embers
       for (const pt of state.particles) {
         const p = pt.age / pt.maxAge;
         bctx.save();
@@ -3763,7 +4162,20 @@
         bctx.translate(pt.x, pt.y);
         bctx.rotate(pt.rot);
         bctx.fillStyle = pt.color;
-        if (pt.shape === 'diamond') {
+        if (pt.shape === 'star') {
+          const s = pt.size * (1 - p * 0.3);
+          bctx.beginPath();
+          bctx.moveTo(0, -s);
+          bctx.lineTo(s * 0.3, -s * 0.3);
+          bctx.lineTo(s, 0);
+          bctx.lineTo(s * 0.3, s * 0.3);
+          bctx.lineTo(0, s);
+          bctx.lineTo(-s * 0.3, s * 0.3);
+          bctx.lineTo(-s, 0);
+          bctx.lineTo(-s * 0.3, -s * 0.3);
+          bctx.closePath();
+          bctx.fill();
+        } else if (pt.shape === 'diamond') {
           const s = pt.size * (1 - p * 0.35);
           bctx.beginPath();
           bctx.moveTo(0, -s);
@@ -3784,6 +4196,71 @@
       if (state.flashAlpha > 0.005) {
         bctx.fillStyle = `rgba(255, 246, 166, ${state.flashAlpha})`;
         bctx.fillRect(0, 0, size, size);
+      }
+
+      // Floating Hogwarts 4-House Crest Combo Banners!
+      for (const hb of state.houseBanners) {
+        const p = hb.age / hb.maxAge;
+        const enter = p < 0.14 ? (0.68 + 0.36 * (p / 0.14)) : (p < 0.24 ? (1.04 - 0.04 * ((p - 0.14) / 0.1)) : 1.0);
+        const alpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+        const lift = -p * 26;
+        const bx = size * 0.5;
+        const by = Math.max(54, Math.min(size - 56, hb.y * size + lift));
+        const hDef = hb.house;
+
+        bctx.save();
+        bctx.globalAlpha = alpha;
+        bctx.translate(bx, by);
+        bctx.scale(enter, enter);
+
+        const fontSize = Math.max(12, Math.min(17, Math.round(size * 0.036)));
+        bctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+        const txtW = bctx.measureText(hb.text).width;
+        const crestSize = Math.round(fontSize * 1.95);
+        const pillW = Math.min(size - 16, Math.max(txtW + crestSize + 36, 195));
+        const pillH = Math.max(44, Math.round(fontSize * 2.8));
+
+        // Beveled Hogwarts House Ribbon Banner
+        const rGrad = bctx.createLinearGradient(0, -pillH / 2, 0, pillH / 2);
+        rGrad.addColorStop(0, hDef.ribbonTop);
+        rGrad.addColorStop(1, hDef.ribbonBot);
+        roundRectPath(bctx, -pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
+        bctx.fillStyle = rGrad;
+        bctx.fill();
+        bctx.lineWidth = 2.6;
+        bctx.strokeStyle = '#f4c668';
+        bctx.stroke();
+
+        // Inner golden shimmer trim
+        roundRectPath(bctx, -pillW / 2 + 3, -pillH / 2 + 3, pillW - 6, pillH - 6, pillH / 2 - 3);
+        bctx.lineWidth = 1;
+        bctx.strokeStyle = 'rgba(255, 246, 166, 0.42)';
+        bctx.stroke();
+
+        // Official Hogwarts House Crest Sprite on left side of ribbon
+        const crestImg = SPRITES[hDef.crestKey];
+        const crestCx = -pillW / 2 + crestSize * 0.62 + 6;
+        if (crestImg?.complete && crestImg.naturalWidth > 0) {
+          bctx.drawImage(crestImg, crestCx - crestSize / 2, -crestSize / 2, crestSize, crestSize);
+        }
+
+        // Banner title + combo/points subtitle
+        const textCenterX = crestSize * 0.42;
+        const maxTxtW = pillW - crestSize - 24;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.lineWidth = 3.5;
+        bctx.strokeStyle = 'rgba(32, 12, 4, 0.92)';
+        bctx.strokeText(hb.text, textCenterX, -pillH * 0.14, maxTxtW);
+        bctx.fillStyle = hDef.accent;
+        bctx.fillText(hb.text, textCenterX, -pillH * 0.14, maxTxtW);
+
+        bctx.font = `800 ${Math.max(10, Math.round(fontSize * 0.76))}px "Be Vietnam Pro", sans-serif`;
+        bctx.lineWidth = 3;
+        bctx.strokeText(hb.sub, textCenterX, pillH * 0.24, maxTxtW);
+        bctx.fillStyle = '#fff6dc';
+        bctx.fillText(hb.sub, textCenterX, pillH * 0.24, maxTxtW);
+        bctx.restore();
       }
 
       // Floating Arcade Combo Callouts (width-measured & clamped so they NEVER clip!)
@@ -3835,11 +4312,13 @@
         if (audioCtx?.state === 'running') {
           audioCtx.suspend().catch(() => {});
         }
+        syncAdaptiveBgmPlayback();
       } else {
         lastTime = performance.now();
         if (soundEnabled && audioCtx?.state === 'suspended') {
           audioCtx.resume().catch(() => {});
         }
+        syncAdaptiveBgmPlayback();
       }
     }
 
@@ -3917,6 +4396,11 @@
         state.floaters[i].age += rawDt;
         if (state.floaters[i].age >= state.floaters[i].maxAge) state.floaters.splice(i, 1);
       }
+      for (let i = state.houseBanners.length - 1; i >= 0; i--) {
+        state.houseBanners[i].age += rawDt;
+        if (state.houseBanners[i].age >= state.houseBanners[i].maxAge) state.houseBanners.splice(i, 1);
+      }
+      updateAdaptiveBgm(rawDt);
 
       const nowSec = now / 1000;
       renderBoard(nowSec);
@@ -4082,7 +4566,7 @@
       const rect = boardCanvas.getBoundingClientRect();
       const { pad, cell } = getBoardMetrics();
       const { rows, cols } = getShapeBounds(piece.cells);
-      const liftY = getDragLiftY(pointerType, rows, cell);
+      const liftY = getDragLiftY(pointerType, rows, cell, clientY);
       const localX = clientX - rect.left - (cols * cell) / 2;
       const localY = clientY + liftY - rect.top - (rows * cell) / 2;
       const rawC = (localX - pad) / cell;
@@ -4335,12 +4819,17 @@
       safeSet(STORAGE_KEYS.muted, soundEnabled ? '0' : '1');
       if (!soundEnabled && audioCtx?.state === 'running') {
         audioCtx.suspend().catch(() => {});
+      } else if (soundEnabled && audioCtx?.state === 'suspended' && !visibilityPaused) {
+        audioCtx.resume().catch(() => {});
       }
+      syncAdaptiveBgmPlayback();
       syncMuteDOM();
     }
 
     btnMute.addEventListener('click', () => {
-      applySoundEnabled(!soundEnabled);
+      const next = !soundEnabled;
+      applySoundEnabled(next);
+      if (next) ensureAudio();
     });
 
     const btnGravityToggle = document.getElementById('btnGravityToggle');
@@ -4468,6 +4957,13 @@
       setVisibilityPaused(true);
       ro?.disconnect();
     });
+
+    // One-time gesture unlock for adaptive MP3 BGM (zero autoplay errors!)
+    const handleFirstAudioGesture = () => {
+      if (soundEnabled) ensureAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstAudioGesture, { once: true, passive: true });
+    window.addEventListener('keydown', handleFirstAudioGesture, { once: true, passive: true });
 
     // Boot!
     syncMuteDOM();
