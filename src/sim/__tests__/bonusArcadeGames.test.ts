@@ -580,6 +580,18 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         const iconRel = BONUS_ARCADE_META[id].spriteIcon.replace(/^\/game\/trang-trai-hang-soc\//, '');
         expect(fs.existsSync(path.join(publicDir, iconRel))).toBe(true);
         expect(getCatalogItem('farmland_plot')?.isFarmlandPlot).toBe(true);
+
+        // Stage-only invariant: zero Endless mode controls or branches across all 3 Bonus Arcade games
+        expect(html).not.toContain('btnModeEndless');
+        expect(html).not.toContain('btnResEndless');
+        expect(html).not.toMatch(/Đêm Vô Tận|Chế độ Vô Tận|Chơi Vô Tận/);
+        expect(html).not.toMatch(/mode\s*===\s*['"]endless['"]/);
+        if (id === 'suika') {
+          expect(html).toContain('stageGoalCard');
+          expect(html).toContain('getStageConfig');
+          expect(html).toContain('btnModeClassic');
+          expect(html).toContain('btnModePlanet');
+        }
       }
     );
   });

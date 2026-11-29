@@ -58,7 +58,7 @@ export const BONUS_ARCADE_META: Record<BonusArcadeGameId, BonusArcadeGameMeta> =
     embedFile: 'suika.html',
     specialtyTagVi: '+2 Nông sản · +1 Phân Ủ',
     specialtyDescVi:
-      'Đạt mốc Hợp Quả tặng +2 nông sản vườn (Táo / Bí Ngô / Dâu) vào Kho Đỏ & +1 🌿 Phân Ủ Thảo Dược.',
+      'Thắng màn Hợp Quả tặng +2 nông sản vườn (Táo / Bí Ngô / Dâu) vào Kho Đỏ & +1 🌿 Phân Ủ Thảo Dược.',
     mollyBoostKind: 'upgrade_orb',
     mollyBoostTitleVi: 'Rượu Táo Nâng Quả',
     mollyBoostDescVi: 'Lắc bình & thăng cấp ngay 1 quả lên bậc cao hơn!',

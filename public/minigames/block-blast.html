@@ -251,7 +251,12 @@
       background: rgba(244, 198, 104, 0.16);
     }
 
-    .hs-bb-mode-btn[aria-selected="true"] {
+    .hs-bb-mode-btn[aria-selected="true"],
+    .hs-bb-mode-btn.is-active {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
       color: var(--farm-ink-title);
       box-shadow: 0 1.5px 0 var(--farm-brass-dark);
@@ -1644,9 +1649,8 @@
         </div>
       </div>
 
-      <div class="hs-bb-modes" role="tablist" aria-label="Chọn chế độ chơi">
-        <button id="btnModeStage" type="button" role="tab" aria-selected="true" class="hs-bb-mode-btn">Khảo Thí 1–777</button>
-        <button id="btnModeEndless" type="button" role="tab" aria-selected="false" class="hs-bb-mode-btn">Vô Tận</button>
+      <div class="hs-bb-modes" aria-label="Chế độ chơi">
+        <span id="btnModeStage" class="hs-bb-mode-btn is-active">Khảo Thí 1–777</span>
       </div>
 
       <div class="hs-bb-stats">
@@ -1803,7 +1807,6 @@
     // =========================================================================
     const GRID = 8;
     const MAX_STAGE = 777;
-    const ENDLESS_MILESTONE_STEP = 1500;
     const URL_PARAMS = new URLSearchParams(location.search);
     const IS_EMBED = URL_PARAMS.get('embed') === '1';
     const EMBED_TOKEN = URL_PARAMS.get('token') || '';
@@ -1816,7 +1819,6 @@
 
     const STORAGE_KEYS = {
       bestStage: 'hangsoc_preview_bb_best_stage_v2',
-      bestEndless: 'hangsoc_preview_bb_best_endless_v2',
       unlockedStage: 'hangsoc_preview_bb_stage_v2',
       muted: 'hangsoc_preview_bb_muted_v2',
     };
@@ -2131,9 +2133,7 @@
       selectedSlot: 0,
       score: 0,
       bestStage: Math.max(0, Number(safeGet(STORAGE_KEYS.bestStage, '0')) || 0),
-      bestEndless: Math.max(0, Number(safeGet(STORAGE_KEYS.bestEndless, '0')) || 0),
       bestComboAllTime: 0,
-      endlessMilestoneTier: 0,
       combo: 0,
       maxCombo: 1,
       biggestBlast: 0,
@@ -2168,12 +2168,12 @@
 
     let runSeq = 0;
     let suppressDialogCloseAction = false;
-    let lastReportedBestScore = Math.max(state.bestStage, state.bestEndless);
+    let lastReportedBestScore = state.bestStage;
     let lastReportedBestCombo = 0;
     let lastReportedUnlockedStage = state.unlockedStage;
 
     function emitScoreSync(force = false) {
-      const bestScore = Math.max(state.bestStage, state.bestEndless);
+      const bestScore = state.bestStage;
       const bestCombo = Math.max(state.bestComboAllTime || 0, state.maxCombo || 0);
       const unlockedStage = state.unlockedStage;
       if (
@@ -2195,23 +2195,13 @@
     }
 
     function getCurrentBest() {
-      return state.mode === 'stage' ? state.bestStage : state.bestEndless;
+      return state.bestStage;
     }
 
     function updateBestScore() {
-      let improved = false;
-      if (state.mode === 'stage') {
-        if (state.score > state.bestStage) {
-          state.bestStage = state.score;
-          safeSet(STORAGE_KEYS.bestStage, state.bestStage);
-          improved = true;
-        }
-      } else if (state.score > state.bestEndless) {
-        state.bestEndless = state.score;
-        safeSet(STORAGE_KEYS.bestEndless, state.bestEndless);
-        improved = true;
-      }
-      if (improved) {
+      if (state.score > state.bestStage) {
+        state.bestStage = state.score;
+        safeSet(STORAGE_KEYS.bestStage, state.bestStage);
         emitScoreSync();
       }
     }
@@ -2408,10 +2398,10 @@
 
     function setupStage(stageNum) {
       runSeq++;
+      state.mode = 'stage';
       state.stage = Math.min(MAX_STAGE, Math.max(1, stageNum));
       state.grid = createEmptyGrid();
       state.score = 0;
-      state.endlessMilestoneTier = 0;
       state.combo = 0;
       state.maxCombo = 1;
       state.biggestBlast = 0;
@@ -2432,41 +2422,31 @@
       state.stageBombsCleared = 0;
       state.stageCratesCleared = 0;
 
-      if (state.mode === 'stage') {
-        state.stageGoalScore = 1500 + (state.stage - 1) * 750;
-        state.stageGoalBombs = Math.min(4, 1 + Math.floor(state.stage / 2));
-        state.stageGoalCrates = state.stage >= 2 ? Math.min(8, 2 + state.stage) : 2;
+      state.stageGoalScore = 1500 + (state.stage - 1) * 750;
+      state.stageGoalBombs = Math.min(4, 1 + Math.floor(state.stage / 2));
+      state.stageGoalCrates = state.stage >= 2 ? Math.min(8, 2 + state.stage) : 2;
 
-        const pat = STAGE_PATTERNS[(state.stage - 1) % STAGE_PATTERNS.length];
-        for (const [r, c] of pat) {
-          state.grid[r][c] = {
-            colorIdx: (r + c + state.stage) % GEM_STYLES.length,
-            special: null,
-            dropY: 0,
-            scale: 1,
-          };
-        }
-        // Seed a Fire Bomb right in row 5 so turn 1 can trigger a huge chain!
-        state.grid[5][2] = { colorIdx: 0, special: 'bomb', dropY: 0, scale: 1 };
-        // Seed a Countdown Cross-Bomb for Tetris urgency
-        state.grid[4][3] = { colorIdx: 0, special: 'countdown', timer: 5, dropY: 0, scale: 1 };
-        if (state.stage >= 3) {
-          state.grid[5][5] = { colorIdx: 2, special: 'lightning', dropY: 0, scale: 1 };
-        }
-        // Seed crates matching stageGoalCrates
-        const crateSpots = [[6,0],[6,7],[4,1],[4,6],[3,2],[3,5],[7,3],[7,6]];
-        for (let i = 0; i < Math.min(state.stageGoalCrates, crateSpots.length); i++) {
-          const [r, c] = crateSpots[i];
-          state.grid[r][c] = { colorIdx: 3, special: 'crate', dropY: 0, scale: 1 };
-        }
-      } else {
-        state.stageGoalScore = 0;
-        state.stageGoalBombs = 0;
-        state.stageGoalCrates = 0;
-        state.grid[6][3] = { colorIdx: 0, special: 'bomb', dropY: 0, scale: 1 };
-        state.grid[6][4] = { colorIdx: 3, special: null, dropY: 0, scale: 1 };
-        state.grid[7][3] = { colorIdx: 2, special: 'lightning', dropY: 0, scale: 1 };
-        state.grid[7][4] = { colorIdx: 1, special: null, dropY: 0, scale: 1 };
+      const pat = STAGE_PATTERNS[(state.stage - 1) % STAGE_PATTERNS.length];
+      for (const [r, c] of pat) {
+        state.grid[r][c] = {
+          colorIdx: (r + c + state.stage) % GEM_STYLES.length,
+          special: null,
+          dropY: 0,
+          scale: 1,
+        };
+      }
+      // Seed a Fire Bomb right in row 5 so turn 1 can trigger a huge chain!
+      state.grid[5][2] = { colorIdx: 0, special: 'bomb', dropY: 0, scale: 1 };
+      // Seed a Countdown Cross-Bomb for Tetris urgency
+      state.grid[4][3] = { colorIdx: 0, special: 'countdown', timer: 5, dropY: 0, scale: 1 };
+      if (state.stage >= 3) {
+        state.grid[5][5] = { colorIdx: 2, special: 'lightning', dropY: 0, scale: 1 };
+      }
+      // Seed crates matching stageGoalCrates
+      const crateSpots = [[6,0],[6,7],[4,1],[4,6],[3,2],[3,5],[7,3],[7,6]];
+      for (let i = 0; i < Math.min(state.stageGoalCrates, crateSpots.length); i++) {
+        const [r, c] = crateSpots[i];
+        state.grid[r][c] = { colorIdx: 3, special: 'crate', dropY: 0, scale: 1 };
       }
 
       refillTray(true);
@@ -2919,43 +2899,27 @@
 
     function checkWinOrLoss() {
       if (state.status !== 'playing') return;
-      if (state.mode === 'stage') {
-        const scoreOk = state.score >= state.stageGoalScore;
-        const bombsOk = state.stageBombsCleared >= state.stageGoalBombs;
-        const cratesOk = state.stageCratesCleared >= state.stageGoalCrates;
-        if (scoreOk && bombsOk && cratesOk) {
-          state.status = 'won';
-          const nextStage = Math.min(MAX_STAGE, state.stage + 1);
-          if (nextStage > state.unlockedStage) {
-            state.unlockedStage = nextStage;
-            safeSet(STORAGE_KEYS.unlockedStage, state.unlockedStage);
-            emitScoreSync();
-          }
-          postToParent('victory', {
-            stage: state.stage,
-            score: state.score,
-            combo: state.maxCombo || state.combo || 1,
-            isBoss: state.stage % 5 === 0,
-            runId: `bb_${state.stage}_${Date.now()}`,
-          });
-          playWinFanfare();
-          openResultDialog(true);
-          return;
+      const scoreOk = state.score >= state.stageGoalScore;
+      const bombsOk = state.stageBombsCleared >= state.stageGoalBombs;
+      const cratesOk = state.stageCratesCleared >= state.stageGoalCrates;
+      if (scoreOk && bombsOk && cratesOk) {
+        state.status = 'won';
+        const nextStage = Math.min(MAX_STAGE, state.stage + 1);
+        if (nextStage > state.unlockedStage) {
+          state.unlockedStage = nextStage;
+          safeSet(STORAGE_KEYS.unlockedStage, state.unlockedStage);
+          emitScoreSync();
         }
-      } else if (state.mode === 'endless') {
-        const reachedTier = Math.floor(state.score / ENDLESS_MILESTONE_STEP);
-        while (state.endlessMilestoneTier < reachedTier) {
-          state.endlessMilestoneTier++;
-          const milestoneStage = state.endlessMilestoneTier;
-          postToParent('victory', {
-            stage: milestoneStage,
-            score: state.score,
-            combo: state.maxCombo || state.combo || 1,
-            isBoss: milestoneStage % 5 === 0,
-            runId: `bb_endless_${runSeq}_m${milestoneStage}_${Date.now()}`,
-          });
-          showToast(`Vượt mốc ${(milestoneStage * ENDLESS_MILESTONE_STEP).toLocaleString('vi-VN')} điểm! Nhận thưởng Hang Sóc!`, 2.0);
-        }
+        postToParent('victory', {
+          stage: state.stage,
+          score: state.score,
+          combo: state.maxCombo || state.combo || 1,
+          isBoss: state.stage % 5 === 0,
+          runId: `bb_${state.stage}_${Date.now()}`,
+        });
+        playWinFanfare();
+        openResultDialog(true);
+        return;
       }
       const remaining = state.tray.filter(Boolean);
       const anyFits = remaining.some((p) => canPieceFitAnywhere(p, true));
@@ -4009,36 +3973,22 @@
         setTimeout(() => uiComboPill.classList.remove('pop'), 160);
       }
 
-      if (state.mode === 'stage') {
-        uiStageBadge.textContent = `Màn ${state.stage}`;
-        const pct = Math.min(100, Math.round((state.score / Math.max(1, state.stageGoalScore)) * 100));
-        uiProgressFill.style.width = `${pct}%`;
-        uiProgressTxt.textContent = `${state.score.toLocaleString('vi-VN')} / ${state.stageGoalScore.toLocaleString('vi-VN')}`;
-        const bombDone = state.stageBombsCleared >= state.stageGoalBombs;
-        const crateDone = state.stageCratesCleared >= state.stageGoalCrates;
-        uiGoalChips.innerHTML = `
-          <span class="hs-bb-goal-chip ${bombDone ? 'is-done' : ''}">
-            <img src="../sprites/m3_sp_bomb.webp" alt="" />
-            Vạc Nổ ${Math.min(state.stageBombsCleared, state.stageGoalBombs)}/${state.stageGoalBombs}
-          </span>
-          <span class="hs-bb-goal-chip ${crateDone ? 'is-done' : ''}">
-            <img src="../sprites/m3_obs_box_1.webp" alt="" />
-            Thùng ${Math.min(state.stageCratesCleared, state.stageGoalCrates)}/${state.stageGoalCrates}
-          </span>
-        `;
-      } else {
-        uiStageBadge.textContent = 'Vô Tận';
-        const milestone = Math.ceil((state.score + 1) / ENDLESS_MILESTONE_STEP) * ENDLESS_MILESTONE_STEP;
-        const pct = Math.min(100, Math.round(((state.score % ENDLESS_MILESTONE_STEP) / ENDLESS_MILESTONE_STEP) * 100));
-        uiProgressFill.style.width = `${pct}%`;
-        uiProgressTxt.textContent = `Mốc ${milestone.toLocaleString('vi-VN')} đ`;
-        uiGoalChips.innerHTML = `
-          <span class="hs-bb-goal-chip">
-            <img src="../sprites/m3_sp_bomb.webp" alt="" />
-            Nổ đỉnh: ${state.biggestBlast} ô
-          </span>
-        `;
-      }
+      uiStageBadge.textContent = `Màn ${state.stage}`;
+      const pct = Math.min(100, Math.round((state.score / Math.max(1, state.stageGoalScore)) * 100));
+      uiProgressFill.style.width = `${pct}%`;
+      uiProgressTxt.textContent = `${state.score.toLocaleString('vi-VN')} / ${state.stageGoalScore.toLocaleString('vi-VN')}`;
+      const bombDone = state.stageBombsCleared >= state.stageGoalBombs;
+      const crateDone = state.stageCratesCleared >= state.stageGoalCrates;
+      uiGoalChips.innerHTML = `
+        <span class="hs-bb-goal-chip ${bombDone ? 'is-done' : ''}">
+          <img src="../sprites/m3_sp_bomb.webp" alt="" />
+          Vạc Nổ ${Math.min(state.stageBombsCleared, state.stageGoalBombs)}/${state.stageGoalBombs}
+        </span>
+        <span class="hs-bb-goal-chip ${crateDone ? 'is-done' : ''}">
+          <img src="../sprites/m3_obs_box_1.webp" alt="" />
+          Thùng ${Math.min(state.stageCratesCleared, state.stageGoalCrates)}/${state.stageGoalCrates}
+        </span>
+      `;
 
       const rageDisplay = Math.min(100, Math.floor(state.rage));
       const rageReady = isDragonRageReady();
@@ -4059,20 +4009,18 @@
     }
 
     function openResultDialog(won) {
-      const isFinalStage = won && state.mode === 'stage' && state.stage >= MAX_STAGE;
+      const isFinalStage = won && state.stage >= MAX_STAGE;
       document.getElementById('dlgTitle').textContent = isFinalStage
         ? 'Chinh Phục Trọn 777 Màn Hang Sóc!'
         : won
           ? `Chiến Thắng Màn ${state.stage}!`
-          : state.mode === 'endless'
-            ? 'Kết Thúc Ván Đua Điểm!'
-            : `Hết Nước Đi · Màn ${state.stage}`;
+          : `Hết Nước Đi · Màn ${state.stage}`;
       document.getElementById('dlgScore').textContent = state.score.toLocaleString('vi-VN');
       document.getElementById('dlgMaxCombo').textContent = `×${state.maxCombo}`;
       document.getElementById('dlgBiggestBlast').textContent = `${state.biggestBlast} ô`;
       document.getElementById('dlgBest').textContent = getCurrentBest().toLocaleString('vi-VN');
       document.getElementById('dlgNote').textContent = isFinalStage
-        ? 'Đỉnh cao phù thủy Hang Sóc! Bạn đã hoàn tất toàn bộ 777 màn — thử phá kỷ lục ở chế độ Vô Tận nhé!'
+        ? 'Đỉnh cao phù thủy Hang Sóc! Bạn đã hoàn tất toàn bộ 777 màn Khảm Ngọc — có thể chơi lại Màn 777 hoặc chinh phục lại từ Màn 1!'
         : won
           ? 'Cú nổ dây chuyền quá mãn nhãn! Chuyển tiếp sang màn tiếp theo với bố cục Khối Bom & Thùng Gỗ mới.'
           : 'Mẹo: Nhấn Xoay (R), dùng Búa 3×3 hoặc tích đầy Nộ Hỏa Long để lật kèo phút chót!';
@@ -4080,10 +4028,10 @@
       const btnPri = document.getElementById('btnDlgPrimary');
       const btnSec = document.getElementById('btnDlgSecondary');
       if (isFinalStage) {
-        btnPri.textContent = 'Chơi Vô Tận';
-        btnPri.value = 'endless';
-        btnSec.textContent = 'Chơi lại Màn 777';
-        btnSec.value = 'retry';
+        btnPri.textContent = 'Chơi lại Màn 777';
+        btnPri.value = 'retry';
+        btnSec.textContent = 'Về Màn 1';
+        btnSec.value = 'stage1';
         btnSec.hidden = false;
       } else if (won) {
         btnPri.textContent = `Sang Màn ${state.stage + 1}`;
@@ -4094,7 +4042,7 @@
       } else {
         btnPri.textContent = 'Nổ Lại Ngay';
         btnPri.value = 'retry';
-        if (state.mode === 'stage' && state.stage > 1) {
+        if (state.stage > 1) {
           btnSec.textContent = 'Về Màn 1';
           btnSec.value = 'stage1';
           btnSec.hidden = false;
@@ -4113,14 +4061,12 @@
       }
       const action = resultDialog.returnValue;
       resultDialog.returnValue = '';
-      if (action === 'endless') {
-        switchMode('endless');
-      } else if (action === 'next' && state.status === 'won') {
+      if (action === 'next' && state.status === 'won') {
         setupStage(Math.min(MAX_STAGE, state.stage + 1));
       } else if (action === 'stage1') {
         setupStage(1);
       } else if (action === 'retry') {
-        setupStage(state.mode === 'stage' ? state.stage : 1);
+        setupStage(state.stage);
       } else if (state.status === 'won') {
         // ESC pressed on victory modal advances cleanly instead of replaying the cleared stage
         setupStage(Math.min(MAX_STAGE, state.stage + 1));
@@ -4397,18 +4343,6 @@
       applySoundEnabled(!soundEnabled);
     });
 
-    const btnModeStage = document.getElementById('btnModeStage');
-    const btnModeEndless = document.getElementById('btnModeEndless');
-    function switchMode(mode) {
-      state.mode = mode;
-      btnModeStage.setAttribute('aria-selected', String(mode === 'stage'));
-      btnModeEndless.setAttribute('aria-selected', String(mode === 'endless'));
-      const savedStage = Math.min(MAX_STAGE, Math.max(1, state.unlockedStage || Number(safeGet(STORAGE_KEYS.unlockedStage, '1')) || 1));
-      setupStage(mode === 'stage' ? savedStage : 1);
-    }
-    btnModeStage.addEventListener('click', () => switchMode('stage'));
-    btnModeEndless.addEventListener('click', () => switchMode('endless'));
-
     const btnGravityToggle = document.getElementById('btnGravityToggle');
     btnGravityToggle.addEventListener('click', () => {
       state.gravityEnabled = !state.gravityEnabled;
@@ -4474,14 +4408,9 @@
 
         const incomingBestScore = Number(rec.bestScore ?? data.bestScore);
         const incomingBestStage = Number(rec.bestStage ?? data.bestStage ?? incomingBestScore);
-        const incomingBestEndless = Number(rec.bestEndless ?? data.bestEndless ?? incomingBestScore);
         if (Number.isFinite(incomingBestStage) && incomingBestStage > state.bestStage) {
           state.bestStage = Math.floor(incomingBestStage);
           safeSet(STORAGE_KEYS.bestStage, state.bestStage);
-        }
-        if (Number.isFinite(incomingBestEndless) && incomingBestEndless > state.bestEndless) {
-          state.bestEndless = Math.floor(incomingBestEndless);
-          safeSet(STORAGE_KEYS.bestEndless, state.bestEndless);
         }
 
         const incomingBestCombo = Number(rec.bestCombo ?? data.bestCombo);
@@ -4500,11 +4429,11 @@
           REDUCED_MOTION = REDUCED_MOTION || data.reducedMotion;
         }
 
-        lastReportedBestScore = Math.max(lastReportedBestScore, state.bestStage, state.bestEndless);
+        lastReportedBestScore = Math.max(lastReportedBestScore, state.bestStage);
         lastReportedBestCombo = Math.max(lastReportedBestCombo, state.bestComboAllTime);
         lastReportedUnlockedStage = Math.max(lastReportedUnlockedStage, state.unlockedStage);
 
-        if (state.mode === 'stage' && state.movesCount === 0 && state.status === 'playing' && state.stage !== state.unlockedStage) {
+        if (state.movesCount === 0 && state.status === 'playing' && state.stage !== state.unlockedStage) {
           setupStage(state.unlockedStage);
         } else {
           syncHudDOM();

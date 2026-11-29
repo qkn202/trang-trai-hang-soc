@@ -142,12 +142,7 @@ export function buildBonusArcadeTabsHtml(
     const bMeta = BONUS_ARCADE_META[gid];
     const bRec = sim.getBonusArcadeRecord(gid);
     const isSelected = activeBonus === gid;
-    const lvBadge =
-      gid === 'suika'
-        ? bRec.bestScore > 0
-          ? compactSickle(bRec.bestScore)
-          : 'Kỷ lục'
-        : `Màn ${bRec.unlockedStage}`;
+    const lvBadge = `Màn ${bRec.unlockedStage}`;
     return `
               <button type="button" role="tab" aria-selected="${isSelected}" data-pa-bonus="${gid}" class="pa-mode-tab is-bonus-tab pa-mode-tab-bonus ${isSelected ? 'active' : ''}" title="${escapeHtml(bMeta.titleVi)} • ${escapeHtml(bMeta.specialtyTagVi)}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">${bMeta.icon} ${escapeHtml(bMeta.shortTabVi)}</span><span class="pa-tab-name-short"><span class="pa-tab-ico">${bMeta.icon}</span> ${escapeHtml(bMeta.shortTabVi)}</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv" data-pa-bonus-lv="${gid}">${escapeHtml(lvBadge)}</span></span>
@@ -166,8 +161,7 @@ export function buildBonusArcadeViewMarkup(
   const rec = sim.getBonusArcadeRecord(gameId);
   const supply = sim.getBonusArcadeMollySupply(gameId);
   const baseUrl = getBonusBaseUrl();
-  const stageHeading =
-    gameId === 'suika' ? meta.titleVi : `${meta.titleVi} · Màn ${rec.unlockedStage}`;
+  const stageHeading = `${meta.titleVi} · Màn ${rec.unlockedStage}`;
   const iframeSrc = `${baseUrl}minigames/${encodeURIComponent(meta.embedFile)}?embed=1&token=${encodeURIComponent(bridgeToken)}`;
   const pieSpriteSrc = `${baseUrl}sprites/ui_icon_pie_ready.webp`;
 
@@ -437,8 +431,7 @@ export class BonusArcadeBridgeController {
 
     const stageEl = box.querySelector('#paBonusStageText');
     if (stageEl) {
-      stageEl.textContent =
-        gameId === 'suika' ? meta.titleVi : `${meta.titleVi} · Màn ${rec.unlockedStage}`;
+      stageEl.textContent = `${meta.titleVi} · Màn ${rec.unlockedStage}`;
     }
     const statsEl = box.querySelector('#paBonusStatsText');
     if (statsEl) {
@@ -446,12 +439,7 @@ export class BonusArcadeBridgeController {
     }
     const tabLvEl = box.querySelector(`[data-pa-bonus-lv="${gameId}"]`);
     if (tabLvEl) {
-      tabLvEl.textContent =
-        gameId === 'suika'
-          ? rec.bestScore > 0
-            ? compactSickle(rec.bestScore)
-            : 'Kỷ lục'
-          : `Màn ${rec.unlockedStage}`;
+      tabLvEl.textContent = `Màn ${rec.unlockedStage}`;
     }
 
     const supplyBtn = box.querySelector('#btnPaBonusMollySupply') as HTMLButtonElement | null;

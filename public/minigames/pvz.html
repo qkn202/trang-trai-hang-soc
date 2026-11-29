@@ -283,7 +283,12 @@
       background: rgba(244, 198, 104, 0.16);
     }
 
-    .hs-pvz-mode-btn[aria-selected="true"] {
+    .hs-pvz-mode-btn[aria-selected="true"],
+    .hs-pvz-mode-btn.is-active {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
       color: var(--farm-ink-title);
       box-shadow: 0 1.5px 0 var(--farm-brass-dark);
@@ -1687,9 +1692,8 @@
         </div>
       </div>
 
-      <div class="hs-pvz-modes" role="tablist" aria-label="Chọn chế độ chơi">
-        <button id="btnModeAdv" type="button" role="tab" aria-selected="true" class="hs-pvz-mode-btn">Bảo Vệ 1–10</button>
-        <button id="btnModeEndless" type="button" role="tab" aria-selected="false" class="hs-pvz-mode-btn">Đêm Vô Tận</button>
+      <div class="hs-pvz-modes" aria-label="Chế độ chơi">
+        <span id="btnModeAdv" class="hs-pvz-mode-btn is-active">Bảo Vệ 1–10</span>
       </div>
 
       <div class="hs-pvz-actions">
@@ -1816,7 +1820,6 @@
     <footer class="hs-pvz-dlg-foot">
       <button id="btnResNext" type="button" class="hs-pvz-btn is-gold">Màn tiếp theo</button>
       <button id="btnResReplay" type="button" class="hs-pvz-btn">Chơi lại</button>
-      <button id="btnResEndless" type="button" class="hs-pvz-btn is-almanac" hidden>Chế độ Vô Tận</button>
     </footer>
   </dialog>
 
@@ -2169,8 +2172,7 @@
         unlockedStage: 1,
         currentStage: 1,
         bestScoreAdv: 0,
-        bestScoreEndless: 0,
-        bestWaveEndless: 0,
+        bestWavesCleared: 0,
         muted: false,
         crafted: {},
       };
@@ -2182,9 +2184,8 @@
         return {
           unlockedStage: Math.max(1, Math.min(10, Number(parsed.unlockedStage) || 1)),
           currentStage: Math.max(1, Math.min(10, Number(parsed.currentStage) || 1)),
-          bestScoreAdv: Math.max(0, Number(parsed.bestScoreAdv) || 0),
-          bestScoreEndless: Math.max(0, Number(parsed.bestScoreEndless) || 0),
-          bestWaveEndless: Math.max(0, Number(parsed.bestWaveEndless) || 0),
+          bestScoreAdv: Math.max(0, Number(parsed.bestScoreAdv) || 0, Number(parsed.bestScoreEndless) || 0),
+          bestWavesCleared: Math.max(0, Number(parsed.bestWavesCleared) || 0, Number(parsed.bestWaveEndless) || 0),
           muted: Boolean(parsed.muted),
           crafted: parsed.crafted && typeof parsed.crafted === 'object' ? parsed.crafted : {},
         };
@@ -2457,8 +2458,6 @@
     const uiPfQty = document.getElementById('uiPfQty');
     const srAnnounce = document.getElementById('srAnnounce');
 
-    const btnModeAdv = document.getElementById('btnModeAdv');
-    const btnModeEndless = document.getElementById('btnModeEndless');
     const btnAlmanac = document.getElementById('btnAlmanac');
     const btnSpeed = document.getElementById('btnSpeed');
     const btnPause = document.getElementById('btnPause');
@@ -2483,7 +2482,6 @@
     const uiResExtraVal = document.getElementById('uiResExtraVal');
     const btnResNext = document.getElementById('btnResNext');
     const btnResReplay = document.getElementById('btnResReplay');
-    const btnResEndless = document.getElementById('btnResEndless');
 
     let reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -2809,7 +2807,7 @@
     let nextUid = 1;
 
     const state = {
-      mode: 'adventure', // 'adventure' | 'endless'
+      mode: 'adventure',
       stage: saveData.currentStage,
       sun: 175,
       score: 0,
@@ -2850,7 +2848,6 @@
       // Wave spawner
       waveIndex: 0,
       totalWaves: 2,
-      endlessWave: 1,
       waveQueue: [],
       totalSpawnsInStage: 1,
       spawnedInStage: 0,
@@ -2977,70 +2974,21 @@
       return queue;
     }
 
-    function buildEndlessWave(waveNum) {
-      const count = 8 + Math.min(28, waveNum * 3);
-      const isBossWave = waveNum % 3 === 0;
-      const weights = {
-        basic: Math.max(8, 46 - waveNum * 4),
-        bucket: 26,
-        barrel: Math.min(36, 8 + waveNum * 4),
-        sprinter: Math.min(32, 12 + waveNum * 3),
-      };
-      const queue = [];
-      const pf1 = Math.max(1, Math.floor(count * 0.35));
-      const pf2 = Math.max(2, Math.floor(count * 0.72));
-      const hpScale = 1 + (waveNum - 1) * 0.12;
-
-      for (let i = 0; i < count; i++) {
-        let type = (waveNum === 1 && i < 2) ? 'basic' : pickWeighted(weights);
-        const delay = i === 0
-          ? (waveNum === 1 ? 3.8 : 2.6)
-          : Math.max(0.58, 3.0 - waveNum * 0.16 + (Math.random() * 0.75 - 0.25));
-        queue.push({
-          type,
-          wave: waveNum - 1,
-          delay,
-          isWaveStart: i === 0 && waveNum > 1,
-          isFinalWave: isBossWave && i === 0,
-          hasPlantFood: i === pf1 || i === pf2,
-          hpScale,
-        });
-      }
-
-      if (isBossWave) {
-        queue.push({
-          type: 'boss',
-          wave: waveNum - 1,
-          delay: 2.0,
-          isBossEntry: true,
-          hasPlantFood: true,
-          customHp: Math.round(2000 + waveNum * 480),
-        });
-      }
-
-      state.totalSpawnsInStage = queue.length;
-      state.spawnedInStage = 0;
-      state.waveFlagPositions = [0.5, 0.96];
-      return queue;
-    }
-
     /* =====================================================================
        INIT / RESET RUN
        ===================================================================== */
-    function startRun(mode = state.mode, stageNum = state.stage) {
+    function startRun(_mode = 'adventure', stageNum = state.stage) {
       state.pauseBeforeDialog = false;
       if (resultDialog.open) resultDialog.close();
       if (almanacDialog.open) almanacDialog.close();
 
-      state.mode = mode;
+      state.mode = 'adventure';
       state.stage = Math.max(1, Math.min(STAGES.length, stageNum));
-      if (mode === 'adventure') {
-        saveData.currentStage = state.stage;
-        writeSave(saveData);
-      }
+      saveData.currentStage = state.stage;
+      writeSave(saveData);
 
       const cfg = STAGES[state.stage - 1];
-      state.sun = mode === 'adventure' ? cfg.startSun : 200;
+      state.sun = cfg.startSun;
       state.score = 0;
       state.fusionsCount = 0;
       state.plantFood = 1;
@@ -3057,12 +3005,9 @@
       state.shakeMag = 0;
       state.skySunTimer = 2.4;
       state.waveIndex = 0;
-      state.endlessWave = 1;
       state.waveBreakTimer = 0;
       state.stageHadBoss = false;
-      state.waveBannerText = mode === 'adventure'
-        ? `Màn ${state.stage} — Bảo Vệ Vườn Hang Sóc!`
-        : 'Vô Tận — Đợt 1 Bắt Đầu!';
+      state.waveBannerText = `Màn ${state.stage} — Bảo Vệ Vườn Hang Sóc!`;
       state.waveBannerTimer = 2.6;
 
       state.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -3083,9 +3028,7 @@
       state.rings = [];
       state.floats = [];
 
-      state.waveQueue = mode === 'adventure'
-        ? buildWaveQueueForAdventure(state.stage)
-        : buildEndlessWave(1);
+      state.waveQueue = buildWaveQueueForAdventure(state.stage);
       state.spawnTimer = state.waveQueue.length ? state.waveQueue[0].delay : 3.5;
 
       renderWaveFlags();
@@ -3522,7 +3465,7 @@
       if (spec.isWaveStart) {
         state.waveIndex = spec.wave;
         state.waveBannerText = spec.isFinalWave
-          ? (state.mode === 'adventure' ? '⚠ ĐỢT CUỐI — ĐẠI QUÂN HẮC ÁM ĐỔ BỘ!' : `⚠ ĐỢT ${state.endlessWave} — ĐỢT CHÚA TỂ HẮC ÁM!`)
+          ? '⚠ ĐỢT CUỐI — ĐẠI QUÂN HẮC ÁM ĐỔ BỘ!'
           : `Đợt ${spec.wave + 1} đang tiến vào vườn!`;
         state.waveBannerTimer = 2.6;
         sfx.wave(false);
@@ -3601,49 +3544,8 @@
           state.spawnTimer = state.waveQueue.length ? state.waveQueue[0].delay : 0;
         }
       } else if (state.invaders.every((z) => z.dead)) {
-        if (state.mode === 'adventure') {
-          finishGame(true);
-          return;
-        } else {
-          // Endless: advance to next wave after breather
-          if (state.waveBreakTimer <= 0) {
-            const clearedWave = state.endlessWave;
-            const waveHadBoss = Boolean(state.stageHadBoss || clearedWave % 3 === 0);
-            state.score += 300 * clearedWave;
-            addSun(50, true);
-            addFloat(4.5, 2.2, `Hoàn thành Đợt ${clearedWave}! +50 ☀`, '#ffe484', 16);
-            if (state.score > saveData.bestScoreEndless) {
-              saveData.bestScoreEndless = state.score;
-            }
-            if (clearedWave > saveData.bestWaveEndless) {
-              saveData.bestWaveEndless = clearedWave;
-              uiStageBadge.textContent = `Vô Tận · KL ${Math.max(1, saveData.bestWaveEndless)}`;
-            }
-            writeSave(saveData);
-            postToParent({
-              type: 'victory',
-              stage: clearedWave,
-              score: state.score,
-              combo: clearedWave,
-              isBoss: waveHadBoss,
-              runId: `pvz_${clearedWave}_${Date.now()}`,
-            });
-            syncScoreToParent(true);
-            state.endlessWave++;
-            state.waveBreakTimer = 3.2;
-          } else {
-            state.waveBreakTimer -= dt;
-            if (state.waveBreakTimer <= 0) {
-              state.stageHadBoss = false;
-              state.waveQueue = buildEndlessWave(state.endlessWave);
-              state.spawnTimer = state.waveQueue[0].delay;
-              state.waveBannerText = `Vô Tận — Đợt ${state.endlessWave} Bắt Đầu!`;
-              state.waveBannerTimer = 2.4;
-              renderWaveFlags();
-              sfx.wave(false);
-            }
-          }
-        }
+        finishGame(true);
+        return;
       }
 
       // 4. Update Plants
@@ -4259,24 +4161,18 @@
       const cartsLeft = state.carts.filter((c) => c.state === 'ready').length;
       if (isWin) {
         state.score += cartsLeft * 200;
-        if (state.mode === 'adventure' && state.stage >= saveData.unlockedStage && state.stage < STAGES.length) {
+        if (state.stage >= saveData.unlockedStage && state.stage < STAGES.length) {
           saveData.unlockedStage = state.stage + 1;
         }
+        saveData.bestWavesCleared = Math.max(saveData.bestWavesCleared, state.totalWaves);
       }
 
-      let bestVal = 0;
-      if (state.mode === 'adventure') {
-        if (state.score > saveData.bestScoreAdv) saveData.bestScoreAdv = state.score;
-        bestVal = saveData.bestScoreAdv;
-      } else {
-        if (state.score > saveData.bestScoreEndless) saveData.bestScoreEndless = state.score;
-        if (state.endlessWave > saveData.bestWaveEndless) saveData.bestWaveEndless = state.endlessWave;
-        bestVal = saveData.bestScoreEndless;
-      }
+      if (state.score > saveData.bestScoreAdv) saveData.bestScoreAdv = state.score;
+      const bestVal = saveData.bestScoreAdv;
       writeSave(saveData);
       syncHudAll();
 
-      if (isWin && state.mode === 'adventure') {
+      if (isWin) {
         const currentStageNum = state.stage;
         const wavesCleared = state.totalWaves;
         postToParent({
@@ -4294,29 +4190,21 @@
       else sfx.defeat();
 
       uiResultTitle.textContent = isWin ? 'Chiến Thắng Rực Rỡ!' : 'Khu Vườn Thất Thủ!';
-      uiResultSub.textContent = state.mode === 'adventure'
-        ? `Màn ${state.stage} / ${STAGES.length}`
-        : `Vô Tận · Đợt ${state.endlessWave}`;
+      uiResultSub.textContent = `Màn ${state.stage} / ${STAGES.length}`;
       uiResultMsg.textContent = isWin
         ? (state.stage >= STAGES.length
-            ? 'Xuất sắc! Bạn đã chinh phục trọn vẹn cả 10 màn Vườn Thủ Hang Sóc — thử sức ngay chế độ Vô Tận!'
+            ? 'Xuất sắc! Bạn đã chinh phục trọn vẹn cả 10 màn Vườn Thủ Hang Sóc — có thể chọn lại bất kỳ màn nào để lập kỷ lục mới!'
             : 'Các phản diện Hắc Ám đã bị đánh tan khỏi Hang Sóc! Sẵn sàng cho thử thách mới với nhiều cây Lai Tạo hơn nhé.')
         : 'Phản diện Hắc Ám đã đột nhập vào hiên nhà Hang Sóc! Hãy thử lai tạo Bẫy Quỷ Nhân Sâm hoặc Xúc Tu Hỏa Long để giữ hàng.';
 
       uiResScore.textContent = state.score.toLocaleString('vi-VN');
       uiResBest.textContent = bestVal.toLocaleString('vi-VN');
       uiResFusions.textContent = String(state.fusionsCount);
-      if (state.mode === 'adventure') {
-        uiResExtraLbl.textContent = 'Xe Đẩy Táo còn';
-        uiResExtraVal.textContent = `${cartsLeft} / ${ROWS}`;
-      } else {
-        uiResExtraLbl.textContent = 'Đợt cao nhất';
-        uiResExtraVal.textContent = `Đợt ${saveData.bestWaveEndless}`;
-      }
+      uiResExtraLbl.textContent = 'Xe Đẩy Táo còn';
+      uiResExtraVal.textContent = `${cartsLeft} / ${ROWS}`;
 
-      const canGoNext = isWin && state.mode === 'adventure' && state.stage < STAGES.length;
+      const canGoNext = isWin && state.stage < STAGES.length;
       btnResNext.hidden = !canGoNext;
-      btnResEndless.hidden = !(isWin && state.mode === 'adventure' && state.stage === STAGES.length);
 
       announce(uiResultTitle.textContent);
       if (!resultDialog.open) {
@@ -5416,9 +5304,7 @@
         }
       }
 
-      const wLbl = state.mode === 'adventure'
-        ? `Đợt ${Math.min(state.totalWaves, state.waveIndex + 1)}/${state.totalWaves}`
-        : `Đợt ${state.endlessWave}`;
+      const wLbl = `Đợt ${Math.min(state.totalWaves, state.waveIndex + 1)}/${state.totalWaves}`;
       if (wLbl !== lastWaveLabel) {
         lastWaveLabel = wLbl;
         uiWaveTxt.textContent = wLbl;
@@ -5428,21 +5314,13 @@
     }
 
     function syncHudAll() {
-      btnModeAdv.setAttribute('aria-selected', String(state.mode === 'adventure'));
-      btnModeEndless.setAttribute('aria-selected', String(state.mode === 'endless'));
       uiSunVal.textContent = String(state.sun);
 
-      if (state.mode === 'adventure') {
-        uiStageBadge.textContent = `Màn ${state.stage}`;
-        btnPrevStage.hidden = false;
-        btnNextStage.hidden = false;
-        btnPrevStage.disabled = state.stage <= 1;
-        btnNextStage.disabled = state.stage >= Math.min(STAGES.length, saveData.unlockedStage);
-      } else {
-        uiStageBadge.textContent = `Vô Tận · KL ${Math.max(1, saveData.bestWaveEndless)}`;
-        btnPrevStage.hidden = true;
-        btnNextStage.hidden = true;
-      }
+      uiStageBadge.textContent = `Màn ${state.stage}`;
+      btnPrevStage.hidden = false;
+      btnNextStage.hidden = false;
+      btnPrevStage.disabled = state.stage <= 1;
+      btnNextStage.disabled = state.stage >= Math.min(STAGES.length, saveData.unlockedStage);
 
       btnSpeed.textContent = state.speedMult === 2 ? '2×' : '1×';
       btnSpeed.setAttribute('aria-pressed', String(state.speedMult === 2));
@@ -5616,17 +5494,11 @@
     });
 
     // Header & Tool Button Listeners
-    btnModeAdv.addEventListener('click', () => {
-      if (state.mode !== 'adventure') startRun('adventure', saveData.currentStage);
-    });
-    btnModeEndless.addEventListener('click', () => {
-      if (state.mode !== 'endless') startRun('endless', state.stage);
-    });
     btnPrevStage.addEventListener('click', () => {
-      if (state.mode === 'adventure' && state.stage > 1) startRun('adventure', state.stage - 1);
+      if (state.stage > 1) startRun('adventure', state.stage - 1);
     });
     btnNextStage.addEventListener('click', () => {
-      if (state.mode === 'adventure' && state.stage < Math.min(STAGES.length, saveData.unlockedStage)) {
+      if (state.stage < Math.min(STAGES.length, saveData.unlockedStage)) {
         startRun('adventure', state.stage + 1);
       }
     });
@@ -5657,11 +5529,7 @@
     });
     btnResReplay.addEventListener('click', () => {
       resultDialog.close();
-      startRun(state.mode, state.stage);
-    });
-    btnResEndless.addEventListener('click', () => {
-      resultDialog.close();
-      startRun('endless', state.stage);
+      startRun('adventure', state.stage);
     });
 
     // Keyboard Shortcuts: 1–6 seeds, Q Shovel, F Tinh Hoa, Space Pause, Esc cancel
@@ -5734,9 +5602,9 @@
     /* =====================================================================
        HS-BONUS-ARCADE TWO-WAY POSTMESSAGE BRIDGE & MOLLY SUN SURGE BOOST
        ===================================================================== */
-    let lastReportedBestScore = Math.max(saveData.bestScoreAdv, saveData.bestScoreEndless);
+    let lastReportedBestScore = saveData.bestScoreAdv;
     let lastReportedUnlockedStage = saveData.unlockedStage;
-    let lastReportedBestCombo = saveData.bestWaveEndless;
+    let lastReportedBestCombo = saveData.bestWavesCleared;
     let lastScorePostTs = 0;
 
     function hasAnyPlacedPlant() {
@@ -5750,12 +5618,10 @@
 
     function syncScoreToParent(force = false) {
       if (!IS_EMBED) return;
-      const bestScore = Math.max(saveData.bestScoreAdv, saveData.bestScoreEndless, state.score);
+      const bestScore = Math.max(saveData.bestScoreAdv, state.score);
       const nextUnlockedStage = saveData.unlockedStage;
-      const wavesCleared = state.mode === 'adventure'
-        ? (state.victory ? state.totalWaves : Math.max(0, state.waveIndex))
-        : Math.max(saveData.bestWaveEndless, Math.max(0, state.endlessWave - 1));
-      const bestCombo = Math.max(saveData.bestWaveEndless, wavesCleared);
+      const wavesCleared = state.victory ? state.totalWaves : Math.max(0, state.waveIndex);
+      const bestCombo = Math.max(saveData.bestWavesCleared, wavesCleared);
 
       const improved =
         bestScore > lastReportedBestScore ||
@@ -5865,11 +5731,10 @@
         if (Number.isFinite(Number(rec.bestScore))) {
           const hydratedBest = Math.max(0, Math.floor(Number(rec.bestScore)));
           saveData.bestScoreAdv = Math.max(saveData.bestScoreAdv, hydratedBest);
-          saveData.bestScoreEndless = Math.max(saveData.bestScoreEndless, hydratedBest);
         }
         if (Number.isFinite(Number(rec.bestCombo))) {
           const hydratedWave = Math.max(0, Math.floor(Number(rec.bestCombo)));
-          saveData.bestWaveEndless = Math.max(saveData.bestWaveEndless, hydratedWave);
+          saveData.bestWavesCleared = Math.max(saveData.bestWavesCleared, hydratedWave);
         }
         if (typeof msg.soundEnabled === 'boolean') {
           sfx.setMuted(!msg.soundEnabled);
@@ -5878,13 +5743,12 @@
           reducedMotion = msg.reducedMotion;
         }
 
-        lastReportedBestScore = Math.max(lastReportedBestScore, saveData.bestScoreAdv, saveData.bestScoreEndless);
+        lastReportedBestScore = Math.max(lastReportedBestScore, saveData.bestScoreAdv);
         lastReportedUnlockedStage = Math.max(lastReportedUnlockedStage, saveData.unlockedStage);
-        lastReportedBestCombo = Math.max(lastReportedBestCombo, saveData.bestWaveEndless);
+        lastReportedBestCombo = Math.max(lastReportedBestCombo, saveData.bestWavesCleared);
         writeSave(saveData);
 
         if (
-          state.mode === 'adventure' &&
           !state.ended &&
           state.score === 0 &&
           state.time < 2.5 &&
