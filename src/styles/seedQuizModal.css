@@ -1941,3 +1941,133 @@
 }
 
 }
+
+/* Lazy-split from main.css & hpvnPolishAndDialogs.css: Học Viện Thần Chú Yule Skin & HPVN Đợt 5–6 Overrides */
+@layer hpvn_a {
+/* Language Quiz Academy Winter Library Yule Skin */
+html[data-yule-theme='true'] #seedQuizDialog .sq-modal-inner {
+  background:
+    linear-gradient(180deg, var(--yule-library-scrim-top) 0%, var(--yule-library-scrim-bot) 100%),
+    url('/game/trang-trai-hang-soc/paintings/yule_library_quiz_bg.webp') center center / cover no-repeat;
+  border-color: var(--yule-gold-bright);
+  box-shadow:
+    0 12px 32px var(--shadow-deep),
+    inset 0 2px 0 var(--yule-hud-frost-rim);
+}
+
+html[data-yule-theme='true'] #seedQuizDialog .modal-header {
+  background: var(--yule-sq-strip-bg);
+  border-radius: var(--radius-chip);
+  padding: 6px 10px;
+  border: 1.5px solid var(--yule-filter-tray-border);
+}
+
+html[data-yule-theme='true'] #seedQuizDialog .modal-title,
+html[data-yule-theme='true'] #seedQuizDialog .sq-view-bar-hint,
+html[data-yule-theme='true'] #seedQuizDialog .sq-pairs-col-title,
+html[data-yule-theme='true'] #seedQuizDialog .sq-codex-count {
+  color: var(--yule-frost-white);
+}
+
+html[data-yule-theme='true'] #seedQuizDialog #seedQuizDialogContent {
+  padding: 8px 10px;
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-paper);
+  border: 1.5px solid var(--yule-gold-bright);
+}
+
+html[data-yule-theme='true'] #seedQuizDialog .sq-option-card {
+  background: var(--yule-sq-card-glass);
+  border-color: var(--yule-gold-bright);
+}
+
+}
+
+@layer hpvn_b {
+/* Học Viện: no card inside the card — the two option columns and the word card are bare (spacing groups them); the
+   listen button is a 44px text button that fits «Nghe» (12px corners: pills are for counts and round buttons) */
+#seedQuizDialog .sq-options-layout :is(.sq-option-card, .sq-kid-hero-card) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#seedQuizDialog .sq-kid-audio-orb, #seedQuizDialog .sq-kid-audio-orb.small { inline-size: auto; min-inline-size: 64px; block-size: 44px; padding: 0 var(--hs-space-3); border-width: var(--hs-line-shell); border-radius: var(--hs-radius-m); box-shadow: none; }
+/* Học Viện on desktop kept upstream's 26–36px pills and seed cards: 40px like everywhere else, 8px inside */
+#seedQuizDialog[data-mg-layout] .sq-root :is(button, [role='tab'], label.sq-autospeak-toggle):not(.sq-choice-btn) { min-block-size: 40px; }
+#seedQuizDialog[data-mg-layout] .sq-root :is(.sq-crop-pill, .sq-tier-btn) { padding-inline: var(--hs-space-2); }
+#seedQuizDialog .modal-header form .brass-btn { min-inline-size: 44px; min-block-size: 44px; }
+#seedQuizDialog[data-mg-layout] .sq-root :is(.sq-wallet-chip small, .sq-crop-pill-sub, .sq-tier-btn small, .sq-badge, .sq-mastery-labels, .sq-mastery-labels *) { font-size: var(--hs-text-11); }
+#seedQuizDialog[data-mg-layout] .sq-root .sq-crop-strip button.sq-crop-pill { min-block-size: 44px; padding-block: var(--hs-space-1); }
+/* Học Viện: the filter + seed strip box and the stage card lose their frames (the seed cards inside keep theirs); the two
+   headings are plain 12px bold text, not ribbons; the strip ends past the Floo bubble so its last card can scroll clear */
+#seedQuizDialog .sq-root :is(.sq-top-strip, .sq-stage-card) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#seedQuizDialog .sq-root .sq-option-ribbon { padding: 0; border-radius: 0; background: none; color: var(--hs-ink); font-size: var(--hs-text-12); font-weight: var(--hs-weight-label); letter-spacing: 0; }
+#seedQuizDialog .sq-root .sq-crop-strip { padding-inline-end: 64px; }
+}
+
+@layer hpvn_d {
+/* Học Viện Thần Chú (#seedQuizDialog): unified single-stage layout + compact crop reward select + Floo tuck clearance */
+#seedQuizDialog .sq-root {
+  padding-inline: 2px;
+}
+#seedQuizDialog[open] :where(.sq-lang-tabs, .sq-view-switch) > * {
+  min-inline-size: 44px;
+  min-block-size: 42px;
+  padding-inline: var(--hs-space-3);
+}
+@media (max-width: 520px) {
+  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab {
+    flex: 1 1 0%;
+    min-inline-size: 44px;
+    padding-inline: var(--hs-space-2);
+  }
+  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab small {
+    display: none;
+  }
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-choice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-btn {
+  min-block-size: 42px;
+  padding: 5px var(--hs-space-2);
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll::-webkit-scrollbar {
+  display: none;
+}
+#seedQuizDialog .sq-format-bar.sq-format-scroll > .sq-format-chip {
+  flex: none;
+  white-space: nowrap;
+}
+#seedQuizDialog .sq-options-layout,
+#seedQuizDialog[data-mg-layout] .sq-options-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+#seedQuizDialog .sq-top-strip-head {
+  margin-block-end: 0;
+  gap: var(--hs-space-2);
+}
+#seedQuizDialog .sq-target-crop-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+#seedQuizDialog .sq-crop-select {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 320px;
+  min-block-size: 40px;
+}
+#seedQuizDialog .sq-sow-cta {
+  flex: none;
+  min-block-size: 40px;
+  padding: 0 var(--hs-space-3);
+  white-space: nowrap;
+}
+}

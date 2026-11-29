@@ -6,8 +6,6 @@ import './styles/puzzleArcadeBonus.css';
 import './styles/hudAndMatch3.css';
 import './styles/minigameHalls.css';
 import './styles/hayDayDiegetic.css';
-import './styles/weeklyDerby.css';
-import './styles/megaSystems.css';
 import { FARM_GOODS, getCatalogItem } from './data/catalog';
 import { getLevelInfo } from './data/levels';
 import { MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from './data/match3Levels';
