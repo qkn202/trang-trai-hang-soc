@@ -405,6 +405,12 @@ export class Match3ModalController {
         if (typeof document === 'undefined' || !document.hidden) {
           this.clearActiveModalResumeMarker();
         }
+        const arcadeStillOpen = Boolean(
+          (this.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null)?.open
+        );
+        if (!arcadeStillOpen) {
+          this.sim.audio.setMinigameDucking?.(false);
+        }
         if (this.rescueContext) {
           this.cancelDeferredSave();
           this.rescueContext = null;
@@ -762,6 +768,7 @@ export class Match3ModalController {
     if (!dlg.open) {
       dlg.showModal();
     }
+    this.sim.audio.setMinigameDucking?.(true);
     this.persistMatch3Session(true);
     this.persistActiveModalResumeMarker();
     this.renderDOM();
@@ -783,6 +790,7 @@ export class Match3ModalController {
     if (!dlg.open) {
       dlg.showModal();
     }
+    this.sim.audio.setMinigameDucking?.(true);
     this.renderDOM();
     this.onParentRefresh();
   }

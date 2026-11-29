@@ -42,7 +42,11 @@ import {
   MaterialMapRegistry,
   packAuthoredNormalAndMaskRgba,
 } from '../assets/materialMaps';
-import type { OfflineAtlasManifest } from '../assets/atlasLoader';
+import {
+  loadBakedAtlasPages,
+  uploadBakedAtlasToWebGL2Array,
+  type OfflineAtlasManifest,
+} from '../assets/atlasLoader';
 import {
   detectGpuCompressedSupport,
   type GpuCompressedSupport,
@@ -2258,7 +2262,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
    * and populates `uvTableData` in one shot. Falls back seamlessly to dynamic WebP packing when absent.
    */
   private async tryPreloadKtx2AtlasBundle(): Promise<void> {
-    if (typeof fetch === 'undefined' || this.gpuCompressedSupport.preferredFamily === 'rgba8-fallback') {
+    if (typeof fetch === 'undefined') {
       return;
     }
     try {
@@ -2272,52 +2276,91 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       const res = await fetch(`${base}atlases/atlas-manifest.json`, { cache: 'default' });
       if (!res.ok) return;
       const manifest = (await res.json()) as OfflineAtlasManifest;
-      const variant = selectKtx2AtlasVariant(manifest, this.gpuCompressedSupport);
-      if (!variant || manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
-
-      const buffers = await Promise.all(
-        variant.urls.slice(0, manifest.layers).map(async (rel) => {
-          const r = await fetch(`${base}atlases/${rel}`, { cache: 'default' });
-          return r.ok ? r.arrayBuffer() : null;
-        })
-      );
-      if (buffers.some((b) => !b)) return;
+      if (manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
 
       const gl = this.gl;
-      const mipLevels = Math.max(1, Math.min(manifest.ktx2MipLevels ?? ALBEDO_MIP_LEVELS, 12));
-      const compressedTex = gl.createTexture();
-      if (!compressedTex) return;
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, compressedTex);
-      gl.texStorage3D(
-        gl.TEXTURE_2D_ARRAY,
-        mipLevels,
-        variant.internalFormat,
-        manifest.atlasSize,
-        manifest.atlasSize,
-        manifest.layers
-      );
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      let loadedEntries:
+        | Array<Pick<OfflineAtlasManifest['entries'][number], 'key' | 'layer' | 'x' | 'y' | 'w' | 'h' | 'origW' | 'origH'>>
+        | null = null;
+      let uploadedKtx2 = false;
 
-      for (let l = 0; l < manifest.layers; l++) {
-        const ok = uploadPretranscodedKtx2Layer(gl, compressedTex, l, variant.internalFormat, buffers[l]!);
-        if (!ok) {
-          gl.deleteTexture(compressedTex);
-          return;
+      // Path A: Hardware-compressed KTX2 layers when available & supported
+      const variant =
+        this.gpuCompressedSupport.preferredFamily !== 'rgba8-fallback'
+          ? selectKtx2AtlasVariant(manifest, this.gpuCompressedSupport)
+          : null;
+      if (variant) {
+        const buffers = await Promise.all(
+          variant.urls.slice(0, manifest.layers).map(async (rel) => {
+            const r = await fetch(`${base}atlases/${rel}`, { cache: 'default' });
+            return r.ok ? r.arrayBuffer() : null;
+          })
+        );
+        if (!buffers.some((b) => !b)) {
+          const mipLevels = Math.max(1, Math.min(manifest.ktx2MipLevels ?? ALBEDO_MIP_LEVELS, 12));
+          const compressedTex = gl.createTexture();
+          if (compressedTex) {
+            gl.bindTexture(gl.TEXTURE_2D_ARRAY, compressedTex);
+            gl.texStorage3D(
+              gl.TEXTURE_2D_ARRAY,
+              mipLevels,
+              variant.internalFormat,
+              manifest.atlasSize,
+              manifest.atlasSize,
+              manifest.layers
+            );
+            gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+            let allOk = true;
+            for (let l = 0; l < manifest.layers; l++) {
+              if (!uploadPretranscodedKtx2Layer(gl, compressedTex, l, variant.internalFormat, buffers[l]!)) {
+                allOk = false;
+                break;
+              }
+            }
+            if (allOk) {
+              gl.deleteTexture(this.albedoArrayTex);
+              this.albedoArrayTex = compressedTex;
+              this.ktx2ActiveFamily = variant.family;
+              loadedEntries = manifest.entries;
+              uploadedKtx2 = true;
+            } else {
+              gl.deleteTexture(compressedTex);
+            }
+          }
         }
       }
 
-      // Swap live albedo array texture to hardware-compressed KTX2 array & bake half-res normals on GPU
-      gl.deleteTexture(this.albedoArrayTex);
-      this.albedoArrayTex = compressedTex;
-      this.ktx2ActiveFamily = variant.family;
+      // Path B: Pre-composited WebP GPU strip sheets (`public/atlases/world_atlas_*.webp`)
+      if (!loadedEntries && Array.isArray(manifest.pages) && manifest.pages.length > 0) {
+        if (manifest.layers > this.atlasBudget.atlasLayers) return;
+        const baked = await loadBakedAtlasPages({ manifest, baseUrl: base });
+        if (!baked) return;
+        const { uploadedLayers, entries } = uploadBakedAtlasToWebGL2Array(
+          gl,
+          this.albedoArrayTex,
+          baked,
+          this.atlasBudget.atlasLayers
+        );
+        baked.dispose();
+        if (uploadedLayers <= 0 || entries.length === 0) return;
+        this.shelf.layer = Math.min(uploadedLayers, this.atlasBudget.atlasLayers - 1);
+        this.shelf.curX = ATLAS_PAD;
+        this.shelf.curY = ATLAS_PAD;
+        this.shelf.rowH = 0;
+        loadedEntries = entries;
+      }
+
+      if (!loadedEntries || loadedEntries.length === 0) return;
+
       this.spriteHandles.clear();
       this.spriteAtlasRects.clear();
       this.nextSpriteId = 0;
 
-      for (const entry of manifest.entries) {
+      for (const entry of loadedEntries) {
         if (this.nextSpriteId >= MAX_PACKED_SPRITES) break;
         const id = this.nextSpriteId++;
         const r0 = id * 4;
@@ -2340,10 +2383,12 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         this.spriteHandles.set(entry.key, { id, width: entry.origW, height: entry.origH });
       }
       this.uvTableDirty = true;
-      this.albedoMipDirty = false;
-      this.hasGeneratedInitialMipmaps = true;
+      this.albedoMipDirty = !uploadedKtx2;
+      if (uploadedKtx2) {
+        this.hasGeneratedInitialMipmaps = true;
+      }
 
-      // Bake PBR-Lite half-res Normal + Specular + Emissive for every KTX2-packed entry on GPU
+      // Bake PBR-Lite half-res Normal + Specular + Emissive for every pre-packed entry on GPU
       const nSize = this.atlasBudget.normalAtlasSize;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.bakeFbo);
       gl.enable(gl.SCISSOR_TEST);
@@ -2355,7 +2400,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       gl.uniform2f(this.uLoc(this.bakeNormalProg, 'uTexel'), 1 / ATLAS_SIZE, 1 / ATLAS_SIZE);
       gl.viewport(0, 0, nSize, nSize);
       gl.bindVertexArray(this.emptyVao);
-      for (const entry of manifest.entries) {
+      for (const entry of loadedEntries) {
         if (entry.layer >= this.atlasBudget.atlasLayers) continue;
         const lightingProfile = getSpriteLightingProfile(entry.key);
         const baseSpec = computeSurfaceSpecularWeight(entry.key, lightingProfile);

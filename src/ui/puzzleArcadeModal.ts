@@ -370,6 +370,12 @@ export class PuzzleArcadeModalController {
       if (typeof document === 'undefined' || !document.hidden) {
         this.clearActiveModalResumeMarker();
       }
+      const match3StillOpen = Boolean(
+        (this.root.querySelector('#match3Dialog') as HTMLDialogElement | null)?.open
+      );
+      if (!match3StillOpen) {
+        this.sim.audio.setMinigameDucking?.(false);
+      }
       if (this.rescueContext) {
         this.rescueContext = null;
         this.rescueVictoryOutcome = null;
@@ -886,6 +892,7 @@ export class PuzzleArcadeModalController {
       if (!dlg.open) {
         dlg.showModal();
       }
+      this.sim.audio.setMinigameDucking?.(true);
       scrollActiveArcadeTabIntoView(
         this.root.querySelector('#puzzleArcadeDialogContent') as HTMLElement | null,
         true
@@ -946,6 +953,7 @@ export class PuzzleArcadeModalController {
     if (!dlg.open) {
       dlg.showModal();
     }
+    this.sim.audio.setMinigameDucking?.(true);
     scrollActiveArcadeTabIntoView(
       this.root.querySelector('#puzzleArcadeDialogContent') as HTMLElement | null,
       false
@@ -981,6 +989,7 @@ export class PuzzleArcadeModalController {
     if (!dlg.open) {
       dlg.showModal();
     }
+    this.sim.audio.setMinigameDucking?.(true);
     this.startLoop();
     this.onParentRefresh();
   }
