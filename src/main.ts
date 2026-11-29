@@ -604,7 +604,6 @@ async function bootstrap(): Promise<void> {
     dlgParam === 'pikachu' ||
     dlgParam === 'onet' ||
     dlgParam === 'block_blast' ||
-    dlgParam === 'suika' ||
     dlgParam === 'pvz'
   ) {
     const rawPmode = dlgParam === 'puzzle' ? params.get('pmode') : dlgParam;
@@ -672,11 +671,9 @@ async function bootstrap(): Promise<void> {
                   ? 'farm'
                   : rawGame === 'block-blast' || rawGame === 'khamngoc'
                     ? 'block_blast'
-                    : rawGame === 'hopqua'
-                      ? 'suika'
-                      : rawGame === 'vuonthu'
-                        ? 'pvz'
-                        : rawGame;
+                    : rawGame === 'vuonthu'
+                      ? 'pvz'
+                      : rawGame;
     const validGame: LeaderboardGameId | undefined =
       mappedGame === 'match3' ||
       mappedGame === 'caro' ||
@@ -685,7 +682,6 @@ async function bootstrap(): Promise<void> {
       mappedGame === 'blocks' ||
       mappedGame === 'jigsaw' ||
       mappedGame === 'block_blast' ||
-      mappedGame === 'suika' ||
       mappedGame === 'pvz' ||
       mappedGame === 'farm' ||
       mappedGame === 'seedquiz'

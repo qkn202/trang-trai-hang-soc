@@ -314,7 +314,7 @@ export function resetBonusArcadeSubmissionReplayCacheForTest(): void {
 }
 
 /**
- * Verifies a Bonus Arcade (`block_blast` | `suika` | `pvz`) personal overall leaderboard record
+ * Verifies a Bonus Arcade (`block_blast` | `pvz`) personal overall leaderboard record
  * locally via `verifyBonusArcadeRunProof` (rejecting tampered, out-of-bounds, impossible-duration,
  * or replayed runs before ever hitting the host bridge), then non-blockingly syncs it to the HPVN
  * host via the `bonus-arcade-overall` RPC with `houseCupEligible: false` (strictly excluded from

@@ -126,7 +126,7 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(view.stageViewportHtml).toContain(`token=${encodeURIComponent(tokenA)}`);
     expect(view.controlsBarHtml).toContain('disabled');
 
-    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (3)', true);
+    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (2)', true);
     expect(groupLabel).toContain('role="presentation"');
     expect(groupLabel).toContain('aria-hidden="true"');
   });
@@ -340,9 +340,9 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     bridge.deactivate();
   });
 
-  it('verifies static security and lifecycle invariants across all 3 embedded HTML games and modal sources', async () => {
+  it('verifies static security and lifecycle invariants across both embedded HTML games and modal sources', async () => {
     const { fs, path, rootDir } = await loadNodeFsAndPath();
-    const htmlFiles = ['block-blast.html', 'suika.html', 'pvz.html'];
+    const htmlFiles = ['block-blast.html', 'pvz.html'];
 
     for (const file of htmlFiles) {
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', file), 'utf8');

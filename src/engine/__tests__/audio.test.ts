@@ -426,15 +426,19 @@ describe('Adaptive BGM Mood Engine (pickBgmMood)', () => {
       }
     });
 
-    it('keeps public/minigames/hs-foley.js cue table in 1:1 sync with SFX_ATLAS_CUES, handles mute/offline fallback, and wires suika.html', async () => {
+    it('keeps public/minigames/hs-foley.js cue table in 1:1 sync with SFX_ATLAS_CUES, handles mute/offline fallback, and wires block-blast.html & pvz.html', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const foleySrc = fs.readFileSync(path.resolve(rootDir, 'public/minigames/hs-foley.js'), 'utf8');
-      const suikaHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/suika.html'), 'utf8');
+      const bbHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/block-blast.html'), 'utf8');
+      const pvzHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/pvz.html'), 'utf8');
 
-      expect(suikaHtml).toContain('<script src="./hs-foley.js"></script>');
-      expect(suikaHtml).toContain("'fruit_drop'");
-      expect(suikaHtml).toContain("'fruit_merge_juicy'");
-      expect(suikaHtml).toContain("'arcade_win_chime'");
+      expect(bbHtml).toContain('<script src="./hs-foley.js"></script>');
+      expect(bbHtml).toContain("'gem_place'");
+      expect(bbHtml).toContain("'gem_shatter'");
+      expect(bbHtml).toContain("'arcade_win_chime'");
+      expect(pvzHtml).toContain('<script src="./hs-foley.js"></script>');
+      expect(pvzHtml).toContain("'plant_pop'");
+      expect(pvzHtml).toContain("'arcade_win_chime'");
 
       // Execute hs-foley.js in an isolated fake window with mock WebAudio & fetch
       const startedCalls: Array<{ offset: number; duration: number; rate: number; gain: number }> = [];

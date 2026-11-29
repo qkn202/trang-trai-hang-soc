@@ -2937,7 +2937,6 @@ export function migrateLoadedState(parsed: GameState): GameState {
         'blocks',
         'jigsaw',
         'block_blast',
-        'suika',
         'pvz',
         'farm',
         'seedquiz',

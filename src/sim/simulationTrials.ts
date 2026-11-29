@@ -165,7 +165,6 @@ const VALID_LAST_PLAYED_MINIGAMES: ReadonlySet<LeaderboardGameId> = new Set([
   'blocks',
   'jigsaw',
   'block_blast',
-  'suika',
   'pvz',
   'farm',
   'seedquiz',

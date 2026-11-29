@@ -1369,12 +1369,6 @@ export function headerRefreshHeader(hud: GameHUD): void {
       playTag = '🧱 Khảm Ngọc';
       playIcon = '/game/trang-trai-hang-soc/sprites/res_brick.webp';
       playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
-    } else if (lastGame === 'suika') {
-      const rec = hud.sim.getBonusArcadeRecord('suika');
-      const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));
-      playTag = '🎃 Hợp Quả';
-      playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp';
-      playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
     } else if (lastGame === 'pvz') {
       const rec = hud.sim.getBonusArcadeRecord('pvz');
       const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));

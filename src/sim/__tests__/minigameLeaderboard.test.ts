@@ -59,7 +59,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     resetHouseCupViewForTest();
   });
 
-  it('contains zero NPCs by default across all 10 scored disciplines (6 classic + 3 bonus arcade + farm)', () => {
+  it('contains zero NPCs by default across all 9 scored disciplines (6 classic + 2 bonus arcade + farm)', () => {
     const sim = new ParkSimulation(new MagicalAudio());
     expect(SCORED_LEADERBOARD_GAMES).toEqual([
       'match3',
@@ -69,7 +69,6 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'blocks',
       'jigsaw',
       'block_blast',
-      'suika',
       'pvz',
       'farm',
     ]);
@@ -81,7 +80,6 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'blocks',
       'jigsaw',
       'block_blast',
-      'suika',
       'pvz',
       'farm',
     ]);
@@ -92,7 +90,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(isScoredLeaderboardGame('blocks')).toBe(true);
     expect(isScoredLeaderboardGame('jigsaw')).toBe(true);
     expect(isScoredLeaderboardGame('block_blast')).toBe(true);
-    expect(isScoredLeaderboardGame('suika')).toBe(true);
+    expect(isScoredLeaderboardGame('suika')).toBe(false);
     expect(isScoredLeaderboardGame('pvz')).toBe(true);
     expect(isScoredLeaderboardGame('farm')).toBe(true);
     expect(isScoredLeaderboardGame('seedquiz')).toBe(false);
@@ -274,7 +272,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(valleySynced.entries.filter((e) => e.friendCode === 'HS-VKRM-88').length).toBe(1);
 
     const summaries = sim.getAllPersonalLeaderboardSummaries();
-    expect(summaries).toHaveLength(10);
+    expect(summaries).toHaveLength(9);
     const ids = summaries.map((s) => s.gameId);
     expect(ids).toEqual([
       'match3',
@@ -284,7 +282,6 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'blocks',
       'jigsaw',
       'block_blast',
-      'suika',
       'pvz',
       'farm',
     ]);

@@ -1235,13 +1235,13 @@ export interface PuzzleArcadeState {
   jigsawSession?: SavedJigsawSession | null;
 }
 
-export type BonusArcadeGameId = 'block_blast' | 'suika' | 'pvz';
+export type BonusArcadeGameId = 'block_blast' | 'pvz';
 
 export interface BonusArcadeGameRecord {
   unlockedStage: number; // >= 1
   clearedStages: number; // >= 0
   bestScore: number;     // >= 0
-  bestCombo: number;     // max combo / highest fruit tier / max wave
+  bestCombo: number;     // max combo / max wave
   winsCount: number;     // total victories / milestones claimed
   lastPlayedAt?: number;
 }
@@ -1269,7 +1269,6 @@ export type LeaderboardGameId =
   | 'blocks'
   | 'jigsaw'
   | 'block_blast'
-  | 'suika'
   | 'pvz'
   | 'farm'
   | 'seedquiz';

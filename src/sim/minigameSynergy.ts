@@ -80,13 +80,6 @@ export const MINIGAME_FARM_SPECIALTIES: Record<LeaderboardGameId, MinigameFarmSp
     fullDescVi:
       'Thắng Khảm Ngọc rút −25% (ít nhất −5p) xưởng đang chế biến hoặc tặng +1 Bột Mì; mỗi 3 chiến thắng nhận thêm +1 🔌 Phích Cắm.',
   },
-  suika: {
-    id: 'suika',
-    icon: '🎃',
-    shortTagVi: '+2 Nông sản · +1 Phân Ủ',
-    fullDescVi:
-      'Thắng màn Hợp Quả tặng +2 nông sản vườn (Táo / Bí Ngô / Dâu) vào Kho Đỏ & +1 🌿 Phân Ủ Thảo Dược.',
-  },
   pvz: {
     id: 'pvz',
     icon: '🌱',

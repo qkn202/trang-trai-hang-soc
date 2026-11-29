@@ -159,7 +159,7 @@ function attachDerbyObjective(
   return derby.activeTask;
 }
 
-describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () => {
+describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
   beforeEach(() => {
     storageMap.clear();
   });
@@ -251,56 +251,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(w3.record.unlockedStage).toBe(4);
       expect(sim.getFarmItemCount('muggle_plug_kit')).toBe(1);
       expect(w3.specialtySummaryVi).toContain('Phích Cắm');
-      expect(derbyTask.objectives[0].progress).toBe(3);
-    });
-
-    it('awards rotating +2 Farm Crops & +1 Herbal Compost specialty plus core rewards for Suika', () => {
-      const sim = createFreshSim();
-      const now = Date.now();
-      addBuildingUnderConstruction(sim, now, 10_800);
-      const derbyTask = attachDerbyObjective(sim, 'minigame_win', now, 5);
-
-      const feastBefore = sim.state.harvestFeast?.points ?? 0;
-      const starsBefore = sim.state.match3.stars;
-      const sickleBefore = sim.state.galleons;
-
-      const s1 = sim.completeBonusArcadeVictory('suika', {
-        stage: 1,
-        score: 1000,
-        combo: 7,
-        runId: 'suika_test_m1',
-      });
-      expect(s1.ok).toBe(true);
-      expect(s1.starsEarned).toBe(1);
-      expect(sim.state.match3.stars).toBe(starsBefore + 1);
-      expect(sim.state.galleons).toBe(sickleBefore + s1.sickleEarned);
-      expect(sim.state.harvestFeast?.points).toBe(feastBefore + 8);
-      expect(s1.buildReducedSec).toBeGreaterThanOrEqual(600);
-      expect(sim.getFarmItemCount('burrow_apple')).toBe(2);
-      expect(sim.state.herbalCompost).toBe(1);
-      expect(derbyTask.objectives[0].progress).toBe(1);
-
-      const s2 = sim.completeBonusArcadeVictory('suika', {
-        stage: 2,
-        score: 2500,
-        combo: 8,
-        runId: 'suika_test_m2',
-      });
-      expect(s2.ok).toBe(true);
-      expect(sim.getFarmItemCount('garden_pumpkin')).toBe(2);
-      expect(sim.state.herbalCompost).toBe(2);
-
-      const s3 = sim.completeBonusArcadeVictory('suika', {
-        stage: 5,
-        score: 8500,
-        combo: 10,
-        isBoss: true,
-        runId: 'suika_test_m5_boss',
-      });
-      expect(s3.ok).toBe(true);
-      expect(s3.starsEarned).toBe(2);
-      expect(sim.getFarmItemCount('ruby_strawberry')).toBe(2);
-      expect(sim.state.herbalCompost).toBe(3);
       expect(derbyTask.objectives[0].progress).toBe(3);
     });
 
@@ -402,19 +352,19 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
 
     it('blocks reward payout while visiting a neighbor and records monotonic best score updates', () => {
       const sim = createFreshSim();
-      const rec1 = recordBonusArcadeScore(sim, 'suika', { bestScore: 3400, bestCombo: 8, unlockedStage: 3 });
+      const rec1 = recordBonusArcadeScore(sim, 'pvz', { bestScore: 3400, bestCombo: 8, unlockedStage: 3 });
       expect(rec1.bestScore).toBe(3400);
       expect(rec1.bestCombo).toBe(8);
       expect(rec1.unlockedStage).toBe(3);
 
       // Lower values never regress saved highs
-      const rec2 = sim.recordBonusArcadeScore('suika', { bestScore: 1200, bestCombo: 4, unlockedStage: 1 });
+      const rec2 = sim.recordBonusArcadeScore('pvz', { bestScore: 1200, bestCombo: 4, unlockedStage: 1 });
       expect(rec2.bestScore).toBe(3400);
       expect(rec2.bestCombo).toBe(8);
       expect(rec2.unlockedStage).toBe(3);
 
       const visitSpy = vi.spyOn(sim, 'isVisitingNeighbor', 'get').mockReturnValue(true);
-      const blocked = sim.completeBonusArcadeVictory('suika', { stage: 2, score: 5000, runId: 'neighbor_block_1' });
+      const blocked = sim.completeBonusArcadeVictory('pvz', { stage: 2, score: 5000, runId: 'neighbor_block_1' });
       expect(blocked.ok).toBe(false);
       expect(blocked.starsEarned).toBe(0);
       visitSpy.mockRestore();
@@ -429,7 +379,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
 
       const expectedPrimary: Record<BonusArcadeGameId, FarmItemId> = {
         block_blast: 'cinnamon_apple_pie',
-        suika: 'honey_apple_cider',
         pvz: 'cream_mushroom_soup',
       };
 
@@ -501,13 +450,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         winsCount: 8,
         lastPlayedAt: 1_730_000_000_000,
       };
-      bonus.suika = {
-        unlockedStage: 4,
-        clearedStages: 3,
-        bestScore: 6250,
-        bestCombo: 10,
-        winsCount: 5,
-      };
       bonus.pvz = {
         unlockedStage: 5,
         clearedStages: 4,
@@ -520,11 +462,11 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       const roundTripped = migrateLoadedState(JSON.parse(JSON.stringify(sim.state)));
       expect(roundTripped.bonusArcade).toBeDefined();
       expect(roundTripped.bonusArcade!.block_blast).toEqual(bonus.block_blast);
-      expect(roundTripped.bonusArcade!.suika).toEqual(bonus.suika);
       expect(roundTripped.bonusArcade!.pvz).toEqual(bonus.pvz);
 
-      // Tampered payload gets safely clamped
+      // Tampered payload + legacy removed suika fields get safely clamped / dropped
       const tampered = JSON.parse(JSON.stringify(sim.state));
+      tampered.lastPlayedMinigame = 'suika';
       tampered.bonusArcade = {
         block_blast: {
           unlockedStage: -5,
@@ -534,23 +476,18 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
           winsCount: 123_456,
           lastPlayedAt: -99,
         },
-        suika: 'corrupted',
+        suika: { unlockedStage: 4, clearedStages: 3, bestScore: 6250, bestCombo: 10, winsCount: 5 },
         pvz: null,
       };
       const sanitized = migrateLoadedState(tampered);
+      expect(sanitized.lastPlayedMinigame).toBe('match3');
       expect(sanitized.bonusArcade!.block_blast.unlockedStage).toBe(1);
       expect(sanitized.bonusArcade!.block_blast.clearedStages).toBe(99_999);
       expect(sanitized.bonusArcade!.block_blast.bestScore).toBe(0);
       expect(sanitized.bonusArcade!.block_blast.bestCombo).toBe(0);
       expect(sanitized.bonusArcade!.block_blast.winsCount).toBe(99_999);
       expect(sanitized.bonusArcade!.block_blast.lastPlayedAt).toBeUndefined();
-      expect(sanitized.bonusArcade!.suika).toEqual({
-        unlockedStage: 1,
-        clearedStages: 0,
-        bestScore: 0,
-        bestCombo: 0,
-        winsCount: 0,
-      });
+      expect((sanitized.bonusArcade as unknown as Record<string, unknown>).suika).toBeUndefined();
       expect(sanitized.bonusArcade!.pvz.unlockedStage).toBe(1);
 
       // Legacy save without bonusArcade migrates cleanly without crashing
@@ -559,7 +496,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       const migratedLegacy = migrateLoadedState(legacy);
       expect(migratedLegacy.bonusArcade).toBeUndefined();
       expect(isBonusArcadeGameId('block_blast')).toBe(true);
-      expect(isBonusArcadeGameId('suika')).toBe(true);
+      expect(isBonusArcadeGameId('suika')).toBe(false);
       expect(isBonusArcadeGameId('pvz')).toBe(true);
       expect(isBonusArcadeGameId('caro')).toBe(false);
     });
@@ -568,9 +505,14 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
   describe('4. Embedded public/minigames/*.html Asset & Bridge Invariants', () => {
     const expectedFiles: Array<{ id: BonusArcadeGameId; file: string }> = [
       { id: 'block_blast', file: 'block-blast.html' },
-      { id: 'suika', file: 'suika.html' },
       { id: 'pvz', file: 'pvz.html' },
     ];
+
+    it('confirms removed Hợp Quả (suika.html and public/paintings/suika) assets are absent', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      expect(fs.existsSync(path.join(rootDir, 'public', 'minigames', 'suika.html'))).toBe(false);
+      expect(fs.existsSync(path.join(rootDir, 'public', 'paintings', 'suika'))).toBe(false);
+    });
 
     it.each(expectedFiles)(
       'verifies public/minigames/$file exists, implements hs-bonus-arcade bridge, uses ../ asset paths, and has zero legacy image formats',
@@ -609,17 +551,11 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(fs.existsSync(path.join(publicDir, iconRel))).toBe(true);
         expect(getCatalogItem('farmland_plot')?.isFarmlandPlot).toBe(true);
 
-        // Stage-only invariant: zero Endless mode controls or branches across all 3 Bonus Arcade games
+        // Stage-only invariant: zero Endless mode controls or branches across both Bonus Arcade games
         expect(html).not.toContain('btnModeEndless');
         expect(html).not.toContain('btnResEndless');
         expect(html).not.toMatch(/Đêm Vô Tận|Chế độ Vô Tận|Chơi Vô Tận/);
         expect(html).not.toMatch(/mode\s*===\s*['"]endless['"]/);
-        if (id === 'suika') {
-          expect(html).toContain('stageGoalCard');
-          expect(html).toContain('getStageConfig');
-          expect(html).toContain('btnModeClassic');
-          expect(html).toContain('btnModePlanet');
-        }
       }
     );
   });
@@ -632,7 +568,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(p1).toBe(p2);
 
       // Sensitivity to every input field
-      expect(buildBonusArcadeRunProof('suika', 4, 18_500, 12, 'run_det_1')).not.toBe(p1);
+      expect(buildBonusArcadeRunProof('pvz', 4, 18_500, 12, 'run_det_1')).not.toBe(p1);
       expect(buildBonusArcadeRunProof('block_blast', 5, 18_500, 12, 'run_det_1')).not.toBe(p1);
       expect(buildBonusArcadeRunProof('block_blast', 4, 18_501, 12, 'run_det_1')).not.toBe(p1);
       expect(buildBonusArcadeRunProof('block_blast', 4, 18_500, 13, 'run_det_1')).not.toBe(p1);
@@ -731,12 +667,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expectedGuardedBranches: 1,
       },
       {
-        file: 'suika.html',
-        fnName: 'applyMollyUpgradeOrbBoost',
-        innerToastRegex: /showBanner\(/g,
-        expectedGuardedBranches: 2,
-      },
-      {
         file: 'pvz.html',
         fnName: 'applyMollySunSurge',
         innerToastRegex: /state\.waveBannerText\s*=/g,
@@ -773,7 +703,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
     );
   });
 
-  describe('7. 777-Stage Parity (PvZ 1–777 + Block Blast Stage Selector) & Full 10-Discipline Leaderboard / House Cup Integration', () => {
+  describe('7. 777-Stage Parity (PvZ 1–777 + Block Blast Stage Selector) & Full 9-Discipline Leaderboard / House Cup Integration', () => {
     it('verifies PvZ (pvz.html) expands to 777 stages with preserved opening 1–10, deterministic 11–777 generator, rotating lawn themes & zero Endless controls', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'pvz.html'), 'utf8');
@@ -897,15 +827,15 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(html).toContain('const MAX_STAGE = 777;');
     });
 
-    it('ranks block_blast, suika & pvz ONLY on Overall Personal Leaderboard (BXH Cá Nhân Tổng) and strictly excludes them from House Cup scoring & Alliance eligibility', async () => {
+    it('ranks block_blast & pvz ONLY on Overall Personal Leaderboard (BXH Cá Nhân Tổng) and strictly excludes them from House Cup scoring & Alliance eligibility', async () => {
       clearCachedCloudLeaderboards();
       resetHouseCupViewForTest();
       try {
-        expect(SCORED_LEADERBOARD_GAMES).toHaveLength(10);
+        expect(SCORED_LEADERBOARD_GAMES).toHaveLength(9);
         expect(ALL_LEADERBOARD_GAMES).toEqual(SCORED_LEADERBOARD_GAMES);
         expect(HOUSE_CUP_LEADERBOARD_GAMES).toHaveLength(7);
         expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(7);
-        expect(OVERALL_ONLY_LEADERBOARD_GAMES).toEqual(['block_blast', 'suika', 'pvz']);
+        expect(OVERALL_ONLY_LEADERBOARD_GAMES).toEqual(['block_blast', 'pvz']);
         for (const gid of BONUS_ARCADE_ORDER) {
           expect(SCORED_LEADERBOARD_GAMES).toContain(gid);
           expect(isScoredLeaderboardGame(gid)).toBe(true);
@@ -914,7 +844,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
           expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER as readonly string[]).not.toContain(gid);
         }
         expect(LEADERBOARD_GAME_META.block_blast.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/res_brick.webp');
-        expect(LEADERBOARD_GAME_META.suika.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp');
         expect(LEADERBOARD_GAME_META.pvz.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
 
         const sim = createFreshSim();
@@ -995,17 +924,13 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(sim.getMinigameLeaderboard('block_blast', 'overall').playerEntry.primaryValue).toBe(5);
         expect(sim.getMinigameLeaderboard('block_blast', 'overall').playerEntry.allTimeBestStage).toBe(5);
 
-        // Win stage 1 in suika & pvz -> records independent personal overall entries with 0 House Cup points
-        const suikaWin = sim.completeBonusArcadeVictory('suika', { stage: 1, score: 3400, combo: 7, runId: 'lb_sk_1' });
+        // Win stage 1 in pvz -> records independent personal overall entry with 0 House Cup points
         const pvzWin = sim.completeBonusArcadeVictory('pvz', { stage: 1, score: 2900, combo: 2, runId: 'lb_pvz_1' });
-        expect(suikaWin.leaderboardRankUp?.gameId).toBe('suika');
         expect(pvzWin.leaderboardRankUp?.gameId).toBe('pvz');
-        expect(sim.state.minigameLeaderboard?.records.suika.bestStage).toBe(1);
         expect(sim.state.minigameLeaderboard?.records.pvz.bestStage).toBe(1);
-        expect(sim.getMinigameLeaderboard('suika', 'overall').playerEntry.cupContributionPoints).toBe(0);
         expect(sim.getMinigameLeaderboard('pvz', 'overall').playerEntry.cupContributionPoints).toBe(0);
 
-        // House Cup totals & bracket scoring strictly ignore block_blast, suika & pvz even if present in a raw payload (7 disciplines only)
+        // House Cup totals & bracket scoring strictly ignore block_blast & pvz (and any legacy suika key) even if present in a raw payload (7 disciplines only)
         const payloadWithBonus = {
           match3: { Gryffindor: 100, Slytherin: 80, Ravenclaw: 60, Hufflepuff: 40 },
           caro: { Gryffindor: 80, Slytherin: 100, Ravenclaw: 60, Hufflepuff: 40 },
@@ -1033,7 +958,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(computeF2HouseTotals(payloadWithBonus as never).summaries).toHaveLength(7);
         expect(computeDisciplineBracketTotals(payloadWithBonus as never).summaries).toHaveLength(7);
 
-        // LeaderboardModalController renders all 10 tabs; selecting pvz forces Overall Personal Leaderboard (no Thung Lũng / Cúp Nhà)
+        // LeaderboardModalController renders all 9 tabs; selecting pvz forces Overall Personal Leaderboard (no Thung Lũng / Cúp Nhà) and omits Hợp Quả
         const { LeaderboardModalController } = await import('../../ui/leaderboardModal');
         const mount = {
           innerHTML: '',
@@ -1048,7 +973,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(modal.activeScope).toBe('overall');
         modal.render(mount as never);
         expect(mount.innerHTML).toContain('Khảm Ngọc');
-        expect(mount.innerHTML).toContain('Hợp Quả');
+        expect(mount.innerHTML).not.toContain('Hợp Quả');
         expect(mount.innerHTML).toContain('Vườn Thủ');
         expect(mount.innerHTML).toContain('BXH Cá Nhân Tổng');
         expect(mount.innerHTML).toContain('Không tính Cúp Nhà');
@@ -1056,10 +981,10 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect(mount.innerHTML).not.toContain('0/5 Cúp Nhà');
         expect(mount.innerHTML).not.toContain('BXH Tuần');
 
-        // Legacy save migration: backfills personal overall records for bonusArcade WITHOUT populating House Cup minigamePlays
+        // Legacy save migration: backfills personal overall records for block_blast & pvz WITHOUT populating House Cup minigamePlays, and strips removed suika records safely
         const legacyRaw = JSON.parse(JSON.stringify(sim.state));
         delete legacyRaw.minigameLeaderboard.records.block_blast;
-        delete legacyRaw.minigameLeaderboard.records.suika;
+        legacyRaw.minigameLeaderboard.records.suika = { bestStage: 3, highScore: 1000, bestSessionScore: 500, totalWins: 3, bestStreak: 2, updatedAt: 1 };
         delete legacyRaw.minigameLeaderboard.records.pvz;
         legacyRaw.bonusArcade = {
           block_blast: { unlockedStage: 9, clearedStages: 8, bestScore: 18_200, bestCombo: 7, winsCount: 10 },
@@ -1072,7 +997,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         expect((migrated.minigamePlays as Record<string, unknown> | undefined)?.pvz).toBeUndefined();
         const lbAfterMigrate = ensureMinigameLeaderboardState(migrated);
         expect(lbAfterMigrate.records.block_blast.bestStage).toBe(8);
-        expect(lbAfterMigrate.records.suika.bestStage).toBe(3);
+        expect((lbAfterMigrate.records as unknown as Record<string, unknown>).suika).toBeUndefined();
         expect(lbAfterMigrate.records.pvz.bestStage).toBe(11);
         expect(lbAfterMigrate.records.pvz.highScore).toBeGreaterThan(0);
       } finally {
@@ -1338,18 +1263,6 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(bb.getAdventureStageConfig(5)).toMatchObject({ isMilestone: true, isGemStage: true, isScoreStage: true });
     });
 
-    it('verifies Hợp Quả (suika.html) inline JS syntax, 3 limited Support Skills & Bounce Preview Aim Line', async () => {
-      const { fs, path, rootDir } = await loadNodeFsAndPath();
-      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'suika.html'), 'utf8');
-      const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-      expect(scriptMatches.length).toBeGreaterThanOrEqual(1);
-      expect(() => new Function(scriptMatches[scriptMatches.length - 1][1])).not.toThrow();
-
-      for (const marker of ['id="suikaSkillsBar"', 'id="btnSkillShake"', 'id="btnSkillSwap"', 'id="btnSkillPopTiny"']) {
-        expect(html).toContain(marker);
-      }
-    });
-
     it('verifies 5 Puzzle Arcade renderers are lazy-loaded via lazyRenderers.ts with zero static renderer imports in puzzleArcadeModal.ts', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const modalSrc = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'puzzleArcadeModal.ts'), 'utf8');
@@ -1414,8 +1327,9 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
         }).ok
       ).toBe(true);
 
-      // All 7 reject reasons
+      // All 7 reject reasons (including removed 'suika')
       expect(verifyBonusArcadeRunProof({ gameId: 'caro' as BonusArcadeGameId, stage: 1, score: 100, combo: 1, runId: 'r1', proofDigest: submission!.proofDigest }).reason).toBe('invalid-game');
+      expect(verifyBonusArcadeRunProof({ gameId: 'suika', stage: 1, score: 100, combo: 1, runId: 'r1', proofDigest: submission!.proofDigest }).reason).toBe('invalid-game');
       expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 100, combo: 1, runId: '   ', proofDigest: submission!.proofDigest }).reason).toBe('invalid-run-id');
       expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 100, combo: 1, runId: 'r1', proofDigest: 'tampered' }).reason).toBe('invalid-format');
       expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 999_999, combo: 1, runId: 'r1', proofDigest: submission!.proofDigest }).reason).toBe('bounds-exceeded');

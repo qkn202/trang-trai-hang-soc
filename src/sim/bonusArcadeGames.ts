@@ -1,10 +1,9 @@
-import { FARM_CROPS, FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
+import { FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
 import type {
   BonusArcadeGameId,
   BonusArcadeGameRecord,
   BonusArcadeState,
-  FarmCropId,
   FarmItemId,
   GameState,
   LeaderboardRankChange,
@@ -16,9 +15,9 @@ import {
 import type { ParkSimulation } from './simulation';
 import { recordWeeklyDerbyProgress } from './weeklyDerbyEngine';
 
-export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'upgrade_orb' | 'sun_surge';
+export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'sun_surge';
 
-export const BONUS_ARCADE_ORDER: readonly BonusArcadeGameId[] = ['block_blast', 'suika', 'pvz'];
+export const BONUS_ARCADE_ORDER: readonly BonusArcadeGameId[] = ['block_blast', 'pvz'];
 
 export interface BonusArcadeGameMeta {
   id: BonusArcadeGameId;
@@ -52,23 +51,6 @@ export const BONUS_ARCADE_META: Record<BonusArcadeGameId, BonusArcadeGameMeta> =
     mollyBoostTitleVi: 'Bánh Nổ Cứu Bàn',
     mollyBoostDescVi: 'Xoá 1 hàng/cột đang đầy & đổi 3 khối mới!',
     primarySupplyItemId: 'cinnamon_apple_pie',
-    fallbackSupplyItemId: 'ottery_wheat',
-    fallbackQty: 3,
-  },
-  suika: {
-    id: 'suika',
-    titleVi: 'Hợp Quả Hang Sóc',
-    shortTabVi: 'Hợp Quả',
-    icon: '🎃',
-    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp',
-    embedFile: 'suika.html',
-    specialtyTagVi: '+2 Nông sản · +1 Phân Ủ',
-    specialtyDescVi:
-      'Thắng màn Hợp Quả tặng +2 nông sản vườn (Táo / Bí Ngô / Dâu) vào Kho Đỏ & +1 🌿 Phân Ủ Thảo Dược.',
-    mollyBoostKind: 'upgrade_orb',
-    mollyBoostTitleVi: 'Rượu Táo Nâng Quả',
-    mollyBoostDescVi: 'Lắc bình & thăng cấp ngay 1 quả lên bậc cao hơn!',
-    primarySupplyItemId: 'honey_apple_cider',
     fallbackSupplyItemId: 'ottery_wheat',
     fallbackQty: 3,
   },
@@ -172,7 +154,6 @@ export const BONUS_ARCADE_MIN_RUN_ELAPSED_MS = 1500;
 const BONUS_ARCADE_PROOF_FORMAT_RE = /^ba1:[0-9a-f]{8}-[0-9a-f]{8}$/;
 const MAX_SEEN_VICTORY_RUN_IDS = 64;
 const seenVictoryRunIds = new Set<string>();
-const SUIKA_ROTATING_CROPS: readonly FarmCropId[] = ['burrow_apple', 'garden_pumpkin', 'ruby_strawberry'];
 
 function clampInt(raw: unknown, min: number, max: number, fallback: number): number {
   const n = Number(raw);
@@ -225,7 +206,7 @@ export function buildBonusArcadeRunProof(
 }
 
 export function isBonusArcadeGameId(val: unknown): val is BonusArcadeGameId {
-  return val === 'block_blast' || val === 'suika' || val === 'pvz';
+  return val === 'block_blast' || val === 'pvz';
 }
 
 /**
@@ -335,7 +316,6 @@ function sanitizeRecord(raw: unknown): BonusArcadeGameRecord {
 export function createDefaultBonusArcadeState(): BonusArcadeState {
   return {
     block_blast: createDefaultRecord(),
-    suika: createDefaultRecord(),
     pvz: createDefaultRecord(),
   };
 }
@@ -347,7 +327,6 @@ export function sanitizeBonusArcadeState(raw: unknown): BonusArcadeState | undef
   const src = raw as Record<string, unknown>;
   return {
     block_blast: sanitizeRecord(src.block_blast),
-    suika: sanitizeRecord(src.suika),
     pvz: sanitizeRecord(src.pvz),
   };
 }
@@ -356,6 +335,10 @@ export function ensureBonusArcadeState(state: GameState): BonusArcadeState {
   if (!state.bonusArcade || typeof state.bonusArcade !== 'object' || Array.isArray(state.bonusArcade)) {
     state.bonusArcade = createDefaultBonusArcadeState();
     return state.bonusArcade;
+  }
+  const rawMap = state.bonusArcade as unknown as Record<string, unknown>;
+  if ('suika' in rawMap) {
+    delete rawMap.suika;
   }
   for (const id of BONUS_ARCADE_ORDER) {
     state.bonusArcade[id] = sanitizeRecord(state.bonusArcade[id]);
@@ -459,18 +442,6 @@ function applyBonusArcadeFarmSpecialty(
       barn.goods.muggle_plug_kit = Math.max(0, Math.floor(barn.goods.muggle_plug_kit ?? 0)) + 1;
       parts.push('🔌 +1 Phích Cắm');
     }
-    return parts.join(' · ');
-  }
-
-  if (gameId === 'suika') {
-    const cropId = SUIKA_ROTATING_CROPS[(Math.max(1, winsCount) - 1) % SUIKA_ROTATING_CROPS.length];
-    const cropMeta = FARM_CROPS[cropId];
-    const added = sim.addFarmItemToBarn(cropId, 2);
-    if (added > 0) {
-      parts.push(`${cropMeta.emoji} +${added} ${cropMeta.name}`);
-    }
-    sim.state.herbalCompost = Math.min(99999, Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1);
-    parts.push('🌿 +1 Phân Ủ');
     return parts.join(' · ');
   }
 

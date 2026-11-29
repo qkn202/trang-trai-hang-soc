@@ -36,10 +36,10 @@ export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'farm',
 ];
 
-/** 3 mini-game giải trí mới: KHÔNG tính điểm Cúp 4 Nhà, chỉ xếp BXH Cá Nhân Tổng mọi thời đại. */
+/** 2 mini-game giải trí mới: KHÔNG tính điểm Cúp 4 Nhà, chỉ xếp BXH Cá Nhân Tổng mọi thời đại. */
 export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<
-  'block_blast' | 'suika' | 'pvz'
-> = ['block_blast', 'suika', 'pvz'];
+  'block_blast' | 'pvz'
+> = ['block_blast', 'pvz'];
 
 export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'match3',
@@ -49,7 +49,6 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'blocks',
   'jigsaw',
   'block_blast',
-  'suika',
   'pvz',
   'farm',
 ];
@@ -58,8 +57,8 @@ export const ALL_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = SCORED_LE
 
 export function isOverallOnlyLeaderboardGame(
   gameId: string
-): gameId is 'block_blast' | 'suika' | 'pvz' {
-  return gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz';
+): gameId is 'block_blast' | 'pvz' {
+  return gameId === 'block_blast' || gameId === 'pvz';
 }
 
 export function isHouseCupLeaderboardGame(
@@ -86,7 +85,6 @@ export function isScoredLeaderboardGame(
   | 'blocks'
   | 'jigsaw'
   | 'block_blast'
-  | 'suika'
   | 'pvz'
   | 'farm' {
   return isHouseCupLeaderboardGame(gameId) || isOverallOnlyLeaderboardGame(gameId);
@@ -208,20 +206,6 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     tabVi: 'Khảm Ngọc',
     titleVi: 'Khảm Ngọc Hang Sóc',
     cupTitleVi: 'BXH Cá Nhân Tổng Khảm Ngọc Hang Sóc (Không tính Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
-    primaryColVi: 'Tổng Màn',
-    secondaryColVi: 'Tổng Màn',
-    detailColVi: 'Tổng Thắng & Chuỗi',
-    unitAccumVi: 'màn tích luỹ',
-  },
-  suika: {
-    id: 'suika',
-    icon: '🎃',
-    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp',
-    shortVi: 'Hợp Quả Hang Sóc',
-    tabVi: 'Hợp Quả',
-    titleVi: 'Hợp Quả Hang Sóc',
-    cupTitleVi: 'BXH Cá Nhân Tổng Hợp Quả Hang Sóc (Không tính Cúp Nhà)',
     subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
     primaryColVi: 'Tổng Màn',
     secondaryColVi: 'Tổng Màn',
@@ -591,7 +575,7 @@ function deriveBaseRecordFromState(
     };
   }
 
-  if (gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz') {
+  if (gameId === 'block_blast' || gameId === 'pvz') {
     const br = state.bonusArcade?.[gameId];
     const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
     const clearedRaw = Math.max(0, Math.floor(Number(br?.clearedStages) || 0));
@@ -733,12 +717,16 @@ export function ensureMinigameLeaderboardState(
         blocks: deriveBaseRecordFromState(state, 'blocks'),
         jigsaw: deriveBaseRecordFromState(state, 'jigsaw'),
         block_blast: deriveBaseRecordFromState(state, 'block_blast'),
-        suika: deriveBaseRecordFromState(state, 'suika'),
         pvz: deriveBaseRecordFromState(state, 'pvz'),
         farm: deriveBaseRecordFromState(state, 'farm'),
         seedquiz: deriveBaseRecordFromState(state, 'seedquiz'),
       },
     };
+  }
+
+  const rawRecords = state.minigameLeaderboard.records as unknown as Record<string, unknown>;
+  if ('suika' in rawRecords) {
+    delete rawRecords.suika;
   }
 
   const activeWeekKey = getActiveLeaderboardWeekKey(nowMs);
@@ -817,7 +805,7 @@ export function rollSortingHatHouse(state: GameState, randomFn = Math.random): H
 
 function getMaxLeaderboardStageForGame(gameId: LeaderboardGameId): number {
   if (gameId === 'match3') return MAX_MATCH3_STAGE;
-  if (gameId === 'block_blast' || gameId === 'suika' || gameId === 'pvz') {
+  if (gameId === 'block_blast' || gameId === 'pvz') {
     return MAX_BONUS_ARCADE_STAGE;
   }
   return MAX_PUZZLE_TOWER_STAGE;
@@ -897,10 +885,6 @@ function formatDetailDisplayVi(
   }
   if (gameId === 'block_blast') {
     const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
-    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
-  }
-  if (gameId === 'suika') {
-    const eff = efficiency && efficiency > 0 ? ` • 🎃Bậc ${efficiency}` : '';
     return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'pvz') {

@@ -48,7 +48,7 @@ describe('Bước B — Thưởng Đặc Chủng Riêng Từng Minigame (Minigam
     storageMap.clear();
   });
 
-  it('defines distinct farm specialty metadata for all 11 disciplines (6 classic + 3 bonus arcade + farm + seedquiz)', () => {
+  it('defines distinct farm specialty metadata for all 10 disciplines (6 classic + 2 bonus arcade + farm + seedquiz)', () => {
     const keys = Object.keys(MINIGAME_FARM_SPECIALTIES);
     expect(keys.sort()).toEqual([
       'block_blast',
@@ -61,7 +61,6 @@ describe('Bước B — Thưởng Đặc Chủng Riêng Từng Minigame (Minigam
       'pvz',
       'seedquiz',
       'sudoku',
-      'suika',
     ]);
     for (const def of Object.values(MINIGAME_FARM_SPECIALTIES)) {
       expect(def.shortTagVi.length).toBeGreaterThan(3);

@@ -820,9 +820,6 @@ html[data-yule-theme='true'] #seedQuizDialog .modal-header .modal-title {
 :is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='block_blast'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/res_brick.webp');
 }
-:is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='suika'] {
-  --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/ui_icon_crop_garden_pumpkin.webp');
-}
 :is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='pvz'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
 }

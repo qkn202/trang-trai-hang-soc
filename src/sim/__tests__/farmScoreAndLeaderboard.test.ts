@@ -61,7 +61,7 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     resetHouseCupViewForTest();
   });
 
-  it('registers farm as a scored discipline across Leaderboard (10 tabs), 7-discipline House Cup, and 200k Alliance Reward slots', () => {
+  it('registers farm as a scored discipline across Leaderboard (9 tabs), 7-discipline House Cup, and 200k Alliance Reward slots', () => {
     expect(SCORED_LEADERBOARD_GAMES).toEqual([
       'match3',
       'caro',
@@ -70,7 +70,6 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
       'blocks',
       'jigsaw',
       'block_blast',
-      'suika',
       'pvz',
       'farm',
     ]);

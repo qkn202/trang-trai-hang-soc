@@ -11,7 +11,7 @@ export const MAX_MATCH3_HEARTS = 5;
 const LEGACY_STAGE_STAR_CURVE_CAP = 777;
 
 export function getMaxStageForDiscipline(kind: string): number {
-  if (kind === 'block_blast' || kind === 'suika' || kind === 'pvz') {
+  if (kind === 'block_blast' || kind === 'pvz') {
     return MAX_BONUS_ARCADE_STAGE;
   }
   return kind === 'match3' ? MAX_MATCH3_STAGE : MAX_MINIGAME_STAGE;

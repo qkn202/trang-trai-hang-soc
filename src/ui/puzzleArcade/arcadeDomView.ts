@@ -803,7 +803,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
               <button id="btnPaGoMatch3" type="button" role="tab" aria-selected="false" class="pa-mode-tab" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
               </button>
-              ${buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (3)', true)}
+              ${buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (2)', true)}
               ${bonusTabsHtml}
             </div>
           </div>

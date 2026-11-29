@@ -59,7 +59,7 @@ congviengiaitri/
 │   │   ├── minigameLeaderboard.ts # Bảng xếp hạng & Cúp 4 Nhà gồm 7 môn tính điểm (6 mini game: Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + Môn #7 Nông Trại / Mốc Vụ Mùa)
 │   │   ├── coaster.ts         # Đường ray & vị trí toa tàu phụ trợ
 │   │   ├── match3Engine.ts    # Engine Gác Xép Bùa Gặt Honeydukes (trái cây, chong chóng, hũ mứt, sáp ong lan & Đại Trùm Mốc)
-│   │   ├── puzzleArcadeEngine.ts # Engine Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép) + 3 Bonus Arcade (Khảm Ngọc, Hợp Quả, Vườn Thủ)
+│   │   ├── puzzleArcadeEngine.ts # Engine Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép) + 2 Bonus Arcade (Khảm Ngọc, Vườn Thủ)
 │   │   ├── chessAi.worker.ts  # Dedicated Web Worker chạy tìm kiếm AI không khoá luồng chính
 │   │   ├── languageQuizEngine.ts # Engine Học Viện Thần Chú Đa Ngữ 5 bộ môn, Leitner 5-Box SRS & Web Speech TTS
 │   │   ├── zooAndBackstage.ts # Hệ sinh thái đồng cỏ thú phép & che chắn hậu cần
@@ -70,7 +70,7 @@ congviengiaitri/
 │   │   ├── countyFairPanel.ts # Bảng Hội Chợ Mùa Gặt & tem điểm danh 7 ngày
 │   │   ├── leaderboardModal.ts # Bảng Xếp Hạng 7 môn Cúp 4 Nhà (gắn trong tab BXH của #albumDialog: Bục Top 3, Mốc Vụ Mùa & Kỷ Lục Cá Nhân)
 │   │   ├── match3Modal.ts     # Giao diện fullscreen Gác Xép Bùa Gặt Honeydukes
-│   │   ├── puzzleArcadeModal.ts # Giao diện fullscreen Đại Sảnh Khảo Thí + 3 Bonus Arcade (Khảm Ngọc / Hợp Quả / Vườn Thủ qua bonusArcadeBridge.ts)
+│   │   ├── puzzleArcadeModal.ts # Giao diện fullscreen Đại Sảnh Khảo Thí + 2 Bonus Arcade (Khảm Ngọc / Vườn Thủ qua bonusArcadeBridge.ts)
 │   │   ├── seedQuizModal.ts   # Giao diện Học Viện Thần Chú Đa Ngữ nhận hạt 0G, giảm giờ xây & Sổ Tay Cổ Ngữ (SRS Lexicon Codex)
 │   │   ├── cloudSave.ts       # Cloud save (sync 60s, /api/save) + upload/download an toàn offline → backend Cloudflare Worker (server/)
 │   │   ├── analytics.ts       # Telemetry sự kiện batch (lỗi, hiệu năng, win-rate) gửi /api/track
@@ -232,7 +232,7 @@ Dev server hỗ trợ query param để kiểm tra nhanh:
 | `B` | Vali bảo tồn sinh vật |
 | `N` | Sổ Hàng Xóm & Tương Trợ Thung Lũng |
 | `J` | Gác Xép Bùa Gặt Honeydukes (`777` màn) |
-| `K` | Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + 3 Bonus Arcade: Khảm Ngọc, Hợp Quả, Vườn Thủ) |
+| `K` | Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + 2 Bonus Arcade: Khảm Ngọc, Vườn Thủ) |
 | `L` | Bảng Xếp Hạng & Cúp 4 Nhà (`7` môn tính điểm: 6 mini game + Nông Trại / Mốc Vụ Mùa) |
 | `P` | Chế độ chụp ảnh |
 
