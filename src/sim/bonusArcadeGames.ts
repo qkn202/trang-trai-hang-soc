@@ -101,8 +101,53 @@ export interface BonusArcadeVictoryOutcome {
   specialtySummaryVi: string;
   msg: string;
   record: BonusArcadeGameRecord;
+  stage?: number;
+  score?: number;
+  combo?: number;
+  runId?: string;
+  elapsedMs?: number;
   proofDigest?: string;
   leaderboardRankUp?: LeaderboardRankChange;
+}
+
+export type BonusArcadeRunProofRejectReason =
+  | 'invalid-game'
+  | 'invalid-format'
+  | 'invalid-run-id'
+  | 'bounds-exceeded'
+  | 'impossible-duration'
+  | 'replayed-run'
+  | 'digest-mismatch';
+
+export interface BonusArcadeRunProofVerifyParams {
+  gameId: string;
+  stage: number;
+  score: number;
+  combo: number;
+  runId: string;
+  proofDigest: string;
+  elapsedMs?: number;
+  seenRunIds?: ReadonlySet<string> | ReadonlyArray<string>;
+}
+
+export interface BonusArcadeRunProofVerifyResult {
+  ok: boolean;
+  reason?: BonusArcadeRunProofRejectReason;
+  expectedDigest?: string;
+}
+
+export interface BonusArcadeOverallSubmission {
+  gameId: BonusArcadeGameId;
+  stage: number;
+  score: number;
+  combo: number;
+  bestScore: number;
+  unlockedStage: number;
+  winsCount: number;
+  runId: string;
+  proofDigest: string;
+  elapsedMs?: number;
+  houseCupEligible: false;
 }
 
 export interface ResolvedBonusMollySupply {
@@ -122,7 +167,9 @@ export const BONUS_ARCADE_MAX_SINGLE_RUN_SCORE = 500_000;
 export const BONUS_ARCADE_MAX_SINGLE_RUN_COMBO = 999;
 export const BONUS_ARCADE_MAX_STAGE_JUMP = 2;
 export const BONUS_ARCADE_MAX_STAGE = 9999;
+export const BONUS_ARCADE_MIN_RUN_ELAPSED_MS = 1500;
 
+const BONUS_ARCADE_PROOF_FORMAT_RE = /^ba1:[0-9a-f]{8}-[0-9a-f]{8}$/;
 const MAX_SEEN_VICTORY_RUN_IDS = 64;
 const seenVictoryRunIds = new Set<string>();
 const SUIKA_ROTATING_CROPS: readonly FarmCropId[] = ['burrow_apple', 'garden_pumpkin', 'ruby_strawberry'];
@@ -131,6 +178,19 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
   const n = Number(raw);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function isIntInRange(raw: unknown, min: number, max: number): raw is number {
+  return typeof raw === 'number' && Number.isFinite(raw) && Number.isInteger(raw) && raw >= min && raw <= max;
+}
+
+function constantTimeAsciiEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function fnv1a32Ascii(seed: number, text: string): number {
@@ -144,7 +204,7 @@ function fnv1a32Ascii(seed: number, text: string): number {
 
 /**
  * Deterministic dual-lane FNV-1a proof digest (`ba1:<hex8>-<hex8>`) over a sanitized Bonus Arcade run.
- * Enables server-side verification if Bonus Arcade games are later promoted to ranked rewards.
+ * Used for anti-cheat verification on Personal Overall Leaderboard sync (strictly excluded from House Cup).
  */
 export function buildBonusArcadeRunProof(
   gameId: BonusArcadeGameId,
@@ -166,6 +226,81 @@ export function buildBonusArcadeRunProof(
 
 export function isBonusArcadeGameId(val: unknown): val is BonusArcadeGameId {
   return val === 'block_blast' || val === 'suika' || val === 'pvz';
+}
+
+/**
+ * Pure server/bridge-ready verifier for a Bonus Arcade run's `proofDigest`.
+ * Rejects non-bonus game IDs, empty/invalid runId, invalid `ba1:<8hex>-<8hex>` format,
+ * out-of-range raw stage/score/combo, impossible run duration (< 1500 ms), replayed runIds,
+ * and digest mismatches against `buildBonusArcadeRunProof(...)`.
+ */
+export function verifyBonusArcadeRunProof(
+  params: BonusArcadeRunProofVerifyParams
+): BonusArcadeRunProofVerifyResult {
+  if (!params || typeof params !== 'object') {
+    return { ok: false, reason: 'invalid-format' };
+  }
+  if (!isBonusArcadeGameId(params.gameId)) {
+    return { ok: false, reason: 'invalid-game' };
+  }
+
+  const rawRunId = typeof params.runId === 'string' ? params.runId.trim() : '';
+  if (!rawRunId || rawRunId.length > 120 || /[\x00-\x1f\x7f]/.test(rawRunId)) {
+    return { ok: false, reason: 'invalid-run-id' };
+  }
+
+  if (
+    typeof params.proofDigest !== 'string' ||
+    !BONUS_ARCADE_PROOF_FORMAT_RE.test(params.proofDigest)
+  ) {
+    return { ok: false, reason: 'invalid-format' };
+  }
+
+  if (
+    !isIntInRange(params.stage, 1, BONUS_ARCADE_MAX_STAGE) ||
+    !isIntInRange(params.score, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE) ||
+    !isIntInRange(params.combo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO)
+  ) {
+    return { ok: false, reason: 'bounds-exceeded' };
+  }
+
+  if (params.elapsedMs !== undefined) {
+    if (
+      typeof params.elapsedMs !== 'number' ||
+      !Number.isFinite(params.elapsedMs) ||
+      params.elapsedMs < BONUS_ARCADE_MIN_RUN_ELAPSED_MS
+    ) {
+      return { ok: false, reason: 'impossible-duration' };
+    }
+  }
+
+  if (params.seenRunIds) {
+    const namespacedKey = `${params.gameId}:${rawRunId}`;
+    let isReplayed = false;
+    if (Array.isArray(params.seenRunIds)) {
+      isReplayed =
+        params.seenRunIds.includes(rawRunId) || params.seenRunIds.includes(namespacedKey);
+    } else if (typeof (params.seenRunIds as ReadonlySet<string>).has === 'function') {
+      const seenSet = params.seenRunIds as ReadonlySet<string>;
+      isReplayed = seenSet.has(rawRunId) || seenSet.has(namespacedKey);
+    }
+    if (isReplayed) {
+      return { ok: false, reason: 'replayed-run' };
+    }
+  }
+
+  const expectedDigest = buildBonusArcadeRunProof(
+    params.gameId,
+    params.stage,
+    params.score,
+    params.combo,
+    rawRunId
+  );
+  if (!constantTimeAsciiEqual(params.proofDigest, expectedDigest)) {
+    return { ok: false, reason: 'digest-mismatch', expectedDigest };
+  }
+
+  return { ok: true, expectedDigest };
 }
 
 function createDefaultRecord(): BonusArcadeGameRecord {
@@ -367,7 +502,14 @@ function applyBonusArcadeFarmSpecialty(
 export function completeBonusArcadeVictory(
   sim: ParkSimulation,
   gameId: BonusArcadeGameId,
-  payload: { stage?: number; score?: number; combo?: number; isBoss?: boolean; runId?: string } = {}
+  payload: {
+    stage?: number;
+    score?: number;
+    combo?: number;
+    isBoss?: boolean;
+    runId?: string;
+    elapsedMs?: number;
+  } = {}
 ): BonusArcadeVictoryOutcome {
   const bonus = ensureBonusArcadeState(sim.state);
   const rec = bonus[gameId];
@@ -424,7 +566,14 @@ export function completeBonusArcadeVictory(
   const score = clampInt(payload.score, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0);
   const combo = clampInt(payload.combo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO, 0);
   const isBoss = Boolean(payload.isBoss);
-  const proofDigest = buildBonusArcadeRunProof(gameId, stage, score, combo, rawRunId);
+  const effectiveRunId = rawRunId || `ba_${gameId}_${stage}_${now}_${rec.winsCount + 1}`;
+  const rawElapsedMs =
+    payload.elapsedMs !== undefined && typeof payload.elapsedMs === 'number'
+      ? Number.isFinite(payload.elapsedMs)
+        ? Math.floor(payload.elapsedMs)
+        : Number.NaN
+      : undefined;
+  const proofDigest = buildBonusArcadeRunProof(gameId, stage, score, combo, effectiveRunId);
 
   rec.winsCount = Math.min(99999, rec.winsCount + 1);
   rec.clearedStages = Math.min(99999, rec.clearedStages + 1);
@@ -519,8 +668,106 @@ export function completeBonusArcadeVictory(
     specialtySummaryVi,
     msg,
     record: rec,
+    stage,
+    score,
+    combo,
+    runId: effectiveRunId,
+    ...(rawElapsedMs !== undefined ? { elapsedMs: rawElapsedMs } : {}),
     proofDigest,
     leaderboardRankUp,
+  };
+}
+
+/**
+ * Packages a compact, proof-signed Personal Overall Leaderboard submission payload for a verified Bonus Arcade victory.
+ * Strictly excludes Bonus Arcade games from House Cup (`houseCupEligible: false`) and returns `null` for
+ * failed, tampered, sandbox/tainted, headmaster preview, or neighbor-visit runs.
+ */
+export function createBonusArcadeOverallSubmission(
+  sim: ParkSimulation,
+  gameId: BonusArcadeGameId,
+  outcome: BonusArcadeVictoryOutcome,
+  meta?: {
+    stage?: number;
+    score?: number;
+    combo?: number;
+    runId?: string;
+    elapsedMs?: number;
+  }
+): BonusArcadeOverallSubmission | null {
+  if (!isBonusArcadeGameId(gameId)) return null;
+  if (!outcome || !outcome.ok || outcome.gameId !== gameId) return null;
+  if (
+    sim.isVisitingNeighbor ||
+    sim.isHeadmasterPreview ||
+    sim.state.sandboxMode ||
+    sim.state.sandboxTainted
+  ) {
+    return null;
+  }
+
+  const bonus = ensureBonusArcadeState(sim.state);
+  const rec = outcome.record ?? bonus[gameId];
+  const stage =
+    typeof outcome.stage === 'number' && Number.isFinite(outcome.stage)
+      ? Math.floor(outcome.stage)
+      : typeof meta?.stage === 'number' && Number.isFinite(meta.stage)
+        ? Math.floor(meta.stage)
+        : Math.max(1, rec.unlockedStage - 1);
+  const score =
+    typeof outcome.score === 'number' && Number.isFinite(outcome.score)
+      ? Math.floor(outcome.score)
+      : typeof meta?.score === 'number' && Number.isFinite(meta.score)
+        ? Math.floor(meta.score)
+        : rec.bestScore;
+  const combo =
+    typeof outcome.combo === 'number' && Number.isFinite(outcome.combo)
+      ? Math.floor(outcome.combo)
+      : typeof meta?.combo === 'number' && Number.isFinite(meta.combo)
+        ? Math.floor(meta.combo)
+        : rec.bestCombo;
+  const runId = (
+    typeof outcome.runId === 'string' && outcome.runId.trim()
+      ? outcome.runId
+      : typeof meta?.runId === 'string'
+        ? meta.runId
+        : ''
+  )
+    .trim()
+    .slice(0, 120);
+  const proofDigest = typeof outcome.proofDigest === 'string' ? outcome.proofDigest.trim() : '';
+  const elapsedMs =
+    outcome.elapsedMs !== undefined
+      ? outcome.elapsedMs
+      : meta?.elapsedMs !== undefined
+        ? meta.elapsedMs
+        : undefined;
+
+  const verification = verifyBonusArcadeRunProof({
+    gameId,
+    stage,
+    score,
+    combo,
+    runId,
+    proofDigest,
+    ...(elapsedMs !== undefined ? { elapsedMs } : {}),
+  });
+  if (!verification.ok) {
+    return null;
+  }
+
+  return {
+    gameId,
+    stage,
+    score,
+    combo,
+    bestScore: clampInt(rec.bestScore, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0),
+    unlockedStage: clampInt(rec.unlockedStage, 1, BONUS_ARCADE_MAX_STAGE, 1),
+    winsCount: clampInt(rec.winsCount, 0, 99999, 0),
+    runId,
+    proofDigest,
+    ...(elapsedMs !== undefined ? { elapsedMs: Math.floor(elapsedMs) } : {}),
+    houseCupEligible: false,
   };
 }
 

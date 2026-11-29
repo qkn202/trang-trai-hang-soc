@@ -470,15 +470,19 @@ export function shellMountDOM(hud: GameHUD): void {
 
       <!-- BUILDER LAYOUT EDIT MODE FLOATING BAR -->
       <div id="layoutEditBar" class="parchment-dark photo-mode-bar hidden" role="toolbar" aria-label="Chế độ quy hoạch toàn cảnh">
-        <span style="font-size:12px;font-weight:700;color:#fde68a;">🔨 Quy hoạch</span>
-        <button type="button" data-edit-preset="layout_1" class="brass-btn" style="padding:4px 8px;font-size:12px;">Bản 1</button>
-        <button type="button" data-edit-preset="layout_2" class="brass-btn" style="padding:4px 8px;font-size:12px;">Bản 2</button>
-        <button type="button" data-edit-preset="layout_3" class="brass-btn" style="padding:4px 8px;font-size:12px;">Bản 3</button>
-        <button id="btnEditSavePreset" type="button" class="brass-btn" style="padding:4px 8px;font-size:12px;" title="Lưu bố cục hiện tại vào ô bản vẽ đang chọn">Lưu bản</button>
-        <button id="btnEditStashAll" type="button" class="brass-btn" style="padding:4px 8px;font-size:12px;">📦 Cất TT</button>
-        <button id="btnEditRestoreAll" type="button" class="brass-btn" style="padding:4px 8px;font-size:12px;">🌸 Bày lại</button>
-        <button id="btnEditCommit" type="button" class="brass-btn gold-cta" style="padding:4px 10px;font-size:12px;">✓ Lưu</button>
-        <button id="btnEditCancel" type="button" class="brass-btn" style="padding:4px 8px;font-size:12px;" title="Hoàn nguyên về trước khi quy hoạch">✕ Hủy</button>
+        <span class="layout-edit-title">🔨 Quy hoạch</span>
+        <button id="btnEditQuickStash" type="button" class="brass-btn" aria-pressed="false" title="Bật cọ Cất 1 chạm: chạm bất kỳ công trình/trang trí nào để cất nhanh vào Kho">📦 Cất 1 chạm</button>
+        <button id="btnEditOpenStash" type="button" class="brass-btn" title="Mở khay Kho Trang Trí để đặt lại công trình đã cất (0 Sickle)">🎒 Kho (0)</button>
+        <button id="btnEditUndo" type="button" class="brass-btn layout-edit-icon-btn" title="Hoàn tác thao tác quy hoạch">↩</button>
+        <button id="btnEditRedo" type="button" class="brass-btn layout-edit-icon-btn" title="Làm lại thao tác quy hoạch">↪</button>
+        <button type="button" data-edit-preset="layout_1" class="brass-btn">Bản 1</button>
+        <button type="button" data-edit-preset="layout_2" class="brass-btn">Bản 2</button>
+        <button type="button" data-edit-preset="layout_3" class="brass-btn">Bản 3</button>
+        <button id="btnEditSavePreset" type="button" class="brass-btn" title="Lưu bố cục hiện tại vào ô bản vẽ đang chọn">Lưu bản</button>
+        <button id="btnEditStashAll" type="button" class="brass-btn">📦 Cất TT</button>
+        <button id="btnEditRestoreAll" type="button" class="brass-btn">🌸 Bày lại</button>
+        <button id="btnEditCommit" type="button" class="brass-btn gold-cta">✓ Lưu</button>
+        <button id="btnEditCancel" type="button" class="brass-btn" title="Hoàn nguyên về trước khi quy hoạch">✕ Hủy</button>
       </div>
 
       <!-- COMPACT RESTORE PILL WHEN HUD IS ROLLED UP -->
@@ -1015,6 +1019,49 @@ export function shellBindEvents(hud: GameHUD): void {
     hud.root.querySelector('#btnOpenRiverFishing')?.addEventListener('click', () => {
       hud.closeHudPopovers();
       hud.openRiverFishingDialog();
+    });
+
+    hud.root.querySelector('#btnEditQuickStash')?.addEventListener('click', () => {
+      if (!hud.sim.isLayoutEditModeActive()) return;
+      const next = !hud.quickStashBrushActive;
+      hud.quickStashBrushActive = next;
+      if (next) {
+        hud.moveModeActive = false;
+        hud.movingBuildingUid = null;
+        hud.selectedCatalogItem = null;
+        hud.showToast('📦 Cọ Cất 1 chạm: chạm vào công trình/trang trí để cất nhanh vào Kho!', '📦');
+      } else {
+        hud.moveModeActive = true;
+        hud.moveKeepActiveAfterDrop = true;
+        hud.showToast('✋ Đã chuyển lại chế độ Dời công trình 1 chạm.', '✋');
+      }
+      hud.refreshAll();
+    });
+    hud.root.querySelector('#btnEditOpenStash')?.addEventListener('click', () => {
+      hud.quickStashBrushActive = false;
+      hud.moveModeActive = false;
+      hud.movingBuildingUid = null;
+      hud.buildSheetOpen = true;
+      hud.christmasTabActive = false;
+      hud.activeCategory = 'decor';
+      hud.activeDecorFilter = 'stashed';
+      hud.refreshAll();
+    });
+    hud.root.querySelector('#btnEditUndo')?.addEventListener('click', () => {
+      if (hud.sim.undoBuild()) {
+        hud.showToast('↩ Đã hoàn tác thao tác quy hoạch.', '↩');
+        hud.refreshAll();
+      } else {
+        hud.showToast('Chưa có thao tác nào để hoàn tác.', '⚠️');
+      }
+    });
+    hud.root.querySelector('#btnEditRedo')?.addEventListener('click', () => {
+      if (hud.sim.redoBuild()) {
+        hud.showToast('↪ Đã làm lại thao tác quy hoạch.', '↪');
+        hud.refreshAll();
+      } else {
+        hud.showToast('Chưa có thao tác nào để làm lại.', '⚠️');
+      }
     });
 
     hud.root.querySelector('#btnEditCommit')?.addEventListener('click', () => {

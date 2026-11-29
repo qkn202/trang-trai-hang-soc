@@ -1042,6 +1042,90 @@ progress {
   padding: 8px 12px;
 }
 
+#layoutEditBar {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  z-index: 46;
+}
+
+#layoutEditBar .layout-edit-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-soft, #fde68a);
+  white-space: nowrap;
+}
+
+#layoutEditBar .brass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+#layoutEditBar .brass-btn.layout-edit-icon-btn {
+  padding: 5px 8px;
+}
+
+#layoutEditBar .brass-btn.gold-cta {
+  padding: 5px 11px;
+}
+
+@media (max-width: 720px) {
+  #layoutEditBar {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    width: auto;
+    max-width: calc(100vw - 16px);
+    top: calc(max(8px, var(--host-inset-top, 0px)) + 2px);
+    gap: 4px;
+    padding: 6px 7px;
+  }
+
+  #layoutEditBar .layout-edit-title {
+    display: none;
+  }
+
+  #layoutEditBar .brass-btn {
+    gap: 4px;
+    padding: 4px 7px;
+    font-size: 11px;
+    min-height: 30px;
+    height: 30px;
+  }
+
+  #layoutEditBar .brass-btn.layout-edit-icon-btn {
+    padding: 4px 7px;
+  }
+
+  #layoutEditBar .brass-btn.gold-cta {
+    padding: 4px 9px;
+    min-height: 30px;
+    height: 30px;
+  }
+
+  body:has(#layoutEditBar:not(.hidden)) #floatingModeBanner {
+    margin-top: 104px;
+    padding: 6px 10px;
+    min-height: 0;
+  }
+}
+
 /* Chocolate Frog Wizard Card Grid */
 .wizard-card-grid {
   display: grid;

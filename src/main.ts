@@ -3045,6 +3045,37 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
+    // 1b. Quick-Stash 1-Tap Brush inside Valley Edit Mode
+    if (hud.quickStashBrushActive && sim.isLayoutEditModeActive()) {
+      const cellB = sim.grid[gPos.gy]?.[gPos.gx]?.buildingUid;
+      let pickUid = cellB ?? null;
+      if (!pickUid) {
+        for (const hs of renderer.hotspots) {
+          if (hs.kind === 'building' && Math.hypot(sx - hs.sx, sy - hs.sy) <= hs.radius) {
+            pickUid = hs.id;
+            break;
+          }
+        }
+      }
+      if (pickUid) {
+        const targetB = sim.state.buildings.find((x) => x.uid === pickUid);
+        const it = targetB ? getCatalogItem(targetB.itemId) : undefined;
+        const res = runSingleBuildStroke(() => sim.stashBuilding(pickUid!));
+        if (res.ok && targetB) {
+          emitPlacementDustAtGrid(targetB.gx, targetB.gy, it, targetB.rotation);
+        }
+        hud.showToast(
+          res.ok
+            ? `📦 Đã cất "${it?.name ?? 'công trình'}" vào Kho Trang Trí!`
+            : (res.msg || 'Không thể cất công trình cố định này!'),
+          res.ok ? '📦' : '⚠️'
+        );
+        hud.refreshAll();
+        return;
+      }
+      return;
+    }
+
     // 2. Move Building Mode (Pick up -> Relocate for 0 Sickle!)
     if (hud.moveModeActive) {
       if (hud.movingBuildingUid) {

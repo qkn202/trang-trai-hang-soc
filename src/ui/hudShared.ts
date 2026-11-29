@@ -211,6 +211,7 @@ export interface BuildToolModeHost {
   selectedCatalogItem: CatalogItem | null;
   moveModeActive: boolean;
   moveKeepActiveAfterDrop?: boolean;
+  quickStashBrushActive?: boolean;
   movingBuildingUid: string | null;
   bulldozerActive: boolean;
   pincerActive: boolean;
@@ -223,6 +224,7 @@ export function clearBuildToolModes(hud: BuildToolModeHost): void {
   hud.selectedCatalogItem = null;
   hud.moveModeActive = false;
   hud.moveKeepActiveAfterDrop = false;
+  hud.quickStashBrushActive = false;
   hud.movingBuildingUid = null;
   hud.bulldozerActive = false;
   hud.pincerActive = false;

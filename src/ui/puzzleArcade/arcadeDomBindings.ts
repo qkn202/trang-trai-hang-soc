@@ -14,7 +14,7 @@ import {
   PuzzleArcadeMode,
 } from '../../types/game';
 import { BonusArcadeBridgeController } from '../bonusArcadeBridge';
-import { triggerFishCaptureBurst } from '../puzzleRenderers/fishShooterRenderer';
+import { getLoadedFishRenderer } from '../puzzleRenderers/lazyRenderers';
 import { OnetSlideAnim } from '../puzzleRenderers/sharedCanvasHelpers';
 import {
   JigsawBoardMetrics,
@@ -273,7 +273,7 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
     if (res.ok) {
       host.bumpCompanionCharge();
       for (const ev of res.caughtEvents) {
-        triggerFishCaptureBurst(fe, ev);
+        getLoadedFishRenderer()?.triggerFishCaptureBurst(fe, ev);
       }
       const virt = host.getVirtualCanvasSize();
       host.spawnBurst(virt.w * 0.5, virt.h * 0.45, '#67e8f9', 26);

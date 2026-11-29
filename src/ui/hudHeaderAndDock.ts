@@ -1822,14 +1822,43 @@ export function headerRefreshDock(hud: GameHUD): void {
     const editBar = hud.root.querySelector('#layoutEditBar') as HTMLElement | null;
     if (editBar) {
       editBar.classList.toggle('hidden', !editActive || hud.photoModeActive || hud.sim.isVisitingNeighbor);
+      const quickStashBtn = editBar.querySelector('#btnEditQuickStash') as HTMLButtonElement | null;
+      if (quickStashBtn) {
+        const qsActive = Boolean(hud.quickStashBrushActive);
+        quickStashBtn.classList.toggle('gold-cta', qsActive);
+        quickStashBtn.setAttribute('aria-pressed', String(qsActive));
+      }
+      const openStashBtn = editBar.querySelector('#btnEditOpenStash') as HTMLButtonElement | null;
+      if (openStashBtn) {
+        const totalStashed = Object.values(hud.sim.state.stashedDecorInventory ?? {}).reduce(
+          (acc, n) => acc + (Number(n) || 0),
+          0
+        );
+        openStashBtn.textContent = `🎒 Kho (${totalStashed})`;
+      }
+      const editUndoBtn = editBar.querySelector('#btnEditUndo') as HTMLButtonElement | null;
+      const editRedoBtn = editBar.querySelector('#btnEditRedo') as HTMLButtonElement | null;
+      const canUndo =
+        !hud.sim.isVisitingNeighbor &&
+        (typeof hud.sim.canUndoBuild === 'function' ? hud.sim.canUndoBuild() : false);
+      const canRedo =
+        !hud.sim.isVisitingNeighbor &&
+        (typeof hud.sim.canRedoBuild === 'function' ? hud.sim.canRedoBuild() : false);
+      if (editUndoBtn) editUndoBtn.disabled = !canUndo;
+      if (editRedoBtn) editRedoBtn.disabled = !canRedo;
+
       editBar.querySelectorAll<HTMLButtonElement>('[data-edit-preset]').forEach((btn) => {
         const pid = btn.dataset.editPreset as 'layout_1' | 'layout_2' | 'layout_3';
         const isSel = hud.sim.activePresetSlot === pid;
-        const hasSaved = Boolean(hud.sim.state.layoutPresets?.[pid]);
+        const savedPreset = hud.sim.state.layoutPresets?.[pid];
+        const hasSaved = Boolean(savedPreset);
         btn.classList.toggle('gold-cta', isSel);
         btn.setAttribute('aria-pressed', String(isSel));
         const idx = pid === 'layout_1' ? 1 : pid === 'layout_2' ? 2 : 3;
         btn.textContent = hasSaved ? `Bản ${idx} ✓` : `Bản ${idx}`;
+        btn.title = savedPreset
+          ? `${savedPreset.label} (${savedPreset.placements.length} công trình) — nhấn để áp dụng`
+          : `Bản ${idx} (chưa lưu) — nhấn để lưu bố cục hiện tại`;
       });
     }
     const undoBtn = hud.root.querySelector('#btnBuildUndo') as HTMLButtonElement | null;

@@ -1,10 +1,12 @@
 import {
   BONUS_ARCADE_META,
   BONUS_ARCADE_ORDER,
+  createBonusArcadeOverallSubmission,
   isBonusArcadeGameId,
 } from '../sim/bonusArcadeGames';
 import type { ParkSimulation } from '../sim/simulation';
 import type { BonusArcadeGameId } from '../types/game';
+import { submitBonusArcadeOverallRecord } from '../hpvn/bridge';
 import { compactSickle } from '../hpvn/toolIcons';
 import { levelBarHtml } from '../hpvn/levelBar';
 
@@ -527,6 +529,14 @@ export class BonusArcadeBridgeController {
         runId: typeof data.runId === 'string' ? data.runId : undefined,
       });
       if (outcome.ok) {
+        if (outcome.proofDigest) {
+          const submission = createBonusArcadeOverallSubmission(this.sim, gameId, outcome, {
+            elapsedMs: typeof data.elapsedMs === 'number' ? data.elapsedMs : undefined,
+          });
+          if (submission) {
+            void submitBonusArcadeOverallRecord(submission);
+          }
+        }
         this.refreshHeaderAndControls(gameId);
         this.callbacks.showToast(outcome.msg, meta.icon);
         this.callbacks.onParentRefresh();

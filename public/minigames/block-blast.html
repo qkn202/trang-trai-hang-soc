@@ -502,6 +502,104 @@
       object-fit: contain;
     }
 
+    /* Compact Stage Hazard Hint Badges (Stage 4+ only; hidden on Stages 1–3) */
+    .hs-bb-hazard-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-inline-size: 0;
+    }
+
+    .hs-bb-hazard-hint[hidden] {
+      display: none;
+    }
+
+    .hs-bb-hazard-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-well) 100%);
+      border: 1.5px solid var(--farm-sheet-border);
+      color: var(--farm-ink-title);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .hs-bb-hazard-tag.is-ice {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #f0f9ff 0%, #dbeafe 100%);
+      color: #0c4a6e;
+    }
+
+    .hs-bb-hazard-tag.is-vine {
+      border-color: var(--hp-slyth);
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      color: #14532d;
+    }
+
+    .hs-bb-hazard-tag.is-bomb {
+      border-color: var(--farm-crimson-top);
+      background: linear-gradient(180deg, #fff5eb 0%, #fde4cf 100%);
+      color: #7c1d13;
+    }
+
+    /* Active Consecutive-Clear Combo Streak Pill (hidden when streak < 2) */
+    .hs-bb-streak-pill {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-mid) 58%, var(--farm-crimson-bot) 100%);
+      border: 1.5px solid var(--farm-brass-bright);
+      color: var(--hs-gold-bright);
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(24, 6, 4, 0.8);
+      box-shadow:
+        0 2px 0 var(--farm-wood-darkest),
+        0 0 10px rgba(255, 133, 27, 0.45),
+        inset 0 1px 0 rgba(255, 246, 166, 0.35);
+    }
+
+    .hs-bb-streak-pill[hidden] {
+      display: none;
+    }
+
+    .hs-bb-streak-pill .streak-mult {
+      padding: 0 4px;
+      border-radius: 999px;
+      background: rgba(24, 10, 4, 0.38);
+      color: var(--farm-fire-core);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hs-bb-streak-pill {
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      }
+      .hs-bb-streak-pill.is-pop {
+        animation: streakPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    @keyframes streakPop {
+      0% { transform: scale(0.84); opacity: 0.72; }
+      55% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
     /* Wizarding Gravity Toggle Pill */
     .hs-bb-gravity-toggle {
       flex: none;
@@ -935,7 +1033,7 @@
     }
 
     @media (forced-colors: active) {
-      .hs-bb-header, .hs-bb-goalbar, .hs-bb-dock, .hs-bb-board-frame, .hs-bb-pill, .hs-bb-icon-btn, .hs-bb-spell-btn, .hs-bb-rage-btn {
+      .hs-bb-header, .hs-bb-goalbar, .hs-bb-dock, .hs-bb-board-frame, .hs-bb-pill, .hs-bb-icon-btn, .hs-bb-spell-btn, .hs-bb-rage-btn, .hs-bb-streak-pill, .hs-bb-hazard-tag {
         border: 2px solid ButtonText;
         box-shadow: none;
       }
@@ -1167,6 +1265,9 @@
       .hs-bb-progress-track { height: 11px; }
       .hs-bb-progress-txt { font-size: 11px; }
       .hs-bb-goal-chip { font-size: 10.5px; padding: 2px 5px; }
+      .hs-bb-hazard-tag { font-size: 9.5px; padding: 1px 5px; }
+      .hs-bb-streak-pill { font-size: 10.5px; padding: 1.5px 7px; }
+      .hs-bb-streak-pill .streak-mult { font-size: 9.5px; }
       .hs-bb-gravity-toggle {
         min-block-size: max(36px, var(--target-size));
         padding: 2px 8px;
@@ -1303,6 +1404,9 @@
       .hs-bb-progress-wrap { min-inline-size: 80px; }
       .hs-bb-progress-track { height: 9px; }
       .hs-bb-progress-txt, .hs-bb-goal-chip { font-size: 10px; }
+      .hs-bb-hazard-tag { font-size: 9px; padding: 1px 4.5px; }
+      .hs-bb-streak-pill { font-size: 10px; padding: 1.5px 6px; }
+      .hs-bb-streak-pill .streak-mult { font-size: 9px; }
       .hs-bb-gravity-toggle {
         inline-size: 100%;
         justify-content: center;
@@ -1463,7 +1567,30 @@
     body.is-embed .hs-bb-progress-txt,
     body.is-embed .hs-bb-goal-chip {
       font-size: 10.5px;
-      padding: 1px 5px;
+      padding: 1px 6px;
+    }
+
+    body.is-embed .hs-bb-goal-left {
+      gap: 6px;
+    }
+
+    body.is-embed .hs-bb-progress-wrap {
+      gap: 6px;
+      margin-inline-end: 2px;
+    }
+
+    body.is-embed .hs-bb-hazard-tag {
+      font-size: 9px;
+      padding: 1px 4.5px;
+    }
+
+    body.is-embed .hs-bb-streak-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+    }
+
+    body.is-embed .hs-bb-streak-pill .streak-mult {
+      font-size: 9px;
     }
 
     body.is-embed .hs-bb-gravity-toggle {
@@ -1524,6 +1651,10 @@
       body.is-embed .hs-bb-goal-left {
         flex-wrap: wrap;
         gap: 4px;
+      }
+      body.is-embed .hs-bb-goal-chips {
+        flex-wrap: wrap;
+        gap: 3px;
       }
       body.is-embed .hs-bb-progress-wrap {
         min-inline-size: 86px;
@@ -1636,8 +1767,8 @@
       body.is-embed .hs-bb-goal-left {
         flex: 1 1 0;
         min-inline-size: 0;
-        flex-wrap: nowrap;
-        gap: 2.5px;
+        flex-wrap: wrap;
+        gap: 2px 2.5px;
         overflow: hidden;
       }
       body.is-embed .hs-bb-stage-nav {
@@ -1679,6 +1810,22 @@
       body.is-embed .hs-bb-goal-chip img {
         width: 12px;
         height: 12px;
+      }
+      body.is-embed .hs-bb-hazard-hint {
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-hazard-tag {
+        font-size: 8.5px;
+        padding: 0.5px 4px;
+      }
+      body.is-embed .hs-bb-streak-pill {
+        font-size: 8.5px;
+        padding: 1px 5px;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-streak-pill .streak-mult {
+        font-size: 8px;
+        padding: 0 3px;
       }
       body.is-embed .hs-bb-gravity-toggle {
         flex: none;
@@ -1835,6 +1982,8 @@
           <span id="uiProgressTxt" class="hs-bb-progress-txt">0 / 1.500</span>
         </div>
         <div id="uiGoalChips" class="hs-bb-goal-chips"></div>
+        <div id="uiHazardHint" class="hs-bb-hazard-hint" hidden aria-label="Ô đặc biệt trong màn"></div>
+        <span id="uiStreakPill" class="hs-bb-streak-pill" hidden aria-label="Chuỗi xóa liên tiếp"></span>
       </div>
       <button id="btnGravityToggle" type="button" class="hs-bb-gravity-toggle" aria-pressed="true" title="Khi xóa hàng ngang hoặc nổ Vạc phép, ngọc phía trên rơi tầng tạo nổ liên hoàn">
         Trọng Lực Phép: BẬT
@@ -2451,6 +2600,98 @@
       });
     }
 
+    function playIceCrackSfx(shattered = false) {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const freqs = shattered ? [2093, 1661, 1318.5, 1046.5] : [1396.9, 1760];
+      freqs.forEach((f, i) => {
+        const t = now + i * (shattered ? 0.032 : 0.028);
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * (shattered ? 0.86 : 1.06), t + 0.14);
+        g.gain.setValueAtTime(shattered ? 0.14 : 0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (shattered ? 0.2 : 0.14));
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.22);
+      });
+      if (cachedNoiseBuf) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = cachedNoiseBuf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(shattered ? 2600 : 3200, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(shattered ? 0.18 : 0.12, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + (shattered ? 0.18 : 0.1));
+        noise.connect(hp).connect(ng).connect(masterOut);
+        noise.start(now);
+        noise.stop(now + 0.2);
+      }
+    }
+
+    function playVineCutSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.085);
+      g.gain.setValueAtTime(0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(g).connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.12);
+      if (cachedNoiseBuf) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = cachedNoiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1950, now);
+        bp.Q.value = 1.6;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.14, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        noise.connect(bp).connect(ng).connect(masterOut);
+        noise.start(now);
+        noise.stop(now + 0.11);
+      }
+    }
+
+    function playBombTileBlastSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const sub = ctx.createOscillator();
+      const subG = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(175, now);
+      sub.frequency.exponentialRampToValueAtTime(30, now + 0.36);
+      subG.gain.setValueAtTime(0.42, now);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(subG).connect(masterOut);
+      sub.start(now);
+      sub.stop(now + 0.4);
+      [392.0, 587.33, 783.99].forEach((f, i) => {
+        const t = now + i * 0.03;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.24);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    }
+
     // =========================================================================
     // 3. GAME STATE & PROCEDURAL STAGE GENERATOR (1–777)
     // =========================================================================
@@ -2467,10 +2708,12 @@
       bestStage: Math.max(0, Number(safeGet(STORAGE_KEYS.bestStage, '0')) || 0),
       bestComboAllTime: 0,
       combo: 0,
+      streak: 0,
       maxCombo: 1,
       biggestBlast: 0,
       movesCount: 0,
       movesSinceSpawn: 0,
+      movesSinceBombTile: 0,
       rage: 25,
       hammerQty: 2,
       shuffleQty: 3,
@@ -2541,6 +2784,27 @@
 
     function isDragonRageReady() {
       return state.rage >= 100 && state.status === 'playing';
+    }
+
+    function getStreakMultiplier(streak = state.streak) {
+      if (!streak || streak < 2) return 1;
+      return 1 + Math.min(4, streak - 1) * 0.25;
+    }
+
+    function getStageHazardConfig(stageNum) {
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(stageNum || 1)));
+      // Stages 1–3 stay 100% classic clean grid so early levels remain approachable
+      const iceCount = s >= 4 ? Math.min(4, s <= 5 ? 1 : s <= 9 ? 2 : s <= 15 ? 3 : 4) : 0;
+      const vineCount = s >= 8 ? Math.min(3, s <= 9 ? 1 : s <= 15 ? 2 : 3) : 0;
+      const bombTileCount = s >= 12 ? (s >= 20 ? 2 : 1) : 0;
+      return {
+        iceCount,
+        vineCount,
+        bombTileCount,
+        hasIce: iceCount > 0,
+        hasVine: vineCount > 0,
+        hasBombTile: bombTileCount > 0,
+      };
     }
 
     function createEmptyGrid() {
@@ -2657,16 +2921,25 @@
         state.mode === 'stage' &&
         state.stageBombsCleared < state.stageGoalBombs &&
         countActiveBombsOnBoardOrTray() === 0;
-
-      for (let i = 0; i < 3; i++) {
-        const forceBomb = i === 0 && (state.movesCount === 0 || needStageBomb);
-        state.tray[i] = makePiece(crowded, forceBomb ? 'bomb' : null);
+      const wantBombTile = state.stage >= 12 && state.movesSinceBombTile >= 5;
+      const forceBombSlot0 = state.movesCount === 0 || needStageBomb;
+      const bombTileSlot = wantBombTile ? (forceBombSlot0 ? 1 : 0) : -1;
+      if (wantBombTile) {
+        state.movesSinceBombTile = Math.max(0, state.movesSinceBombTile - 5);
       }
 
+      for (let i = 0; i < 3; i++) {
+        let forceSp = null;
+        if (i === 0 && forceBombSlot0) forceSp = 'bomb';
+        else if (i === bombTileSlot) forceSp = 'bomb_tile';
+        state.tray[i] = makePiece(crowded, forceSp);
+      }
+
+      const fallbackSpecial = needStageBomb ? 'bomb' : (bombTileSlot === 0 ? 'bomb_tile' : null);
       if (guaranteedPlayable && !state.tray.some((p) => canPieceFitAnywhere(p, true))) {
         let found = false;
         for (let attempt = 0; attempt < 25; attempt++) {
-          const candidate = makePiece(true, needStageBomb ? 'bomb' : null);
+          const candidate = makePiece(true, fallbackSpecial);
           if (canPieceFitAnywhere(candidate, true)) {
             state.tray[0] = candidate;
             found = true;
@@ -2681,8 +2954,8 @@
               const cand = {
                 cells,
                 colorIdx: Math.floor(Math.random() * GEM_STYLES.length),
-                special: needStageBomb ? 'bomb' : null,
-                specialCellIdx: needStageBomb ? 0 : -1,
+                special: fallbackSpecial,
+                specialCellIdx: fallbackSpecial ? 0 : -1,
               };
               if (canPieceFitAnywhere(cand, false)) {
                 state.tray[0] = cand;
@@ -2736,10 +3009,12 @@
       state.grid = createEmptyGrid();
       state.score = 0;
       state.combo = 0;
+      state.streak = 0;
       state.maxCombo = 1;
       state.biggestBlast = 0;
       state.movesCount = 0;
       state.movesSinceSpawn = 0;
+      state.movesSinceBombTile = 0;
       state.rage = 25;
       state.hammerQty = 2;
       state.shuffleQty = 3;
@@ -2782,6 +3057,68 @@
       for (let i = 0; i < Math.min(state.stageGoalCrates, crateSpots.length); i++) {
         const [r, c] = crateSpots[i];
         state.grid[r][c] = { colorIdx: 3, special: 'crate', dropY: 0, scale: 1 };
+      }
+
+      // Stage 4+ Special Obstacles & Power Tiles (Stages 1–3 stay 100% classic clean!)
+      const hazards = getStageHazardConfig(state.stage);
+      if (hazards.hasIce || hazards.hasVine || hazards.hasBombTile) {
+        const plainCells = [];
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const cell = state.grid[r][c];
+            if (cell && !cell.special && !cell.vine) {
+              plainCells.push([r, c]);
+            }
+          }
+        }
+        plainCells.sort((a, b) => {
+          const ha = ((a[0] * 31 + a[1] * 17 + state.stage * 53) * 2654435761) >>> 0;
+          const hb = ((b[0] * 31 + b[1] * 17 + state.stage * 53) * 2654435761) >>> 0;
+          return ha - hb;
+        });
+
+        const used = new Set();
+        const pickHazardSpots = (count) => {
+          const picked = [];
+          const usedRows = new Set();
+          for (const [r, c] of plainCells) {
+            if (picked.length >= count) break;
+            const k = `${r},${c}`;
+            if (used.has(k) || usedRows.has(r)) continue;
+            used.add(k);
+            usedRows.add(r);
+            picked.push([r, c]);
+          }
+          for (const [r, c] of plainCells) {
+            if (picked.length >= count) break;
+            const k = `${r},${c}`;
+            if (used.has(k)) continue;
+            used.add(k);
+            picked.push([r, c]);
+          }
+          return picked;
+        };
+
+        for (const [r, c] of pickHazardSpots(hazards.iceCount)) {
+          state.grid[r][c].special = 'ice';
+          state.grid[r][c].hp = 2;
+        }
+        for (const [r, c] of pickHazardSpots(hazards.vineCount)) {
+          state.grid[r][c].vine = true;
+        }
+        for (const [r, c] of pickHazardSpots(hazards.bombTileCount)) {
+          state.grid[r][c].special = 'bomb_tile';
+        }
+
+        const hintParts = [];
+        if (hazards.hasIce) hintParts.push('❄️ Đá Băng (2 lớp)');
+        if (hazards.hasVine) hintParts.push('🌿 Dây Leo khóa ô');
+        if (hazards.hasBombTile) hintParts.push('💣 Bom Phép 3×3');
+        state.toastText = `Màn ${state.stage}: ${hintParts.join(' · ')}`;
+        state.toastTimer = 2.8;
+      } else {
+        state.toastText = '';
+        state.toastTimer = 0;
       }
 
       refillTray(true);
@@ -2856,6 +3193,114 @@
           age: 0,
           maxAge: mega ? 0.42 : 0.28,
           color: mega ? '#ff851b' : '#f4c668',
+        });
+      }
+    }
+
+    function spawnIceShatterFx(r, c, shattered = false) {
+      const { x, y } = cellCenter(r, c);
+      const colors = ['#ffffff', '#e0f7ff', '#7ee2ff', '#38bdf8'];
+      const n = REDUCED_MOTION ? 4 : (shattered ? 20 : 11);
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (shattered ? 115 : 70) + Math.random() * (shattered ? 210 : 120);
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (shattered ? 75 : 35),
+          size: (shattered ? 4.5 : 3.2) + Math.random() * (shattered ? 5.5 : 4),
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 18,
+          age: 0,
+          maxAge: (shattered ? 0.48 : 0.36) + Math.random() * 0.25,
+          shape: i % 3 === 0 ? 'star' : 'diamond',
+        });
+      }
+      if (!REDUCED_MOTION) {
+        state.shockwaves.push({
+          x,
+          y,
+          maxR: getBoardMetrics().cell * (shattered ? 1.55 : 0.95),
+          age: 0,
+          maxAge: shattered ? 0.32 : 0.22,
+          color: '#7ee2ff',
+        });
+      }
+    }
+
+    function spawnVineCutFx(r, c) {
+      const { x, y } = cellCenter(r, c);
+      const colors = ['#dcfce7', '#86efac', '#4ade80', '#16a34a'];
+      const n = REDUCED_MOTION ? 4 : 15;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 155;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 55,
+          size: 3.5 + Math.random() * 5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 16,
+          age: 0,
+          maxAge: 0.4 + Math.random() * 0.28,
+          shape: i % 2 === 0 ? 'diamond' : 'spark',
+        });
+      }
+      if (!REDUCED_MOTION) {
+        state.shockwaves.push({
+          x,
+          y,
+          maxR: getBoardMetrics().cell * 1.25,
+          age: 0,
+          maxAge: 0.26,
+          color: '#4ade80',
+        });
+      }
+    }
+
+    function spawnBombTileExplosionFx(r, c) {
+      const { x, y } = cellCenter(r, c);
+      const colors = ['#fff6a6', '#ffd166', '#ff851b', '#e63946'];
+      const n = REDUCED_MOTION ? 6 : 32;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 145 + Math.random() * 270;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 95,
+          size: 5 + Math.random() * 7.5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 18,
+          age: 0,
+          maxAge: 0.46 + Math.random() * 0.36,
+          shape: i % 3 === 0 ? 'star' : i % 2 === 0 ? 'diamond' : 'spark',
+        });
+      }
+      if (!REDUCED_MOTION) {
+        const cell = getBoardMetrics().cell;
+        state.shockwaves.push({
+          x,
+          y,
+          maxR: cell * 2.15,
+          age: 0,
+          maxAge: 0.34,
+          color: '#fff6a6',
+        });
+        state.shockwaves.push({
+          x,
+          y,
+          maxR: cell * 2.85,
+          age: 0,
+          maxAge: 0.48,
+          color: '#ff5400',
         });
       }
     }
@@ -2938,15 +3383,20 @@
       }
 
       if (toClear.size === 0) {
-        if (!isCascade) state.combo = 0;
+        if (!isCascade) {
+          state.combo = 0;
+          state.streak = 0;
+        }
         return 0;
       }
 
-      // Chain-reaction BFS for Bombs, Countdown Cross-Bombs, and Lightning tiles
+      // Chain-reaction BFS for Bombs, Rune Bomb Tiles (3×3), Countdown Cross-Bombs, and Lightning tiles
       const processedSpecials = new Set();
       const queue = Array.from(toClear);
       let chainBombCount = 0;
+      let bombTileCount = 0;
       let lightningTriggered = 0;
+      const bombTileCenters = [];
 
       while (queue.length > 0) {
         const key = queue.shift();
@@ -2960,6 +3410,24 @@
           chainBombCount++;
           state.stageBombsCleared++;
           spawnExplosionFx(r, c, '#ff851b', 24, true);
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && state.grid[nr][nc]) {
+                const nk = `${nr},${nc}`;
+                if (!toClear.has(nk)) {
+                  toClear.add(nk);
+                  queue.push(nk);
+                }
+              }
+            }
+          }
+        } else if (cell.special === 'bomb_tile') {
+          processedSpecials.add(key);
+          bombTileCount++;
+          state.stageBombsCleared++;
+          bombTileCenters.push([r, c]);
+          spawnBombTileExplosionFx(r, c);
           for (let dr = -1; dr <= 1; dr++) {
             for (let dc = -1; dc <= 1; dc++) {
               const nr = r + dr, nc = c + dc;
@@ -3028,12 +3496,60 @@
       for (const ck of adjacentCrates) toClear.add(ck);
 
       let clearedCount = 0;
+      let iceCrackedCount = 0;
+      let iceShatteredCount = 0;
+      let vinesCutCount = 0;
+      let obstacleBonus = bombTileCount * 220;
+      const obstacleFloaterCells = [];
       let sumR = 0, sumC = 0;
       const houseCounts = [0, 0, 0, 0];
       for (const key of toClear) {
         const [r, c] = key.split(',').map(Number);
         const cell = state.grid[r][c];
         if (!cell) continue;
+
+        // Thorny Vine Locked Gem: first clear cuts vines (+90 bonus), leaves normal gem intact!
+        if (cell.vine) {
+          cell.vine = false;
+          cell.scale = 0.82;
+          vinesCutCount++;
+          obstacleBonus += 90;
+          obstacleFloaterCells.push([r, c]);
+          spawnVineCutFx(r, c);
+          addFloater(r, c, '🌿 CẮT DÂY LEO!', '+90', '#86efac', 0.94);
+          sumR += r;
+          sumC += c;
+          continue;
+        }
+
+        // Two-layer Frosted Ice: first clear cracks (hp 2 -> 1), second clear shatters (+120 bonus)!
+        if (cell.special === 'ice') {
+          const curHp = cell.hp ?? 2;
+          if (curHp > 1) {
+            cell.hp = curHp - 1;
+            cell.scale = 0.82;
+            iceCrackedCount++;
+            obstacleFloaterCells.push([r, c]);
+            spawnIceShatterFx(r, c, false);
+            addFloater(r, c, '❄️ NỨT BĂNG!', '', '#bae6fd', 0.94);
+            sumR += r;
+            sumC += c;
+            continue;
+          } else {
+            iceShatteredCount++;
+            obstacleBonus += 120;
+            obstacleFloaterCells.push([r, c]);
+            spawnIceShatterFx(r, c, true);
+            addFloater(r, c, '❄️ VỠ BĂNG!', '+120', '#e0f7ff', 0.98);
+            if (cell.colorIdx >= 0 && cell.colorIdx < 4) houseCounts[cell.colorIdx]++;
+            state.grid[r][c] = null;
+            clearedCount++;
+            sumR += r;
+            sumC += c;
+            continue;
+          }
+        }
+
         if (cell.special === 'crate') {
           state.stageCratesCleared++;
         } else if (cell.colorIdx >= 0 && cell.colorIdx < 4) {
@@ -3047,7 +3563,17 @@
         sumC += c;
       }
 
+      const affectedCount = clearedCount + vinesCutCount + iceCrackedCount;
+      if (affectedCount === 0) {
+        if (!isCascade) {
+          state.combo = 0;
+          state.streak = 0;
+        }
+        return 0;
+      }
+
       state.combo = Math.max(1, state.combo + 1);
+      state.streak = state.combo;
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
       if (state.maxCombo > state.bestComboAllTime) {
         state.bestComboAllTime = state.maxCombo;
@@ -3058,15 +3584,16 @@
       const lineCount = fullRows.length + fullCols.length;
       const isCross = fullRows.length > 0 && fullCols.length > 0;
       const isHouseCombo = lineCount >= 2 || state.combo >= 3;
-      const isMega = isCross || isHouseCombo || chainBombCount > 0 || lightningTriggered > 0 || clearedCount >= 14 || isCascade;
+      const isMega = isCross || isHouseCombo || chainBombCount > 0 || bombTileCount > 0 || lightningTriggered > 0 || clearedCount >= 14 || isCascade;
 
-      const pts = Math.round(
+      const streakMult = getStreakMultiplier(state.streak);
+      const basePts =
         clearedCount * 22 * (1 + (state.combo - 1) * 0.45) +
         (isCross ? 260 : 0) +
         chainBombCount * 180 +
         lightningTriggered * 140 +
-        (isCascade ? 220 : 0)
-      );
+        (isCascade ? 220 : 0);
+      const pts = Math.round(basePts * streakMult) + obstacleBonus;
       state.score += pts;
       updateBestScore();
 
@@ -3076,17 +3603,24 @@
         state.rage = nextRage >= 99.5 ? 100 : Math.min(100, nextRage);
       }
 
-      if (isMega) {
+      if (bombTileCount > 0) {
+        state.hitStopTimer = 0.04;
+        triggerShake(Math.min(12, 7.5 + clearedCount * 0.28), 0.34);
+        state.flashAlpha = Math.max(state.flashAlpha, 0.28);
+      } else if (isMega) {
         state.hitStopTimer = 0.036;
         triggerShake(Math.min(11, 4.5 + clearedCount * 0.25), 0.28);
         state.flashAlpha = 0.24;
       } else {
         triggerShake(3.2, 0.16);
       }
-      playBlastSfx(state.combo, isMega);
+      if (clearedCount > 0) playBlastSfx(state.combo, isMega);
+      if (bombTileCount > 0) playBombTileBlastSfx();
+      if (iceCrackedCount > 0 || iceShatteredCount > 0) playIceCrackSfx(iceShatteredCount > 0);
+      if (vinesCutCount > 0) playVineCutSfx();
 
-      const centerR = clearedCount > 0 ? sumR / clearedCount : anchorR;
-      const centerC = clearedCount > 0 ? sumC / clearedCount : anchorC;
+      const centerR = affectedCount > 0 ? sumR / affectedCount : anchorR;
+      const centerC = affectedCount > 0 ? sumC / affectedCount : anchorC;
 
       // 4-House Mascot Combo Spell Beam FX on multi-line clears (2+) or 3+ combo streaks!
       if (isHouseCombo) {
@@ -3133,15 +3667,22 @@
         });
 
         spawnGoldenSparkShower(beamRows, beamCols, house, centerR, centerC);
+        const streakBannerSub = state.streak >= 2
+          ? `🔥 CHUỖI ×${state.streak} (×${Number(streakMult.toFixed(2))}) · +${pts.toLocaleString('vi-VN')}`
+          : `COMBO ×${state.combo} · +${pts.toLocaleString('vi-VN')}`;
         state.houseBanners.push({
           house,
           text: house.banner,
-          sub: `COMBO ×${state.combo} · +${pts.toLocaleString('vi-VN')}`,
+          sub: streakBannerSub,
           y: Math.max(0.24, Math.min(0.76, (centerR + 0.5) / GRID)),
           age: 0,
           maxAge: 1.45,
         });
         if (state.houseBanners.length > 2) state.houseBanners.shift();
+        if (bombTileCenters.length > 0) {
+          const [br, bc] = bombTileCenters[0];
+          addFloater(br, bc, '💣 BOM PHÉP 3×3!', '+220', '#ffd166', 1.02);
+        }
         playHouseSpellSfx(bestHouseIdx);
         triggerFestivalBgmSurge(9.0);
       }
@@ -3151,27 +3692,34 @@
           ? `SẬP TẦNG ×${state.combo}!`
           : isCross
             ? `CHỮ THẬP NỔ ×${state.combo}!`
-            : chainBombCount > 0
-              ? `BÙM LIÊN HOÀN ×${state.combo}!`
-              : lightningTriggered > 0
-                ? `SÉT NỔ HÀNG ×${state.combo}!`
-                : lineCount >= 2
-                  ? `NỔ KÉP ×${state.combo}!`
-                  : state.combo >= 2
-                    ? `COMBO ×${state.combo}!`
-                    : 'NỔ ĐẸP!'
+            : bombTileCount > 0
+              ? (state.streak >= 2 ? `💣 BOM PHÉP ×${state.streak}!` : '💣 BOM PHÉP 3×3!')
+              : chainBombCount > 0
+                ? `BÙM LIÊN HOÀN ×${state.combo}!`
+                : lightningTriggered > 0
+                  ? `SÉT NỔ HÀNG ×${state.combo}!`
+                  : lineCount >= 2
+                    ? `NỔ KÉP ×${state.combo}!`
+                    : state.streak >= 2
+                      ? `🔥 CHUỖI ×${state.streak}!`
+                      : 'NỔ ĐẸP!'
       );
-      const subText = customSub || `+${pts.toLocaleString('vi-VN')}`;
+      const streakBadge = state.streak >= 2 ? ` · ×${Number(streakMult.toFixed(2))}` : '';
+      const subText = customSub || `+${pts.toLocaleString('vi-VN')}${streakBadge}`;
       const activeHouseBanner = isHouseCombo ? state.houseBanners[state.houseBanners.length - 1]?.text : '';
-      if (!isHouseCombo || customHeadline) {
-        addFloater(centerR, centerC, headline, subText, isMega ? '#fff6a6' : '#ffe58f', isMega ? 1.15 : 1);
+      if ((!isHouseCombo && clearedCount > 0) || customHeadline) {
+        let floaterR = centerR;
+        if (obstacleFloaterCells.some(([or, oc]) => Math.abs(or - centerR) < 1.1 && Math.abs(oc - centerC) < 1.6)) {
+          floaterR = centerR > 1.5 ? centerR - 1.05 : centerR + 1.05;
+        }
+        addFloater(floaterR, centerC, headline, subText, isMega ? '#fff6a6' : '#ffe58f', isMega ? 1.15 : 1);
       }
       announceSR(`${activeHouseBanner || headline} ${subText}`);
 
       // Apply Tetris Gravity Cascade whenever horizontal gaps could exist
       const shouldDrop =
         state.gravityEnabled &&
-        (fullRows.length > 0 || chainBombCount > 0 || lightningTriggered > 0 || adjacentCrates.length > 0 || Boolean(forcedCells));
+        (fullRows.length > 0 || chainBombCount > 0 || bombTileCount > 0 || lightningTriggered > 0 || adjacentCrates.length > 0 || vinesCutCount > 0 || Boolean(forcedCells));
       if (shouldDrop) {
         const droppedAny = applyTetrisGravity();
         if (droppedAny) {
@@ -3179,7 +3727,7 @@
         }
       }
 
-      return clearedCount;
+      return affectedCount;
     }
 
     function applyTetrisGravity() {
@@ -3190,6 +3738,11 @@
         for (let r = GRID - 1; r >= 0; r--) {
           const item = state.grid[r][c];
           if (item) {
+            if (item.vine) {
+              // Thorny vines lock this tile firmly in place until cut!
+              writeR = r - 1;
+              continue;
+            }
             if (writeR !== r) {
               state.grid[writeR][c] = item;
               state.grid[r][c] = null;
@@ -3273,6 +3826,9 @@
       state.tray[slotIdx] = null;
       state.movesCount++;
       state.movesSinceSpawn++;
+      if (state.stage >= 12) {
+        state.movesSinceBombTile++;
+      }
       state.score += piece.cells.length * 10;
       updateBestScore();
       playPlaceSfx();
@@ -3786,11 +4342,17 @@
       ctx.fillStyle = 'rgba(18, 7, 2, 0.5)';
       ctx.fill();
 
-      // Main 2.5D Hogwarts House tile body
+      // Main 2.5D Hogwarts House tile body (molten crimson-gold base for Rune Bomb Tile)
       const grad = ctx.createLinearGradient(bx, by, bx, by + bs);
-      grad.addColorStop(0, st.top);
-      grad.addColorStop(0.54, st.mid);
-      grad.addColorStop(1, st.bot);
+      if (item.special === 'bomb_tile') {
+        grad.addColorStop(0, '#ff7849');
+        grad.addColorStop(0.5, '#b91c1c');
+        grad.addColorStop(1, '#580a0a');
+      } else {
+        grad.addColorStop(0, st.top);
+        grad.addColorStop(0.54, st.mid);
+        grad.addColorStop(1, st.bot);
+      }
       roundRectPath(ctx, bx, by, bs, bs, rad);
       ctx.fillStyle = grad;
       ctx.fill();
@@ -3800,13 +4362,13 @@
       roundRectPath(ctx, bx + inset, by + inset, bs - inset * 2, bs - inset * 2, rad * 0.62);
       ctx.fillStyle = 'rgba(24, 10, 4, 0.16)';
       ctx.fill();
-      ctx.strokeStyle = st.rim || 'rgba(255, 232, 165, 0.48)';
-      ctx.lineWidth = Math.max(0.8, lineW * 0.52);
+      ctx.strokeStyle = item.special === 'bomb_tile' ? '#ffe694' : (st.rim || 'rgba(255, 232, 165, 0.48)');
+      ctx.lineWidth = Math.max(0.8, lineW * (item.special === 'bomb_tile' ? 0.72 : 0.52));
       ctx.stroke();
 
       // Real hand-painted Hogwarts Jewel sprite nestled cleanly inside the tile!
       const gemImg = SPRITES[st.id];
-      if (!item.special && gemImg?.complete && gemImg.naturalWidth > 0) {
+      if ((!item.special || item.special === 'ice') && gemImg?.complete && gemImg.naturalWidth > 0) {
         const gs = bs * 0.72;
         ctx.drawImage(gemImg, bx + (bs - gs) * 0.5, by + (bs - gs) * 0.5, gs, gs);
       } else {
@@ -3816,14 +4378,185 @@
         ctx.fill();
       }
 
-      // Warm dark wood contour outline
+      // Warm dark wood contour outline (glacial navy for Ice, burnished gold-brown for Rune Bomb)
       roundRectPath(ctx, bx, by, bs, bs, rad);
       ctx.lineWidth = lineW;
-      ctx.strokeStyle = '#331709';
+      ctx.strokeStyle = item.special === 'ice' ? '#0e3c5c' : item.special === 'bomb_tile' ? '#4a1208' : '#331709';
       ctx.stroke();
 
       // Special overlays
-      if (item.special === 'bomb') {
+      if (item.special === 'ice') {
+        const iceHp = item.hp ?? 2;
+        const isThick = iceHp >= 2;
+        const cx = bx + bs * 0.5;
+        const cy = by + bs * 0.5;
+        ctx.save();
+        roundRectPath(ctx, bx + 0.5, by + 0.5, bs - 1, bs - 1, rad);
+        ctx.clip();
+
+        // Frosted crystalline glacier veil
+        const iceGrad = ctx.createLinearGradient(bx, by, bx + bs, by + bs);
+        iceGrad.addColorStop(0, isThick ? 'rgba(238, 252, 255, 0.84)' : 'rgba(224, 247, 255, 0.48)');
+        iceGrad.addColorStop(0.52, isThick ? 'rgba(135, 219, 255, 0.68)' : 'rgba(126, 226, 255, 0.34)');
+        iceGrad.addColorStop(1, isThick ? 'rgba(32, 130, 198, 0.74)' : 'rgba(28, 120, 185, 0.42)');
+        ctx.fillStyle = iceGrad;
+        ctx.fillRect(bx, by, bs, bs);
+
+        // Diagonal crystalline prism sheen
+        ctx.fillStyle = isThick ? 'rgba(255, 255, 255, 0.46)' : 'rgba(255, 255, 255, 0.26)';
+        ctx.beginPath();
+        ctx.moveTo(bx + bs * 0.08, by);
+        ctx.lineTo(bx + bs * 0.44, by);
+        ctx.lineTo(bx, by + bs * 0.44);
+        ctx.lineTo(bx, by + bs * 0.08);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(bx + bs * 0.66, by);
+        ctx.lineTo(bx + bs * 0.82, by);
+        ctx.lineTo(bx + bs * 0.16, by + bs);
+        ctx.lineTo(bx, by + bs);
+        ctx.closePath();
+        ctx.fillStyle = isThick ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+
+        // Inner frosted rim highlight
+        roundRectPath(ctx, bx + 2, by + 2, bs - 4, bs - 4, Math.max(2, rad - 1.5));
+        ctx.strokeStyle = isThick ? 'rgba(240, 252, 255, 0.92)' : 'rgba(186, 230, 253, 0.72)';
+        ctx.lineWidth = Math.max(1.3, bs * (isThick ? 0.068 : 0.045));
+        ctx.stroke();
+
+        if (isThick) {
+          // Crisp 6-arm snowflake crystal sigil signifying intact 2-layer Ice
+          const arm = bs * 0.22;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(12, 74, 110, 0.72)';
+          ctx.lineWidth = Math.max(2.2, bs * 0.085);
+          for (let a = 0; a < 3; a++) {
+            const ang = (a * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * -arm, Math.sin(ang) * -arm);
+            ctx.lineTo(Math.cos(ang) * arm, Math.sin(ang) * arm);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(1.2, bs * 0.045);
+          for (let a = 0; a < 3; a++) {
+            const ang = (a * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * -arm, Math.sin(ang) * -arm);
+            ctx.lineTo(Math.cos(ang) * arm, Math.sin(ang) * arm);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#e0f7ff';
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(1.8, bs * 0.07), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // Sharp branching fracture cracks signifying 1-HP cracked Ice!
+          const drawCracks = (dx, dy, strokeCol, widthScale) => {
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = Math.max(1.1, bs * widthScale);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(bx + bs * 0.14 + dx, by + bs * 0.16 + dy);
+            ctx.lineTo(cx - bs * 0.06 + dx, cy - bs * 0.04 + dy);
+            ctx.lineTo(bx + bs * 0.84 + dx, by + bs * 0.28 + dy);
+            ctx.moveTo(cx - bs * 0.06 + dx, cy - bs * 0.04 + dy);
+            ctx.lineTo(cx + bs * 0.08 + dx, cy + bs * 0.16 + dy);
+            ctx.lineTo(bx + bs * 0.78 + dx, by + bs * 0.84 + dy);
+            ctx.moveTo(cx + bs * 0.08 + dx, cy + bs * 0.16 + dy);
+            ctx.lineTo(bx + bs * 0.2 + dx, by + bs * 0.8 + dy);
+            ctx.stroke();
+          };
+          drawCracks(0.8, 0.8, 'rgba(12, 62, 96, 0.88)', 0.068);
+          drawCracks(-0.4, -0.4, 'rgba(240, 252, 255, 0.96)', 0.036);
+        }
+
+        // Layer pip indicator at bottom-right corner (2 crystal dots intact -> 1 dot cracked)
+        const pipR = Math.max(2, bs * 0.062);
+        const pipY = by + bs - pipR * 2.1;
+        for (let p = 0; p < iceHp; p++) {
+          const pipX = bx + bs - pipR * (2.1 + p * 2.6);
+          ctx.beginPath();
+          ctx.arc(pipX, pipY, pipR, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#0c4a6e';
+          ctx.lineWidth = Math.max(0.9, bs * 0.03);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (item.special === 'bomb_tile') {
+        const cx = bx + bs * 0.5;
+        const cy = by + bs * 0.5;
+        const pulse = REDUCED_MOTION ? 1 : 1 + Math.sin(nowSec * 8.5) * 0.055;
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Glowing golden-crimson arcane halo
+        const aura = ctx.createRadialGradient(0, 0, bs * 0.04, 0, 0, bs * 0.44);
+        aura.addColorStop(0, 'rgba(255, 246, 166, 0.82)');
+        aura.addColorStop(0.55, 'rgba(255, 133, 27, 0.42)');
+        aura.addColorStop(1, 'rgba(185, 28, 28, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, bs * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 cardinal 3x3 blast flare ticks
+        ctx.strokeStyle = '#ffe694';
+        ctx.lineWidth = Math.max(1.2, bs * 0.062);
+        ctx.lineCap = 'round';
+        const rIn = bs * 0.25;
+        const rOut = bs * 0.41;
+        ctx.beginPath();
+        ctx.moveTo(0, -rIn); ctx.lineTo(0, -rOut);
+        ctx.moveTo(0, rIn); ctx.lineTo(0, rOut);
+        ctx.moveTo(-rIn, 0); ctx.lineTo(-rOut, 0);
+        ctx.moveTo(rIn, 0); ctx.lineTo(rOut, 0);
+        ctx.stroke();
+
+        // Pulsing arcane rune ring + 8-point sunburst rune gem core
+        ctx.scale(pulse, pulse);
+        ctx.beginPath();
+        ctx.arc(0, 0, bs * 0.29, 0, Math.PI * 2);
+        ctx.fillStyle = '#5c0c0c';
+        ctx.fill();
+        ctx.strokeStyle = '#ffe694';
+        ctx.lineWidth = Math.max(1.3, bs * 0.058);
+        ctx.stroke();
+
+        // 8-point golden-crimson blast star inside ring
+        const outerS = bs * 0.23;
+        const innerS = bs * 0.1;
+        ctx.beginPath();
+        for (let k = 0; k < 16; k++) {
+          const ang = (k * Math.PI) / 8;
+          const rr = k % 2 === 0 ? outerS : innerS;
+          const px = Math.cos(ang) * rr;
+          const py = Math.sin(ang) * rr;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#fff6a6';
+        ctx.fill();
+        ctx.strokeStyle = '#ff6b2b';
+        ctx.lineWidth = Math.max(0.8, bs * 0.032);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1.6, bs * 0.075), 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626';
+        ctx.fill();
+        ctx.restore();
+      } else if (item.special === 'bomb') {
         const pulse = REDUCED_MOTION ? 1 : 1 + Math.sin(nowSec * 9) * 0.06;
         const cx = bx + bs * 0.5;
         const cy = by + bs * 0.5;
@@ -3899,6 +4632,88 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(item.timer ?? 4), 0, 1);
+        ctx.restore();
+      }
+
+      // Glowing Emerald Thorny Vine Overlay (Stage 8+ locked gem cell)
+      if (item.vine) {
+        const cx = bx + bs * 0.5;
+        const cy = by + bs * 0.5;
+        const glowAlpha = REDUCED_MOTION ? 0.32 : 0.26 + Math.sin(nowSec * 5.2) * 0.1;
+        ctx.save();
+        roundRectPath(ctx, bx + 0.5, by + 0.5, bs - 1, bs - 1, rad);
+        ctx.clip();
+
+        // Soft emerald magical rim glow
+        roundRectPath(ctx, bx + 2, by + 2, bs - 4, bs - 4, Math.max(2, rad - 1.5));
+        ctx.strokeStyle = `rgba(74, 222, 128, ${glowAlpha + 0.36})`;
+        ctx.lineWidth = Math.max(1.8, bs * 0.065);
+        ctx.stroke();
+
+        // Criss-crossing organic thorny vine strands
+        const traceVines = () => {
+          ctx.beginPath();
+          ctx.moveTo(bx - bs * 0.04, by + bs * 0.14);
+          ctx.bezierCurveTo(bx + bs * 0.28, by + bs * 0.22, bx + bs * 0.72, by + bs * 0.78, bx + bs * 1.04, by + bs * 0.86);
+          ctx.moveTo(bx + bs * 1.04, by + bs * 0.14);
+          ctx.bezierCurveTo(bx + bs * 0.72, by + bs * 0.24, bx + bs * 0.28, by + bs * 0.76, bx - bs * 0.04, by + bs * 0.86);
+        };
+        ctx.lineCap = 'round';
+        traceVines();
+        ctx.strokeStyle = '#062614';
+        ctx.lineWidth = Math.max(3, bs * 0.155);
+        ctx.stroke();
+
+        traceVines();
+        ctx.strokeStyle = '#1d8a47';
+        ctx.lineWidth = Math.max(2, bs * 0.095);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(-0.7, -0.7);
+        traceVines();
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = Math.max(0.9, bs * 0.032);
+        ctx.stroke();
+        ctx.restore();
+
+        // Painterly emerald leaves & bright thorns along the vines
+        const leafSpots = [
+          [0.24, 0.26, -0.6],
+          [0.76, 0.26, 0.6],
+          [0.24, 0.74, 0.6],
+          [0.76, 0.74, -0.6],
+        ];
+        const leafRx = Math.max(2.5, bs * 0.11);
+        const leafRy = Math.max(1.4, bs * 0.055);
+        for (const [fx, fy, rot] of leafSpots) {
+          ctx.save();
+          ctx.translate(bx + bs * fx, by + bs * fy);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, leafRx, leafRy, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#4ade80';
+          ctx.fill();
+          ctx.strokeStyle = '#0b3d1e';
+          ctx.lineWidth = Math.max(0.9, bs * 0.03);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Central glowing emerald lock knot
+        const knotR = Math.max(2.6, bs * 0.115);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - knotR);
+        ctx.lineTo(cx + knotR, cy);
+        ctx.lineTo(cx, cy + knotR);
+        ctx.lineTo(cx - knotR, cy);
+        ctx.closePath();
+        ctx.fillStyle = '#15803d';
+        ctx.fill();
+        ctx.strokeStyle = '#bbf7d0';
+        ctx.lineWidth = Math.max(1.1, bs * 0.042);
+        ctx.stroke();
+
         ctx.restore();
       }
 
@@ -4578,6 +5393,9 @@
     const uiProgressFill = document.getElementById('uiProgressFill');
     const uiProgressTxt = document.getElementById('uiProgressTxt');
     const uiGoalChips = document.getElementById('uiGoalChips');
+    const uiHazardHint = document.getElementById('uiHazardHint');
+    const uiStreakPill = document.getElementById('uiStreakPill');
+    let lastRenderedStreak = 0;
     const uiRageLabel = document.getElementById('uiRageLabel');
     const uiRagePct = document.getElementById('uiRagePct');
     const uiRageFill = document.getElementById('uiRageFill');
@@ -4636,6 +5454,45 @@
         </span>
       `;
 
+      // Stage Hazard Hint badges (Stage 4+ only; hidden on Stages 1–3)
+      const stageHazards = getStageHazardConfig(state.stage);
+      if (stageHazards.hasIce || stageHazards.hasVine || stageHazards.hasBombTile) {
+        const hTags = [];
+        if (stageHazards.hasIce) {
+          hTags.push('<span class="hs-bb-hazard-tag is-ice" title="Đá Băng 2 lớp: xóa 1 lần làm nứt, lần 2 đập vỡ (+120 điểm)">❄️ Đá Băng</span>');
+        }
+        if (stageHazards.hasVine) {
+          hTags.push('<span class="hs-bb-hazard-tag is-vine" title="Dây Leo khóa ô: lần xóa đầu cắt dây (+90 điểm), lần sau xóa ngọc">🌿 Dây Leo</span>');
+        }
+        if (stageHazards.hasBombTile) {
+          hTags.push('<span class="hs-bb-hazard-tag is-bomb" title="Bom Phép: khi xóa nổ vùng 3×3 (+220 điểm), phá băng & cắt dây lân cận">💣 Bom Phép</span>');
+        }
+        uiHazardHint.hidden = false;
+        uiHazardHint.innerHTML = hTags.join('');
+      } else {
+        uiHazardHint.hidden = true;
+        uiHazardHint.innerHTML = '';
+      }
+
+      // Active Consecutive-Clear Combo Streak HUD Pill (hidden when streak < 2)
+      if (state.streak >= 2) {
+        const streakMult = getStreakMultiplier(state.streak);
+        const multText = `×${Number(streakMult.toFixed(2))}`;
+        uiStreakPill.hidden = false;
+        uiStreakPill.innerHTML = `🔥 Chuỗi ×${state.streak} <span class="streak-mult">${multText}</span>`;
+        uiStreakPill.title = `Chuỗi xóa liên tiếp ×${state.streak} — Thưởng nhân điểm ${multText}`;
+        if (state.streak !== lastRenderedStreak && !REDUCED_MOTION) {
+          uiStreakPill.classList.remove('is-pop');
+          void uiStreakPill.offsetWidth;
+          uiStreakPill.classList.add('is-pop');
+        }
+      } else {
+        uiStreakPill.hidden = true;
+        uiStreakPill.textContent = '';
+        uiStreakPill.classList.remove('is-pop');
+      }
+      lastRenderedStreak = state.streak;
+
       const rageDisplay = Math.min(100, Math.floor(state.rage));
       const rageReady = isDragonRageReady();
       uiRagePct.textContent = `${rageDisplay}%`;
@@ -4665,10 +5522,18 @@
       document.getElementById('dlgMaxCombo').textContent = `×${state.maxCombo}`;
       document.getElementById('dlgBiggestBlast').textContent = `${state.biggestBlast} ô`;
       document.getElementById('dlgBest').textContent = getCurrentBest().toLocaleString('vi-VN');
+      const nextStageNum = Math.min(MAX_STAGE, state.stage + 1);
+      const nextHazardNote = nextStageNum === 4
+        ? 'Màn 4 mở khóa ❄️ Đá Băng 2 lớp — xóa qua 2 lần để đập vỡ (+120 điểm)!'
+        : nextStageNum === 8
+          ? 'Màn 8 mở khóa 🌿 Dây Leo khóa ô — xóa lần đầu cắt dây (+90 điểm), lần 2 xóa ngọc!'
+          : nextStageNum === 12
+            ? 'Màn 12 mở khóa 💣 Bom Phép 3×3 (+220 điểm) phá băng & cắt dây lân cận!'
+            : 'Cú nổ dây chuyền quá mãn nhãn! Chuyển tiếp sang màn tiếp theo với bố cục Khối Bom & Thùng Gỗ mới.';
       document.getElementById('dlgNote').textContent = isFinalStage
         ? 'Đỉnh cao phù thủy Hang Sóc! Bạn đã hoàn tất toàn bộ 777 màn Khảm Ngọc — có thể chơi lại Màn 777 hoặc chinh phục lại từ Màn 1!'
         : won
-          ? 'Cú nổ dây chuyền quá mãn nhãn! Chuyển tiếp sang màn tiếp theo với bố cục Khối Bom & Thùng Gỗ mới.'
+          ? nextHazardNote
           : 'Mẹo: Nhấn Xoay (R), dùng Búa 3×3 hoặc tích đầy Nộ Hỏa Long để lật kèo phút chót!';
 
       const btnPri = document.getElementById('btnDlgPrimary');
@@ -5144,6 +6009,11 @@
     window.addEventListener('keydown', handleFirstAudioGesture, { once: true, passive: true });
 
     // Boot!
+    const previewStageParam = URL_PARAMS.get('preview') === '100' ? Number(URL_PARAMS.get('stage') || '0') : 0;
+    if (previewStageParam >= 1 && previewStageParam <= MAX_STAGE) {
+      state.unlockedStage = Math.max(state.unlockedStage, previewStageParam);
+      state.stage = previewStageParam;
+    }
     syncMuteDOM();
     resizeBoardCanvas();
     setupStage(state.stage);

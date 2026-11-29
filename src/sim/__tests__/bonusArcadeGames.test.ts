@@ -33,11 +33,17 @@ import {
   buildBonusArcadeRunProof,
   completeBonusArcadeVictory,
   consumeBonusArcadeMollySupply,
+  createBonusArcadeOverallSubmission,
   ensureBonusArcadeState,
   isBonusArcadeGameId,
   recordBonusArcadeScore,
   resolveBonusArcadeMollySupply,
+  verifyBonusArcadeRunProof,
 } from '../bonusArcadeGames';
+import {
+  resetBonusArcadeSubmissionReplayCacheForTest,
+  submitBonusArcadeOverallRecord,
+} from '../../hpvn/bridge';
 import { ParkSimulation } from '../simulation';
 import { migrateLoadedState } from '../simulationData';
 import type { BonusArcadeGameId, FarmItemId } from '../../types/game';
@@ -1187,6 +1193,166 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       expect(pvz.getStageConfig(21).hasWaterLane).toBe(true); // Frosty Yule + Black Lake Water Lane
       expect(pvz.getStageConfig(21).bossVariant).toBe('frost_lord');
       expect(pvz.getStageConfig(8).specialWeights.catapult).toBeGreaterThan(0);
+    });
+  });
+
+  describe('9. All-in-One 2026 Polish (PvZ 2.5D Art & Autosave, Block Blast & Suika Upgrades, Lazy Renderers, Edit Mode & ProofDigest Bridge)', () => {
+    it('verifies all 18 bespoke PvZ 2.5D artworks exist, are wired in pvz.html, and Pre-Wave Preview + Mid-Stage Autosave are present', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'pvz.html'), 'utf8');
+      const pvzArtDir = path.join(rootDir, 'public', 'paintings', 'pvz');
+
+      const expectedNewArt = [
+        'fusion_doom_phoenix.webp',
+        'fusion_gatling_pyro.webp',
+        'fusion_gatling_frost.webp',
+        'fusion_obsidian_wall.webp',
+        'fusion_frost_torch.webp',
+        'fusion_solar_torch.webp',
+        'fusion_cherry_pea.webp',
+        'fusion_cherry_nut.webp',
+        'fusion_obsidian_spike.webp',
+        'fusion_fire_spike.webp',
+        'fusion_frost_spike.webp',
+        'fusion_thorn_pumpkin.webp',
+        'fusion_inferno_pumpkin.webp',
+        'fusion_frost_pumpkin.webp',
+        'fusion_solar_pumpkin.webp',
+        'villain_jumper.webp',
+        'villain_digger.webp',
+        'villain_catapult.webp',
+      ];
+      for (const file of expectedNewArt) {
+        expect(fs.existsSync(path.join(pvzArtDir, file))).toBe(true);
+        expect(html).toContain(`/${file}`);
+      }
+
+      // Pre-wave scouting preview card & mid-stage autosave/resume
+      for (const marker of [
+        'id="pvzPrepCard"',
+        'serializeActiveRun',
+        'resumeSavedRun',
+        'activeRun',
+        'visibilitychange',
+        'pagehide',
+      ]) {
+        expect(html).toContain(marker);
+      }
+    });
+
+    it('verifies Khảm Ngọc (block-blast.html) inline JS syntax, gradual 3 obstacles (Stage 4/8/12) & Combo Streak Pill', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
+      const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+      expect(scriptMatches.length).toBeGreaterThanOrEqual(1);
+      expect(() => new Function(scriptMatches[scriptMatches.length - 1][1])).not.toThrow();
+
+      for (const marker of ['id="uiStreakPill"', 'id="uiHazardHint"', 'bomb_tile', 'vine', 'ice']) {
+        expect(html).toContain(marker);
+      }
+    });
+
+    it('verifies Hợp Quả (suika.html) inline JS syntax, 3 limited Support Skills & Bounce Preview Aim Line', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'suika.html'), 'utf8');
+      const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+      expect(scriptMatches.length).toBeGreaterThanOrEqual(1);
+      expect(() => new Function(scriptMatches[scriptMatches.length - 1][1])).not.toThrow();
+
+      for (const marker of ['id="suikaSkillsBar"', 'id="btnSkillShake"', 'id="btnSkillSwap"', 'id="btnSkillPopTiny"']) {
+        expect(html).toContain(marker);
+      }
+    });
+
+    it('verifies 5 Puzzle Arcade renderers are lazy-loaded via lazyRenderers.ts with zero static renderer imports in puzzleArcadeModal.ts', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const modalSrc = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'puzzleArcadeModal.ts'), 'utf8');
+      expect(modalSrc).toContain('./puzzleRenderers/lazyRenderers');
+      expect(modalSrc).not.toMatch(/^import\s+[\s\S]*?from\s+['"]\.\/puzzleRenderers\/(onetRenderer|sudokuRenderer|minesweeperRenderer|fishShooterRenderer|jigsawRenderer)['"]/m);
+
+      const lazy = await import('../../ui/puzzleRenderers/lazyRenderers');
+      await Promise.all([
+        lazy.ensurePuzzleRendererForMode('blocks'),
+        lazy.ensurePuzzleRendererForMode('sudoku'),
+        lazy.ensurePuzzleRendererForMode('caro'),
+        lazy.ensurePuzzleRendererForMode('chess'),
+        lazy.ensurePuzzleRendererForMode('jigsaw'),
+      ]);
+      expect(lazy.getLoadedOnetRenderer()).not.toBeNull();
+      expect(lazy.getLoadedSudokuRenderer()).not.toBeNull();
+      expect(lazy.getLoadedMinesRenderer()).not.toBeNull();
+      expect(lazy.getLoadedFishRenderer()).not.toBeNull();
+      expect(lazy.getLoadedJigsawRenderer()).not.toBeNull();
+    });
+
+    it('verifies Valley Edit Mode quick-stash brush, stashed counter badge, Undo/Redo buttons & 3 layout presets', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const hudShell = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'hudShell.ts'), 'utf8');
+      const hudSrc = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'hud.ts'), 'utf8');
+      const mainSrc = fs.readFileSync(path.join(rootDir, 'src', 'main.ts'), 'utf8');
+
+      for (const marker of ['id="btnEditQuickStash"', 'id="btnEditOpenStash"', 'id="btnEditUndo"', 'id="btnEditRedo"', 'data-edit-preset="layout_1"', 'data-edit-preset="layout_2"', 'data-edit-preset="layout_3"']) {
+        expect(hudShell).toContain(marker);
+      }
+      expect(hudSrc).toContain('quickStashBrushActive');
+      expect(mainSrc).toContain('quickStashBrushActive');
+    });
+
+    it('verifies anti-cheat verifyBonusArcadeRunProof & submitBonusArcadeOverallRecord (all reject reasons + strict houseCupEligible: false)', async () => {
+      resetBonusArcadeSubmissionReplayCacheForTest();
+      const sim = createFreshSim();
+      const outcome = sim.completeBonusArcadeVictory('pvz', {
+        stage: 3,
+        score: 7800,
+        combo: 6,
+        isBoss: true,
+        runId: 'proof_verify_run_1',
+      });
+      expect(outcome.ok).toBe(true);
+      const submission = createBonusArcadeOverallSubmission(sim, 'pvz', outcome, {
+        elapsedMs: 42_000,
+      });
+      expect(submission).not.toBeNull();
+      expect(submission!.houseCupEligible).toBe(false);
+
+      // Valid proof passes
+      expect(
+        verifyBonusArcadeRunProof({
+          gameId: 'pvz',
+          stage: submission!.stage,
+          score: submission!.score,
+          combo: submission!.combo,
+          runId: submission!.runId,
+          proofDigest: submission!.proofDigest,
+          elapsedMs: 42_000,
+        }).ok
+      ).toBe(true);
+
+      // All 7 reject reasons
+      expect(verifyBonusArcadeRunProof({ gameId: 'caro' as BonusArcadeGameId, stage: 1, score: 100, combo: 1, runId: 'r1', proofDigest: submission!.proofDigest }).reason).toBe('invalid-game');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 100, combo: 1, runId: '   ', proofDigest: submission!.proofDigest }).reason).toBe('invalid-run-id');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 100, combo: 1, runId: 'r1', proofDigest: 'tampered' }).reason).toBe('invalid-format');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: 1, score: 999_999, combo: 1, runId: 'r1', proofDigest: submission!.proofDigest }).reason).toBe('bounds-exceeded');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: submission!.stage, score: submission!.score, combo: submission!.combo, runId: submission!.runId, proofDigest: submission!.proofDigest, elapsedMs: 400 }).reason).toBe('impossible-duration');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: submission!.stage, score: submission!.score, combo: submission!.combo, runId: submission!.runId, proofDigest: submission!.proofDigest, seenRunIds: [`pvz:${submission!.runId}`] }).reason).toBe('replayed-run');
+      expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: submission!.stage, score: submission!.score + 1, combo: submission!.combo, runId: submission!.runId, proofDigest: submission!.proofDigest }).reason).toBe('digest-mismatch');
+
+      // Bridge submission rejects houseCupEligible: true and replays, accepts valid standalone run cleanly
+      const hcForbidden = await submitBonusArcadeOverallRecord({
+        ...submission!,
+        houseCupEligible: true as unknown as false,
+      });
+      expect(hcForbidden.ok).toBe(false);
+      expect(hcForbidden.reason).toBe('house-cup-forbidden');
+      expect(hcForbidden.houseCupEligible).toBe(false);
+
+      const accepted = await submitBonusArcadeOverallRecord(submission!);
+      expect(accepted.ok).toBe(true);
+      expect(accepted.houseCupEligible).toBe(false);
+
+      const replayed = await submitBonusArcadeOverallRecord(submission!);
+      expect(replayed.ok).toBe(false);
+      expect(replayed.reason).toBe('replayed-run');
     });
   });
 });

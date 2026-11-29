@@ -274,6 +274,7 @@ export class GameHUD {
   public bulldozerActive = false;
   public moveModeActive = false;
   public moveKeepActiveAfterDrop = false;
+  public quickStashBrushActive = false;
   public movingBuildingUid: string | null = null;
   public pincerActive = false;
   public pincerPicked: { kind: 'staff'; id: string; label: string } | null = null;

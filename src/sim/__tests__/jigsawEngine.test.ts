@@ -299,7 +299,9 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
     expect(restored.timeRemainingSec).toBe(240);
   });
 
-  it('preserves Jigsaw tray scrollLeft in place across piece selection, board spawn, collapse toggle, and resets on filter change', () => {
+  it('preserves Jigsaw tray scrollLeft in place across piece selection, board spawn, collapse toggle, and resets on filter change', async () => {
+    const { ensurePuzzleRendererForMode } = await import('../../ui/puzzleRenderers/lazyRenderers');
+    await ensurePuzzleRendererForMode('jigsaw');
     class MiniDomClassList {
       private cls = new Set<string>();
       add(...items: string[]): void {

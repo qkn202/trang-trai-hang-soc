@@ -9,10 +9,7 @@ import {
 } from '../../sim/puzzleArcadeEngine';
 import { ParkSimulation } from '../../sim/simulation';
 import { MinigameRescueContext, PuzzleArcadeMode } from '../../types/game';
-import {
-  stepFishShooterFx,
-  triggerFishCaptureBurst,
-} from '../puzzleRenderers/fishShooterRenderer';
+import { getLoadedFishRenderer } from '../puzzleRenderers/lazyRenderers';
 import {
   ArcadeParticle,
   FlyingTileAnim,
@@ -276,7 +273,7 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
       host.checkAndClaimVictory();
     } else if (host.mode === 'chess') {
       if (host.fishWinRevealTimer > 0) {
-        stepFishShooterFx(host.fishEngine, dt, performance.now() * 0.001);
+        getLoadedFishRenderer()?.stepFishShooterFx(host.fishEngine, dt, performance.now() * 0.001);
         host.fishWinRevealTimer -= dt;
         if (host.fishWinRevealTimer <= 0) {
           host.fishWinRevealTimer = 0;
@@ -309,7 +306,7 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
             }
           }
           const tick = host.fishEngine.tick(dt, Boolean(host.sim.state.sandboxMode));
-          stepFishShooterFx(host.fishEngine, dt, performance.now() * 0.001);
+          getLoadedFishRenderer()?.stepFishShooterFx(host.fishEngine, dt, performance.now() * 0.001);
           const virt = host.getVirtualCanvasSize();
           const vp = host.getFishViewportMetrics(virt.w, virt.h);
           if (tick.wallBounces?.length) {
@@ -335,7 +332,7 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
           for (const ev of tick.caughtEvents) {
             const cx = vp.offsetX + ev.x * vp.scaleX;
             const cy = vp.offsetY + ev.y * vp.scaleY;
-            triggerFishCaptureBurst(host.fishEngine, ev);
+            getLoadedFishRenderer()?.triggerFishCaptureBurst(host.fishEngine, ev);
             host.spawnBurst(cx, cy, ev.isExplosion ? '#67e8f9' : '#34d399', ev.isExplosion ? 10 : 6);
             host.spawnBurst(cx, cy, '#fde047', ev.isExplosion ? 8 : 5);
             if (ev.isExplosion) {

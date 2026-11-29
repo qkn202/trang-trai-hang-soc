@@ -65,31 +65,13 @@ import {
   getSudokuDigitFillColor,
 } from './puzzleRenderers/sharedCanvasHelpers';
 import {
-  drawCreatureOnetScene as renderCreatureOnetScene,
-  drawTileMatchScene as renderTileMatchScene,
-  drawUnicornSanctuaryBackdrop as renderUnicornSanctuaryBackdrop,
-} from './puzzleRenderers/onetRenderer';
-import {
-  drawClassicSudokuBackdrop as renderClassicSudokuBackdrop,
-  drawSudokuScene as renderSudokuScene,
-} from './puzzleRenderers/sudokuRenderer';
-import {
-  drawHogwartsMinesBackdrop as renderHogwartsMinesBackdrop,
-  drawMinesweeperScene as renderMinesweeperScene,
-} from './puzzleRenderers/minesweeperRenderer';
-import {
-  drawFishShooterBackdrop as renderFishShooterBackdrop,
-  drawFishShooterScene as renderFishShooterScene,
-  resetFishSceneFx,
-} from './puzzleRenderers/fishShooterRenderer';
-import {
-  captureJigsawTrayScrollState as captureJigsawTrayScroll,
-  drawJigsawScene as renderJigsawScene,
-  paintSingleJigsawPieceCanvas as paintSingleJigsawPiece,
-  paintVisibleJigsawTrayThumbnails as paintVisibleJigsawTrayThumbs,
-  renderJigsawTrayDockDOM as renderJigsawTrayDock,
-  syncJigsawStageAfterTrayResize as syncJigsawStageAfterResize,
-} from './puzzleRenderers/jigsawRenderer';
+  ensurePuzzleRendererForMode,
+  getLoadedFishRenderer,
+  getLoadedJigsawRenderer,
+  getLoadedMinesRenderer,
+  getLoadedOnetRenderer,
+  getLoadedSudokuRenderer,
+} from './puzzleRenderers/lazyRenderers';
 
 import {
   ArcadeAssetCache,
@@ -945,6 +927,7 @@ export class PuzzleArcadeModalController {
       this.sim.state.puzzleArcade[stageKey] = clampedStage;
     }
     this.ensureEngineForMode(targetMode, false);
+    this.preloadRendererForMode(targetMode);
     this.lastSeenSosRescuedAt = this.sim.ensureNeighborSocial().playerMinigameSos?.rescuedAt ?? 0;
 
     const dlg = this.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null;
@@ -982,6 +965,7 @@ export class PuzzleArcadeModalController {
     this.mode = ctx.kind;
     this.resetInteractionState();
     this.ensureEngineForMode(ctx.kind, true);
+    this.preloadRendererForMode(ctx.kind);
 
     const dlg = this.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null;
     if (!dlg) return;
@@ -1069,6 +1053,7 @@ export class PuzzleArcadeModalController {
     this.sim.setLastPlayedMinigame(nextMode);
     this.resetInteractionState();
     this.ensureEngineForMode(nextMode, false);
+    this.preloadRendererForMode(nextMode);
     if (!this.rescueContext) {
       this.persistModeSession(nextMode, false);
       this.persistActiveModalResumeMarker();
@@ -1116,7 +1101,7 @@ export class PuzzleArcadeModalController {
     this.fishAutoSaveAccumSec = 0;
     this.fishShakeTimer = 0;
     this.fishShakeAmp = 0;
-    resetFishSceneFx(this.fishEngine);
+    getLoadedFishRenderer()?.resetFishSceneFx(this.fishEngine);
     this.hitStopTimer = 0;
     this.inspectingTurningPoint = false;
     this.particles = [];
@@ -2416,19 +2401,46 @@ export class PuzzleArcadeModalController {
   }
 
   // --------------------------------------------------------------------------
-  // CANVAS 2D RENDERER DELEGATIONS (extracted to src/ui/puzzleRenderers/)
+  // CANVAS 2D RENDERER DELEGATIONS (lazy-split per mode in src/ui/puzzleRenderers/)
   // --------------------------------------------------------------------------
 
+  private preloadRendererForMode(mode: PuzzleArcadeMode): void {
+    void ensurePuzzleRendererForMode(mode, () => {
+      if (typeof document === 'undefined' || this.mode !== mode || this.activeBonusGame) return;
+      this.forceImmediateRedraw = true;
+      if (mode === 'jigsaw') {
+        this.renderJigsawTrayDockDOM(true);
+      }
+      this.drawFrame();
+    });
+  }
+
   private drawUnicornSanctuaryBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-    renderUnicornSanctuaryBackdrop(this.getRenderHost(), ctx, w, h);
+    const mod = getLoadedOnetRenderer();
+    if (mod) {
+      mod.drawUnicornSanctuaryBackdrop(this.getRenderHost(), ctx, w, h);
+    } else {
+      this.preloadRendererForMode('blocks');
+      renderParlorTabletopBackdrop(this.getRenderHost(), ctx, w, h);
+    }
   }
 
   private drawCreatureOnetScene(ctx: CanvasRenderingContext2D, engine: CreatureOnetEngine): void {
-    renderCreatureOnetScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedOnetRenderer();
+    if (mod) {
+      mod.drawCreatureOnetScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('blocks');
+    }
   }
 
   private drawTileMatchScene(ctx: CanvasRenderingContext2D, engine: TileMatchZenEngine): void {
-    renderTileMatchScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedOnetRenderer();
+    if (mod) {
+      mod.drawTileMatchScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('blocks');
+    }
   }
 
   private drawParlorTabletopBackdrop(
@@ -2444,11 +2456,22 @@ export class PuzzleArcadeModalController {
     virtW = SUDOKU_DESKTOP_W,
     virtH = SUDOKU_DESKTOP_H
   ): void {
-    renderClassicSudokuBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    const mod = getLoadedSudokuRenderer();
+    if (mod) {
+      mod.drawClassicSudokuBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    } else {
+      this.preloadRendererForMode('sudoku');
+      renderParlorTabletopBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    }
   }
 
   private drawSudokuScene(ctx: CanvasRenderingContext2D, engine: SudokuPuzzleEngine): void {
-    renderSudokuScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedSudokuRenderer();
+    if (mod) {
+      mod.drawSudokuScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('sudoku');
+    }
   }
 
   private drawHogwartsMinesBackdrop(
@@ -2456,22 +2479,44 @@ export class PuzzleArcadeModalController {
     virtW = PA_VIRTUAL_W,
     virtH = PA_VIRTUAL_H
   ): void {
-    renderHogwartsMinesBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    const mod = getLoadedMinesRenderer();
+    if (mod) {
+      mod.drawHogwartsMinesBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    } else {
+      this.preloadRendererForMode('caro');
+      renderParlorTabletopBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    }
   }
 
   private drawMinesweeperScene(ctx: CanvasRenderingContext2D, engine: MinesweeperEngine): void {
-    renderMinesweeperScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedMinesRenderer();
+    if (mod) {
+      mod.drawMinesweeperScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('caro');
+    }
   }
 
   private drawFishShooterBackdrop(ctx: CanvasRenderingContext2D, virtW: number, virtH: number): void {
-    renderFishShooterBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    const mod = getLoadedFishRenderer();
+    if (mod) {
+      mod.drawFishShooterBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    } else {
+      this.preloadRendererForMode('chess');
+      renderParlorTabletopBackdrop(this.getRenderHost(), ctx, virtW, virtH);
+    }
   }
 
   private renderFishMissionsBarHtml(fe: FishShooterEngine): string {
     return renderFishMissionsBarMarkup(fe);
   }
   private drawFishShooterScene(ctx: CanvasRenderingContext2D, engine: FishShooterEngine): void {
-    renderFishShooterScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedFishRenderer();
+    if (mod) {
+      mod.drawFishShooterScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('chess');
+    }
   }
 
   private cleanupJigsawTrayDrag(): void {
@@ -2572,27 +2617,42 @@ export class PuzzleArcadeModalController {
   }
 
   private drawJigsawScene(ctx: CanvasRenderingContext2D, engine: MasterJigsawEngine): void {
-    renderJigsawScene(this.getRenderHost(), ctx, engine);
+    const mod = getLoadedJigsawRenderer();
+    if (mod) {
+      mod.drawJigsawScene(this.getRenderHost(), ctx, engine);
+    } else {
+      this.preloadRendererForMode('jigsaw');
+    }
   }
 
   private syncJigsawStageAfterTrayResize(): void {
-    syncJigsawStageAfterResize(this.getRenderHost());
+    const mod = getLoadedJigsawRenderer();
+    if (mod) {
+      mod.syncJigsawStageAfterTrayResize(this.getRenderHost());
+    } else {
+      this.preloadRendererForMode('jigsaw');
+    }
   }
 
   private captureJigsawTrayScrollState(): void {
-    captureJigsawTrayScroll(this.getRenderHost());
+    getLoadedJigsawRenderer()?.captureJigsawTrayScrollState(this.getRenderHost());
   }
 
   private renderJigsawTrayDockDOM(preserveScroll = true): void {
-    renderJigsawTrayDock(this.getRenderHost(), preserveScroll);
+    const mod = getLoadedJigsawRenderer();
+    if (mod) {
+      mod.renderJigsawTrayDockDOM(this.getRenderHost(), preserveScroll);
+    } else {
+      this.preloadRendererForMode('jigsaw');
+    }
   }
 
   private paintVisibleJigsawTrayThumbnails(): void {
-    paintVisibleJigsawTrayThumbs(this.getRenderHost());
+    getLoadedJigsawRenderer()?.paintVisibleJigsawTrayThumbnails(this.getRenderHost());
   }
 
   private paintSingleJigsawPieceCanvas(cvs: HTMLCanvasElement, pieceIdx: number): void {
-    paintSingleJigsawPiece(this.getRenderHost(), cvs, pieceIdx);
+    getLoadedJigsawRenderer()?.paintSingleJigsawPieceCanvas(this.getRenderHost(), cvs, pieceIdx);
   }
 
   private drawParticles(ctx: CanvasRenderingContext2D): void {

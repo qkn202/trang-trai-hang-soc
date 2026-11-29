@@ -1138,8 +1138,187 @@
       color: var(--farm-ink-title);
     }
 
+    /* =====================================================================
+       PRE-WAVE STAGE PREVIEW CARD (NON-BLOCKING SCOUTING BANNER OVER LAWN)
+       ===================================================================== */
+    .hs-pvz-prep-card {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      width: min(540px, calc(100% - 24px));
+      padding: 9px 12px 10px;
+      border-radius: 15px;
+      background:
+        var(--hp-parchment-glow),
+        linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border: 2.5px solid var(--farm-brass-bright);
+      box-shadow:
+        0 4px 0 var(--farm-wood-darkest),
+        0 14px 30px var(--farm-shadow-deep),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      color: var(--hs-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: auto;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .hs-pvz-prep-card[hidden] {
+      display: none;
+    }
+
+    .hs-pvz-prep-card::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      border-radius: 12px 12px 0 0;
+      background: var(--hp-house-ribbon);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .hs-pvz-prep-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .hs-pvz-prep-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--farm-ink-title);
+      line-height: 1.2;
+    }
+
+    .hs-pvz-prep-biome {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1.5px solid var(--hs-brass);
+      background: var(--farm-sheet-top);
+      color: var(--farm-ink-title);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .hs-pvz-prep-biome.is-dusk {
+      background: linear-gradient(180deg, #ffe2ad 0%, #f5b462 100%);
+      border-color: #9c4a12;
+      color: #4f1c06;
+    }
+
+    .hs-pvz-prep-biome.is-night {
+      background: linear-gradient(180deg, #2b3556 0%, #1a2138 100%);
+      border-color: #8ea6e8;
+      color: #e6f0ff;
+    }
+
+    .hs-pvz-prep-biome.is-frost {
+      background: linear-gradient(180deg, #dff6ff 0%, #a8e1f8 100%);
+      border-color: #297fa8;
+      color: var(--pvz-frost-ink);
+    }
+
+    .hs-pvz-prep-rule {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--hs-ink-soft);
+    }
+
+    .hs-pvz-prep-enemies {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hs-pvz-prep-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px 2px 4px;
+      border-radius: 999px;
+      background: var(--farm-sheet-top);
+      border: 1.5px solid var(--farm-sheet-border);
+      color: var(--farm-ink-body);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .hs-pvz-prep-chip-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(110, 57, 28, 0.1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex: none;
+    }
+
+    .hs-pvz-prep-chip-ico img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
+    .hs-pvz-prep-chip-ico.is-digger-crop img {
+      width: 22px;
+      height: 22px;
+      object-fit: cover;
+      object-position: 50% 45%;
+      transform: scale(1.62);
+    }
+
+    .hs-pvz-prep-chip.is-boss {
+      background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-bot) 100%);
+      border-color: var(--farm-brass-bright);
+      color: var(--hs-gold-bright);
+      box-shadow: 0 2px 0 var(--farm-wood-darkest);
+    }
+
+    .hs-pvz-prep-chip.is-boss .hs-pvz-prep-chip-ico {
+      background: rgba(255, 230, 148, 0.2);
+    }
+
+    .hs-pvz-prep-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .hs-pvz-prep-actions .hs-pvz-btn {
+      min-block-size: 32px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+
+    .hs-pvz-prep-actions .hs-pvz-btn[hidden] {
+      display: none;
+    }
+
     @media (forced-colors: active) {
-      .hs-pvz-header, .hs-pvz-ribbon, .hs-pvz-dock, .hs-pvz-board-frame, .hs-pvz-seed, .hs-pvz-tool, .hs-pvz-btn {
+      .hs-pvz-header, .hs-pvz-ribbon, .hs-pvz-dock, .hs-pvz-board-frame, .hs-pvz-seed, .hs-pvz-tool, .hs-pvz-btn, .hs-pvz-prep-card {
         border: 2px solid ButtonText;
         box-shadow: none;
       }
@@ -1410,7 +1589,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hs-pvz-wave-fill, .hs-pvz-sun-pill, .hs-pvz-seed, .hs-pvz-btn { transition: none; }
+      .hs-pvz-wave-fill, .hs-pvz-sun-pill, .hs-pvz-seed, .hs-pvz-btn, .hs-pvz-prep-card { transition: none; }
     }
 
     /* =====================================================================
@@ -2081,6 +2260,53 @@
       body.is-embed .hs-pvz-almanac-grid {
         grid-template-columns: 1fr;
       }
+      .hs-pvz-prep-card {
+        top: 6px;
+        width: min(460px, calc(100% - 12px));
+        padding: 6px 8px 7px;
+        gap: 5px;
+        border-radius: 11px;
+        border-width: 2px;
+      }
+      .hs-pvz-prep-title { font-size: 12px; }
+      .hs-pvz-prep-biome { font-size: 9.5px; padding: 1px 6px; }
+      .hs-pvz-prep-rule { font-size: 10px; line-height: 1.25; }
+      .hs-pvz-prep-chip { font-size: 9.5px; padding: 1px 5px 1px 3px; gap: 3px; }
+      .hs-pvz-prep-chip-ico { width: 18px; height: 18px; }
+      .hs-pvz-prep-chip-ico img { width: 16px; height: 16px; }
+      .hs-pvz-prep-actions .hs-pvz-btn {
+        min-block-size: 28px;
+        padding: 0 9px;
+        font-size: 11px;
+      }
+    }
+
+    @media (max-height: 520px) {
+      .hs-pvz-prep-card {
+        top: 6px;
+        padding: 6px 9px;
+        gap: 4px;
+      }
+      .hs-pvz-prep-rule { display: none; }
+    }
+
+    body.is-embed .hs-pvz-prep-card {
+      top: 6px;
+      width: min(500px, calc(100% - 14px));
+      padding: 6px 9px 7px;
+      gap: 5px;
+      border-radius: 12px;
+      border-width: 2px;
+    }
+
+    body.is-embed .hs-pvz-prep-rule {
+      font-size: 10.5px;
+    }
+
+    body.is-embed .hs-pvz-prep-actions .hs-pvz-btn {
+      min-block-size: 28px;
+      padding: 0 10px;
+      font-size: 11px;
     }
   </style>
 </head>
@@ -2150,6 +2376,18 @@
       <div class="hs-pvz-board-wrap">
         <div id="boardFrame" class="hs-pvz-board-frame">
           <canvas id="gardenCanvas" aria-label="Khu vườn Hang Sóc 5 hàng 9 cột"></canvas>
+        </div>
+        <div id="pvzPrepCard" class="hs-pvz-prep-card" role="region" aria-label="Trinh sát màn chơi" hidden>
+          <div class="hs-pvz-prep-head">
+            <span id="uiPrepTitle" class="hs-pvz-prep-title">Màn 1</span>
+            <span id="uiPrepBiome" class="hs-pvz-prep-biome">☀️ Nắng Vàng</span>
+          </div>
+          <p id="uiPrepRule" class="hs-pvz-prep-rule"></p>
+          <div id="uiPrepEnemies" class="hs-pvz-prep-enemies" aria-label="Danh sách địch của màn"></div>
+          <div class="hs-pvz-prep-actions">
+            <button id="btnPrepResume" type="button" class="hs-pvz-btn is-active" hidden>▶ Tiếp tục trận dở</button>
+            <button id="btnPrepStart" type="button" class="hs-pvz-btn is-gold">⚔️ Bắt Đầu Ngay</button>
+          </div>
         </div>
       </div>
 
@@ -2354,7 +2592,7 @@
       snowpea: `${PVZ_SPRITE_DIR}/plant_snowpea_idle1.webp`,
       fireflower: `${PVZ_SPRITE_DIR}/plant_fireflower_idle1.webp`,
       mandrake: `${PVZ_SPRITE_DIR}/plant_mandrake_idle1.webp`,
-      // 9 Bespoke PopCap PvZ 2 Hogwarts Herbology Fusion sprites
+      // 9 Signature PopCap PvZ 2 Hogwarts Herbology Fusion sprites
       fusion_sunshooter: `${PVZ_SPRITE_DIR}/fusion_sunshooter.webp`,
       fusion_twin_gatling: `${PVZ_SPRITE_DIR}/fusion_twin_gatling.webp`,
       fusion_pyro_pea: `${PVZ_SPRITE_DIR}/fusion_pyro_pea.webp`,
@@ -2364,6 +2602,26 @@
       fusion_quake_nut: `${PVZ_SPRITE_DIR}/fusion_quake_nut.webp`,
       fusion_thermal_nova: `${PVZ_SPRITE_DIR}/fusion_thermal_nova.webp`,
       fusion_solar_phoenix: `${PVZ_SPRITE_DIR}/fusion_solar_phoenix.webp`,
+      // 15 New Bespoke 2.5D PvZ Fusion 2026 artworks (Tier 2-4, Spikes & Armored Pumpkins)
+      fusion_doom_phoenix: `${PVZ_SPRITE_DIR}/fusion_doom_phoenix.webp`,
+      fusion_gatling_pyro: `${PVZ_SPRITE_DIR}/fusion_gatling_pyro.webp`,
+      fusion_gatling_frost: `${PVZ_SPRITE_DIR}/fusion_gatling_frost.webp`,
+      fusion_obsidian_wall: `${PVZ_SPRITE_DIR}/fusion_obsidian_wall.webp`,
+      fusion_frost_torch: `${PVZ_SPRITE_DIR}/fusion_frost_torch.webp`,
+      fusion_solar_torch: `${PVZ_SPRITE_DIR}/fusion_solar_torch.webp`,
+      fusion_cherry_pea: `${PVZ_SPRITE_DIR}/fusion_cherry_pea.webp`,
+      fusion_cherry_nut: `${PVZ_SPRITE_DIR}/fusion_cherry_nut.webp`,
+      fusion_obsidian_spike: `${PVZ_SPRITE_DIR}/fusion_obsidian_spike.webp`,
+      fusion_fire_spike: `${PVZ_SPRITE_DIR}/fusion_fire_spike.webp`,
+      fusion_frost_spike: `${PVZ_SPRITE_DIR}/fusion_frost_spike.webp`,
+      fusion_thorn_pumpkin: `${PVZ_SPRITE_DIR}/fusion_thorn_pumpkin.webp`,
+      fusion_inferno_pumpkin: `${PVZ_SPRITE_DIR}/fusion_inferno_pumpkin.webp`,
+      fusion_frost_pumpkin: `${PVZ_SPRITE_DIR}/fusion_frost_pumpkin.webp`,
+      fusion_solar_pumpkin: `${PVZ_SPRITE_DIR}/fusion_solar_pumpkin.webp`,
+      // 3 New Bespoke 2.5D PvZ Fusion 2026 Villains (facing left)
+      villain_jumper: `${PVZ_SPRITE_DIR}/villain_jumper.webp`,
+      villain_digger: `${PVZ_SPRITE_DIR}/villain_digger.webp`,
+      villain_catapult: `${PVZ_SPRITE_DIR}/villain_catapult.webp`,
       // Flying Ford Anglia row-sweeper, Nagini summon & Hogwarts Greenhouse Lawn BG
       ford_anglia_mower: `${PVZ_SPRITE_DIR}/ford_anglia_mower.webp`,
       nagini_minion: `${PVZ_SPRITE_DIR}/nagini_minion.webp`,
@@ -2894,6 +3152,15 @@
       }
     }
 
+    function sanitizeActiveRun(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const stg = Math.floor(Number(raw.stage));
+      if (!Number.isInteger(stg) || stg < 1 || stg > MAX_STAGE) return null;
+      if (!Array.isArray(raw.grid) || raw.grid.length !== ROWS) return null;
+      if (!Array.isArray(raw.waveQueue)) return null;
+      return raw;
+    }
+
     function loadSave() {
       const fallback = {
         unlockedStage: 1,
@@ -2902,6 +3169,7 @@
         bestWavesCleared: 0,
         muted: false,
         crafted: {},
+        activeRun: null,
       };
       try {
         const raw = readRawStore();
@@ -2915,6 +3183,7 @@
           bestWavesCleared: Math.max(0, Number(parsed.bestWavesCleared) || 0, Number(parsed.bestWaveEndless) || 0),
           muted: Boolean(parsed.muted),
           crafted: parsed.crafted && typeof parsed.crafted === 'object' ? parsed.crafted : {},
+          activeRun: sanitizeActiveRun(parsed.activeRun),
         };
       } catch {
         return fallback;
@@ -3423,6 +3692,13 @@
     const ctx = canvas.getContext('2d', { alpha: false });
     const boardFrame = document.getElementById('boardFrame');
     const seedBarEl = document.getElementById('seedBar');
+    const pvzPrepCard = document.getElementById('pvzPrepCard');
+    const uiPrepTitle = document.getElementById('uiPrepTitle');
+    const uiPrepBiome = document.getElementById('uiPrepBiome');
+    const uiPrepRule = document.getElementById('uiPrepRule');
+    const uiPrepEnemies = document.getElementById('uiPrepEnemies');
+    const btnPrepResume = document.getElementById('btnPrepResume');
+    const btnPrepStart = document.getElementById('btnPrepStart');
 
     const uiSunPill = document.getElementById('uiSunPill');
     const uiSunVal = document.getElementById('uiSunVal');
@@ -3957,6 +4233,8 @@
       hoverTile: null,    // { row, col } or null
 
       time: 0,
+      prepPending: false,
+      autosaveTimer: 0,
       hitStop: 0,
       shakeTime: 0,
       shakeMag: 0,
@@ -4197,6 +4475,8 @@
       state.odysseyChoices = [];
       state.odysseyOfferedWave = {};
       state.time = 0;
+      state.prepPending = false;
+      state.autosaveTimer = 0;
       state.hitStop = 0;
       state.shakeTime = 0;
       state.shakeMag = 0;
@@ -4267,8 +4547,394 @@
 
       renderWaveFlags();
       renderOdysseyChips();
+      showPrepCard();
       syncHudAll();
       announce(state.waveBannerText);
+    }
+
+    /* =====================================================================
+       PRE-WAVE STAGE PREVIEW CARD & MID-STAGE AUTOSAVE / RESUME
+       ===================================================================== */
+    const ENEMY_PREVIEW_ORDER = ['basic', 'bucket', 'barrel', 'sprinter', 'jumper', 'digger', 'catapult', 'boss'];
+    const ENEMY_PREVIEW_META = {
+      basic:    { sprite: 'villain_basic_walk1',    short: 'Lucius',         isBoss: false },
+      bucket:   { sprite: 'villain_bucket_walk1',   short: 'Umbridge',       isBoss: false },
+      barrel:   { sprite: 'villain_barrel_walk1',   short: 'Fenrir',         isBoss: false },
+      sprinter: { sprite: 'villain_sprinter_walk1', short: 'Bellatrix',      isBoss: false },
+      jumper:   { sprite: 'villain_jumper',         short: 'Chổi Bay',       isBoss: false },
+      digger:   { sprite: 'villain_digger',         short: 'Đào Hầm',        isBoss: false, cropDigger: true },
+      catapult: { sprite: 'villain_catapult',       short: 'Máy Hắc Ám',     isBoss: false },
+      boss:     { sprite: 'villain_boss_walk1',     short: 'Boss Voldemort', isBoss: true },
+    };
+
+    function getMatchingSavedRun(stageNum = state.stage) {
+      const snap = saveData.activeRun;
+      if (!snap || typeof snap !== 'object') return null;
+      if (Number(snap.stage) !== Number(stageNum)) return null;
+      if (!Array.isArray(snap.grid) || !Array.isArray(snap.waveQueue)) return null;
+      return snap;
+    }
+
+    function renderPrepCard() {
+      if (!pvzPrepCard) return;
+      const cfg = getStageConfig(state.stage);
+      const themeObj = state.activeTheme || LAWN_THEMES[cfg.themeIndex] || LAWN_THEMES[0];
+
+      if (uiPrepTitle) {
+        uiPrepTitle.textContent = `Màn ${state.stage} · ${state.totalWaves} Đợt`;
+      }
+      if (uiPrepBiome) {
+        const extras = [];
+        if (themeObj.hasGraves && themeObj.hasFog) extras.push('Bia Mộ & Sương Mù');
+        else if (themeObj.hasGraves) extras.push('Bia Mộ');
+        if (state.hasWaterLane) extras.push('🌊 Hồ Đen');
+        uiPrepBiome.textContent = extras.length
+          ? `${themeObj.biomeShortVi} · ${extras.join(' · ')}`
+          : themeObj.biomeShortVi;
+        uiPrepBiome.className = 'hs-pvz-prep-biome' + (themeObj.biomeClass ? ` ${themeObj.biomeClass}` : '');
+      }
+      if (uiPrepRule) {
+        const waterHint = state.hasWaterLane ? ' Hàng giữa là Hồ Đen: đặt Vỏ Bí (7) làm bè nổi!' : '';
+        uiPrepRule.textContent = `${themeObj.biomeRuleVi}${waterHint}`;
+      }
+
+      if (uiPrepEnemies) {
+        const counts = {};
+        for (const entry of state.waveQueue) {
+          counts[entry.type] = (counts[entry.type] || 0) + 1;
+        }
+        uiPrepEnemies.innerHTML = '';
+        for (const typeId of ENEMY_PREVIEW_ORDER) {
+          const qty = counts[typeId] || 0;
+          if (qty <= 0) continue;
+          const meta = ENEMY_PREVIEW_META[typeId];
+          if (!meta) continue;
+          const chip = document.createElement('span');
+          chip.className = 'hs-pvz-prep-chip' + (meta.isBoss ? ' is-boss' : '');
+          const bossLabel = meta.isBoss
+            ? (cfg.bossVariant === 'pyro_lord'
+                ? '👑 Boss Voldemort Hỏa Ngục'
+                : cfg.bossVariant === 'frost_lord'
+                  ? '👑 Boss Voldemort Hắc Băng'
+                  : cfg.bossVariant === 'shadow_lord'
+                    ? '👑 Boss Voldemort Bóng Đêm'
+                    : '👑 Boss Voldemort')
+            : `${meta.short} ×${qty}`;
+          const imgSrc = SPRITE_PATHS[meta.sprite] || SPRITE_PATHS.gnome;
+          chip.innerHTML = `
+            <span class="hs-pvz-prep-chip-ico${meta.cropDigger ? ' is-digger-crop' : ''}">
+              <img src="${imgSrc}" alt="" />
+            </span>
+            <span>${bossLabel}</span>
+          `;
+          uiPrepEnemies.appendChild(chip);
+        }
+      }
+
+      const savedSnap = getMatchingSavedRun(state.stage);
+      if (btnPrepResume && btnPrepStart) {
+        if (savedSnap) {
+          const wTot = Math.max(1, Math.floor(Number(savedSnap.totalWaves) || cfg.waves));
+          const wCur = Math.min(wTot, Math.max(1, Math.floor(Number(savedSnap.waveIndex) || 0) + 1));
+          btnPrepResume.hidden = false;
+          btnPrepResume.textContent = `▶ Tiếp tục trận dở (Đợt ${wCur}/${wTot})`;
+          btnPrepStart.textContent = '⚔️ Chơi mới';
+        } else {
+          btnPrepResume.hidden = true;
+          btnPrepStart.textContent = '⚔️ Bắt Đầu Ngay';
+        }
+      }
+    }
+
+    function showPrepCard() {
+      if (!pvzPrepCard || state.ended || state.time >= 0.2) return;
+      state.prepPending = true;
+      renderPrepCard();
+      pvzPrepCard.hidden = false;
+    }
+
+    function hidePrepCard() {
+      state.prepPending = false;
+      if (pvzPrepCard) pvzPrepCard.hidden = true;
+    }
+
+    function dismissPrepCard(playCue = false, clearSaved = false) {
+      if (!state.prepPending) return;
+      hidePrepCard();
+      if (clearSaved) clearActiveRun();
+      state.waveBannerTimer = Math.max(state.waveBannerTimer, 2.2);
+      if (playCue) sfx.plant();
+      syncHudAll();
+    }
+
+    function clearActiveRun() {
+      if (saveData.activeRun !== null) {
+        saveData.activeRun = null;
+        writeSave(saveData);
+      }
+    }
+
+    function serializePlantLayer(layerGrid) {
+      return layerGrid.map((rowArr) =>
+        rowArr.map((p) => {
+          if (!p) return null;
+          return {
+            t: p.type,
+            hp: Math.max(1, Math.round(p.hp)),
+            sh: Math.max(0, Math.round(p.shield || 0)),
+            inv: Math.max(0, Math.round(p.invested || 0)),
+          };
+        })
+      );
+    }
+
+    function restorePlantLayer(savedLayer) {
+      const out = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      if (!Array.isArray(savedLayer)) return out;
+      for (let r = 0; r < ROWS; r++) {
+        const rowArr = savedLayer[r];
+        if (!Array.isArray(rowArr)) continue;
+        for (let c = 0; c < COLS; c++) {
+          const item = rowArr[c];
+          if (!item || typeof item !== 'object' || !PLANT_DEFS[item.t]) continue;
+          const inv = Number.isFinite(Number(item.inv)) ? Math.max(0, Math.round(Number(item.inv))) : PLANT_DEFS[item.t].invested;
+          const p = createPlant(item.t, r, c, inv);
+          p.popScale = 1.08;
+          if (Number.isFinite(Number(item.hp)) && Number(item.hp) > 0) {
+            p.hp = Math.min(p.maxHp, Math.max(1, Math.round(Number(item.hp))));
+          }
+          if (Number.isFinite(Number(item.sh)) && Number(item.sh) >= 0) {
+            p.shield = Math.max(0, Math.round(Number(item.sh)));
+          }
+          out[r][c] = p;
+        }
+      }
+      return out;
+    }
+
+    function serializeActiveRun() {
+      if (!state.started || state.ended) return null;
+      if (!hasAnyPlacedPlant() && state.spawnedInStage <= 0) return null;
+
+      // Preserve any live non-summoned invaders at the head of waveQueue so resuming never skips active combat or triggers a free win
+      const liveRequeue = [];
+      for (const z of state.invaders) {
+        if (z.dead || z.type === 'nagini') continue;
+        liveRequeue.push({
+          type: z.type,
+          wave: state.waveIndex,
+          delay: liveRequeue.length === 0 ? 1.8 : 1.1,
+          isWaveStart: false,
+          isFinalWave: false,
+          hasPlantFood: Boolean(z.hasPlantFood),
+          customHp: Math.max(1, Math.round(z.hp)),
+          row: z.row,
+          ...(z.isBoss ? { isBossEntry: true, bossVariant: z.bossVariant || state.bossVariant } : {}),
+        });
+      }
+
+      const remainingQueue = state.waveQueue.map((q) => ({
+        type: q.type,
+        wave: q.wave,
+        delay: Number((Number(q.delay) || 2.0).toFixed(2)),
+        isWaveStart: Boolean(q.isWaveStart),
+        isFinalWave: Boolean(q.isFinalWave),
+        hasPlantFood: Boolean(q.hasPlantFood),
+        hpScale: q.hpScale,
+        speedScale: q.speedScale,
+        ...(q.isBossEntry ? { isBossEntry: true } : {}),
+        ...(q.customHp != null ? { customHp: Math.round(q.customHp) } : {}),
+        ...(q.bossVariant ? { bossVariant: q.bossVariant } : {}),
+        ...(Number.isInteger(q.row) ? { row: q.row } : {}),
+      }));
+
+      const fullWaveQueue = [...liveRequeue, ...remainingQueue];
+      if (fullWaveQueue.length === 0) return null;
+
+      return {
+        stage: state.stage,
+        sun: Math.max(0, Math.round(state.sun)),
+        score: Math.max(0, Math.round(state.score)),
+        fusionsCount: Math.max(0, Math.floor(state.fusionsCount)),
+        plantFood: Math.max(0, Math.min(state.maxPlantFood, Math.floor(state.plantFood))),
+        waveIndex: Math.max(0, Math.floor(state.waveIndex)),
+        totalWaves: Math.max(1, Math.floor(state.totalWaves)),
+        totalSpawnsInStage: Math.max(1, Math.floor(state.totalSpawnsInStage)),
+        spawnedInStage: Math.max(0, Math.floor(state.spawnedInStage - liveRequeue.length)),
+        spawnTimer: liveRequeue.length > 0 ? 1.8 : Number(Math.max(1.0, state.spawnTimer).toFixed(2)),
+        waveFlagPositions: state.waveFlagPositions.slice(),
+        stageHadBoss: Boolean(state.stageHadBoss),
+        odysseyActive: state.odysseyActive.slice(),
+        odysseyRerollsLeft: Math.max(0, Math.floor(state.odysseyRerollsLeft)),
+        odysseyOfferedWave: { ...state.odysseyOfferedWave },
+        tombstones: state.tombstones.map((t) => ({
+          row: t.row,
+          col: t.col,
+          hp: Math.max(1, Math.round(t.hp)),
+          maxHp: Math.max(1, Math.round(t.maxHp)),
+          spawnedAmbush: Boolean(t.spawnedAmbush),
+        })),
+        carts: state.carts.map((c) => (c.state === 'ready' ? 'ready' : 'gone')),
+        grid: serializePlantLayer(state.grid),
+        shellGrid: serializePlantLayer(state.shellGrid),
+        groundGrid: serializePlantLayer(state.groundGrid),
+        waveQueue: fullWaveQueue,
+        savedAt: Date.now(),
+      };
+    }
+
+    function autosaveActiveRun() {
+      if (!state.started || state.ended || state.prepPending) return;
+      if (!hasAnyPlacedPlant() && state.spawnedInStage <= 0) return;
+      const snap = serializeActiveRun();
+      if (!snap) return;
+      saveData.activeRun = snap;
+      writeSave(saveData);
+    }
+
+    function resumeSavedRun(snap) {
+      if (!snap || typeof snap !== 'object') return false;
+      const targetStage = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(snap.stage) || state.stage)));
+
+      state.pauseBeforeDialog = false;
+      if (resultDialog.open) resultDialog.close();
+      if (almanacDialog.open) almanacDialog.close();
+      if (odysseyDialog && odysseyDialog.open) odysseyDialog.close();
+
+      state.mode = 'adventure';
+      state.stage = targetStage;
+      saveData.currentStage = state.stage;
+
+      const cfg = getStageConfig(state.stage);
+      const themeObj = LAWN_THEMES[cfg.themeIndex] || LAWN_THEMES[0];
+      state.activeTheme = themeObj;
+      state.bossVariant = cfg.bossVariant || 'classic';
+      state.hasWaterLane = Boolean(cfg.hasWaterLane);
+      state.waterRow = 2;
+      bgDirty = true;
+
+      // Restore Odyssey buffs before restoring plants so createPlant honors maxHp bonuses
+      state.odysseyActive = Array.isArray(snap.odysseyActive)
+        ? snap.odysseyActive.filter((id) => ODYSSEY_BUFFS.some((b) => b.id === id))
+        : [];
+      state.odysseyRerollsLeft = Number.isFinite(Number(snap.odysseyRerollsLeft))
+        ? Math.max(0, Math.min(3, Math.floor(Number(snap.odysseyRerollsLeft))))
+        : 1;
+      state.odysseyChoices = [];
+      state.odysseyOfferedWave = snap.odysseyOfferedWave && typeof snap.odysseyOfferedWave === 'object'
+        ? { ...snap.odysseyOfferedWave }
+        : {};
+
+      state.sun = Math.max(0, Math.min(9999, Math.round(Number(snap.sun) || cfg.startSun)));
+      state.score = Math.max(0, Math.round(Number(snap.score) || 0));
+      state.fusionsCount = Math.max(0, Math.floor(Number(snap.fusionsCount) || 0));
+      state.plantFood = Math.max(0, Math.min(state.maxPlantFood, Math.floor(Number(snap.plantFood) || 0)));
+
+      state.started = true;
+      state.paused = false;
+      state.pausedBeforeHidden = false;
+      state.ended = false;
+      state.victory = false;
+      state.prepPending = false;
+      state.selectedSeed = null;
+      state.tool = null;
+      state.gloveCarry = null;
+      state.gloveCd = 0;
+      state.hammerCd = 0;
+      state.time = 1.0;
+      state.autosaveTimer = 0;
+      state.hitStop = 0;
+      state.shakeTime = 0;
+      state.shakeMag = 0;
+      state.skySunTimer = 2.6 * (themeObj.sunCadenceMult || 1);
+
+      state.grid = restorePlantLayer(snap.grid);
+      state.shellGrid = restorePlantLayer(snap.shellGrid);
+      state.groundGrid = restorePlantLayer(snap.groundGrid);
+
+      state.tombstones = Array.isArray(snap.tombstones)
+        ? snap.tombstones
+            .filter((t) => t && Number.isInteger(t.row) && Number.isInteger(t.col) && t.row >= 0 && t.row < ROWS && t.col >= 0 && t.col < COLS)
+            .map((t) => ({
+              uid: nextUid++,
+              row: t.row,
+              col: t.col,
+              hp: Math.max(1, Math.round(Number(t.hp) || 420)),
+              maxHp: Math.max(1, Math.round(Number(t.maxHp) || 420)),
+              spawnedAmbush: Boolean(t.spawnedAmbush),
+            }))
+        : [];
+
+      state.cooldowns = {};
+      for (const s of BASE_SEEDS) state.cooldowns[s.id] = 0;
+
+      state.carts = Array.from({ length: ROWS }, (_, r) => {
+        const savedCartState = Array.isArray(snap.carts) ? snap.carts[r] : 'ready';
+        return {
+          row: r,
+          col: -0.46,
+          state: savedCartState === 'gone' ? 'gone' : 'ready',
+          wheelRot: 0,
+        };
+      });
+
+      state.invaders = [];
+      state.projectiles = [];
+      state.enemyShots = [];
+      state.decrees = [];
+      state.orbs = [];
+      state.particles = [];
+      state.rings = [];
+      state.floats = [];
+
+      state.totalWaves = Math.max(1, Math.floor(Number(snap.totalWaves) || cfg.waves));
+      state.waveIndex = Math.max(0, Math.min(state.totalWaves - 1, Math.floor(Number(snap.waveIndex) || 0)));
+      state.totalSpawnsInStage = Math.max(1, Math.floor(Number(snap.totalSpawnsInStage) || 1));
+      state.spawnedInStage = Math.max(0, Math.min(state.totalSpawnsInStage, Math.floor(Number(snap.spawnedInStage) || 0)));
+      state.stageHadBoss = Boolean(snap.stageHadBoss);
+      state.waveFlagPositions = Array.isArray(snap.waveFlagPositions) && snap.waveFlagPositions.length
+        ? snap.waveFlagPositions.map((n) => Math.max(0.05, Math.min(0.98, Number(n) || 0.5)))
+        : Array.from({ length: state.totalWaves }, (_, i) => Math.min(0.98, (i + 1) / state.totalWaves));
+
+      state.waveQueue = Array.isArray(snap.waveQueue)
+        ? snap.waveQueue
+            .filter((q) => q && typeof q === 'object' && INVADER_TYPES[q.type])
+            .map((q) => ({
+              type: q.type,
+              wave: Math.max(0, Math.floor(Number(q.wave) || 0)),
+              delay: Math.max(0.8, Number(q.delay) || 2.0),
+              isWaveStart: Boolean(q.isWaveStart),
+              isFinalWave: Boolean(q.isFinalWave),
+              hasPlantFood: Boolean(q.hasPlantFood),
+              hpScale: Number.isFinite(Number(q.hpScale)) ? Number(q.hpScale) : cfg.hpScale,
+              speedScale: Number.isFinite(Number(q.speedScale)) ? Number(q.speedScale) : cfg.speedScale,
+              ...(q.isBossEntry ? { isBossEntry: true } : {}),
+              ...(Number.isFinite(Number(q.customHp)) ? { customHp: Math.max(1, Math.round(Number(q.customHp))) } : {}),
+              ...(q.bossVariant ? { bossVariant: q.bossVariant } : {}),
+              ...(Number.isInteger(q.row) ? { row: q.row } : {}),
+            }))
+        : [];
+
+      if (state.waveQueue.length === 0) {
+        state.waveQueue = buildWaveQueueForAdventure(state.stage);
+        state.waveIndex = 0;
+        state.spawnedInStage = 0;
+      }
+
+      state.spawnTimer = Number.isFinite(Number(snap.spawnTimer))
+        ? Math.max(1.2, Number(snap.spawnTimer))
+        : (state.waveQueue.length ? state.waveQueue[0].delay : 2.5);
+
+      hidePrepCard();
+      state.waveBannerText = `▶ Tiếp tục Màn ${state.stage} — Đợt ${state.waveIndex + 1}/${state.totalWaves}!`;
+      state.waveBannerTimer = 2.4;
+      writeSave(saveData);
+      renderWaveFlags();
+      renderOdysseyChips();
+      syncHudAll();
+      sfx.plant();
+      announce(state.waveBannerText);
+      return true;
     }
 
     /* =====================================================================
@@ -4519,6 +5185,7 @@
 
     function selectSeed(seedId) {
       if (state.ended) return;
+      if (state.prepPending) dismissPrepCard(false, false);
       state.gloveCarry = null;
       if (state.selectedSeed === seedId) {
         state.selectedSeed = null;
@@ -4765,6 +5432,7 @@
 
     function tryPlaceOrFuse(row, col) {
       if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+      if (state.prepPending) dismissPrepCard(false, true);
       const existingMain = state.grid[row][col];
       const existingShell = state.shellGrid[row][col];
       const existingGround = state.groundGrid[row][col];
@@ -5440,28 +6108,37 @@
         cdChanged = true;
       }
 
-      // 2. Auto-falling sky sun orbs (slower at Night in Forbidden Forest!)
-      state.skySunTimer -= dt;
-      if (state.skySunTimer <= 0) {
-        const sunMult = (state.activeTheme && state.activeTheme.sunCadenceMult) || 1;
-        state.skySunTimer = (6.5 + Math.random() * 1.3) * sunMult;
-        const c = 0.7 + Math.random() * (COLS - 1.4);
-        const r = 0.6 + Math.random() * (ROWS - 1.2);
-        spawnOrb('sun', c, -0.45, c, r, 25);
-      }
-
-      // 3. Wave Spawner
-      if (state.waveQueue.length > 0) {
-        state.spawnTimer -= dt;
-        if (state.spawnTimer <= 0) {
-          const next = state.waveQueue.shift();
-          spawnInvader(next);
-          state.spawnedInStage++;
-          state.spawnTimer = state.waveQueue.length ? state.waveQueue[0].delay : 0;
+      // 2. Auto-falling sky sun orbs & 3. Wave Spawner (paused calmly while Pre-Wave Scouting card is open!)
+      if (!state.prepPending) {
+        state.skySunTimer -= dt;
+        if (state.skySunTimer <= 0) {
+          const sunMult = (state.activeTheme && state.activeTheme.sunCadenceMult) || 1;
+          state.skySunTimer = (6.5 + Math.random() * 1.3) * sunMult;
+          const c = 0.7 + Math.random() * (COLS - 1.4);
+          const r = 0.6 + Math.random() * (ROWS - 1.2);
+          spawnOrb('sun', c, -0.45, c, r, 25);
         }
-      } else if (state.invaders.every((z) => z.dead)) {
-        finishGame(true);
-        return;
+
+        // 3. Wave Spawner
+        if (state.waveQueue.length > 0) {
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0) {
+            const next = state.waveQueue.shift();
+            spawnInvader(next);
+            state.spawnedInStage++;
+            state.spawnTimer = state.waveQueue.length ? state.waveQueue[0].delay : 0;
+          }
+        } else if (state.invaders.every((z) => z.dead)) {
+          finishGame(true);
+          return;
+        }
+
+        // Periodic Mid-Stage Autosave every 4 seconds during active play
+        state.autosaveTimer += rawDt;
+        if (state.autosaveTimer >= 4.0) {
+          state.autosaveTimer = 0;
+          autosaveActiveRun();
+        }
       }
 
       const isFrostBiome = Boolean(state.activeTheme && state.activeTheme.hasFrost);
@@ -6554,6 +7231,7 @@
     function finishGame(isWin) {
       state.ended = true;
       state.victory = isWin;
+      hidePrepCard();
       cancelSelection();
 
       const cartsLeft = state.carts.filter((c) => c.state === 'ready').length;
@@ -6566,6 +7244,7 @@
       }
 
       if (state.score > saveData.bestScoreAdv) saveData.bestScoreAdv = state.score;
+      saveData.activeRun = null;
       const bestVal = saveData.bestScoreAdv;
       writeSave(saveData);
       syncHudAll();
@@ -6646,7 +7325,7 @@
       // 4. Expanding Shockwave Rings
       drawRings();
 
-      // 5. True 3-Layer PvZ Fusion Grid (Ground Spikes -> Tombstones -> Main Plants -> Outer Pumpkin Shells)
+      // 5. True 3-Layer PvZ Fusion Grid (Ground Spikes -> Tombstones -> Shell Back -> Main Plants -> Outer Pumpkin Shells)
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const gp = state.groundGrid[r] && state.groundGrid[r][c];
@@ -6654,6 +7333,10 @@
         }
         for (const ts of state.tombstones) {
           if (ts.row === r) drawTombstone(ts);
+        }
+        for (let c = 0; c < COLS; c++) {
+          const sh = state.shellGrid[r] && state.shellGrid[r][c];
+          if (sh && state.grid[r] && state.grid[r][c]) drawShellBack(sh);
         }
         for (let c = 0; c < COLS; c++) {
           const p = state.grid[r] && state.grid[r][c];
@@ -6696,8 +7379,10 @@
       // 12. Boss HP Bar (drawn cleanly inside canvas top edge — ZERO DOM layout shift!)
       drawBossBar();
 
-      // 13. Wave Announcement Banner
-      drawWaveBanner();
+      // 13. Wave Announcement Banner (hidden while Pre-Wave Scouting card is visible)
+      if (!state.prepPending) {
+        drawWaveBanner();
+      }
 
       // 14. Pause Overlay
       if (state.paused && !almanacDialog.open && !resultDialog.open && !(odysseyDialog && odysseyDialog.open)) {
@@ -6821,34 +7506,82 @@
       const center = gridToPx(gp.col + 0.5, gp.row + 0.72);
       const baseSize = Math.min(tileW, tileH) * 0.76;
       const isKelp = isWaterTile(gp.row);
+      const isCarried = Boolean(state.gloveCarry && state.gloveCarry.plant.uid === gp.uid);
+      const bespokeKey = `fusion_${gp.type}`;
+      const bespokeImg = sprites[bespokeKey]?.complete && sprites[bespokeKey].naturalWidth > 0
+        ? sprites[bespokeKey]
+        : null;
+
       ctx.save();
       ctx.translate(center.x, center.y);
+      if (isCarried) ctx.globalAlpha = 0.52;
       ctx.scale(gp.popScale, 1 / Math.max(0.85, gp.popScale * 0.92));
 
-      // Flat spiked bed / kelp pad under feet
-      ctx.fillStyle = gp.type === 'obsidian_spike'
-        ? 'rgba(72, 34, 118, 0.78)'
-        : gp.type === 'fire_spike'
-          ? 'rgba(148, 42, 16, 0.78)'
-          : gp.type === 'frost_spike'
-            ? 'rgba(34, 108, 152, 0.78)'
-            : isKelp
-              ? 'rgba(20, 102, 86, 0.76)'
-              : 'rgba(38, 96, 44, 0.74)';
+      if (bespokeImg) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 5.2 + gp.uid);
+        // Grounded contact shadow & subtle elemental aura under bespoke fused spikes
+        ctx.fillStyle = 'rgba(16, 18, 12, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(0, tileH * 0.13, tileW * 0.44, tileH * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const glowR = tileW * 0.48;
+        const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
+        sg.addColorStop(0, def.aura);
+        sg.addColorStop(1, 'rgba(255, 224, 102, 0)');
+        ctx.save();
+        ctx.globalAlpha = (isCarried ? 0.14 : 0.24) + pulse * 0.14;
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.ellipse(0, tileH * 0.04, glowR, tileH * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (isKelp) {
+          ctx.strokeStyle = 'rgba(176, 246, 255, 0.58)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, tileH * 0.11, tileW * 0.46, tileH * 0.16, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const aspect = bespokeImg.naturalWidth / bespokeImg.naturalHeight;
+        let dw = tileW * (gp.type === 'obsidian_spike' ? 0.94 : 0.88);
+        let dh = dw / aspect;
+        const maxH = tileH * (gp.type === 'obsidian_spike' ? 0.68 : 0.60);
+        if (dh > maxH) {
+          dh = maxH;
+          dw = dh * aspect;
+        }
+        ctx.drawImage(bespokeImg, -dw * 0.5, tileH * 0.16 - dh, dw, dh);
+
+        if (gp.overdrive > 0) {
+          ctx.strokeStyle = '#9dff9e';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(0, tileH * 0.05, dw * 0.52, tileH * 0.22, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Flat spiked bed / kelp pad fallback for base Spikeweed
+      ctx.fillStyle = isKelp ? 'rgba(20, 102, 86, 0.76)' : 'rgba(38, 96, 44, 0.74)';
       ctx.strokeStyle = def.aura;
-      ctx.lineWidth = gp.type === 'obsidian_spike' ? 2.4 : 1.6;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.ellipse(0, 2, tileW * 0.39, tileH * 0.21, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Crisp upward spikes (3–5 thorns!)
-      const count = gp.type === 'obsidian_spike' ? 5 : 4;
+      // Crisp upward spikes (4 thorns)
+      const count = 4;
       for (let i = 0; i < count; i++) {
         const frac = (i / (count - 1)) - 0.5;
         const sx = frac * tileW * 0.56;
-        const sh = tileH * (gp.type === 'obsidian_spike' ? 0.25 : 0.18) * (1 - Math.abs(frac) * 0.35);
-        ctx.fillStyle = gp.type === 'obsidian_spike' ? '#d4a6ff' : gp.type === 'fire_spike' ? '#ff9c3c' : gp.type === 'frost_spike' ? '#b4f4ff' : '#96f09e';
+        const sh = tileH * 0.18 * (1 - Math.abs(frac) * 0.35);
+        ctx.fillStyle = '#96f09e';
         ctx.strokeStyle = '#1f2e1e';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -6865,6 +7598,69 @@
       ctx.restore();
     }
 
+    function getShellBespokeSprite(sh) {
+      const key = `fusion_${sh.type}`;
+      const img = sprites[key];
+      return (img && img.complete && img.naturalWidth > 0) ? img : null;
+    }
+
+    function getShellBespokeBox(sh, img) {
+      const { tileW, tileH } = layout;
+      const aspect = img.naturalWidth / img.naturalHeight;
+      let dw = tileW * 0.94;
+      let dh = dw / aspect;
+      const maxH = tileH * 0.78;
+      if (dh > maxH) {
+        dh = maxH;
+        dw = dh * aspect;
+      }
+      const bottomY = tileH * 0.30;
+      const splitFrac = sh.type === 'frost_pumpkin' ? 0.36 : 0.42;
+      return { dw, dh, bottomY, splitFrac };
+    }
+
+    function drawShellBack(sh) {
+      const bespokeImg = getShellBespokeSprite(sh);
+      if (!bespokeImg) return;
+      const def = PLANT_DEFS[sh.type];
+      const { tileW, tileH } = layout;
+      const center = gridToPx(sh.col + 0.5, sh.row + 0.62);
+      const rx = tileW * 0.43;
+      const ry = tileH * 0.32;
+      const isCarried = Boolean(state.gloveCarry && state.gloveCarry.plant.uid === sh.uid);
+      const { dw, dh, bottomY } = getShellBespokeBox(sh, bespokeImg);
+
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      if (isCarried) ctx.globalAlpha = 0.52;
+      ctx.scale(sh.popScale, sh.popScale);
+
+      if (isWaterTile(sh.row)) {
+        ctx.strokeStyle = 'rgba(176, 246, 255, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, ry * 0.62, rx * 1.14, ry * 0.48, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Subtle elemental glow behind the open-top Pumpkin Armor
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.8 + sh.uid);
+      const ag = ctx.createRadialGradient(0, bottomY - dh * 0.45, 4, 0, bottomY - dh * 0.45, dw * 0.62);
+      ag.addColorStop(0, def.aura);
+      ag.addColorStop(1, 'rgba(255, 224, 102, 0)');
+      ctx.save();
+      ctx.globalAlpha = (isCarried ? 0.12 : 0.22) + pulse * 0.12;
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, bottomY - dh * 0.45, dw * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Draw full bespoke open-top pumpkin behind the inner main plant so back rim/flames/petals frame the plant
+      ctx.drawImage(bespokeImg, -dw * 0.5, bottomY - dh, dw, dh);
+      ctx.restore();
+    }
+
     function drawShellPlant(sh) {
       const def = PLANT_DEFS[sh.type];
       const { tileW, tileH } = layout;
@@ -6873,31 +7669,8 @@
       const ry = tileH * 0.32;
       const hpRatio = Math.max(0, sh.hp / Math.max(1, sh.maxHp));
       const isCarried = Boolean(state.gloveCarry && state.gloveCarry.plant.uid === sh.uid);
+      const bespokeImg = getShellBespokeSprite(sh);
 
-      ctx.save();
-      ctx.translate(center.x, center.y);
-      if (isCarried) ctx.globalAlpha = 0.52;
-      ctx.scale(sh.popScale, sh.popScale);
-
-      // Subtle back-rim wrap & floating water-raft ripple if on Black Lake!
-      if (isWaterTile(sh.row)) {
-        ctx.strokeStyle = 'rgba(176, 246, 255, 0.72)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, ry * 0.58, rx * 1.12, ry * 0.48, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Elemental front crescent armor bowl hugging the inner plant!
-      const shellFill = sh.type === 'inferno_pumpkin'
-        ? '#e8521a'
-        : sh.type === 'frost_pumpkin'
-          ? '#38a8dc'
-          : sh.type === 'solar_pumpkin'
-            ? '#eab308'
-            : sh.type === 'thorn_pumpkin'
-              ? '#369c5e'
-              : '#e07a1e';
       const shellRim = sh.type === 'inferno_pumpkin'
         ? '#ffb84d'
         : sh.type === 'frost_pumpkin'
@@ -6907,6 +7680,107 @@
             : sh.type === 'thorn_pumpkin'
               ? '#98f5a8'
               : '#ffd082';
+
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      if (isCarried) ctx.globalAlpha = 0.52;
+      ctx.scale(sh.popScale, sh.popScale);
+
+      if (bespokeImg) {
+        const hasInner = Boolean(state.grid[sh.row] && state.grid[sh.row][sh.col]);
+        const { dw, dh, bottomY, splitFrac } = getShellBespokeBox(sh, bespokeImg);
+
+        if (!hasInner) {
+          if (isWaterTile(sh.row)) {
+            ctx.strokeStyle = 'rgba(176, 246, 255, 0.72)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, ry * 0.62, rx * 1.14, ry * 0.48, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.8 + sh.uid);
+          const ag = ctx.createRadialGradient(0, bottomY - dh * 0.45, 4, 0, bottomY - dh * 0.45, dw * 0.60);
+          ag.addColorStop(0, def.aura);
+          ag.addColorStop(1, 'rgba(255, 224, 102, 0)');
+          ctx.save();
+          ctx.globalAlpha = (isCarried ? 0.12 : 0.20) + pulse * 0.12;
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(0, bottomY - dh * 0.45, dw * 0.60, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.drawImage(bespokeImg, -dw * 0.5, bottomY - dh, dw, dh);
+        } else {
+          // Wrap ONLY the carved front armor face over the inner plant's base so the inner plant head stays 100% clear!
+          const sy = Math.floor(bespokeImg.naturalHeight * splitFrac);
+          const sH = bespokeImg.naturalHeight - sy;
+          const destH = dh * (sH / bespokeImg.naturalHeight);
+          ctx.drawImage(
+            bespokeImg,
+            0, sy, bespokeImg.naturalWidth, sH,
+            -dw * 0.5, bottomY - destH, dw, destH
+          );
+        }
+
+        if (hpRatio <= 0.66) {
+          ctx.strokeStyle = hpRatio <= 0.34 ? '#ff3a24' : '#3a1608';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-dw * 0.16, bottomY - dh * 0.42);
+          ctx.lineTo(-dw * 0.04, bottomY - dh * 0.24);
+          ctx.lineTo(-dw * 0.12, bottomY - dh * 0.10);
+          if (hpRatio <= 0.34) {
+            ctx.moveTo(dw * 0.18, bottomY - dh * 0.40);
+            ctx.lineTo(dw * 0.08, bottomY - dh * 0.22);
+          }
+          ctx.stroke();
+        }
+
+        if (sh.overdrive > 0) {
+          ctx.strokeStyle = '#9dff9e';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(0, bottomY - dh * 0.26, dw * 0.52, dh * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (sh.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255, 250, 224, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(0, bottomY - dh * 0.25, dw * 0.44, dh * 0.24, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (sh.hp < sh.maxHp || sh.shield > 0) {
+          const bw = tileW * 0.72;
+          const bh = 4;
+          const bx = -bw * 0.5;
+          const by = bottomY + 1;
+          ctx.fillStyle = 'rgba(24, 12, 4, 0.82)';
+          ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+          ctx.fillStyle = shellRim;
+          ctx.fillRect(bx, by, bw * hpRatio, bh);
+          if (sh.shield > 0) {
+            ctx.fillStyle = '#ffe484';
+            ctx.fillRect(bx, by - 2.2, bw * Math.min(1, sh.shield / 1100), 1.8);
+          }
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Subtle back-rim wrap & floating water-raft ripple if on Black Lake (base Pumpkin fallback)
+      if (isWaterTile(sh.row)) {
+        ctx.strokeStyle = 'rgba(176, 246, 255, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, ry * 0.58, rx * 1.12, ry * 0.48, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Elemental front crescent armor bowl hugging the inner plant!
+      const shellFill = '#e07a1e';
 
       // Translucent upper protective arc
       ctx.strokeStyle = shellRim;
@@ -6932,7 +7806,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Pumpkin ribs / thorns
+      // Pumpkin ribs
       ctx.strokeStyle = 'rgba(56, 24, 8, 0.45)';
       ctx.lineWidth = 1.4;
       for (const ribX of [-rx * 0.45, 0, rx * 0.45]) {
@@ -6940,17 +7814,6 @@
         ctx.moveTo(ribX, ry * 0.25);
         ctx.lineTo(ribX * 0.85, ry * 0.74);
         ctx.stroke();
-      }
-      if (sh.type === 'thorn_pumpkin') {
-        ctx.fillStyle = '#c8ffd2';
-        for (const sx of [-rx * 0.72, -rx * 0.24, rx * 0.24, rx * 0.72]) {
-          ctx.beginPath();
-          ctx.moveTo(sx - 3.5, ry * 0.36);
-          ctx.lineTo(sx, ry * 0.05);
-          ctx.lineTo(sx + 3.5, ry * 0.36);
-          ctx.closePath();
-          ctx.fill();
-        }
       }
 
       // Cracks when damaged
@@ -7554,11 +8417,11 @@
         ctx.fill();
         ctx.restore();
 
-        const targetH = baseSize * (def.tier >= 3 ? 1.12 : def.tier === 2.5 ? 1.05 : 1.02);
+        const targetH = baseSize * (def.tier >= 4 ? 1.18 : def.tier >= 3 ? 1.12 : def.tier === 2.5 ? 1.05 : 1.02);
         const aspect = bespokeImg.naturalWidth / bespokeImg.naturalHeight;
         let dh = targetH;
         let dw = dh * aspect;
-        const maxW = tileW * (def.tier >= 3 ? 1.12 : 1.02);
+        const maxW = tileW * (def.tier >= 4 ? 1.16 : def.tier >= 3 ? 1.12 : 1.02);
         if (dw > maxW) {
           dw = maxW;
           dh = dw / aspect;
@@ -7732,7 +8595,15 @@
         return;
       }
 
-      // Map new PvZ Fusion 2026 enemy archetypes cleanly to bespoke HP villain sprite families
+      // Check for dedicated bespoke 2.5D villain artwork (Jumper / Digger / Catapult)
+      const bespokeVillainKey = (z.type === 'jumper' || z.type === 'digger' || z.type === 'catapult')
+        ? `villain_${z.type}`
+        : null;
+      const bespokeVillainImg = bespokeVillainKey && sprites[bespokeVillainKey]?.complete && sprites[bespokeVillainKey].naturalWidth > 0
+        ? sprites[bespokeVillainKey]
+        : null;
+
+      // Map new PvZ Fusion 2026 enemy archetypes cleanly to bespoke HP villain sprite families (fallback if loading)
       const archetype = z.type === 'jumper'
         ? 'sprinter'
         : z.type === 'digger'
@@ -7748,7 +8619,43 @@
       let sqX = 1;
       let sqY = 1;
 
-      if (z.type === 'nagini') {
+      if (bespokeVillainImg) {
+        spriteKey = bespokeVillainKey;
+        if (z.eating) {
+          const biteProg = Math.min(0.999, Math.max(0, z.biteTimer / 0.45));
+          const dirSign = z.walkDir > 0 ? 1 : -1;
+          lungeX = dirSign * Math.sin(biteProg * Math.PI) * (z.type === 'digger' ? 5.5 : 4.5);
+          tilt = dirSign * Math.sin(biteProg * Math.PI) * (z.type === 'digger' ? 0.11 : 0.06);
+          sqX = 1 + Math.sin(biteProg * Math.PI) * 0.06;
+          sqY = 1 - Math.sin(biteProg * Math.PI) * 0.05;
+        } else if (z.type === 'jumper') {
+          const hover = Math.sin(z.walkPhase * 1.15);
+          bob = (z.hasBroom ? 7.5 : 1.5) + (z.hasBroom ? hover * 3.8 : Math.abs(hover) * 3.0);
+          tilt = hover * (z.hasBroom ? 0.055 : 0.032);
+          if (z.jumpAnim > 0) {
+            const leapArc = Math.sin((z.jumpAnim / 0.44) * Math.PI);
+            bob += leapArc * tileH * 0.72;
+            tilt -= leapArc * 0.22;
+          }
+          sqX = 1 + hover * 0.03;
+          sqY = 1 - hover * 0.03;
+        } else if (z.type === 'digger') {
+          const stride = Math.sin(z.walkPhase * 1.2);
+          bob = Math.abs(stride) * 3.4;
+          tilt = stride * 0.052;
+          sqX = 1 - (Math.abs(stride) - 0.5) * 0.05;
+          sqY = 1 + (Math.abs(stride) - 0.5) * 0.05;
+        } else if (z.type === 'catapult') {
+          const roll = Math.sin(z.walkPhase * 1.4);
+          bob = Math.abs(roll) * 1.6;
+          tilt = roll * 0.022;
+          if (z.catapultTimer > 4.05) {
+            const kick = Math.min(1, (z.catapultTimer - 4.05) / 0.45);
+            lungeX = kick * 4.5;
+            tilt += kick * 0.07;
+          }
+        }
+      } else if (z.type === 'nagini') {
         spriteKey = 'nagini_minion';
         if (z.eating) {
           const biteProg = Math.min(0.999, Math.max(0, z.biteTimer / 0.45));
@@ -7804,7 +8711,7 @@
       const shScale = Math.max(0.55, 1 - bob / 32);
       ctx.fillStyle = 'rgba(12, 16, 14, 0.42)';
       ctx.beginPath();
-      ctx.ellipse(lungeX * 0.5, footY - 1, baseSize * 0.36 * shScale, baseSize * 0.12 * shScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(lungeX * 0.5, footY - 1, baseSize * (z.type === 'catapult' ? 0.48 : 0.36) * shScale, baseSize * 0.12 * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Golden Tinh Hoa Carrier Aura!
@@ -7840,7 +8747,7 @@
       ctx.save();
       ctx.translate(lungeX, footY - bob);
       ctx.rotate(tilt);
-      // Surfaced Digger faces right when chewing backward!
+      // Surfaced Digger faces right when chewing backward (all bespoke villains face LEFT by default)!
       ctx.scale((z.walkDir > 0 ? -1 : 1) * sqX, sqY);
 
       // Bellatrix manic Cruciatus speed streaks
@@ -7856,8 +8763,18 @@
         ctx.stroke();
       }
 
-      // Jumper Flying Broomstick under rider!
-      if (z.type === 'jumper' && z.hasBroom) {
+      // Jumper emerald speed wake while flying on broomstick
+      if (z.type === 'jumper' && z.hasBroom && !z.eating) {
+        ctx.strokeStyle = 'rgba(118, 255, 156, 0.48)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(baseSize * 0.38, -baseSize * 0.26);
+        ctx.lineTo(baseSize * 0.74, -baseSize * 0.26);
+        ctx.stroke();
+      }
+
+      // Primitive vector broomstick / catapult cart ONLY as fallback while bespoke artwork is loading
+      if (!bespokeVillainImg && z.type === 'jumper' && z.hasBroom) {
         ctx.strokeStyle = '#6c3818';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
@@ -7873,8 +8790,7 @@
         ctx.fill();
       }
 
-      // Catapult Dark Siege Cart behind/under driver!
-      if (z.type === 'catapult') {
+      if (!bespokeVillainImg && z.type === 'catapult') {
         ctx.fillStyle = '#3b2416';
         ctx.strokeStyle = '#f4c668';
         ctx.lineWidth = 2;
@@ -7882,7 +8798,6 @@
         ctx.roundRect(-baseSize * 0.44, -baseSize * 0.36, baseSize * 0.92, baseSize * 0.28, 5);
         ctx.fill();
         ctx.stroke();
-        // Siege catapult arm
         ctx.strokeStyle = '#6d3e1e';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -7895,7 +8810,6 @@
           ctx.arc(baseSize * 0.46, -baseSize * 0.86, 6, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Spoked iron wheels
         for (const wx of [-baseSize * 0.28, baseSize * 0.28]) {
           ctx.fillStyle = '#221c1a';
           ctx.strokeStyle = '#b08a56';
@@ -7937,8 +8851,27 @@
         ctx.fill();
       }
 
-      // Bespoke Playrix 2.5D animated Canon Harry Potter Villain / Nagini sprite
-      if (z.type === 'nagini') {
+      // Bespoke Playrix 2.5D animated Canon Harry Potter Villain / Nagini / New PvZ Fusion 2026 Villains
+      if (bespokeVillainImg) {
+        if (z.type === 'digger') {
+          // Clean horizontal crop on villain_digger.webp isolating the goblin miner sprite cleanly
+          const sx = Math.round(bespokeVillainImg.naturalWidth * 0.19);
+          const sw = Math.round(bespokeVillainImg.naturalWidth * 0.59);
+          const sh = bespokeVillainImg.naturalHeight;
+          const dh = baseSize * 1.05;
+          const dw = dh * (sw / sh);
+          ctx.drawImage(bespokeVillainImg, sx, 0, sw, sh, -dw * 0.5, -dh, dw, dh);
+        } else if (z.type === 'catapult') {
+          const dh = baseSize * 1.12;
+          const dw = dh * (bespokeVillainImg.naturalWidth / bespokeVillainImg.naturalHeight);
+          ctx.drawImage(bespokeVillainImg, -dw * 0.5, -dh, dw, dh);
+        } else {
+          // Jumper (Broomstick Death Eater)
+          const dh = baseSize * 1.04;
+          const dw = dh * (bespokeVillainImg.naturalWidth / bespokeVillainImg.naturalHeight);
+          ctx.drawImage(bespokeVillainImg, -dw * 0.5, -dh, dw, dh);
+        }
+      } else if (z.type === 'nagini') {
         const nImg = sprites.nagini_minion;
         if (nImg && nImg.complete && nImg.naturalWidth > 0) {
           drawSpriteBottomByHeight('nagini_minion', 'nagini_minion', 0, 0, baseSize * 0.98);
@@ -7955,8 +8888,8 @@
         drawSpriteBottomByHeight(spriteKey, `villain_${archetype}_walk1`, 0, z.type === 'catapult' ? -baseSize * 0.24 : 0, baseSize * (z.type === 'catapult' ? 0.82 : 1.08));
       }
 
-      // Distinctive role helm/badge for new archetypes (Digger hard-hat, Jumper broom badge, Catapult ammo)
-      if (z.type === 'digger') {
+      // Fallback hard-hat for Digger only when bespoke art is not yet loaded
+      if (!bespokeVillainImg && z.type === 'digger') {
         ctx.fillStyle = '#f5b301';
         ctx.strokeStyle = '#5a2d0c';
         ctx.lineWidth = 1.6;
@@ -8009,6 +8942,26 @@
       }
 
       ctx.restore();
+
+      // Catapult upright Ammo Counter Badge (🔥 ×N)
+      if (z.type === 'catapult') {
+        const badgeW = 32;
+        const badgeH = 14;
+        const bx = baseSize * 0.20;
+        const by = -baseSize * 0.68 - bob * 0.5;
+        ctx.fillStyle = z.ammo > 0 ? 'rgba(64, 18, 8, 0.90)' : 'rgba(34, 24, 20, 0.72)';
+        ctx.strokeStyle = z.ammo > 0 ? '#f4c668' : '#7a6856';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(bx - badgeW * 0.5, by - badgeH * 0.5, badgeW, badgeH, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = z.ammo > 0 ? '#ffe694' : '#b8a898';
+        ctx.font = '800 9px "Be Vietnam Pro", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🔥${z.ammo}`, bx, by + 0.5);
+      }
 
       // Invader HP Bar (when damaged, or always for heavy/catapult/boss)
       if (!z.isBoss && (z.hp < z.maxHp || z.type === 'barrel' || z.type === 'catapult')) {
@@ -8878,6 +9831,9 @@
         if (state.selectedSeed || state.tool) {
           tryPlaceOrFuse(row, col);
         } else {
+          if (state.prepPending) {
+            dismissPrepCard(false, false);
+          }
           const p = state.grid[row][col] || state.shellGrid[row][col] || state.groundGrid[row][col];
           if (p) {
             const def = PLANT_DEFS[p.type];
@@ -8888,6 +9844,23 @@
         cancelSelection();
       }
     });
+
+    // Pre-Wave Scouting Card Buttons
+    if (btnPrepStart) {
+      btnPrepStart.addEventListener('click', () => {
+        dismissPrepCard(true, Boolean(getMatchingSavedRun(state.stage)));
+      });
+    }
+    if (btnPrepResume) {
+      btnPrepResume.addEventListener('click', () => {
+        const snap = getMatchingSavedRun(state.stage);
+        if (snap) {
+          resumeSavedRun(snap);
+        } else {
+          dismissPrepCard(true, false);
+        }
+      });
+    }
 
     // Header & Tool Button Listeners
     btnPrevStage.addEventListener('click', () => {
@@ -8914,7 +9887,10 @@
       sfx.toggleMute();
       syncHudAll();
     });
-    btnRestart.addEventListener('click', () => startRun(state.mode, state.stage));
+    btnRestart.addEventListener('click', () => {
+      clearActiveRun();
+      startRun(state.mode, state.stage);
+    });
     if (btnGlove) btnGlove.addEventListener('click', () => toggleTool('glove'));
     if (btnHammer) btnHammer.addEventListener('click', () => toggleTool('hammer'));
     btnPlantFood.addEventListener('click', () => toggleTool('plantfood'));
@@ -8927,16 +9903,20 @@
     });
     btnResReplay.addEventListener('click', () => {
       resultDialog.close();
+      clearActiveRun();
       startRun('adventure', state.stage);
     });
 
-    // Keyboard Shortcuts: 1–9 & 0 seeds, G Glove, H Hammer, F Tinh Hoa, Q Shovel, Space Pause, Esc cancel
+    // Keyboard Shortcuts: 1–9 & 0 seeds, G Glove, H Hammer, F Tinh Hoa, Q Shovel, Enter Start, Space Pause, Esc cancel
     window.addEventListener('keydown', (ev) => {
       if (almanacDialog.open || resultDialog.open || (odysseyDialog && odysseyDialog.open)) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
       const key = ev.key.toLowerCase();
-      if ((key >= '1' && key <= '9') || key === '0') {
+      if (key === 'enter' && state.prepPending) {
+        ev.preventDefault();
+        dismissPrepCard(true, Boolean(getMatchingSavedRun(state.stage)));
+      } else if ((key >= '1' && key <= '9') || key === '0') {
         const idx = key === '0' ? 9 : Number(key) - 1;
         const seed = BASE_SEEDS[idx];
         if (seed) {
@@ -9114,6 +10094,7 @@
 
     function setVisibilityPaused(hidden) {
       if (hidden) {
+        autosaveActiveRun();
         if (!state.ended && !state.paused) {
           state.pausedBeforeHidden = true;
           state.paused = true;
@@ -9176,7 +10157,7 @@
         if (
           !state.ended &&
           state.score === 0 &&
-          state.time < 2.5 &&
+          (state.time < 2.5 || state.prepPending) &&
           !hasAnyPlacedPlant() &&
           saveData.unlockedStage > state.stage
         ) {
@@ -9210,10 +10191,12 @@
     }
 
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) autosaveActiveRun();
       setVisibilityPaused(document.hidden);
     });
     window.addEventListener('message', handleBridgeMessage);
     window.addEventListener('pagehide', () => {
+      autosaveActiveRun();
       setVisibilityPaused(true);
       ro?.disconnect();
       window.removeEventListener('resize', handleWindowResize);

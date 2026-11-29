@@ -956,76 +956,146 @@
       50% { transform: scale(1.022); }
     }
 
-    /* Active Strategy Buttons Row (Hold + Shake) */
-    .hs-sk-tools {
+    /* 3 Limited Per-Stage Support Skills Bar (#suikaSkillsBar) */
+    .hs-sk-skills-bar {
       flex: none;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
     }
 
-    .hs-sk-tool-btn {
+    .hs-sk-skill-btn {
       position: relative;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      block-size: 48px;
-      padding: 4px 8px;
+      gap: 1.5px;
+      min-block-size: 56px;
+      min-inline-size: 0;
+      padding: 6px 3px 4px;
       border-radius: 11px;
       border: 2px solid var(--farm-brass-bright);
-      background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-dark) 100%);
+      background:
+        radial-gradient(ellipse 85% 60% at 50% 0%, rgba(255, 232, 160, 0.2), transparent 72%),
+        linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-dark) 100%);
       color: var(--hs-cream);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 800;
+      line-height: 1.1;
       cursor: pointer;
-      box-shadow: 0 3px 0 var(--hs-wood);
-      transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease;
+      box-shadow: 0 3px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
     }
 
-    .hs-sk-tool-btn:hover:not(:disabled) {
-      filter: brightness(1.08);
+    @media (prefers-reduced-motion: no-preference) {
+      .hs-sk-skill-btn {
+        transition: transform 0.12s ease, opacity 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+      }
+      .hs-sk-skill-btn.is-popping {
+        animation: suikaSkillPop 0.24s cubic-bezier(0.22, 1.35, 0.36, 1);
+      }
+      .hs-sk-well-orb.is-swap-pop {
+        animation: suikaSwapPop 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+      }
     }
 
-    .hs-sk-tool-btn:active:not(:disabled) {
+    @media (hover: hover) {
+      .hs-sk-skill-btn:hover:not([aria-disabled="true"]) {
+        filter: brightness(1.09);
+        border-color: var(--hs-gold-bright);
+      }
+    }
+
+    .hs-sk-skill-btn:active:not([aria-disabled="true"]) {
       transform: translateY(1.5px);
     }
 
-    .hs-sk-tool-btn:disabled {
+    .hs-sk-skill-btn[aria-disabled="true"] {
       background: var(--hp-disabled-bg);
       border-color: var(--hp-disabled-border);
       color: var(--hp-disabled-ink);
-      opacity: 0.86;
+      opacity: 0.72;
       cursor: not-allowed;
       box-shadow: none;
     }
 
-    .hs-sk-tool-btn:disabled .hs-sk-tool-sub {
-      color: var(--farm-brass-bright);
-      opacity: 0.92;
+    .hs-sk-skill-btn.is-cooling {
+      border-color: var(--farm-fire-mid);
+      opacity: 0.88;
     }
 
-    .hs-sk-tool-btn img {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
+    .hs-sk-skill-badge {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      min-inline-size: 18px;
+      block-size: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      border: 1.5px solid var(--farm-wood-darkest);
+      background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
+      color: var(--farm-ink-title);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 1.5px 3px rgba(24, 10, 4, 0.45);
+      pointer-events: none;
+    }
+
+    .hs-sk-skill-btn[aria-disabled="true"] .hs-sk-skill-badge {
+      background: var(--farm-wood-well);
+      border-color: var(--hp-disabled-border);
+      color: var(--hp-disabled-ink);
+    }
+
+    .hs-sk-skill-btn.is-cooling .hs-sk-skill-badge {
+      background: linear-gradient(180deg, var(--farm-fire-core) 0%, var(--farm-fire-mid) 100%);
+      border-color: var(--farm-crimson-bot);
+      color: var(--farm-ink-title);
+    }
+
+    .hs-sk-skill-ico {
+      font-size: 16px;
+      line-height: 1;
       flex: none;
     }
 
-    .hs-sk-tool-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      line-height: 1.15;
-      min-inline-size: 0;
+    .hs-sk-skill-name {
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: -0.015em;
     }
 
-    .hs-sk-tool-sub {
-      font-size: 10.5px;
+    .hs-sk-skill-key {
+      font-size: 9px;
       font-weight: 700;
       color: var(--farm-brass-bright);
       font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .hs-sk-skill-btn[aria-disabled="true"] .hs-sk-skill-key {
+      color: var(--hp-disabled-ink);
+      opacity: 0.85;
+    }
+
+    @keyframes suikaSkillPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes suikaSwapPop {
+      0% { transform: scale(0.76) rotate(-14deg); opacity: 0.65; }
+      60% { transform: scale(1.13) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
     /* Cozy Weasley Parchment Strategy Guide Card (Desktop) */
@@ -1121,9 +1191,13 @@
     }
 
     @media (forced-colors: active) {
-      .hs-sk-header, .hs-sk-evo-bar, .hs-sk-dock, .hs-sk-board-frame, .hs-sk-pill, .hs-sk-icon-btn, .hs-sk-tool-btn, .hs-sk-fever-btn {
+      .hs-sk-header, .hs-sk-evo-bar, .hs-sk-dock, .hs-sk-board-frame, .hs-sk-pill, .hs-sk-icon-btn, .hs-sk-skill-btn, .hs-sk-skill-badge, .hs-sk-fever-btn {
         border: 2px solid ButtonText;
         box-shadow: none;
+      }
+      .hs-sk-skill-btn[aria-disabled="true"] {
+        border-color: GrayText;
+        color: GrayText;
       }
       .hs-sk-mode-btn[aria-selected="true"] {
         border: 2px solid Highlight;
@@ -1397,11 +1471,27 @@
         block-size: 44px;
         font-size: 11.5px;
       }
-      .hs-sk-tool-btn {
-        block-size: 44px;
-        font-size: 11px;
+      .hs-sk-skills-bar {
+        gap: 5px;
       }
-      .hs-sk-tool-btn img { width: 20px; height: 20px; }
+      .hs-sk-skill-btn {
+        flex-direction: row;
+        gap: 4px;
+        min-block-size: max(44px, var(--target-size));
+        padding: 4px 6px;
+        font-size: 10.5px;
+      }
+      .hs-sk-skill-ico { font-size: 14px; }
+      .hs-sk-skill-key { display: none; }
+      .hs-sk-skill-badge {
+        position: static;
+        order: 3;
+        min-inline-size: 18px;
+        block-size: 18px;
+        padding: 0 4px;
+        font-size: 9.5px;
+        box-shadow: none;
+      }
     }
 
     /* Tablet Portrait (600px–840px & tall) */
@@ -1439,7 +1529,7 @@
       .hs-sk-well-orb { width: 30px; height: 30px; }
       .hs-sk-well-orb img { width: 21px; height: 21px; }
       .hs-sk-fever-btn { block-size: max(42px, var(--target-size)); }
-      .hs-sk-tool-btn { block-size: max(42px, var(--target-size)); }
+      .hs-sk-skill-btn { min-block-size: max(42px, var(--target-size)); font-size: 10px; padding: 3px 4px; }
     }
 
     /* =====================================================================
@@ -1563,13 +1653,25 @@
         font-size: 11px;
         padding: 0 7px;
       }
-      .hs-sk-tool-btn {
-        block-size: 36px;
-        font-size: 10.5px;
-        padding: 3px 6px;
-        gap: 4px;
+      .hs-sk-skills-bar {
+        gap: 3px;
       }
-      .hs-sk-tool-btn img { width: 17px; height: 17px; }
+      .hs-sk-skill-btn {
+        flex-direction: column;
+        min-block-size: 42px;
+        font-size: 9px;
+        padding: 4px 2px 3px;
+        gap: 1px;
+      }
+      .hs-sk-skill-ico { font-size: 13px; }
+      .hs-sk-skill-key { font-size: 8px; }
+      .hs-sk-skill-badge {
+        top: -4px;
+        right: -3px;
+        min-inline-size: 15px;
+        block-size: 15px;
+        font-size: 8.5px;
+      }
     }
 
     @media (max-height: 640px) and (min-width: 561px) and (max-width: 780px),
@@ -1797,9 +1899,30 @@
         block-size: 34px;
         font-size: 11px;
       }
-      body.is-embed .hs-sk-tool-btn {
-        block-size: 34px;
-        font-size: 10.5px;
+      body.is-embed .hs-sk-skills-bar {
+        gap: 3.5px;
+      }
+      body.is-embed .hs-sk-skill-btn {
+        flex-direction: column;
+        min-block-size: 46px;
+        padding: 5px 2px 3px;
+        font-size: 9px;
+        gap: 1px;
+      }
+      body.is-embed .hs-sk-skill-ico {
+        font-size: 13.5px;
+      }
+      body.is-embed .hs-sk-skill-key {
+        font-size: 8px;
+      }
+      body.is-embed .hs-sk-skill-badge {
+        position: absolute;
+        order: 0;
+        top: -4px;
+        right: -3px;
+        min-inline-size: 15px;
+        block-size: 15px;
+        font-size: 8.5px;
       }
     }
 
@@ -1869,17 +1992,27 @@
       body.is-embed .hs-sk-dock-actions {
         gap: 3px;
       }
-      body.is-embed .hs-sk-fever-btn,
-      body.is-embed .hs-sk-tool-btn {
+      body.is-embed .hs-sk-fever-btn {
         block-size: 30px;
         padding: 0 4px;
         font-size: 9.5px;
         white-space: nowrap;
         overflow: hidden;
       }
-      body.is-embed .hs-sk-tool-btn img {
-        width: 14px;
-        height: 14px;
+      body.is-embed .hs-sk-skills-bar {
+        gap: 2.5px;
+      }
+      body.is-embed .hs-sk-skill-btn {
+        min-block-size: 40px;
+        padding: 4px 1px 2px;
+        font-size: 8px;
+        border-width: 1.5px;
+      }
+      body.is-embed .hs-sk-skill-ico {
+        font-size: 12px;
+      }
+      body.is-embed .hs-sk-skill-key {
+        display: none;
       }
     }
 
@@ -2026,31 +2159,44 @@
       body.is-embed .hs-sk-well-name {
         font-size: 9.5px;
       }
-      /* Collapse bottom dock actions into ONE row: Snitch Tiến Hóa + Lắc Vại (#btnHoldWell above handles Hold/Swap!) */
+      /* Compact 2-tier mobile embed dock actions: slim Snitch Tiến Hóa bar + 3-skill bar */
       body.is-embed .hs-sk-dock-actions {
-        display: grid;
-        grid-template-columns: 1.35fr 1fr;
-        gap: 3px;
-      }
-      body.is-embed .hs-sk-tools {
-        display: contents;
-      }
-      body.is-embed #btnHold {
-        display: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2.5px;
       }
       body.is-embed .hs-sk-fever-btn {
-        block-size: 28px;
+        block-size: 26px;
         font-size: 9.5px;
-        padding: 0 5px;
+        padding: 0 6px;
       }
-      body.is-embed .hs-sk-tool-btn {
-        block-size: 28px;
+      body.is-embed .hs-sk-skills-bar {
+        gap: 3px;
+      }
+      body.is-embed .hs-sk-skill-btn {
+        flex-direction: row;
+        gap: 3px;
+        min-block-size: 30px;
+        padding: 2px 4px;
         font-size: 9.5px;
-        padding: 1px 4px;
+        border-width: 1.5px;
+        border-radius: 9px;
+        box-shadow: 0 2px 0 var(--farm-wood-darkest);
       }
-      body.is-embed .hs-sk-tool-btn img {
-        width: 14px;
-        height: 14px;
+      body.is-embed .hs-sk-skill-ico {
+        font-size: 12px;
+      }
+      body.is-embed .hs-sk-skill-key {
+        display: none;
+      }
+      body.is-embed .hs-sk-skill-badge {
+        position: static;
+        order: 3;
+        min-inline-size: 16px;
+        block-size: 16px;
+        padding: 0 3.5px;
+        font-size: 8.5px;
+        box-shadow: none;
       }
     }
   </style>
@@ -2154,7 +2300,7 @@
 
         <div class="hs-sk-dock-actions">
           <!-- Fixed-Height Super Evolution Gauge + CTA (ZERO Layout Shift) -->
-          <button id="btnFever" type="button" class="hs-sk-fever-btn" aria-disabled="true" title="Tích đầy 100% Snitch Tiến Hóa để kích hoạt 10 giây ×2 điểm, +1 Lắc Vại và Quả Snitch vạn năng! (Phím F)">
+          <button id="btnFever" type="button" class="hs-sk-fever-btn" aria-disabled="true" title="Tích đầy 100% Snitch Tiến Hóa để kích hoạt 10 giây ×2 điểm và Quả Snitch vạn năng! (Phím F)">
             <span id="uiFeverFill" class="hs-sk-fever-fill"></span>
             <span class="hs-sk-fever-left">
               <img src="../sprites/m3_sp_snitch.webp" alt="" />
@@ -2163,21 +2309,50 @@
             <span id="uiFeverPct" class="hs-sk-fever-pct">0%</span>
           </button>
 
-          <!-- Hold + Shake Strategy Buttons -->
-          <div class="hs-sk-tools">
-            <button id="btnHold" type="button" class="hs-sk-tool-btn" title="Giữ quả hiện tại hoặc đổi với quả trong túi (Phím C)">
-              <img src="../sprites/m3_boost_shuffle.webp" alt="" />
-              <span class="hs-sk-tool-col">
-                <span>Giữ / Đổi</span>
-                <span id="uiHoldStatus" class="hs-sk-tool-sub">Phím C</span>
-              </span>
+          <!-- 3 Limited Per-Stage Support Skills (Kỹ Năng Hỗ Trợ) -->
+          <div
+            id="suikaSkillsBar"
+            class="hs-sk-skills-bar"
+            role="toolbar"
+            focusgroup="toolbar wrap"
+            aria-label="Kỹ năng hỗ trợ trong màn"
+            aria-controls="gameCanvas"
+          >
+            <button
+              id="btnSkillShake"
+              type="button"
+              class="hs-sk-skill-btn"
+              aria-disabled="false"
+              title="Lắc Rương: Lắc nhẹ các quả để gỡ kẹt và kích chuỗi hợp quả (2 lần/màn · Hồi 1,5s · Phím A hoặc 1)"
+            >
+              <span id="uiSkillShakeQty" class="hs-sk-skill-badge" aria-hidden="true">2</span>
+              <span class="hs-sk-skill-ico" aria-hidden="true">🌀</span>
+              <span class="hs-sk-skill-name">Lắc Rương</span>
+              <span id="uiSkillShakeSub" class="hs-sk-skill-key">A·1</span>
             </button>
-            <button id="btnShake" type="button" class="hs-sk-tool-btn" title="Lắc vại gỡ quả kẹt và kích hoạt chuỗi hợp quả! Hồi +1 khi đạt Bắp Vàng Phép hoặc kích Snitch Tiến Hóa (Phím S)">
-              <img src="../sprites/ui_icon_hammer_wand.webp" alt="" />
-              <span class="hs-sk-tool-col">
-                <span>Lắc Vại</span>
-                <span id="uiShakeQty" class="hs-sk-tool-sub">×3 (S)</span>
-              </span>
+            <button
+              id="btnSkillSwap"
+              type="button"
+              class="hs-sk-skill-btn"
+              aria-disabled="false"
+              title="Đổi Quả: Hoán đổi ngay quả sắp thả với quả Kế Tiếp (2 lần/màn · Phím S hoặc 2)"
+            >
+              <span id="uiSkillSwapQty" class="hs-sk-skill-badge" aria-hidden="true">2</span>
+              <span class="hs-sk-skill-ico" aria-hidden="true">🔄</span>
+              <span class="hs-sk-skill-name">Đổi Quả</span>
+              <span id="uiSkillSwapSub" class="hs-sk-skill-key">S·2</span>
+            </button>
+            <button
+              id="btnSkillPopTiny"
+              type="button"
+              class="hs-sk-skill-btn"
+              aria-disabled="true"
+              title="Dọn Nhỏ: Xoá tối đa 3 quả nhỏ nhất (Bậc 1–2) đang chật rương, +40 điểm mỗi quả (1 lần/màn · Phím D hoặc 3)"
+            >
+              <span id="uiSkillPopTinyQty" class="hs-sk-skill-badge" aria-hidden="true">1</span>
+              <span class="hs-sk-skill-ico" aria-hidden="true">✨</span>
+              <span class="hs-sk-skill-name">Dọn Nhỏ</span>
+              <span id="uiSkillPopTinySub" class="hs-sk-skill-key">D·3</span>
             </button>
           </div>
         </div>
@@ -2192,8 +2367,8 @@
           <ul class="hs-sk-key-list">
             <li><span>Di chuyển / Xoay quỹ đạo</span><span class="hs-sk-kbd">Chuột · ← →</span></li>
             <li><span>Thả / Phóng quả</span><span class="hs-sk-kbd">Click · Space</span></li>
-            <li><span>Túi giữ / Lắc vại</span><span class="hs-sk-kbd">C · S</span></li>
-            <li><span>Snitch Tiến Hóa (Quả Vạn Năng)</span><span class="hs-sk-kbd">F</span></li>
+            <li><span>Lắc / Đổi / Dọn Nhỏ</span><span class="hs-sk-kbd">A·1 / S·2 / D·3</span></li>
+            <li><span>Túi Giữ / Snitch Tiến Hóa</span><span class="hs-sk-kbd">C · F</span></li>
           </ul>
           <div class="hs-sk-jackpot-note">
             Hợp 2 <strong>Bí Ngô Đại Sảnh</strong> kích <strong>SIÊU THU HOẠCH +3.000</strong> và dọn trống Vại Gỗ!
@@ -2428,7 +2603,13 @@
     const WILDCARD_BASE_R = 26;
     const JACKPOT_SCORE = 3000;
     const PLANET_SCALE = 0.72;
-    const MAX_SHAKES = 5;
+    const STAGE_SKILL_LIMITS = {
+      shake: 2,
+      swap: 2,
+      popTiny: 1,
+    };
+    const SHAKE_SKILL_COOLDOWN = 1.5;
+    const POP_TINY_BONUS_PER_FRUIT = 40;
     const OVERFLOW_LIMIT = 5.0;
     const DROP_COOLDOWN = 0.38;
     const FEVER_DURATION = 10.0;
@@ -2847,6 +3028,57 @@
       osc.stop(now + 0.21);
     }
 
+    function playSwapSkillSfx() {
+      const ctx = ensureAudio();
+      const foleyPlayed = window.HSFoley?.play?.('click', {
+        gain: 0.34,
+        rate: 1.24,
+        jitter: 0.02,
+      });
+      if (!ctx || !masterOut) return;
+      const synthMix = foleyPlayed ? 0.65 : 1.0;
+      const now = ctx.currentTime;
+      [523.25, 783.99, 1046.5].forEach((f, i) => {
+        const t = now + i * 0.042;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i === 2 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime((i === 2 ? 0.14 : 0.17) * synthMix, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.16);
+      });
+    }
+
+    function playPopTinySfx(count = 1) {
+      const ctx = ensureAudio();
+      const foleyPlayed = window.HSFoley?.play?.('fruit_merge_juicy', {
+        gain: 0.42,
+        rate: 1.32,
+        jitter: 0.03,
+      });
+      if (!ctx || !masterOut) return;
+      const synthMix = foleyPlayed ? 0.62 : 1.0;
+      const now = ctx.currentTime;
+      const notes = [587.33, 783.99, 1046.5, 1318.51];
+      const total = Math.max(1, Math.min(notes.length, count + 1));
+      for (let i = 0; i < total; i++) {
+        const t = now + i * 0.052;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[i] * 0.9, t);
+        osc.frequency.exponentialRampToValueAtTime(notes[i], t + 0.025);
+        g.gain.setValueAtTime(0.18 * synthMix, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.22);
+      }
+    }
+
     function playFeverSfx() {
       const ctx = ensureAudio();
       const foleyPlayed = window.HSFoley?.play?.('talisman_blast', {
@@ -2952,10 +3184,16 @@
     const uiFeverLabel = document.getElementById('uiFeverLabel');
     const uiFeverPct = document.getElementById('uiFeverPct');
 
-    const btnHold = document.getElementById('btnHold');
-    const uiHoldStatus = document.getElementById('uiHoldStatus');
-    const btnShake = document.getElementById('btnShake');
-    const uiShakeQty = document.getElementById('uiShakeQty');
+    const suikaSkillsBar = document.getElementById('suikaSkillsBar');
+    const btnSkillShake = document.getElementById('btnSkillShake');
+    const uiSkillShakeQty = document.getElementById('uiSkillShakeQty');
+    const uiSkillShakeSub = document.getElementById('uiSkillShakeSub');
+    const btnSkillSwap = document.getElementById('btnSkillSwap');
+    const uiSkillSwapQty = document.getElementById('uiSkillSwapQty');
+    const uiSkillSwapSub = document.getElementById('uiSkillSwapSub');
+    const btnSkillPopTiny = document.getElementById('btnSkillPopTiny');
+    const uiSkillPopTinyQty = document.getElementById('uiSkillPopTinyQty');
+    const uiSkillPopTinySub = document.getElementById('uiSkillPopTinySub');
     const uiModeTip = document.getElementById('uiModeTip');
 
     const gameOverDialog = document.getElementById('gameOverDialog');
@@ -3069,10 +3307,18 @@
       pointerActive: false,
       keys: { left: false, right: false },
 
-      // Active Strategy Tools
-      shakes: 3,
-      shakeCooldown: 0,
+      // Active Per-Stage Support Skills & Fever
+      skills: {
+        shake: STAGE_SKILL_LIMITS.shake,
+        swap: STAGE_SKILL_LIMITS.swap,
+        popTiny: STAGE_SKILL_LIMITS.popTiny,
+        shakeCooldown: 0,
+      },
       shakeDir: 1,
+      readyPopScale: 1,
+      readyPopVel: 0,
+      jarWobbleTime: 0,
+      jarWobbleDir: 1,
       feverGauge: 0,     // 0..100
       feverActive: false,
       feverTimer: 0,
@@ -3437,9 +3683,15 @@
       state.dropCooldown = 0;
       bgmFestivalHold = 0;
 
-      state.shakes = 3;
-      state.shakeCooldown = 0;
+      state.skills.shake = STAGE_SKILL_LIMITS.shake;
+      state.skills.swap = STAGE_SKILL_LIMITS.swap;
+      state.skills.popTiny = STAGE_SKILL_LIMITS.popTiny;
+      state.skills.shakeCooldown = 0;
       state.shakeDir = 1;
+      state.readyPopScale = 1;
+      state.readyPopVel = 0;
+      state.jarWobbleTime = 0;
+      state.jarWobbleDir = 1;
       state.feverGauge = 0;
       state.feverActive = false;
       state.feverTimer = 0;
@@ -3546,27 +3798,116 @@
       showBanner(`Đã đổi sang ${getTierLabel(state.currentTier)}!`, 1.4);
     }
 
-    function triggerShake() {
-      if (state.status !== 'playing' || state.shakes <= 0 || state.shakeCooldown > 0 || state.bodies.length === 0) return;
+    function triggerSkillPopUi(btnEl) {
+      if (!btnEl || reducedMotion) return;
+      btnEl.classList.remove('is-popping');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('is-popping');
+      setTimeout(() => btnEl.classList.remove('is-popping'), 260);
+    }
+
+    function triggerNextOrbPopUi() {
+      if (!uiNextOrb || reducedMotion) return;
+      uiNextOrb.classList.remove('is-swap-pop');
+      void uiNextOrb.offsetWidth;
+      uiNextOrb.classList.add('is-swap-pop');
+      setTimeout(() => uiNextOrb.classList.remove('is-swap-pop'), 300);
+    }
+
+    function spawnShakePuffs(dir) {
+      const count = reducedMotion ? 6 : 16;
+      if (state.mode === 'classic') {
+        const w = CLASSIC_WORLD;
+        // Side wall & hay floor dust puffs
+        for (let i = 0; i < count; i++) {
+          const fromSide = i < count * 0.5;
+          const px = fromSide
+            ? (dir > 0 ? w.boxLeft + 8 + Math.random() * 24 : w.boxRight - 8 - Math.random() * 24)
+            : (w.boxLeft + 24 + Math.random() * (w.boxRight - w.boxLeft - 48));
+          const py = fromSide
+            ? (w.boxTop + 120 + Math.random() * (w.boxBottom - w.boxTop - 150))
+            : (w.boxBottom - 8 - Math.random() * 24);
+          state.particles.push({
+            x: px,
+            y: py,
+            vx: dir * (45 + Math.random() * 85) + (Math.random() - 0.5) * 40,
+            vy: -(45 + Math.random() * 85),
+            size: 3.4 + Math.random() * 4.2,
+            color: i % 2 === 0 ? '#fff6dc' : '#f4c668',
+            life: 0.36 + Math.random() * 0.28,
+            maxLife: 0.64,
+            star: i % 4 === 0,
+          });
+        }
+        // Subtle puffs around up to 6 active fruits in the jar
+        const sample = state.bodies.filter((b) => !b.merged).slice(0, 6);
+        for (const b of sample) {
+          spawnMergeParticles(b.x, b.y + b.r * 0.35, '#fff6dc', '#f4c668', 3, 0.45);
+        }
+      } else {
+        const w = PLANET_WORLD;
+        spawnMergeParticles(w.cx, w.cy, '#fff6dc', '#f4c668', count, 0.85);
+      }
+    }
+
+    function getTinyPopCandidates() {
+      const list = state.bodies.filter((b) => !b.merged && (b.tier === 0 || b.tier === 1));
+      if (state.mode === 'classic') {
+        // Lowest tier first, then highest in jar (closest to danger line)
+        list.sort((a, b) => (a.tier - b.tier) || (a.y - b.y));
+      } else {
+        const w = PLANET_WORLD;
+        list.sort((a, b) => {
+          if (a.tier !== b.tier) return a.tier - b.tier;
+          const da = Math.hypot(a.x - w.cx, a.y - w.cy);
+          const db = Math.hypot(b.x - w.cx, b.y - w.cy);
+          return db - da;
+        });
+      }
+      return list;
+    }
+
+    function triggerSkillShake() {
+      if (state.status !== 'playing' || gameOverDialog.open) return;
+      if (state.skills.shake <= 0) {
+        showBanner('Hết lượt Lắc Rương trong màn này!', 1.5);
+        return;
+      }
+      if (state.skills.shakeCooldown > 0) {
+        showBanner(`Lắc Rương đang hồi (${state.skills.shakeCooldown.toFixed(1)}s)...`, 1.1);
+        return;
+      }
+      const activeBodies = state.bodies.filter((b) => !b.merged);
+      if (activeBodies.length === 0) {
+        showBanner('Rương đang trống, hãy thả quả trước khi lắc!', 1.4);
+        return;
+      }
       ensureAudio();
-      state.shakes--;
-      state.shakeCooldown = 0.65;
+
+      state.skills.shake--;
+      state.skills.shakeCooldown = SHAKE_SKILL_COOLDOWN;
       state.shakeDir *= -1;
       const dir = state.shakeDir;
 
       if (state.mode === 'classic') {
-        for (const b of state.bodies) {
-          const massFactor = Math.max(0.58, 1.12 - b.r / 150);
-          b.vx += dir * (135 + Math.random() * 115) * massFactor;
-          b.vy -= (185 + Math.random() * 145) * massFactor;
-          b.omega += dir * (2.6 + Math.random() * 3.0);
+        for (const b of activeBodies) {
+          const massFactor = Math.max(0.56, 1.08 - b.r / 155);
+          // Lively gentle multi-directional impulse so jammed fruits settle & trigger chain merges
+          const swayDir = Math.random() < 0.72 ? dir : -dir;
+          const sway = swayDir * (78 + Math.random() * 92);
+          const topSafety = b.y < CLASSIC_WORLD.dangerY + 95 ? 0.52 : 1.0;
+          const lift = -(122 + Math.random() * 96) * topSafety;
+          b.vx += sway * massFactor;
+          b.vy += lift * massFactor;
+          b.omega += (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 2.8);
+          triggerBodySquash(b, 0.11, sway, lift);
         }
-        state.crateJoltX = dir * 15;
-        state.crateJoltY = -9;
-        state.crateJoltRot = dir * 0.032;
+        state.crateJoltX = dir * 10;
+        state.crateJoltY = -6;
+        state.crateJoltRot = dir * 0.022;
       } else {
         const w = PLANET_WORLD;
-        for (const b of state.bodies) {
+        for (const b of activeBodies) {
           const dx = b.x - w.cx;
           const dy = b.y - w.cy;
           const dist = Math.hypot(dx, dy) || 1;
@@ -3574,19 +3915,103 @@
           const ny = dy / dist;
           const tx = -ny * dir;
           const ty = nx * dir;
-          const massFactor = Math.max(0.62, 1.12 - b.r / 110);
-          // Tangential orbital swirl + inward squeeze to spark chain merges!
-          b.vx += (tx * (195 + Math.random() * 90) - nx * (65 + Math.random() * 45)) * massFactor;
-          b.vy += (ty * (195 + Math.random() * 90) - ny * (65 + Math.random() * 45)) * massFactor;
-          b.omega += dir * (3.2 + Math.random() * 2.5);
+          const massFactor = Math.max(0.6, 1.1 - b.r / 115);
+          const swirlSign = Math.random() < 0.78 ? 1 : -0.45;
+          b.vx += (tx * swirlSign * (165 + Math.random() * 80) - nx * (58 + Math.random() * 42)) * massFactor;
+          b.vy += (ty * swirlSign * (165 + Math.random() * 80) - ny * (58 + Math.random() * 42)) * massFactor;
+          b.omega += dir * (2.6 + Math.random() * 2.4);
+          triggerBodySquash(b, 0.1, tx, ty);
         }
-        state.crateJoltRot = dir * 0.065;
+        state.crateJoltRot = dir * 0.05;
       }
 
-      state.screenShake = reducedMotion ? 0 : 9;
+      state.jarWobbleTime = 0.55;
+      state.jarWobbleDir = dir;
+      state.screenShake = reducedMotion ? 0 : 6.5;
+      spawnShakePuffs(dir);
       playShakeSfx();
+      triggerSkillPopUi(btnSkillShake);
       syncHudDOM(false);
-      showBanner('Lắc mạnh! Các quả đang dồn lại hợp chuỗi!', 1.5);
+      showBanner('🌀 Lắc Rương! Các quả đang dồn lại kích chuỗi hợp quả!', 1.6);
+    }
+
+    function triggerSkillSwap() {
+      if (state.status !== 'playing' || gameOverDialog.open) return;
+      if (state.skills.swap <= 0) {
+        showBanner('Hết lượt Đổi Quả trong màn này!', 1.5);
+        return;
+      }
+      if (state.currentTier === state.nextTier) {
+        showBanner('Quả sắp thả và Kế Tiếp đang giống nhau — chưa tốn lượt!', 1.5);
+        return;
+      }
+      ensureAudio();
+
+      state.skills.swap--;
+      const prevCurrent = state.currentTier;
+      state.currentTier = state.nextTier;
+      state.nextTier = prevCurrent;
+
+      let sx, sy;
+      if (state.mode === 'classic') {
+        state.aimX = clampAimX(state.aimX, state.currentTier);
+        sx = state.aimX;
+        sy = CLASSIC_WORLD.spawnY;
+      } else {
+        const w = PLANET_WORLD;
+        sx = w.cx + Math.cos(state.aimAngle) * w.orbitR;
+        sy = w.cy + Math.sin(state.aimAngle) * w.orbitR;
+      }
+
+      const newR = getRadiusForTier(state.currentTier);
+      const col = state.currentTier === WILDCARD_TIER ? '#fff6a6' : (TIERS[state.currentTier]?.orbTop || '#ffe694');
+      state.readyPopScale = reducedMotion ? 1 : 0.56;
+      state.readyPopVel = reducedMotion ? 0 : 7.6;
+      spawnShockwave(sx, sy, newR * 2.05, '#ffe484');
+      spawnMergeParticles(sx, sy, '#fff6a6', col, 12, 0.72);
+
+      playSwapSkillSfx();
+      triggerSkillPopUi(btnSkillSwap);
+      triggerNextOrbPopUi();
+      syncHudDOM(false);
+      showBanner(`🔄 Đổi Quả! Sẵn sàng thả ${getTierLabel(state.currentTier)}!`, 1.5);
+    }
+
+    function triggerSkillPopTiny() {
+      if (state.status !== 'playing' || gameOverDialog.open) return;
+      if (state.skills.popTiny <= 0) {
+        showBanner('Hết lượt Dọn Nhỏ trong màn này!', 1.5);
+        return;
+      }
+      const candidates = getTinyPopCandidates();
+      if (candidates.length === 0) {
+        showBanner('Chưa có quả nhỏ (Bậc 1–2) trong rương để dọn!', 1.6);
+        return;
+      }
+      ensureAudio();
+
+      const targets = candidates.slice(0, 3);
+      state.skills.popTiny--;
+
+      for (const b of targets) {
+        b.merged = true;
+        const def = TIERS[b.tier];
+        spawnMergeParticles(b.x, b.y, '#fff6a6', def.orbTop, 18, 1.12);
+        spawnShockwave(b.x, b.y, b.r * 2.55, '#ffe484');
+        spawnPopup(b.x, b.y - 6, `+${POP_TINY_BONUS_PER_FRUIT} ✨`, '#fff6a6', 16);
+        applyMergeShockwave(b.x, b.y, b.r * 1.45, 32);
+      }
+      state.bodies = state.bodies.filter((b) => !b.merged);
+      state.screenShake = reducedMotion ? 0 : Math.max(state.screenShake, 4.2);
+
+      const bonus = targets.length * POP_TINY_BONUS_PER_FRUIT;
+      addScore(bonus, -1, false);
+      playPopTinySfx(targets.length);
+      triggerSkillPopUi(btnSkillPopTiny);
+      syncHudDOM(false);
+      if (state.status === 'playing') {
+        showBanner(`✨ Dọn Nhỏ! Đã xoá ${targets.length} quả nhỏ (+${bonus} điểm)!`, 2.0);
+      }
     }
 
     function triggerFever() {
@@ -3596,9 +4021,6 @@
       state.feverActive = true;
       state.feverTimer = FEVER_DURATION;
       state.feverGauge = 100;
-      if (state.shakes < MAX_SHAKES) {
-        state.shakes++;
-      }
 
       // Preserve current planned fruit into Next, load glowing Wildcard Snitch Orb immediately!
       if (state.currentTier !== WILDCARD_TIER) {
@@ -3612,7 +4034,7 @@
       triggerFestivalBgmSurge(FEVER_DURATION + 3.0);
       playFeverSfx();
       syncHudDOM(false);
-      showBanner('SIÊU TIẾN HÓA 10s! ×2 Điểm · +1 Lắc Thùng · Quả Cầu Vồng sẵn sàng!', 2.8);
+      showBanner('SIÊU TIẾN HÓA 10s! ×2 Điểm · Quả Cầu Vồng sẵn sàng!', 2.8);
     }
 
     function applyMollyUpgradeOrbBoost() {
@@ -3863,7 +4285,6 @@
         state.jackpots++;
         const pts = Math.round(JACKPOT_SCORE * feverMult);
         addScore(pts, 10, false);
-        if (state.shakes < MAX_SHAKES) state.shakes++;
         if (!state.feverActive) {
           state.feverGauge = Math.min(100, state.feverGauge + 45);
         }
@@ -3875,7 +4296,7 @@
         state.hitStopTimer = reducedMotion ? 0 : 0.055;
         state.screenShake = reducedMotion ? 0 : 12;
         playJackpotSfx();
-        showBanner(`SIÊU THU HOẠCH +${pts.toLocaleString('vi-VN')}! Giải phóng không gian & +1 Lắc Thùng!`, 3.0);
+        showBanner(`SIÊU THU HOẠCH +${pts.toLocaleString('vi-VN')}! Giải phóng không gian Vại Gỗ!`, 3.0);
         triggerComboPop();
         syncHudDOM(false);
         return;
@@ -3910,12 +4331,6 @@
           triggerFestivalBgmSurge(12.0);
           showBanner('CHÚC MỪNG! Đạt BÍ NGÔ ĐẠI SẢNH — Hợp 2 quả để nổ SIÊU THU HOẠCH!', 3.2);
         }
-      }
-
-      // Replenish +1 Shake on Tier 9+ creation (Bắp Vàng Phép idx 8, Bắp Cải idx 9, Bí Ngô idx 10)
-      if (newTier >= 8 && state.shakes < MAX_SHAKES) {
-        state.shakes++;
-        spawnPopup(pos.x, pos.y - newR - 22, '+1 Lắc Thùng!', '#e7f9d4', 14);
       }
 
       // Score & Fever Gauge charge
@@ -4279,7 +4694,7 @@
       btnDlgReplay.textContent = `Thử Lại Màn ${state.stage}`;
       btnDlgReplay.value = 'replay';
 
-      dlgNote.textContent = `Mục tiêu Màn ${state.stage}: ghép ${Math.min(state.targetCreated, state.stageGoalCount)}/${state.stageGoalCount} ${targetDef.name} & đạt ${state.score.toLocaleString('vi-VN')}/${state.stageGoalScore.toLocaleString('vi-VN')} điểm. Dùng Lắc Vại (S) & Túi Giữ (C) để giữ khoảng trống!`;
+      dlgNote.textContent = `Mục tiêu Màn ${state.stage}: ghép ${Math.min(state.targetCreated, state.stageGoalCount)}/${state.stageGoalCount} ${targetDef.name} & đạt ${state.score.toLocaleString('vi-VN')}/${state.stageGoalScore.toLocaleString('vi-VN')} điểm. Dùng Lắc Rương (A/1), Đổi Quả (S/2), Dọn Nhỏ (D/3) & Túi Giữ (C) để giữ khoảng trống!`;
 
       syncHudDOM(true);
       if (!gameOverDialog.open) {
@@ -4288,23 +4703,33 @@
     }
 
     // =========================================================================
-    // 10. RAY-CAST AIM PREVIEW (Exact Landing Point + Wall-Bounce & Roll Hint!)
+    // 10. SMART BOUNCE PREVIEW AIM LINE (Raycast + Ghost Ring + Deflection Arrow)
     // =========================================================================
     function computeClassicLandingInfo(x, r) {
       let landY = CLASSIC_WORLD.boxBottom - r;
       let hitBody = null;
       for (const b of state.bodies) {
+        if (b.merged) continue;
         const dx = Math.abs(b.x - x);
         const sumR = b.r + r;
         if (dx < sumR) {
           const hitY = b.y - Math.sqrt(sumR * sumR - dx * dx);
-          if (hitY > CLASSIC_WORLD.spawnY && hitY < landY) {
-            landY = hitY;
+          if (hitY >= CLASSIC_WORLD.spawnY - r * 0.5 && hitY < landY) {
+            landY = Math.max(CLASSIC_WORLD.spawnY, hitY);
             hitBody = b;
           }
         }
       }
-      return { landY, hitBody };
+      let contactX = x;
+      let contactY = CLASSIC_WORLD.boxBottom;
+      if (hitBody) {
+        const dx = x - hitBody.x;
+        const dy = landY - hitBody.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        contactX = hitBody.x + (dx / dist) * hitBody.r;
+        contactY = hitBody.y + (dy / dist) * hitBody.r;
+      }
+      return { hitX: x, hitY: landY, landY, hitBody, contactX, contactY };
     }
 
     function computePlanetImpactPoint(angle, r) {
@@ -4314,8 +4739,10 @@
       const dx = -Math.cos(angle);
       const dy = -Math.sin(angle);
       let bestT = w.orbitR; // lands at center (cx, cy) if unobstructed
+      let hitBody = null;
 
       for (const b of state.bodies) {
+        if (b.merged) continue;
         const fx = ox - b.x;
         const fy = oy - b.y;
         const sumR = b.r + r;
@@ -4326,15 +4753,43 @@
           const t = -proj - Math.sqrt(disc);
           if (t > 4 && t < bestT) {
             bestT = t;
+            hitBody = b;
           }
         }
       }
-      return {
-        ox,
-        oy,
-        tx: ox + dx * bestT,
-        ty: oy + dy * bestT,
-      };
+      const tx = ox + dx * bestT;
+      const ty = oy + dy * bestT;
+      let contactX = tx;
+      let contactY = ty;
+      if (hitBody) {
+        const cx = tx - hitBody.x;
+        const cy = ty - hitBody.y;
+        const dist = Math.hypot(cx, cy) || 1;
+        contactX = hitBody.x + (cx / dist) * hitBody.r;
+        contactY = hitBody.y + (cy / dist) * hitBody.r;
+      }
+      return { ox, oy, tx, ty, hitBody, contactX, contactY };
+    }
+
+    function drawArrowhead(tipX, tipY, angle, size, fillStyle, strokeStyle) {
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.56);
+      ctx.lineTo(-size * 0.72, 0);
+      ctx.lineTo(-size, size * 0.56);
+      ctx.closePath();
+      if (strokeStyle) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
     }
 
     // =========================================================================
@@ -4720,11 +5175,11 @@
       ctx.fillText('✦ VẠCH TRÀN', w.boxRight - 52, w.dangerY - 10.5);
       ctx.restore();
 
-      // Aiming golden Lumos guide thread, drop-width corridor & Wall-Edge Clearance Indicator!
+      // Smart Bounce Preview Aim Line (Tia Ngắm Dội Bật) + Wall-Edge Clearance Indicator
       if (state.status === 'playing') {
         const aimX = clampAimX(state.aimX, state.currentTier);
         const readyR = getRadiusForTier(state.currentTier, 'classic');
-        const { landY, hitBody } = computeClassicLandingInfo(aimX, readyR);
+        const { hitX, hitY, landY, hitBody, contactX, contactY } = computeClassicLandingInfo(aimX, readyR);
         const leftEdgeX = aimX - readyR;
         const rightEdgeX = aimX + readyR;
         const leftGap = Math.max(0, leftEdgeX - w.boxLeft);
@@ -4732,19 +5187,24 @@
         const nearLeftWall = leftGap <= 16;
         const nearRightWall = rightGap <= 16;
         const isWild = state.currentTier === WILDCARD_TIER;
+        const isMergeMatch = Boolean(
+          hitBody && (hitBody.tier === state.currentTier || isWild || hitBody.tier === WILDCARD_TIER)
+        );
         const tierColor = isWild ? '#fff6a6' : (TIERS[state.currentTier]?.orbMid || '#c98a2c');
+        const dashFlow = reducedMotion ? 0 : -(state.simTime * 28);
+        const beamStartY = w.spawnY + readyR * 0.82;
 
         ctx.save();
         // 1. Subtle drop-diameter corridor envelope (shows exact orb clearance past walls & orbs)
         const corrGrad = ctx.createLinearGradient(0, w.spawnY + readyR, 0, landY);
-        corrGrad.addColorStop(0, isWild ? 'rgba(255, 246, 166, 0.14)' : 'rgba(244, 198, 104, 0.10)');
-        corrGrad.addColorStop(1, isWild ? 'rgba(255, 246, 166, 0.04)' : 'rgba(148, 92, 32, 0.04)');
+        corrGrad.addColorStop(0, isMergeMatch ? 'rgba(255, 244, 152, 0.18)' : 'rgba(244, 198, 104, 0.11)');
+        corrGrad.addColorStop(1, isMergeMatch ? 'rgba(255, 224, 102, 0.06)' : 'rgba(148, 92, 32, 0.04)');
         ctx.fillStyle = corrGrad;
         ctx.fillRect(leftEdgeX, w.spawnY + readyR * 0.4, readyR * 2, Math.max(0, landY - (w.spawnY + readyR * 0.4)));
 
-        // Twin vertical tangent edges showing exact drop radius!
-        ctx.strokeStyle = isWild ? 'rgba(255, 246, 166, 0.38)' : 'rgba(148, 92, 32, 0.28)';
-        ctx.lineWidth = 1.25;
+        // Twin vertical tangent edges showing exact drop radius
+        ctx.strokeStyle = isWild ? 'rgba(255, 246, 166, 0.34)' : 'rgba(148, 92, 32, 0.24)';
+        ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
         ctx.moveTo(leftEdgeX, w.spawnY + readyR * 0.65);
@@ -4753,36 +5213,76 @@
         ctx.lineTo(rightEdgeX, landY);
         ctx.stroke();
 
-        // 2. Center Lumos drop beam
-        ctx.strokeStyle = isWild ? 'rgba(255, 246, 166, 0.92)' : 'rgba(132, 76, 22, 0.78)';
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(aimX, w.spawnY + readyR * 0.85);
-        ctx.lineTo(aimX, landY);
-        ctx.stroke();
+        // 2. Crisp glowing dashed trajectory line straight down to predicted landing point (hitX, hitY)
+        if (hitY > beamStartY + 2) {
+          ctx.lineCap = 'round';
+          // Soft luminous outer halo
+          ctx.setLineDash([]);
+          ctx.strokeStyle = isMergeMatch
+            ? 'rgba(255, 242, 148, 0.48)'
+            : 'rgba(255, 236, 166, 0.36)';
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.moveTo(hitX, beamStartY);
+          ctx.lineTo(hitX, hitY);
+          ctx.stroke();
 
-        // 3. Translucent landing footprint & radius caliper ticks
+          // High-contrast glowing dashed core beam
+          ctx.strokeStyle = isMergeMatch
+            ? 'rgba(255, 248, 192, 0.96)'
+            : (isWild ? 'rgba(255, 246, 166, 0.95)' : 'rgba(120, 62, 16, 0.84)');
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([7, 5]);
+          ctx.lineDashOffset = dashFlow;
+          ctx.beginPath();
+          ctx.moveTo(hitX, beamStartY);
+          ctx.lineTo(hitX, hitY);
+          ctx.stroke();
+          ctx.lineDashOffset = 0;
+        }
+
+        // 3. Soft translucent landing ghost ring of radius currentRadius + exact contact reticle
         ctx.setLineDash([]);
-        ctx.fillStyle = isWild ? 'rgba(255, 246, 166, 0.16)' : 'rgba(244, 198, 104, 0.14)';
+        const ghostGrad = ctx.createRadialGradient(hitX, hitY, readyR * 0.12, hitX, hitY, readyR);
+        ghostGrad.addColorStop(0, isMergeMatch ? 'rgba(255, 248, 180, 0.32)' : 'rgba(255, 244, 200, 0.22)');
+        ghostGrad.addColorStop(1, isMergeMatch ? 'rgba(245, 179, 1, 0.14)' : 'rgba(244, 198, 104, 0.08)');
+        ctx.fillStyle = ghostGrad;
         ctx.beginPath();
-        ctx.arc(aimX, landY, readyR, 0, Math.PI * 2);
+        ctx.arc(hitX, hitY, readyR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = isWild ? 'rgba(245, 179, 1, 0.78)' : 'rgba(132, 76, 22, 0.56)';
-        ctx.lineWidth = 2;
+        // Outer soft luminous rim + crisp ring
+        ctx.strokeStyle = isMergeMatch ? 'rgba(255, 246, 166, 0.86)' : 'rgba(255, 240, 176, 0.56)';
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(aimX, landY, readyR, 0, Math.PI * 2);
+        ctx.arc(hitX, hitY, readyR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = isMergeMatch ? '#f5b301' : 'rgba(132, 76, 22, 0.72)';
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash(isMergeMatch ? [] : [5, 4]);
+        ctx.beginPath();
+        ctx.arc(hitX, hitY, readyR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing contact pip on the exact tangent contact point (contactX, contactY)
+        ctx.fillStyle = isMergeMatch ? '#fff6a6' : '#ffe694';
+        ctx.strokeStyle = 'rgba(74, 34, 10, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(contactX, contactY, isMergeMatch ? 4.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
 
         // Caliper radius ticks at left/right equator of landing circle
         ctx.strokeStyle = tierColor;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.1;
         ctx.beginPath();
-        ctx.moveTo(leftEdgeX - 3, landY);
-        ctx.lineTo(leftEdgeX + 4, landY);
-        ctx.moveTo(rightEdgeX - 4, landY);
-        ctx.lineTo(rightEdgeX + 3, landY);
+        ctx.moveTo(leftEdgeX - 3, hitY);
+        ctx.lineTo(leftEdgeX + 4, hitY);
+        ctx.moveTo(rightEdgeX - 4, hitY);
+        ctx.lineTo(rightEdgeX + 3, hitY);
         ctx.stroke();
 
         // 4. Wall-Edge Clearance & Contact Indicator (glows warmly when hugging left or right wall!)
@@ -4794,8 +5294,7 @@
           const contactStrength = Math.max(0.35, 1 - gap / 16);
           const pulse = 0.75 + 0.25 * Math.sin(state.simTime * 10);
 
-          // Glowing vertical wall-contact guide bar along touched barrel wall
-          const wallBar = ctx.createLinearGradient(wallX, w.boxTop, wallX, Math.min(w.boxBottom, landY + readyR));
+          const wallBar = ctx.createLinearGradient(wallX, w.boxTop, wallX, Math.min(w.boxBottom, hitY + readyR));
           wallBar.addColorStop(0, `rgba(255, 230, 148, ${0.18 * contactStrength})`);
           wallBar.addColorStop(0.75, `rgba(255, 178, 44, ${0.72 * contactStrength * pulse})`);
           wallBar.addColorStop(1, `rgba(255, 246, 166, ${0.9 * contactStrength * pulse})`);
@@ -4803,50 +5302,100 @@
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(wallX + inward * 2, w.boxTop + 4);
-          ctx.lineTo(wallX + inward * 2, Math.min(w.boxBottom - 4, landY + readyR * 0.9));
+          ctx.lineTo(wallX + inward * 2, Math.min(w.boxBottom - 4, hitY + readyR * 0.9));
           ctx.stroke();
 
-          // Cushion contact arc & subtle inward wall-bounce chevron at landing height
           ctx.strokeStyle = `rgba(255, 240, 168, ${0.92 * contactStrength})`;
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.arc(aimX, landY, readyR + 2.5, isLeft ? Math.PI * 0.72 : -Math.PI * 0.28, isLeft ? Math.PI * 1.28 : Math.PI * 0.28);
+          ctx.arc(hitX, hitY, readyR + 2.5, isLeft ? Math.PI * 0.72 : -Math.PI * 0.28, isLeft ? Math.PI * 1.28 : Math.PI * 0.28);
           ctx.stroke();
 
           const chevX = wallX + inward * (gap + 9);
           ctx.fillStyle = `rgba(255, 230, 128, ${0.88 * contactStrength})`;
           ctx.beginPath();
-          ctx.moveTo(chevX + inward * 7, landY);
-          ctx.lineTo(chevX, landY - 5);
-          ctx.lineTo(chevX, landY + 5);
+          ctx.moveTo(chevX + inward * 7, hitY);
+          ctx.lineTo(chevX, hitY - 5);
+          ctx.lineTo(chevX, hitY + 5);
           ctx.closePath();
           ctx.fill();
         }
 
-        // 5. Predicted roll / wall-bounce deflection hint when landing off-center onto an orb
-        if (hitBody && Math.abs(aimX - hitBody.x) > 3.5) {
-          const rollDir = aimX < hitBody.x ? -1 : 1;
-          const rollSpan = Math.min(readyR * 0.95 + 16, 44);
-          const endX = aimX + rollDir * rollSpan;
-          const endY = Math.min(w.boxBottom - readyR * 0.4, landY + rollSpan * 0.52);
-          ctx.strokeStyle = 'rgba(255, 224, 122, 0.78)';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(aimX, landY);
-          if (endX - readyR < w.boxLeft || endX + readyR > w.boxRight) {
-            // Reflect cleanly off barrel wall to preview wall-bounce!
+        // 5. Smart Curved Deflection / Bounce Arrow when hitting another fruit off-center
+        if (hitBody && !isMergeMatch && Math.abs(hitX - hitBody.x) > 3.0) {
+          const sumR = hitBody.r + readyR;
+          const nx = (hitX - hitBody.x) / (sumR || 1);
+          const ny = (hitY - hitBody.y) / (sumR || 1);
+          const rollDir = nx < 0 ? -1 : 1;
+          // Downhill surface tangent vector along hitBody
+          const tanX = rollDir > 0 ? -ny : ny;
+          const tanY = rollDir > 0 ? nx : -nx;
+          const steepness = Math.min(1, Math.abs(nx) * 1.45);
+          const rollSpan = Math.min(46, Math.max(24, readyR * 0.88 + 14)) * (0.68 + 0.32 * steepness);
+
+          const cpx = hitX + tanX * rollSpan * 0.58;
+          const cpy = hitY + tanY * rollSpan * 0.42;
+          const endX = hitX + tanX * rollSpan;
+          const endY = Math.min(w.boxBottom - readyR * 0.35, hitY + tanY * rollSpan + rollSpan * 0.32);
+
+          const hitsWall = endX < w.boxLeft + readyR || endX > w.boxRight - readyR;
+          let tipX = endX;
+          let tipY = endY;
+          let tipAngle = Math.atan2(endY - cpy, endX - cpx);
+
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (hitsWall) {
             const wallHitX = rollDir < 0 ? w.boxLeft + readyR : w.boxRight - readyR;
-            const frac = Math.max(0.15, Math.min(0.85, Math.abs((wallHitX - aimX) / (endX - aimX || 1))));
-            const wallHitY = landY + (endY - landY) * frac;
-            const bounceX = wallHitX - rollDir * rollSpan * (1 - frac) * 0.65;
+            const frac = Math.max(0.18, Math.min(0.84, Math.abs((wallHitX - hitX) / ((endX - hitX) || 1))));
+            const wallHitY = hitY + (endY - hitY) * frac;
+            const bounceSpan = Math.max(14, rollSpan * (1 - frac) * 0.78);
+            tipX = wallHitX - rollDir * bounceSpan;
+            tipY = Math.min(w.boxBottom - readyR * 0.35, wallHitY + bounceSpan * 0.55);
+            tipAngle = Math.atan2(tipY - wallHitY, tipX - wallHitX);
+
+            // Contrast halo + crisp dashed deflection bounce path
+            ctx.strokeStyle = 'rgba(56, 26, 8, 0.52)';
+            ctx.lineWidth = 4.6;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(hitX, hitY);
             ctx.lineTo(wallHitX, wallHitY);
-            ctx.lineTo(bounceX, endY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 232, 132, 0.94)';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([5, 4]);
+            ctx.lineDashOffset = dashFlow * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(hitX, hitY);
+            ctx.lineTo(wallHitX, wallHitY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+            ctx.lineDashOffset = 0;
           } else {
-            ctx.quadraticCurveTo(aimX + rollDir * rollSpan * 0.65, landY + 4, endX, endY);
+            // Contrast halo + crisp curved roll trajectory
+            ctx.strokeStyle = 'rgba(56, 26, 8, 0.52)';
+            ctx.lineWidth = 4.6;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(hitX, hitY);
+            ctx.quadraticCurveTo(cpx, cpy, tipX, tipY);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 232, 132, 0.94)';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([5, 4]);
+            ctx.lineDashOffset = dashFlow * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(hitX, hitY);
+            ctx.quadraticCurveTo(cpx, cpy, tipX, tipY);
+            ctx.stroke();
+            ctx.lineDashOffset = 0;
           }
-          ctx.stroke();
           ctx.setLineDash([]);
+          drawArrowhead(tipX, tipY, tipAngle, 8.5, '#ffe888', 'rgba(56, 26, 8, 0.78)');
         }
         ctx.restore();
 
@@ -4867,7 +5416,7 @@
 
         const readyAlpha = state.dropCooldown > 0 ? 0.42 : 1;
         const readyBlink = ((state.simTime % 4.2) > 4.04) ? Math.sin(((state.simTime % 4.2) - 4.04) / 0.16 * Math.PI) : 0;
-        drawFruitOrb(aimX, w.spawnY, readyR, state.currentTier, 0, 1, 0, false, readyAlpha, 0, 0, readyBlink, 0);
+        drawFruitOrb(aimX, w.spawnY, readyR, state.currentTier, 0, state.readyPopScale, 0, false, readyAlpha, 0, 0, readyBlink, 0);
       }
 
       // Physics orbs (with squash-and-stretch + periodic cute blink overlay!)
@@ -5027,22 +5576,26 @@
       }
       ctx.restore();
 
-      // 360° Aim Laser Line & Orbiting Ready Fruit
+      // 360° Smart Bounce Preview Aim Line & Orbiting Ready Fruit
       if (state.status === 'playing') {
         const readyR = getRadiusForTier(state.currentTier, 'planet');
         const hit = computePlanetImpactPoint(state.aimAngle, readyR);
+        const isWild = state.currentTier === WILDCARD_TIER;
+        const isMergeMatch = Boolean(
+          hit.hitBody && (hit.hitBody.tier === state.currentTier || isWild || hit.hitBody.tier === WILDCARD_TIER)
+        );
+        const dashFlow = reducedMotion ? 0 : -(state.simTime * 28);
 
-        // 360° Aim Laser Line, Drop Corridor & Orbiting Ready Fruit
         const dxN = -Math.cos(state.aimAngle);
         const dyN = -Math.sin(state.aimAngle);
         const pxN = -dyN;
         const pyN = dxN;
         ctx.save();
-        // Twin tangent corridor rails showing exact launch width!
-        ctx.strokeStyle = state.currentTier === WILDCARD_TIER
-          ? 'rgba(255, 246, 166, 0.36)'
-          : 'rgba(244, 198, 104, 0.28)';
-        ctx.lineWidth = 1.3;
+        // Twin tangent corridor rails showing exact launch width
+        ctx.strokeStyle = isWild
+          ? 'rgba(255, 246, 166, 0.34)'
+          : 'rgba(244, 198, 104, 0.24)';
+        ctx.lineWidth = 1.25;
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
         ctx.moveTo(hit.ox + pxN * readyR, hit.oy + pyN * readyR);
@@ -5051,27 +5604,75 @@
         ctx.lineTo(hit.tx - pxN * readyR, hit.ty - pyN * readyR);
         ctx.stroke();
 
-        ctx.strokeStyle = state.currentTier === WILDCARD_TIER
-          ? 'rgba(255, 246, 166, 0.9)'
-          : 'rgba(244, 198, 104, 0.78)';
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([7, 6]);
+        // Luminous outer halo + glowing dashed trajectory line
+        ctx.lineCap = 'round';
+        ctx.setLineDash([]);
+        ctx.strokeStyle = isMergeMatch
+          ? 'rgba(255, 246, 166, 0.44)'
+          : 'rgba(244, 198, 104, 0.26)';
+        ctx.lineWidth = 5.2;
         ctx.beginPath();
         ctx.moveTo(hit.ox, hit.oy);
         ctx.lineTo(hit.tx, hit.ty);
         ctx.stroke();
 
-        // Impact ghost ring + clearance halo
+        ctx.strokeStyle = (isWild || isMergeMatch)
+          ? 'rgba(255, 246, 166, 0.95)'
+          : 'rgba(255, 224, 128, 0.86)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.lineDashOffset = dashFlow;
+        ctx.beginPath();
+        ctx.moveTo(hit.ox, hit.oy);
+        ctx.lineTo(hit.tx, hit.ty);
+        ctx.stroke();
+        ctx.lineDashOffset = 0;
+
+        // Soft translucent landing ghost ring + contact pip
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255, 228, 132, 0.14)';
+        ctx.fillStyle = isMergeMatch ? 'rgba(255, 246, 166, 0.22)' : 'rgba(255, 228, 132, 0.14)';
         ctx.beginPath();
         ctx.arc(hit.tx, hit.ty, readyR, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 228, 132, 0.58)';
-        ctx.lineWidth = 1.9;
+        ctx.strokeStyle = isMergeMatch ? 'rgba(255, 246, 166, 0.92)' : 'rgba(255, 228, 132, 0.68)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(hit.tx, hit.ty, readyR, 0, Math.PI * 2);
         ctx.stroke();
+
+        if (hit.hitBody) {
+          ctx.fillStyle = '#fff6a6';
+          ctx.beginPath();
+          ctx.arc(hit.contactX, hit.contactY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Curved tangential deflection arrow when hitting an orb off-center
+          const nx = hit.tx - hit.hitBody.x;
+          const ny = hit.ty - hit.hitBody.y;
+          const nLen = Math.hypot(nx, ny) || 1;
+          const unx = nx / nLen;
+          const uny = ny / nLen;
+          const cross = unx * dyN - uny * dxN;
+          if (!isMergeMatch && Math.abs(cross) > 0.12) {
+            const side = cross > 0 ? 1 : -1;
+            const tanX = -uny * side;
+            const tanY = unx * side;
+            const span = Math.min(36, Math.max(20, readyR * 0.95 + 10));
+            const cpx = hit.tx + tanX * span * 0.56;
+            const cpy = hit.ty + tanY * span * 0.56;
+            const tipX = hit.tx + tanX * span + dxN * span * 0.28;
+            const tipY = hit.ty + tanY * span + dyN * span * 0.28;
+            ctx.strokeStyle = 'rgba(255, 232, 132, 0.9)';
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(hit.tx, hit.ty);
+            ctx.quadraticCurveTo(cpx, cpy, tipX, tipY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawArrowhead(tipX, tipY, Math.atan2(tipY - cpy, tipX - cpx), 7.5, '#ffe888', 'rgba(18, 10, 5, 0.72)');
+          }
+        }
         ctx.restore();
 
         // Brass launch cradle + inward aim chevron behind orbiting fruit
@@ -5094,7 +5695,7 @@
 
         const readyAlpha = state.dropCooldown > 0 ? 0.42 : 1;
         const readyBlink = ((state.simTime % 4.2) > 4.04) ? Math.sin(((state.simTime % 4.2) - 4.04) / 0.16 * Math.PI) : 0;
-        drawFruitOrb(hit.ox, hit.oy, readyR, state.currentTier, state.aimAngle + Math.PI / 2, 1, 0, false, readyAlpha, 0, 0, readyBlink, 0);
+        drawFruitOrb(hit.ox, hit.oy, readyR, state.currentTier, state.aimAngle + Math.PI / 2, state.readyPopScale, 0, false, readyAlpha, 0, 0, readyBlink, 0);
       }
 
       // Physics fruits orbiting/clustering around Hearth Core
@@ -5230,16 +5831,24 @@
       ctx.save();
       ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
-      // Screen shake & crate jolt transform
+      // Screen shake, micro jar wobble & crate jolt transform
       let ox = state.crateJoltX;
       let oy = state.crateJoltY;
+      let rot = state.crateJoltRot;
+      if (state.jarWobbleTime > 0 && !reducedMotion) {
+        const p = state.jarWobbleTime / 0.55;
+        const wave = Math.sin((1 - p) * Math.PI * 5.5) * p * p;
+        ox += wave * 9.5 * state.jarWobbleDir;
+        oy += Math.abs(wave) * -3.5;
+        rot += wave * 0.022 * state.jarWobbleDir;
+      }
       if (state.screenShake > 0.1 && !reducedMotion) {
         ox += (Math.random() - 0.5) * state.screenShake * 1.6;
         oy += (Math.random() - 0.5) * state.screenShake * 1.6;
       }
-      if (ox !== 0 || oy !== 0 || Math.abs(state.crateJoltRot) > 0.0005) {
+      if (ox !== 0 || oy !== 0 || Math.abs(rot) > 0.0005) {
         ctx.translate(world.w / 2 + ox, world.h / 2 + oy);
-        ctx.rotate(state.crateJoltRot);
+        ctx.rotate(rot);
         ctx.translate(-world.w / 2, -world.h / 2);
       }
 
@@ -5331,11 +5940,43 @@
       const holdDisabled = state.holdUsedThisDrop || state.status !== 'playing';
       btnHoldWell.classList.toggle('is-used', holdDisabled);
       btnHoldWell.disabled = holdDisabled;
-      btnHold.disabled = holdDisabled;
-      uiHoldStatus.textContent = state.holdUsedThisDrop ? 'Chờ thả' : 'Phím C';
 
-      btnShake.disabled = state.shakes <= 0 || state.status !== 'playing' || state.bodies.length === 0;
-      uiShakeQty.textContent = `×${state.shakes} (S)`;
+      // 3 Limited Per-Stage Support Skills (#suikaSkillsBar)
+      const isPlaying = state.status === 'playing';
+      const activeCount = state.bodies.filter((b) => !b.merged).length;
+      const tinyCount = getTinyPopCandidates().length;
+
+      const shakeCooling = state.skills.shakeCooldown > 0.02;
+      const shakeDisabled = !isPlaying || state.skills.shake <= 0 || shakeCooling || activeCount === 0;
+      btnSkillShake.setAttribute('aria-disabled', String(shakeDisabled));
+      btnSkillShake.classList.toggle('is-cooling', shakeCooling && state.skills.shake > 0 && isPlaying);
+      if (shakeCooling && state.skills.shake > 0 && isPlaying) {
+        const cdTxt = `${state.skills.shakeCooldown.toFixed(1)}s`;
+        uiSkillShakeQty.textContent = cdTxt;
+        uiSkillShakeSub.textContent = cdTxt;
+        btnSkillShake.setAttribute('aria-label', `Lắc Rương, đang hồi ${cdTxt}, còn ${state.skills.shake} lượt`);
+      } else {
+        uiSkillShakeQty.textContent = String(state.skills.shake);
+        uiSkillShakeSub.textContent = 'A·1';
+        btnSkillShake.setAttribute('aria-label', `Lắc Rương, còn ${state.skills.shake} lượt (phím A hoặc 1)`);
+      }
+
+      const swapDisabled = !isPlaying || state.skills.swap <= 0;
+      btnSkillSwap.setAttribute('aria-disabled', String(swapDisabled));
+      uiSkillSwapQty.textContent = String(state.skills.swap);
+      uiSkillSwapSub.textContent = 'S·2';
+      btnSkillSwap.setAttribute('aria-label', `Đổi Quả, còn ${state.skills.swap} lượt (phím S hoặc 2)`);
+
+      const popTinyDisabled = !isPlaying || state.skills.popTiny <= 0 || tinyCount === 0;
+      btnSkillPopTiny.setAttribute('aria-disabled', String(popTinyDisabled));
+      uiSkillPopTinyQty.textContent = String(state.skills.popTiny);
+      uiSkillPopTinySub.textContent = (state.skills.popTiny > 0 && tinyCount === 0) ? 'Chưa có' : 'D·3';
+      btnSkillPopTiny.setAttribute(
+        'aria-label',
+        tinyCount === 0 && state.skills.popTiny > 0
+          ? `Dọn Nhỏ, còn ${state.skills.popTiny} lượt, cần có quả nhỏ bậc 1–2 trong rương`
+          : `Dọn Nhỏ, còn ${state.skills.popTiny} lượt (phím D hoặc 3)`
+      );
 
       // Fixed-height Super Evolution Gauge / CTA
       const ready = !state.feverActive && state.feverGauge >= 100 && state.status === 'playing';
@@ -5386,7 +6027,26 @@
 
       // Cooldowns & timers
       if (state.dropCooldown > 0) state.dropCooldown = Math.max(0, state.dropCooldown - dt);
-      if (state.shakeCooldown > 0) state.shakeCooldown = Math.max(0, state.shakeCooldown - dt);
+      if (state.skills.shakeCooldown > 0) {
+        const prevTenths = Math.ceil(state.skills.shakeCooldown * 10);
+        state.skills.shakeCooldown = Math.max(0, state.skills.shakeCooldown - dt);
+        const nextTenths = Math.ceil(state.skills.shakeCooldown * 10);
+        if (nextTenths !== prevTenths || state.skills.shakeCooldown === 0) {
+          syncHudDOM(false);
+        }
+      }
+      if (state.jarWobbleTime > 0) {
+        state.jarWobbleTime = Math.max(0, state.jarWobbleTime - dt);
+      }
+      if (state.readyPopScale !== 1 || Math.abs(state.readyPopVel) > 0.01) {
+        const rf = (1 - state.readyPopScale) * 230;
+        state.readyPopVel = (state.readyPopVel + rf * dt) * Math.pow(0.01, dt);
+        state.readyPopScale += state.readyPopVel * dt;
+        if (Math.abs(1 - state.readyPopScale) < 0.003 && Math.abs(state.readyPopVel) < 0.02) {
+          state.readyPopScale = 1;
+          state.readyPopVel = 0;
+        }
+      }
       if (state.comboTimer > 0) {
         state.comboTimer -= dt;
         if (state.comboTimer <= 0) {
@@ -5631,10 +6291,55 @@
       }
     });
 
-    btnHoldWell.addEventListener('click', triggerHoldSwap);
-    btnHold.addEventListener('click', triggerHoldSwap);
-    btnShake.addEventListener('click', triggerShake);
-    btnFever.addEventListener('click', triggerFever);
+    btnHoldWell.addEventListener('click', (e) => {
+      triggerHoldSwap();
+      if (e.detail > 0) e.currentTarget.blur();
+    });
+    btnSkillShake.addEventListener('click', (e) => {
+      triggerSkillShake();
+      if (e.detail > 0) e.currentTarget.blur();
+    });
+    btnSkillSwap.addEventListener('click', (e) => {
+      triggerSkillSwap();
+      if (e.detail > 0) e.currentTarget.blur();
+    });
+    btnSkillPopTiny.addEventListener('click', (e) => {
+      triggerSkillPopTiny();
+      if (e.detail > 0) e.currentTarget.blur();
+    });
+    btnFever.addEventListener('click', (e) => {
+      triggerFever();
+      if (e.detail > 0) e.currentTarget.blur();
+    });
+
+    // Toolbar roving-tabindex fallback when native focusgroup is unavailable
+    if (suikaSkillsBar && !('focusGroup' in HTMLElement.prototype)) {
+      const skillBtns = Array.from(suikaSkillsBar.querySelectorAll('button'));
+      skillBtns.forEach((b, i) => {
+        b.tabIndex = i === 0 ? 0 : -1;
+      });
+      suikaSkillsBar.addEventListener('focusin', ({ target }) => {
+        if (skillBtns.includes(target)) {
+          skillBtns.forEach((b) => {
+            b.tabIndex = b === target ? 0 : -1;
+          });
+        }
+      });
+      suikaSkillsBar.addEventListener('keydown', (e) => {
+        const idx = skillBtns.indexOf(document.activeElement);
+        if (idx < 0) return;
+        const rtl = getComputedStyle(suikaSkillsBar).direction === 'rtl';
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + (rtl ? -1 : 1) + skillBtns.length) % skillBtns.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx + (rtl ? 1 : -1) + skillBtns.length) % skillBtns.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = skillBtns.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          skillBtns[nextIdx].focus();
+        }
+      });
+    }
 
     btnRestart.addEventListener('click', () => {
       ensureAudio();
@@ -5749,29 +6454,43 @@
     // Keyboard controls
     window.addEventListener('keydown', (e) => {
       if (gameOverDialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft' || e.code === 'KeyA') {
+      const inSkillsToolbar = Boolean(suikaSkillsBar && suikaSkillsBar.contains(document.activeElement));
+      if (e.key === 'ArrowLeft') {
+        if (inSkillsToolbar) return;
         state.keys.left = true;
-      } else if (e.key === 'ArrowRight' || e.code === 'KeyD') {
+      } else if (e.key === 'ArrowRight') {
+        if (inSkillsToolbar) return;
         state.keys.right = true;
       } else if (e.code === 'Space' || e.key === 'ArrowDown' || e.key === 'Enter') {
         if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
         e.preventDefault();
         dropCurrentFruit();
+      } else if (e.code === 'KeyA' || e.code === 'Digit1' || e.key === '1') {
+        if (e.repeat) return;
+        e.preventDefault();
+        triggerSkillShake();
+      } else if (e.code === 'KeyS' || e.code === 'Digit2' || e.key === '2') {
+        if (e.repeat) return;
+        e.preventDefault();
+        triggerSkillSwap();
+      } else if (e.code === 'KeyD' || e.code === 'Digit3' || e.key === '3') {
+        if (e.repeat) return;
+        e.preventDefault();
+        triggerSkillPopTiny();
       } else if (e.code === 'KeyC') {
+        if (e.repeat) return;
         e.preventDefault();
         triggerHoldSwap();
-      } else if (e.code === 'KeyS') {
-        e.preventDefault();
-        triggerShake();
       } else if (e.code === 'KeyF') {
+        if (e.repeat) return;
         e.preventDefault();
         triggerFever();
       }
     });
 
     window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
-      if (e.key === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+      if (e.key === 'ArrowLeft') state.keys.left = false;
+      if (e.key === 'ArrowRight') state.keys.right = false;
     });
 
     window.addEventListener('blur', () => {

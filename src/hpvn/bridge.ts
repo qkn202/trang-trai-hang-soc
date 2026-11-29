@@ -1,3 +1,7 @@
+import type {
+  BonusArcadeOverallSubmission,
+  BonusArcadeRunProofRejectReason,
+} from '../sim/bonusArcadeGames';
 import type { ProofOfPlayEnvelope } from '../sim/proofOfPlay';
 
 // [P1-A6] Break runtime circular import bridge.ts <-> houseCup.ts via callback registration
@@ -272,6 +276,140 @@ export function reportClientDiagnostic(
   }).catch(() => {
     // Host shell may not handle farm-diag yet — swallow cleanly
   });
+}
+
+export type BonusArcadeOverallSubmissionInput = Omit<
+  BonusArcadeOverallSubmission,
+  'houseCupEligible'
+> & {
+  houseCupEligible?: false;
+};
+
+export interface BonusArcadeOverallSubmitResult {
+  ok: boolean;
+  synced: boolean;
+  reason?:
+    | BonusArcadeRunProofRejectReason
+    | 'standalone'
+    | 'house-cup-forbidden'
+    | 'host-unsupported';
+  houseCupEligible: false;
+}
+
+const MAX_SUBMITTED_BONUS_ARCADE_RUN_IDS = 128;
+const submittedBonusArcadeRunIds = new Set<string>();
+
+function rememberSubmittedBonusArcadeRunId(key: string): void {
+  submittedBonusArcadeRunIds.add(key);
+  if (submittedBonusArcadeRunIds.size > MAX_SUBMITTED_BONUS_ARCADE_RUN_IDS) {
+    const oldest = submittedBonusArcadeRunIds.values().next().value;
+    if (oldest !== undefined) {
+      submittedBonusArcadeRunIds.delete(oldest);
+    }
+  }
+}
+
+export function resetBonusArcadeSubmissionReplayCacheForTest(): void {
+  submittedBonusArcadeRunIds.clear();
+}
+
+/**
+ * Verifies a Bonus Arcade (`block_blast` | `suika` | `pvz`) personal overall leaderboard record
+ * locally via `verifyBonusArcadeRunProof` (rejecting tampered, out-of-bounds, impossible-duration,
+ * or replayed runs before ever hitting the host bridge), then non-blockingly syncs it to the HPVN
+ * host via the `bonus-arcade-overall` RPC with `houseCupEligible: false` (strictly excluded from
+ * House Cup scoring). Safe against older HPVN hosts that do not handle this action yet.
+ */
+export async function submitBonusArcadeOverallRecord(
+  payload: BonusArcadeOverallSubmissionInput
+): Promise<BonusArcadeOverallSubmitResult> {
+  if (!payload || typeof payload !== 'object') {
+    return { ok: false, synced: false, reason: 'invalid-format', houseCupEligible: false };
+  }
+  if ((payload as { houseCupEligible?: unknown }).houseCupEligible === true) {
+    return { ok: false, synced: false, reason: 'house-cup-forbidden', houseCupEligible: false };
+  }
+
+  // Lazy import keeps bridge.ts -> bonusArcadeGames.ts -> minigameLeaderboard.ts -> houseCup.ts -> bridge.ts free of circular init TDZ
+  const {
+    BONUS_ARCADE_MAX_SINGLE_RUN_SCORE,
+    BONUS_ARCADE_MAX_STAGE,
+    verifyBonusArcadeRunProof,
+  } = await import('../sim/bonusArcadeGames');
+
+  const verification = verifyBonusArcadeRunProof({
+    gameId: payload.gameId,
+    stage: payload.stage,
+    score: payload.score,
+    combo: payload.combo,
+    runId: payload.runId,
+    proofDigest: payload.proofDigest,
+    ...(payload.elapsedMs !== undefined ? { elapsedMs: payload.elapsedMs } : {}),
+    seenRunIds: submittedBonusArcadeRunIds,
+  });
+
+  if (!verification.ok) {
+    return {
+      ok: false,
+      synced: false,
+      reason: verification.reason,
+      houseCupEligible: false,
+    };
+  }
+
+  const cleanRunId = payload.runId.trim().slice(0, 120);
+  rememberSubmittedBonusArcadeRunId(`${payload.gameId}:${cleanRunId}`);
+
+  if (!identity || isStandaloneLocal) {
+    return {
+      ok: true,
+      synced: false,
+      reason: 'standalone',
+      houseCupEligible: false,
+    };
+  }
+
+  const safeBestScore = Math.max(
+    0,
+    Math.min(
+      BONUS_ARCADE_MAX_SINGLE_RUN_SCORE,
+      Math.floor(Number.isFinite(payload.bestScore) ? payload.bestScore : payload.score)
+    )
+  );
+  const safeUnlockedStage = Math.max(
+    1,
+    Math.min(
+      BONUS_ARCADE_MAX_STAGE,
+      Math.floor(Number.isFinite(payload.unlockedStage) ? payload.unlockedStage : payload.stage + 1)
+    )
+  );
+  const safeWinsCount = Math.max(
+    0,
+    Math.min(99999, Math.floor(Number.isFinite(payload.winsCount) ? payload.winsCount : 1))
+  );
+
+  const wirePayload = {
+    gameId: payload.gameId,
+    stage: payload.stage,
+    score: payload.score,
+    combo: payload.combo,
+    bestScore: safeBestScore,
+    unlockedStage: safeUnlockedStage,
+    winsCount: safeWinsCount,
+    runId: cleanRunId,
+    proofDigest: payload.proofDigest,
+    ...(payload.elapsedMs !== undefined ? { elapsedMs: Math.floor(payload.elapsedMs) } : {}),
+    houseCupEligible: false as const,
+    ts: Date.now(),
+  };
+
+  try {
+    await request('bonus-arcade-overall', wirePayload);
+    return { ok: true, synced: true, houseCupEligible: false };
+  } catch {
+    // Older HPVN hosts may not handle 'bonus-arcade-overall' yet — swallow cleanly without disrupting gameplay
+    return { ok: true, synced: false, reason: 'host-unsupported', houseCupEligible: false };
+  }
 }
 
 // Helps from other members (src/hpvn/inbox.ts) ride in the load and save replies; held until the farm is running.
