@@ -1238,6 +1238,38 @@ export function questsSpeedUpWorkshopSlot(sim: ParkSimulation, uid: string): boo
     return true;
 }
 
+function createDistinctFarmOwlOrder(
+  sim: ParkSimulation,
+  orders: ReadonlyArray<FarmOwlOrder>,
+  replaceIdx: number,
+  seedStepBias: number,
+  nowMs = Date.now()
+): FarmOwlOrder {
+  const otherSenders = new Set<string>();
+  for (let i = 0; i < orders.length; i++) {
+    if (i === replaceIdx) continue;
+    const o = orders[i];
+    if (o && (!o.trashedUntilAt || o.trashedUntilAt <= nowMs)) {
+      otherSenders.add(o.senderId);
+    }
+  }
+  sim.owlSeedCounter += 1;
+  let candidate = createCanonFarmOwlOrder(
+    sim.state.level,
+    sim.owlSeedCounter + replaceIdx * seedStepBias,
+    sim.state.buildings
+  );
+  for (let tries = 0; tries < 8 && otherSenders.has(candidate.senderId); tries++) {
+    sim.owlSeedCounter += 1;
+    candidate = createCanonFarmOwlOrder(
+      sim.state.level,
+      sim.owlSeedCounter + replaceIdx * seedStepBias,
+      sim.state.buildings
+    );
+  }
+  return candidate;
+}
+
 export function questsGetOwlRequirementHelpState(sim: ParkSimulation, 
     orderId: string,
     reqIndex: number
@@ -1360,12 +1392,7 @@ export function questsFulfillFarmOwlOrder(sim: ParkSimulation, orderId: string):
       labelOverrideVi: order.isFeastMarquee ? 'Đơn Cú Đại Tiệc' : 'Giao Đơn Hàng Cú',
     });
 
-    sim.owlSeedCounter += 1;
-    barn.owlOrders[idx] = createCanonFarmOwlOrder(
-      sim.state.level,
-      sim.owlSeedCounter + idx * 3,
-      sim.state.buildings
-    );
+    barn.owlOrders[idx] = createDistinctFarmOwlOrder(sim, barn.owlOrders, idx, 3);
 
     sim.audio.playOwlHoot(0.045);
     sim.audio.playHarvestBubble();
@@ -1410,12 +1437,7 @@ export function questsRefreshFarmOwlOrder(sim: ParkSimulation, orderId: string):
     social.playerOwlHelpRequests = social.playerOwlHelpRequests.filter(
       (r) => r.orderId !== orderId
     );
-    sim.owlSeedCounter += 1;
-    barn.owlOrders[idx] = createCanonFarmOwlOrder(
-      sim.state.level,
-      sim.owlSeedCounter + idx * 5,
-      sim.state.buildings
-    );
+    barn.owlOrders[idx] = createDistinctFarmOwlOrder(sim, barn.owlOrders, idx, 5);
     sim.audio.playOwlHoot(0.03);
     sim.onToast?.('🦉 Cú đưa thư vừa mang tới một mảnh giấy da cừu đặt hàng mới!', '✉️');
     sim.saveToStorage();
@@ -1456,12 +1478,7 @@ export function questsTickTrashedOwlOrders(sim: ParkSimulation, nowMs = Date.now
   for (let i = 0; i < barn.owlOrders.length; i++) {
     const o = barn.owlOrders[i];
     if (o?.trashedUntilAt && nowMs >= o.trashedUntilAt) {
-      sim.owlSeedCounter += 1;
-      barn.owlOrders[i] = createCanonFarmOwlOrder(
-        sim.state.level,
-        sim.owlSeedCounter + i * 7,
-        sim.state.buildings
-      );
+      barn.owlOrders[i] = createDistinctFarmOwlOrder(sim, barn.owlOrders, i, 7, nowMs);
       refreshedAny = true;
     }
   }
@@ -1487,12 +1504,7 @@ export function questsInstantRestoreTrashedOwlOrder(
   if (!sim.state.sandboxMode) {
     sim.state.timeSand -= 1;
   }
-  sim.owlSeedCounter += 1;
-  barn.owlOrders[idx] = createCanonFarmOwlOrder(
-    sim.state.level,
-    sim.owlSeedCounter + idx * 9,
-    sim.state.buildings
-  );
+  barn.owlOrders[idx] = createDistinctFarmOwlOrder(sim, barn.owlOrders, idx, 9, nowMs);
   sim.audio.playOwlHoot(0.035);
   const msg = '⏳ Đã gọi Cú mang đơn hàng mới về tức thì!';
   sim.onToast?.(msg, '🦉');

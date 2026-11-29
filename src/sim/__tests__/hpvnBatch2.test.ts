@@ -142,4 +142,42 @@ describe('HPVN batch 2', () => {
     const empty = sim.state.buildings.find((b) => b.itemId === 'farmland_plot' && !b.cropId)!;
     expect(sim.getRemovalLossText(empty.gx, empty.gy)).toBeNull();
   });
+
+  it('13: owl orders avoid duplicate senders across rerolls/deliveries and questModal.css stacks cleanly on mobile', async () => {
+    const sim = newSim();
+    sim.state.sandboxMode = true;
+    const barn = sim.ensureFarmBarn();
+    // Repeatedly fulfill & reroll across slots — all 4 active orders must stay distinct senders
+    for (let round = 0; round < 10; round++) {
+      const idx = round % barn.owlOrders.length;
+      if (round % 3 === 0) {
+        sim.state.owlRerollDaily = { dayKey: '2000-01-01', count: 0 };
+        sim.refreshFarmOwlOrder(barn.owlOrders[idx].id);
+      } else {
+        sim.fulfillFarmOwlOrder(barn.owlOrders[idx].id);
+      }
+      const senders = barn.owlOrders.map((o) => o.senderId);
+      expect(new Set(senders).size).toBe(barn.owlOrders.length);
+    }
+
+    // Lazy questModal.css must declare mobile 1-col stacking inside @layer hpvn_d so lazy load never crushes detail pane
+    const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
+      readFileSync: (p: string, enc: string) => string;
+    };
+    const path = (await import(/* @vite-ignore */ 'node:' + 'path')) as unknown as {
+      join: (...parts: string[]) => string;
+    };
+    const rootDir = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
+    const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'questModal.css'), 'utf8');
+    const hpvnLayerIdx = css.indexOf('@layer hpvn_d');
+    expect(hpvnLayerIdx).toBeGreaterThan(-1);
+    const hpvnCss = css.slice(hpvnLayerIdx);
+    expect(hpvnCss).toContain('container: owl-pinboard / inline-size');
+    expect(hpvnCss).toContain('@container owl-pinboard (inline-size <= 580px)');
+    expect(hpvnCss).toContain('@media (max-width: 720px)');
+    expect(hpvnCss).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(hpvnCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(hpvnCss).toContain('#questDialog .owl-detail-actions');
+    expect(hpvnCss).toContain('#questDialog .owl-req-actions');
+  });
 });

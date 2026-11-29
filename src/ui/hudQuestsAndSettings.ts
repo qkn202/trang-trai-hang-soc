@@ -1794,18 +1794,18 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
         return `
           <div class="owl-detail-sheet">
             <div class="owl-detail-head">
-              <div>
+              <div class="owl-detail-head-copy">
                 <div class="owl-detail-title">${escapeHtml(order.senderName)}</div>
                 <div class="owl-detail-sub hs-glance-strip">
                   <span class="hs-glance-chip">🦉 ${escapeHtml(order.owlName)}</span>
                   <span class="hs-glance-chip is-gold" title="Giao liên tiếp 3 đơn nhận thưởng chuỗi +20% Sickle và +1 Phân Ủ Thảo Dược">🔥 ${streakMod}/3 · +20%🪙 +1🌿</span>
                 </div>
               </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                <button type="button" id="btnTrashOwlOrder" class="brass-btn" style="padding:4px 9px;font-size:12px;" title="Xé đơn miễn phí không giới hạn lượt (nhận đơn mới sau 5 phút)">
+              <div class="owl-detail-actions">
+                <button type="button" id="btnTrashOwlOrder" class="brass-btn" title="Xé đơn miễn phí không giới hạn lượt (nhận đơn mới sau 5 phút)">
                   🧹 Xé (5p)
                 </button>
-                <button type="button" id="btnRefreshOwlOrder" class="brass-btn" style="padding:4px 9px;font-size:12px;" ${hud.sim.getOwlRerollsLeft() > 0 ? `title="Đổi đơn tức thì (còn ${hud.sim.getOwlRerollsLeft()} lượt hôm nay)"` : 'disabled title="Hết lượt đổi tức thì hôm nay — vẫn có thể Xé đơn (5p) miễn phí!"'}>
+                <button type="button" id="btnRefreshOwlOrder" class="brass-btn" ${hud.sim.getOwlRerollsLeft() > 0 ? `title="Đổi đơn tức thì (còn ${hud.sim.getOwlRerollsLeft()} lượt hôm nay)"` : 'disabled title="Hết lượt đổi tức thì hôm nay — vẫn có thể Xé đơn (5p) miễn phí!"'}>
                   ${hud.sim.getOwlRerollsLeft() > 0 ? `🔄 Đổi (${hud.sim.getOwlRerollsLeft()})` : 'Hết đổi ngay'}
                 </button>
               </div>
@@ -1829,7 +1829,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
                     : helpReq
                       ? `<span class="owl-help-tag waiting">🦉 Đang gọi...</span>`
                       : !ok
-                        ? `<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                        ? `<div class="owl-req-actions">
                             <button type="button" class="brass-btn owl-ask-help-btn" data-jump-owl-item="${escapeHtml(req.itemId)}" title="Dẫn tới ruộng hoặc xưởng sản xuất món này">→ Tìm</button>
                             <button type="button" class="brass-btn owl-ask-help-btn" data-ask-owl-help="${reqIdx}" ${owlHelpLeft <= 0 ? 'disabled' : ''} title="Nhờ bạn">🤝 Nhờ (${owlHelpLeft})</button>
                           </div>`
