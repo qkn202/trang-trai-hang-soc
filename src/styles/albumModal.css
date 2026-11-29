@@ -1,7 +1,8 @@
 /* Lazy stylesheet: Unified Profile, House Cup & Leaderboard (#albumDialog, @layer hpvn_b + @layer hpvn_d) */
 @layer hpvn_b {
 #albumDialog { inline-size: min(640px, calc(100vw - 32px)); }
-#albumDialog > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs { position: static; margin-block-end: var(--hs-space-2); box-shadow: none; }
+#albumDialog > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs { position: static; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; overflow: visible; margin-block-end: var(--hs-space-2); padding: 3px; box-shadow: none; }
+#albumDialog[open] > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs > .lb-game-tab { min-inline-size: 0; min-block-size: 32px; padding: 0 4px; font-size: var(--hs-text-12); }
 #albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Gryffindor'] { --hs-lb-house: #a8323a; }
 #albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Slytherin'] { --hs-lb-house: #17734c; }
 #albumDialog :is(.hs-lb-pod, .hs-lb-row)[data-house='Ravenclaw'] { --hs-lb-house: #335f9f; }
@@ -11,6 +12,8 @@
 #albumDialog[open] .hs-lb-bar > .lb-scope-pills { flex: 1 1 auto; min-inline-size: 0; }
 #albumDialog .hs-lb-bar > .hs-lb-play { flex: none; block-size: 40px; min-block-size: 40px; padding: 0 var(--hs-space-4); font-size: var(--hs-text-14); }
 @media (max-width: 480px) {
+  #albumDialog > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs { display: flex; flex-wrap: wrap; gap: 3px; }
+  #albumDialog[open] > .modal-inner > #albumDialogContent .lb-shell .lb-game-tabs > .lb-game-tab { flex: 1 0 auto; min-block-size: 30px; padding: 0 7px; font-size: var(--hs-text-11); }
   #albumDialog .hs-lb-bar { gap: 6px; }
   #albumDialog[open] .hs-lb-bar > .lb-scope-pills > * { padding: 0 5px; font-size: var(--hs-text-11); }
   #albumDialog .hs-lb-bar > .hs-lb-play { padding: 0 10px; font-size: var(--hs-text-13); }
