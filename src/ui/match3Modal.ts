@@ -1,5 +1,6 @@
 import '../styles/puzzleArcadeModal.css';
 import '../styles/match3Modal.css';
+import '../styles/minigameFrameHpvn.css';
 import { formatDurationCompactVi } from '../data/catalog';
 import {
   CANDY_ASSET_REV,

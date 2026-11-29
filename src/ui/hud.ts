@@ -1,4 +1,5 @@
 import { shareFarmPhoto } from '../hpvn/bridge';
+import { ensureModalCss } from './lazyModalCss';
 import {
   CATALOG,
   FARM_CROPS,
@@ -664,23 +665,39 @@ export class GameHUD {
   public openNeighborDialog(
     tab?: 'friends' | 'postcard' | 'chest' | 'log',
     focusNeighborId?: string
-  ): void { return socialUiOpenNeighborDialog(this, tab, focusNeighborId); }
+  ): void {
+    void ensureModalCss('neighbor');
+    return socialUiOpenNeighborDialog(this, tab, focusNeighborId);
+  }
 
-  public openHarvestFeastDialog(tab?: 'feast' | 'fair'): void { return questsUiOpenHarvestFeastDialog(this, tab); }
+  public openHarvestFeastDialog(tab?: 'feast' | 'fair'): void {
+    void ensureModalCss('events');
+    return questsUiOpenHarvestFeastDialog(this, tab);
+  }
 
   public refreshHarvestFeastBadges(): void { return questsUiRefreshHarvestFeastBadges(this); }
 
   public showRibbonUnveilBanner(info: RibbonUnveilCelebration): void { return questsUiShowRibbonUnveilBanner(this, info); }
 
-  public renderHarvestFeastDialog(): void { return questsUiRenderHarvestFeastDialog(this); }
+  public renderHarvestFeastDialog(): void {
+    void ensureModalCss('events');
+    return questsUiRenderHarvestFeastDialog(this);
+  }
 
   public openMinigameRescue(ctx: MinigameRescueContext): void { return socialUiOpenMinigameRescue(this, ctx); }
 
-  public enterVisitFromHud(neighborId: string): void { return socialUiEnterVisitFromHud(this, neighborId); }
+  public enterVisitFromHud(neighborId: string): void {
+    void ensureModalCss('neighbor');
+    return socialUiEnterVisitFromHud(this, neighborId);
+  }
 
-  public enterHonorTourFromHud(tourId: string): void { return socialUiEnterHonorTourFromHud(this, tourId); }
+  public enterHonorTourFromHud(tourId: string): void {
+    void ensureModalCss('neighbor');
+    return socialUiEnterHonorTourFromHud(this, tourId);
+  }
 
   public enterFlooMemberVisitFromHud(hostUid: string, queue?: FlooVisitDirectoryRow[]): void {
+    void ensureModalCss('neighbor');
     return socialUiEnterFlooMemberVisitFromHud(this, hostUid, queue);
   }
 
@@ -700,7 +717,10 @@ export class GameHUD {
 
   public syncHudFocusVisibility(): void { return headerSyncHudFocusVisibility(this); }
 
-  public openWorkshopDialog(tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy'): void { return farmUiOpenWorkshopDialog(this, tab); }
+  public openWorkshopDialog(tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy'): void {
+    void ensureModalCss('workshop');
+    return farmUiOpenWorkshopDialog(this, tab);
+  }
 
   public jumpToMissingFarmItem(itemId: FarmItemId): void {
     const loc = this.sim.locateItemSource(itemId);
@@ -737,7 +757,10 @@ export class GameHUD {
   public openSuitcaseDialog(
     tab?: 'care' | 'morph' | 'expedition',
     focusHabitatUid?: string
-  ): void { return suitcaseUiOpenSuitcaseDialog(this, tab, focusHabitatUid); }
+  ): void {
+    void ensureModalCss('suitcase');
+    return suitcaseUiOpenSuitcaseDialog(this, tab, focusHabitatUid);
+  }
 
   private getSeedQuizModal(): Promise<SeedQuizModalController> {
     this.seedQuizModalPromise ??= import('./seedQuizModal').then(({ SeedQuizModalController }) => {
@@ -895,6 +918,7 @@ export class GameHUD {
   }
 
   public openLeaderboardDialog(gameId?: LeaderboardGameId, scope?: LeaderboardScope): void {
+    void ensureModalCss('album');
     this.closeHudPopovers();
     (this.root.querySelector('#neighborDialog') as HTMLDialogElement | null)?.close();
     const fallbackGame: LeaderboardGameId = gameId ?? this.sim.getLastPlayedMinigame();
@@ -1076,48 +1100,75 @@ export class GameHUD {
   public openHouseCupIntroDialog(): void { return questsUiOpenHouseCupIntroDialog(this); }
 
   public openDailyProphetDialog(): void {
+    void ensureModalCss('megaSystems');
     openDailyProphetModal(this, this.root.querySelector('#dailyProphetDialog') as HTMLDialogElement | null);
   }
 
   public openHogwartsExpressDialog(): void {
+    void ensureModalCss('megaSystems');
     openHogwartsExpressModal(this, this.root.querySelector('#hogwartsExpressDialog') as HTMLDialogElement | null);
   }
 
   public openDobbyHelperDialog(): void {
+    void ensureModalCss('megaSystems');
     openDobbyHelperModal(this, this.root.querySelector('#dobbyHelperDialog') as HTMLDialogElement | null);
   }
 
   public openRiverFishingDialog(): void {
+    void ensureModalCss('megaSystems');
     openRiverFishingModal(this, this.root.querySelector('#riverFishingDialog') as HTMLDialogElement | null);
   }
 
   public renderHouseCupIntroDialog(): void { return questsUiRenderHouseCupIntroDialog(this); }
 
-  public renderAlbumDialog(): void { return questsUiRenderAlbumDialog(this); }
+  public renderAlbumDialog(): void {
+    void ensureModalCss('album');
+    return questsUiRenderAlbumDialog(this);
+  }
 
-  public renderQuestDialog(): void { return questsUiRenderQuestDialog(this); }
+  public renderQuestDialog(): void {
+    void ensureModalCss('quest');
+    return questsUiRenderQuestDialog(this);
+  }
 
   public renderRoadmapDialog(): void { return questsUiRenderRoadmapDialog(this); }
 
   private updateWorkshopLiveTimers(): void { return farmUiUpdateWorkshopLiveTimers(this); }
 
-  private renderWorkshopDialog(): void { return farmUiRenderWorkshopDialog(this); }
+  private renderWorkshopDialog(): void {
+    void ensureModalCss('workshop');
+    return farmUiRenderWorkshopDialog(this);
+  }
 
-  public renderSettingsDialog(): void { return questsUiRenderSettingsDialog(this); }
+  public renderSettingsDialog(): void {
+    void ensureModalCss('settings');
+    return questsUiRenderSettingsDialog(this);
+  }
 
   public refreshSuitcaseBadge(): void { return suitcaseUiRefreshSuitcaseBadge(this); }
 
   private updateSuitcaseLiveTimers(): void { return suitcaseUiUpdateSuitcaseLiveTimers(this); }
 
-  private renderSuitcaseDialog(): void { return suitcaseUiRenderSuitcaseDialog(this); }
+  private renderSuitcaseDialog(): void {
+    void ensureModalCss('suitcase');
+    return suitcaseUiRenderSuitcaseDialog(this);
+  }
 
   private syncLiveNeighborSocialUI(): void { return socialUiSyncLiveNeighborSocialUI(this); }
 
   public refreshNeighborBadges(): void { return socialUiRefreshNeighborBadges(this); }
 
-  public renderVisitorDockBar(): void { return socialUiRenderVisitorDockBar(this); }
+  public renderVisitorDockBar(): void {
+    if (this.sim.getActiveHonorGardenTour() || this.sim.getActiveVisitingNeighbor()) {
+      void ensureModalCss('neighbor');
+    }
+    return socialUiRenderVisitorDockBar(this);
+  }
 
-  private renderNeighborDialog(): void { return socialUiRenderNeighborDialog(this); }
+  private renderNeighborDialog(): void {
+    void ensureModalCss('neighbor');
+    return socialUiRenderNeighborDialog(this);
+  }
 
   public panCameraToTutorialTarget(): void { return socialUiPanCameraToTutorialTarget(this); }
 

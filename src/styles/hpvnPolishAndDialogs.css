@@ -1,4 +1,5 @@
-/* Extracted from src/styles/main.css (Đợt 6–8, Bottom Dock, Inspector, AAA Motion & 9-Slice Storybook Frame) */
+/* Extracted from src/styles/main.css (Đợt 6–8 HUD, Inspector, Bottom Dock & Motion — @layer hpvn_d) */
+@layer hpvn_d {
 /* #tutorialCoachCard: 1 single Paper frame, readable 14px/400 instructional copy, zero nested boxes */
 #tutorialCoachCard.tutorial-coach-card {
   gap: var(--hs-space-3);
@@ -221,74 +222,7 @@ body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popo
   }
 }
 
-/* Học Viện Thần Chú (#seedQuizDialog): unified single-stage layout + compact crop reward select + Floo tuck clearance */
-#seedQuizDialog .sq-root {
-  padding-inline: 2px;
-}
-#seedQuizDialog[open] :where(.sq-lang-tabs, .sq-view-switch) > * {
-  min-inline-size: 44px;
-  min-block-size: 42px;
-  padding-inline: var(--hs-space-3);
-}
-@media (max-width: 520px) {
-  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab {
-    flex: 1 1 0%;
-    min-inline-size: 44px;
-    padding-inline: var(--hs-space-2);
-  }
-  #seedQuizDialog[open] .sq-lang-tabs > .sq-lang-tab small {
-    display: none;
-  }
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-choice-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-#seedQuizDialog[data-mg-layout] .sq-root .sq-tier-btn {
-  min-block-size: 42px;
-  padding: 5px var(--hs-space-2);
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll::-webkit-scrollbar {
-  display: none;
-}
-#seedQuizDialog .sq-format-bar.sq-format-scroll > .sq-format-chip {
-  flex: none;
-  white-space: nowrap;
-}
-#seedQuizDialog .sq-options-layout,
-#seedQuizDialog[data-mg-layout] .sq-options-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-#seedQuizDialog .sq-top-strip-head {
-  margin-block-end: 0;
-  gap: var(--hs-space-2);
-}
-#seedQuizDialog .sq-target-crop-picker {
-  display: flex;
-  align-items: center;
-  gap: var(--hs-space-2);
-  flex: 1 1 220px;
-  min-inline-size: 0;
-}
-#seedQuizDialog .sq-crop-select {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  max-inline-size: 320px;
-  min-block-size: 40px;
-}
-#seedQuizDialog .sq-sow-cta {
-  flex: none;
-  min-block-size: 40px;
-  padding: 0 var(--hs-space-3);
-  white-space: nowrap;
-}
+/* #seedQuizDialog rules lazy-loaded via seedQuizModal.css (@layer hpvn_d) */
 
 /* Bottom Brush Sheets (#seedBrushTray, #pastureBrushTray) & Plot Seed/Animal Pickers:
    2-row compact header (1-row on Pasture), 1-piece segmented filter, single gold CTA, minimal-copy Paper cards */
@@ -1055,80 +989,7 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
   box-shadow: 0 1px 0 var(--hs-shade);
 }
 
-#questDialog .owl-pinboard-shell {
-  gap: var(--hs-space-3);
-  padding-block-end: 4px;
-}
-
-#questDialog .owl-cta-bar {
-  padding-block: 4px 6px;
-}
-
-#questDialog .owl-reward-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--hs-space-2);
-}
-
-#questDialog .owl-rew-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  inline-size: auto;
-  max-inline-size: max-content;
-  white-space: nowrap;
-  padding: 4px 10px;
-  border: var(--hs-line) solid var(--hs-brass);
-  border-radius: var(--hs-radius-s);
-  background: var(--hs-paper-2);
-  color: var(--hs-ink);
-  font-size: var(--hs-text-13);
-  font-weight: var(--hs-weight-label);
-  font-variant-numeric: tabular-nums;
-  box-shadow: none;
-}
-
-#questDialog .owl-red-pin,
-#questDialog .owl-pin-note.selected::after {
-  display: none;
-}
-
-#questDialog .owl-pin-note {
-  padding: 8px 10px;
-  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-  box-shadow: none;
-  transform: none;
-}
-
-#questDialog .owl-pin-note.selected {
-  border: var(--hs-line-shell) solid var(--hs-gold-deep);
-  background: var(--hs-paper-2);
-  box-shadow: none;
-  transform: none;
-}
-
-#questDialog .owl-ready-tick,
-#questDialog .owl-req-row.ok .owl-req-status {
-  background: var(--hs-ok);
-  color: var(--hs-cream);
-  box-shadow: none;
-}
-
-#questDialog .owl-detail-quote {
-  padding: 2px 0 2px 10px;
-  border: 0;
-  border-inline-start: 2px solid var(--hs-brass);
-  border-radius: 0;
-  background: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-13);
-}
+/* #questDialog rules lazy-loaded via questModal.css (@layer hpvn_d) */
 /* ===== /HPVN UI refresh — đợt 7 ===== */
 
 /* ===== HPVN UI refresh — đợt 8: Bottom-docked compact Inspector & Unified Hồ Sơ / Cúp / BXH (#seedQuizDialog moved to puzzleArcadeBonus.css) ===== */
@@ -1299,72 +1160,7 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
   }
 }
 
-/* 3. Unified Hồ Sơ, Cúp Nhà & Bảng Xếp Hạng (#albumDialog) */
-#albumDialog .hs-profile-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block-end: 10px;
-  padding: 10px 12px;
-  border: var(--hs-line) solid rgba(176, 125, 67, 0.45);
-  border-radius: var(--hs-radius-m);
-  background: var(--hs-cream);
-}
-#albumDialog .hs-profile-crest {
-  flex: none;
-  inline-size: 36px;
-  block-size: 36px;
-  object-fit: contain;
-}
-#albumDialog .hs-profile-info {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#albumDialog .hs-profile-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-inline-size: 0;
-}
-#albumDialog .hs-profile-name {
-  min-inline-size: 0;
-  overflow: hidden;
-  color: var(--hs-ink);
-  font-size: var(--hs-text-16);
-  font-weight: var(--hs-weight-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#albumDialog .hs-profile-house {
-  flex: none;
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-label);
-}
-#albumDialog .hs-profile-meta {
-  color: var(--hs-ink-soft);
-  font-size: var(--hs-text-12);
-  font-weight: var(--hs-weight-body);
-  line-height: 1.3;
-}
-#albumDialog .hs-profile-subtabs {
-  margin-block-end: 10px;
-}
-@media (max-width: 480px) {
-  #albumDialog[open] .hs-profile-subtabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    overflow-x: visible;
-  }
-  #albumDialog[open] .hs-profile-subtabs > .lb-scope-pill {
-    min-inline-size: 0;
-    padding: 0 6px;
-  }
-}
+/* #albumDialog profile rules lazy-loaded via albumModal.css (@layer hpvn_d) */
 /* ===== /HPVN UI refresh — đợt 8 ===== */
 /* Cúp 4 Nhà (#houseCupIntroDialog, Liên Minh 2v2 & Đấu trường từng môn) moved to src/styles/puzzleArcadeBonus.css */
 
@@ -1509,3 +1305,4 @@ html[data-high-contrast='true'] :is(#questDialog, #roadmapDialog, #financeDialog
 }
 
 /* Sub-980px Landscape Minigame Side Dock, AAA Multi-Viewport Polish, & Bonus Arcade Embedded Minigames moved to src/styles/puzzleArcadeBonus.css */
+}
