@@ -1240,7 +1240,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       }
     });
 
-    it('verifies Khảm Ngọc (block-blast.html) authentic 2026 gameplay: zero rotation, zero gravity, 41 fixed shapes, 3-move combo grace, scoring + All Clear +300, smart DFS deal, 24 Adventure patterns & Classic mode', async () => {
+    it('verifies Khảm Ngọc (block-blast.html) authentic 2026 stage-only gameplay: zero Classic/Endless mode, zero rotation, zero gravity, 41 fixed shapes, 3-move combo grace, scoring + All Clear +300, smart DFS deal & 24 Adventure patterns', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
       const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -1248,10 +1248,9 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       const mainScript = scriptMatches[scriptMatches.length - 1][1];
       expect(() => new Function(mainScript)).not.toThrow();
 
-      // Authentic Block Blast 2026 UI & zero non-Block-Blast gimmicks (no rotate, no gravity toggle, no Dragon Rage)
+      // Authentic Block Blast 2026 stage-only UI & zero Classic/non-Block-Blast gimmicks
       for (const marker of [
-        'id="btnModeAdventure"',
-        'id="btnModeClassic"',
+        'id="btnModeStage"',
         'id="uiGracePips"',
         'id="btnDlgRevive"',
         'id="uiStreakPill"',
@@ -1266,6 +1265,8 @@ describe('Bonus Arcade Games (Khảm Ngọc / Hợp Quả / Vườn Thủ)', () 
       ]) {
         expect(html).toContain(marker);
       }
+      expect(html).not.toContain('id="btnModeClassic"');
+      expect(html).not.toContain('setupClassic');
       expect(html).not.toContain('id="btnRotate"');
       expect(html).not.toContain('id="btnGravityToggle"');
       expect(html).not.toContain('applyTetrisGravity');

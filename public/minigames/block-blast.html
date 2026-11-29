@@ -445,26 +445,6 @@
       text-shadow: 0 1px 1px rgba(24, 6, 4, 0.72);
     }
 
-    .hs-bb-classic-badge {
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 11px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-      border: 1.5px solid #93c5fd;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
-      box-shadow: 0 2px 0 #1e3a8a;
-    }
-
-    .hs-bb-classic-badge[hidden] {
-      display: none;
-    }
-
     .hs-bb-progress-wrap {
       display: flex;
       align-items: center;
@@ -654,10 +634,10 @@
       flex: 1 1 0;
       min-block-size: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 232px;
+      grid-template-columns: minmax(0, 1fr) 240px;
       gap: 10px;
       align-items: stretch;
-      max-inline-size: 1280px;
+      max-inline-size: 1360px;
       inline-size: 100%;
       margin: 0 auto;
     }
@@ -1064,7 +1044,7 @@
       }
       .hs-bb-goal-left { gap: 5px; }
       .hs-bb-stage-step { inline-size: 23px; block-size: 23px; font-size: 12px; }
-      .hs-bb-stage-badge, .hs-bb-classic-badge { font-size: 11px; padding: 2px 8px; }
+      .hs-bb-stage-badge { font-size: 11px; padding: 2px 8px; }
       .hs-bb-progress-wrap { flex: 1 1 92px; min-inline-size: 74px; gap: 5px; }
       .hs-bb-progress-track { height: 10px; }
       .hs-bb-progress-txt { font-size: 11px; }
@@ -1224,22 +1204,22 @@
     }
 
     body.is-embed .hs-bb-stage-step { inline-size: 22px; block-size: 22px; font-size: 12px; }
-    body.is-embed .hs-bb-stage-badge, body.is-embed .hs-bb-classic-badge { padding: 1px 7px; font-size: 10.5px; }
+    body.is-embed .hs-bb-stage-badge { padding: 1px 7px; font-size: 10.5px; }
     body.is-embed .hs-bb-progress-track { height: 9px; }
     body.is-embed .hs-bb-progress-txt, body.is-embed .hs-bb-goal-chip { font-size: 10.5px; }
     body.is-embed .hs-bb-rule-chip { display: none; }
     body.is-embed .hs-bb-stage-area { max-inline-size: none; gap: 5px; }
-    body.is-embed .hs-bb-board-frame { padding: 3px; border-width: 1.5px; border-radius: 12px; }
-    body.is-embed .hs-bb-dock { padding: 5px; gap: 4px; border-radius: 12px; }
+    body.is-embed .hs-bb-board-frame { padding: 2px; border-width: 1.5px; border-radius: 11px; }
+    body.is-embed .hs-bb-dock { padding: 4px; gap: 4px; border-radius: 11px; }
 
     @media (min-width: 580px) and (min-aspect-ratio: 102 / 100) and (min-height: 360px),
            (min-width: 720px) and (min-height: 380px) {
       body.is-embed .hs-bb-shell {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(158px, 21%, 206px);
+        grid-template-columns: minmax(0, 1fr) clamp(154px, 20%, 200px);
         grid-template-rows: auto auto minmax(0, 1fr);
         gap: 3px 5px;
-        padding: 3px 4px;
+        padding: 2px 3px;
       }
       body.is-embed .hs-bb-header { grid-column: 1 / -1; grid-row: 1; }
       body.is-embed .hs-bb-goalbar {
@@ -1321,7 +1301,7 @@
         min-block-size: 28px;
       }
       body.is-embed .hs-bb-stage-step { inline-size: 20px; block-size: 20px; font-size: 11px; }
-      body.is-embed .hs-bb-stage-badge, body.is-embed .hs-bb-classic-badge { font-size: 10px; padding: 1.5px 7px; }
+      body.is-embed .hs-bb-stage-badge { font-size: 10px; padding: 1.5px 7px; }
       body.is-embed .hs-bb-stage-area {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -1360,13 +1340,10 @@
         </div>
       </div>
 
-      <div class="hs-bb-modes" role="tablist" aria-label="Chế độ chơi Block Blast">
-        <button id="btnModeAdventure" type="button" role="tab" aria-selected="true" class="hs-bb-mode-btn is-active">
-          <span class="bb-txt-full">Phiêu Lưu 1–777</span><span class="bb-txt-short">Phiêu Lưu</span>
-        </button>
-        <button id="btnModeClassic" type="button" role="tab" aria-selected="false" class="hs-bb-mode-btn">
-          Cổ Điển
-        </button>
+      <div class="hs-bb-modes" aria-label="Chế độ chơi Block Blast">
+        <span id="btnModeStage" class="hs-bb-mode-btn is-active">
+          <span class="bb-txt-full">Phiêu Lưu 1–777</span><span class="bb-txt-short">Màn 1–777</span>
+        </span>
       </div>
 
       <div class="hs-bb-stats">
@@ -1401,7 +1378,6 @@
           <span id="uiStageBadge" class="hs-bb-stage-badge">Màn 1</span>
           <button id="btnNextStage" type="button" class="hs-bb-stage-step" aria-label="Màn sau">›</button>
         </div>
-        <span id="uiClassicBadge" class="hs-bb-classic-badge" hidden>Cổ Điển 8×8</span>
         <div id="uiProgressWrap" class="hs-bb-progress-wrap">
           <div class="hs-bb-progress-track">
             <div id="uiProgressFill" class="hs-bb-progress-fill"></div>
@@ -1514,7 +1490,6 @@
 
     const STORAGE_KEYS = {
       bestStage: 'hangsoc_preview_bb_best_stage_v2',
-      bestClassic: 'hangsoc_bb2026_best_classic_v1',
       unlockedStage: 'hangsoc_preview_bb_stage_v2',
       muted: 'hangsoc_preview_bb_muted_v2',
     };
@@ -2270,7 +2245,7 @@
     // =========================================================================
     const initialUnlockedStage = Math.min(MAX_STAGE, Math.max(1, Number(safeGet(STORAGE_KEYS.unlockedStage, '1')) || 1));
     const state = {
-      mode: 'adventure', // 'adventure' (1–777 stages) | 'classic' (pure empty 8×8 high-score chase)
+      mode: 'stage',
       stage: initialUnlockedStage,
       unlockedStage: initialUnlockedStage,
       grid: createEmptyGrid(),
@@ -2278,7 +2253,6 @@
       selectedSlot: 0,
       score: 0,
       bestStage: Math.max(0, Number(safeGet(STORAGE_KEYS.bestStage, '0')) || 0),
-      bestClassic: Math.max(0, Number(safeGet(STORAGE_KEYS.bestClassic, '0')) || 0),
       bestComboAllTime: 0,
       combo: 0,
       streak: 0,
@@ -2311,7 +2285,7 @@
     };
 
     let suppressDialogCloseAction = false;
-    let lastReportedBestScore = Math.max(state.bestStage, state.bestClassic);
+    let lastReportedBestScore = state.bestStage;
     let lastReportedBestCombo = 0;
     let lastReportedUnlockedStage = state.unlockedStage;
 
@@ -2320,11 +2294,11 @@
     }
 
     function getCurrentBest() {
-      return state.mode === 'classic' ? state.bestClassic : state.bestStage;
+      return state.bestStage;
     }
 
     function emitScoreSync(force = false) {
-      const bestScore = Math.max(state.bestStage, state.bestClassic);
+      const bestScore = state.bestStage;
       const bestCombo = Math.max(state.bestComboAllTime || 0, state.maxCombo || 0);
       const unlockedStage = state.unlockedStage;
       if (
@@ -2346,18 +2320,10 @@
     }
 
     function updateBestScore() {
-      if (state.mode === 'classic') {
-        if (state.score > state.bestClassic) {
-          state.bestClassic = state.score;
-          safeSet(STORAGE_KEYS.bestClassic, state.bestClassic);
-          emitScoreSync();
-        }
-      } else {
-        if (state.score > state.bestStage) {
-          state.bestStage = state.score;
-          safeSet(STORAGE_KEYS.bestStage, state.bestStage);
-          emitScoreSync();
-        }
+      if (state.score > state.bestStage) {
+        state.bestStage = state.score;
+        safeSet(STORAGE_KEYS.bestStage, state.bestStage);
+        emitScoreSync();
       }
     }
 
@@ -2527,7 +2493,7 @@
     }
 
     function getNeededAdventureGems() {
-      if (state.mode !== 'adventure' || !state.gemGoals.length) return [];
+      if (!state.gemGoals.length) return [];
       const onBoard = new Map();
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
@@ -2563,7 +2529,7 @@
     function refillTray(guaranteedPlayable = true) {
       const baseMask = gridToRowMasks(state.grid);
       const filledCount = countFilledMask(baseMask);
-      const allowSpicy = state.mode === 'classic' ? state.movesCount >= 6 : state.stage >= 4 || state.movesCount >= 6;
+      const allowSpicy = state.stage >= 4 || state.movesCount >= 6;
       const wantComboHelp = (state.combo >= 1 || filledCount >= 22) && Math.random() < 0.62;
 
       let chosenTemplates = null;
@@ -2640,7 +2606,7 @@
 
       const colors = pickDistinctColors(3);
       const neededGems = getNeededAdventureGems();
-      const wantBombTile = state.mode === 'adventure' && state.stage >= 12 && state.movesCount > 0 && state.movesCount % 9 === 0;
+      const wantBombTile = state.stage >= 12 && state.movesCount > 0 && state.movesCount % 9 === 0;
 
       for (let i = 0; i < 3; i++) {
         let gemId = null;
@@ -2659,7 +2625,7 @@
     }
 
     // =========================================================================
-    // 6. STAGE & CLASSIC MODE INITIALIZATION
+    // 6. STAGE INITIALIZATION (ADVENTURE 1–777)
     // =========================================================================
     function resetCommonRunState() {
       state.grid = createEmptyGrid();
@@ -2689,21 +2655,8 @@
       bgmFestivalHold = 0;
     }
 
-    function setupClassic() {
-      state.mode = 'classic';
-      resetCommonRunState();
-      state.stageConfig = null;
-      state.stageGoalScore = 0;
-      state.gemGoals = [];
-      refillTray(true);
-      syncModeTabsDOM();
-      syncHudDOM();
-      renderTrayCanvases();
-      lastIdleBoardDrawMs = 0;
-    }
-
     function setupStage(stageNum) {
-      state.mode = 'adventure';
+      state.mode = 'stage';
       state.stage = Math.min(MAX_STAGE, Math.max(1, Math.floor(stageNum || 1)));
       resetCommonRunState();
 
@@ -2792,7 +2745,6 @@
       }
 
       refillTray(true);
-      syncModeTabsDOM();
       syncHudDOM();
       renderTrayCanvases();
       lastIdleBoardDrawMs = 0;
@@ -3056,7 +3008,7 @@
           continue;
         }
 
-        if (cell.gemId && state.mode === 'adventure') {
+        if (cell.gemId) {
           const goal = state.gemGoals.find((g) => g.id === cell.gemId);
           if (goal && goal.cleared < goal.target) {
             goal.cleared++;
@@ -3177,7 +3129,7 @@
     }
 
     function isAdventureStageCleared() {
-      if (state.mode !== 'adventure' || !state.stageConfig) return false;
+      if (!state.stageConfig) return false;
       const scoreOk = !state.stageConfig.isScoreStage || state.score >= state.stageGoalScore;
       const gemsOk = !state.stageConfig.isGemStage || state.gemGoals.every((g) => g.cleared >= g.target);
       return scoreOk && gemsOk;
@@ -3379,7 +3331,7 @@
         + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
       const frameY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
         + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-      const avail = Math.min(rect.width - frameX, rect.height - frameY - (IS_EMBED ? 0 : 4), 760);
+      const avail = Math.min(rect.width - frameX, rect.height - frameY - (IS_EMBED ? 0 : 4), 1200);
       const side = Math.max(140, Math.floor(avail));
       boardCssSize = side;
       boardCanvas.style.width = `${side}px`;
@@ -4039,15 +3991,12 @@
     // =========================================================================
     // 10. HUD SYNC & RESULT / REVIVE DIALOG
     // =========================================================================
-    const btnModeAdventure = document.getElementById('btnModeAdventure');
-    const btnModeClassic = document.getElementById('btnModeClassic');
     const uiScore = document.getElementById('uiScore');
     const uiBest = document.getElementById('uiBest');
     const uiComboPill = document.getElementById('uiComboPill');
     const uiComboTxt = document.getElementById('uiComboTxt');
     const uiGracePips = document.getElementById('uiGracePips');
     const uiStageNav = document.getElementById('uiStageNav');
-    const uiClassicBadge = document.getElementById('uiClassicBadge');
     const btnPrevStage = document.getElementById('btnPrevStage');
     const btnNextStage = document.getElementById('btnNextStage');
     const uiStageBadge = document.getElementById('uiStageBadge');
@@ -4065,14 +4014,6 @@
     function syncMuteDOM() {
       btnMute.textContent = soundEnabled ? 'Âm: Bật' : 'Âm: Tắt';
       btnMute.setAttribute('aria-pressed', String(!soundEnabled));
-    }
-
-    function syncModeTabsDOM() {
-      const isAdv = state.mode === 'adventure';
-      btnModeAdventure.setAttribute('aria-selected', String(isAdv));
-      btnModeAdventure.classList.toggle('is-active', isAdv);
-      btnModeClassic.setAttribute('aria-selected', String(!isAdv));
-      btnModeClassic.classList.toggle('is-active', !isAdv);
     }
 
     function syncBannerDOM() {
@@ -4107,11 +4048,7 @@
       }
       lastRenderedCombo = state.combo;
 
-      const isAdv = state.mode === 'adventure';
-      uiStageNav.hidden = !isAdv;
-      uiClassicBadge.hidden = isAdv;
-
-      if (isAdv && state.stageConfig) {
+      if (state.stageConfig) {
         uiStageBadge.textContent = `Màn ${state.stage}`;
         btnPrevStage.disabled = state.stage <= 1;
         btnNextStage.disabled = state.stage >= Math.min(MAX_STAGE, state.unlockedStage);
@@ -4149,15 +4086,6 @@
           uiHazardHint.hidden = true;
           uiHazardHint.innerHTML = '';
         }
-      } else {
-        // Authentic Classic Mode Status Strip
-        uiProgressWrap.hidden = true;
-        uiHazardHint.hidden = true;
-        uiHazardHint.innerHTML = '';
-        uiGoalChips.innerHTML = `
-          <span class="hs-bb-goal-chip">Đã xóa: ${state.linesClearedTotal} hàng</span>
-          <span class="hs-bb-goal-chip ${state.revivesLeft > 0 ? 'is-done' : ''}">Hồi sinh: ${state.revivesLeft}/1</span>
-        `;
       }
 
       if (state.streak >= 2) {
@@ -4171,17 +4099,14 @@
     }
 
     function openResultDialog(won) {
-      const isAdv = state.mode === 'adventure';
-      const isFinalStage = isAdv && won && state.stage >= MAX_STAGE;
+      const isFinalStage = won && state.stage >= MAX_STAGE;
       const canRevive = !won && state.revivesLeft > 0;
 
       document.getElementById('dlgTitle').textContent = isFinalStage
         ? 'Chinh Phục Trọn 777 Màn Block Blast!'
         : won
           ? `Hoàn Thành Màn ${state.stage}!`
-          : isAdv
-            ? `Hết Chỗ Đặt · Màn ${state.stage}`
-            : 'Hết Chỗ Đặt · Cổ Điển';
+          : `Hết Chỗ Đặt · Màn ${state.stage}`;
 
       document.getElementById('dlgScore').textContent = state.score.toLocaleString('vi-VN');
       document.getElementById('dlgMaxCombo').textContent = `×${Math.max(1, state.maxCombo)}`;
@@ -4236,8 +4161,6 @@
         setupStage(Math.min(MAX_STAGE, state.stage + 1));
       } else if (action === 'stage1') {
         setupStage(1);
-      } else if (state.mode === 'classic') {
-        setupClassic();
       } else if (state.status === 'won') {
         setupStage(Math.min(MAX_STAGE, state.stage + 1));
       } else {
@@ -4438,17 +4361,7 @@
       }
     });
 
-    // Mode Switching & Toolbar Controls
-    btnModeAdventure.addEventListener('click', () => {
-      ensureAudio();
-      if (state.mode !== 'adventure') setupStage(state.stage);
-    });
-
-    btnModeClassic.addEventListener('click', () => {
-      ensureAudio();
-      if (state.mode !== 'classic') setupClassic();
-    });
-
+    // Toolbar Controls
     btnPrevStage.addEventListener('click', () => {
       if (state.stage > 1) {
         ensureAudio();
@@ -4465,8 +4378,7 @@
 
     document.getElementById('btnRestart').addEventListener('click', () => {
       ensureAudio();
-      if (state.mode === 'classic') setupClassic();
-      else setupStage(state.stage);
+      setupStage(state.stage);
     });
 
     function applySoundEnabled(nextEnabled) {
@@ -4547,11 +4459,11 @@
           REDUCED_MOTION = REDUCED_MOTION || data.reducedMotion;
         }
 
-        lastReportedBestScore = Math.max(lastReportedBestScore, state.bestStage, state.bestClassic);
+        lastReportedBestScore = Math.max(lastReportedBestScore, state.bestStage);
         lastReportedBestCombo = Math.max(lastReportedBestCombo, state.bestComboAllTime);
         lastReportedUnlockedStage = Math.max(lastReportedUnlockedStage, state.unlockedStage);
 
-        if (state.mode === 'adventure' && state.movesCount === 0 && state.status === 'playing' && state.stage !== state.unlockedStage) {
+        if (state.movesCount === 0 && state.status === 'playing' && state.stage !== state.unlockedStage) {
           setupStage(state.unlockedStage);
         } else {
           syncHudDOM();
@@ -4595,18 +4507,13 @@
 
     // Boot!
     const previewStageParam = URL_PARAMS.get('preview') === '100' ? Number(URL_PARAMS.get('stage') || '0') : 0;
-    const initialModeParam = URL_PARAMS.get('mode') === 'classic' ? 'classic' : 'adventure';
     if (previewStageParam >= 1 && previewStageParam <= MAX_STAGE) {
       state.unlockedStage = Math.max(state.unlockedStage, previewStageParam);
       state.stage = previewStageParam;
     }
     syncMuteDOM();
     resizeBoardCanvas();
-    if (initialModeParam === 'classic') {
-      setupClassic();
-    } else {
-      setupStage(state.stage);
-    }
+    setupStage(state.stage);
     lastIdleBoardDrawMs = 0;
     scheduleBbLoop();
     postToParent('ready');
