@@ -12,6 +12,34 @@ import {
   WizardingPortraitKey,
 } from '../../sim/puzzleArcadeEngine';
 import { PuzzleArcadeMode } from '../../types/game';
+import { getDevicePerfProfile } from '../../engine/deviceProfile';
+
+/**
+ * Applies Canvas 2D shadow only on high-tier non-touch devices; on mobile / low-tier
+ * GPUs where Canvas 2D `shadowBlur` forces per-call Gaussian readbacks, keeps `shadowBlur = 0`.
+ */
+export function applyPerfShadow(
+  ctx: CanvasRenderingContext2D,
+  color: string,
+  blur: number,
+  offsetY = 0
+): void {
+  if (!getDevicePerfProfile().enableCanvasShadows) {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    return;
+  }
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+  ctx.shadowOffsetY = offsetY;
+}
+
+export function clearPerfShadow(ctx: CanvasRenderingContext2D): void {
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
 
 export const PA_VIRTUAL_W = JIGSAW_VIRTUAL_W; // 692
 export const PA_VIRTUAL_H = JIGSAW_VIRTUAL_H; // 504

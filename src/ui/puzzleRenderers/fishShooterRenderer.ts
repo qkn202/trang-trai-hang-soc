@@ -8,6 +8,8 @@ import {
   SwimmingFish,
 } from '../../sim/puzzleArcadeEngine';
 import {
+  applyPerfShadow,
+  clearPerfShadow,
   drawBrassCornerBrackets,
   drawFourPointStar,
   drawRoundedRect,
@@ -2061,12 +2063,9 @@ export function drawFishShooterScene(
     tBg.addColorStop(0, 'rgba(7, 30, 46, 0.94)');
     tBg.addColorStop(1, 'rgba(4, 18, 30, 0.97)');
     ctx.fillStyle = tBg;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 1.5;
+    applyPerfShadow(ctx, 'rgba(0, 0, 0, 0.32)', 4, 1.5);
     ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
+    clearPerfShadow(ctx);
     ctx.lineWidth = 1.2;
     ctx.strokeStyle =
       !isSandbox && engine.isTimeCritical

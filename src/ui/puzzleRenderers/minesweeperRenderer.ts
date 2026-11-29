@@ -1,6 +1,8 @@
 import { fillCheck } from '../../hpvn/emoji';
 import { MinesweeperEngine } from '../../sim/puzzleArcadeEngine';
 import {
+  applyPerfShadow,
+  clearPerfShadow,
   drawBrassCornerBrackets,
   drawRoundedRect,
   PA_VIRTUAL_H,
@@ -198,12 +200,9 @@ export function drawMinesweeperScene(
     frameGrad.addColorStop(1, '#190a04');
   }
   ctx.fillStyle = frameGrad;
-  ctx.shadowColor = 'rgba(8, 4, 2, 0.68)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
+  applyPerfShadow(ctx, 'rgba(8, 4, 2, 0.68)', 16, 5);
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  clearPerfShadow(ctx);
 
   const isFlagging = engine.flagMode && engine.status === 'playing';
   ctx.lineWidth = isFlagging ? 2.6 : 2.1;

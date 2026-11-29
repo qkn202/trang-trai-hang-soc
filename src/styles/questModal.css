@@ -3,8 +3,6 @@
 /* --- Mockup #4: Bảng Đơn Hàng Cú (#questDialog .owl-orders-modal-inner) --- */
 #questDialog::backdrop {
   background: var(--farm-backdrop-warm);
-  -webkit-backdrop-filter: blur(1.5px);
-  backdrop-filter: blur(1.5px);
 }
 
 #questDialog {

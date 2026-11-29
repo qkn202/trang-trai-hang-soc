@@ -1,6 +1,7 @@
 import { DEFAULT_TOON, isGlossyUntoonedSprite, shouldOutline, toonSprite } from './toon';
 import { applyGroundBlend, releaseGroundBlendScratch, shouldGroundBlend } from './groundBlend';
 import { decodeHitmasksBinary, type OfflineAtlasManifest } from '../render/assets/atlasLoader';
+import { getDevicePerfProfile } from './deviceProfile';
 
 const MAX_CONNECTED_FARMLAND_CACHE = 96;
 
@@ -714,7 +715,20 @@ export class SpriteRegistry {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, mw, mh);
+    const maxMips = getDevicePerfProfile().maxMipCacheEntries;
+    if (this.mips.has(key)) {
+      const old = this.mips.get(key);
+      if (old && old !== canvas) shrinkCanvasBacking(old);
+      this.mips.delete(key);
+    }
     this.mips.set(key, canvas);
+    while (this.mips.size > maxMips) {
+      const oldestKey = this.mips.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldestCanvas = this.mips.get(oldestKey);
+      if (oldestCanvas) shrinkCanvasBacking(oldestCanvas);
+      this.mips.delete(oldestKey);
+    }
   }
 
   private buildAlphaMask(key: string, img: HTMLImageElement): void {
@@ -834,10 +848,14 @@ export class SpriteRegistry {
         img.src = attempt > 0 ? `${assetUrl}?r=${attempt}` : assetUrl;
       });
 
+    const perfProfile = getDevicePerfProfile();
+    const decodeBudgetMs = perfProfile.decodeBudgetMs;
+    const netConcurrency = perfProfile.spriteConcurrency;
+
     const processDecodedList = async (items: Array<{ key: string; img: HTMLImageElement }>) => {
       const nowFn = () =>
         typeof performance !== 'undefined' ? performance.now() : Date.now();
-      let deadline = nowFn() + 36;
+      let deadline = nowFn() + decodeBudgetMs;
       for (let i = 0; i < items.length; i++) {
         const { key, img } = items[i];
         const built = this.buildSprite(key, img);
@@ -845,7 +863,7 @@ export class SpriteRegistry {
         this.buildAlphaMask(key, img);
         if (nowFn() >= deadline && i + 1 < items.length) {
           await yieldToMainThread();
-          deadline = nowFn() + 36;
+          deadline = nowFn() + decodeBudgetMs;
         }
       }
       this.releaseReadScratch();
@@ -886,7 +904,7 @@ export class SpriteRegistry {
     const phase2Specs = allSpecs.filter((s) => !s.critical);
 
     const [phase1Loaded] = await Promise.all([
-      loadWithConcurrency(phase1Specs, 16),
+      loadWithConcurrency(phase1Specs, netConcurrency),
       hitmaskPreloadPromise,
     ]);
     await processDecodedList(phase1Loaded);
@@ -896,12 +914,12 @@ export class SpriteRegistry {
       return;
     }
 
-    // Stream remaining ~200+ sprites in background batches of 24 (max 16 concurrent) without delaying first paint!
+    // Stream remaining ~200+ sprites in background batches tuned to device tier without delaying first paint!
     this.bgLoadPromise = (async () => {
-      const BATCH_SIZE = 24;
+      const BATCH_SIZE = perfProfile.tier === 'low' ? 12 : perfProfile.tier === 'mid' ? 18 : 24;
       for (let i = 0; i < phase2Specs.length; i += BATCH_SIZE) {
         const slice = phase2Specs.slice(i, i + BATCH_SIZE);
-        const loaded = await loadWithConcurrency(slice, 16);
+        const loaded = await loadWithConcurrency(slice, netConcurrency);
         if (loaded.length > 0) {
           await processDecodedList(loaded);
           for (const cb of this.batchListeners) {
@@ -944,6 +962,10 @@ export class SpriteRegistry {
         if (!mip) {
           this.rebuildMip(key, base);
           mip = this.mips.get(key);
+        } else {
+          // Refresh LRU recency on hit so actively visible buildings stay cached on low-RAM mobile
+          this.mips.delete(key);
+          this.mips.set(key, mip);
         }
         if (mip) return mip;
       }

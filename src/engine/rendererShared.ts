@@ -151,7 +151,7 @@ export function isTouchOrIOSDevice(): boolean {
 export const MAX_WEATHER_PARTICLES = 400;
 
 export function computeWeatherParticleBudget(
-  dpr = typeof window !== 'undefined' ? Math.min(2.5, window.devicePixelRatio || 1) : 1,
+  dpr = typeof window !== 'undefined' ? Math.min(2.0, window.devicePixelRatio || 1) : 1,
   canvasWidth = 1200
 ): number {
   let budget = MAX_WEATHER_PARTICLES;

@@ -1128,8 +1128,6 @@ body:has(.hud-shell-root) .legal-trigger-btn {
   box-shadow:
     0 6px 18px var(--shadow-deep),
     inset 0 1px 0 var(--ts-gloss-soft);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card {

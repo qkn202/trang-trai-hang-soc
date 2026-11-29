@@ -3134,7 +3134,18 @@
     const ghostCanvas = document.getElementById('dragGhostCanvas');
     const gctx = ghostCanvas.getContext('2d');
     const boardBgCanvas = document.createElement('canvas');
-    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    function getOptimalBbDpr() {
+      const raw = window.devicePixelRatio || 1;
+      const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      const nav = navigator;
+      const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : (isCoarse ? 4 : 8);
+      const mem = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : (isCoarse ? 4 : 8);
+      const lowEnd = Boolean(nav.connection?.saveData) || cores <= 4 || mem <= 4;
+      const cap = lowEnd ? (isCoarse ? 1.35 : 1.5) : (isCoarse ? 1.75 : 2.0);
+      return Math.min(raw, cap);
+    }
+
+    let dpr = getOptimalBbDpr();
     let boardCssSize = 480;
     let ghostVisible = false;
 
@@ -4272,7 +4283,7 @@
     }
 
     function resizeBoardCanvas() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = getOptimalBbDpr();
       const wrap = document.getElementById('boardWrap');
       const frame = document.getElementById('boardFrame');
       const rect = wrap.getBoundingClientRect();
@@ -5277,10 +5288,21 @@
     // =========================================================================
     let lastTime = performance.now();
     let visibilityPaused = false;
+    let bbRafId = 0;
+    let lastIdleBoardDrawMs = 0;
+
+    function scheduleBbLoop() {
+      if (bbRafId || visibilityPaused) return;
+      bbRafId = requestAnimationFrame(frame);
+    }
 
     function setVisibilityPaused(paused) {
       visibilityPaused = Boolean(paused);
       if (visibilityPaused) {
+        if (bbRafId) {
+          cancelAnimationFrame(bbRafId);
+          bbRafId = 0;
+        }
         state.drag = null;
         if (audioCtx?.state === 'running') {
           audioCtx.suspend().catch(() => {});
@@ -5288,17 +5310,19 @@
         syncAdaptiveBgmPlayback();
       } else {
         lastTime = performance.now();
+        lastIdleBoardDrawMs = 0;
         if (soundEnabled && audioCtx?.state === 'suspended') {
           audioCtx.resume().catch(() => {});
         }
         syncAdaptiveBgmPlayback();
+        scheduleBbLoop();
       }
     }
 
     function frame(now) {
+      bbRafId = 0;
       if (visibilityPaused) {
         lastTime = now;
-        requestAnimationFrame(frame);
         return;
       }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -5317,15 +5341,18 @@
         if (state.toastTimer === 0) syncBannerDOM();
       }
 
+      let hasActiveTileAnim = false;
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
           const item = state.grid[r][c];
           if (!item) continue;
           if (item.dropY && item.dropY < 0) {
             item.dropY = Math.min(0, item.dropY + dt * 980);
+            hasActiveTileAnim = true;
           }
           if (item.scale !== undefined && item.scale < 1) {
             item.scale = Math.min(1, item.scale + dt * 5.2);
+            hasActiveTileAnim = true;
           }
         }
       }
@@ -5376,9 +5403,27 @@
       updateAdaptiveBgm(rawDt);
 
       const nowSec = now / 1000;
-      renderBoard(nowSec);
+      const isBoardBusy = Boolean(
+        state.drag ||
+        state.hammerArmed ||
+        hasActiveTileAnim ||
+        state.cascadePending ||
+        state.hitStopTimer > 0 ||
+        state.shakeTime > 0 ||
+        state.flashAlpha > 0 ||
+        state.beams.length > 0 ||
+        state.shockwaves.length > 0 ||
+        state.particles.length > 0 ||
+        state.floaters.length > 0 ||
+        state.houseBanners.length > 0
+      );
+      // Demand-driven idle render throttle (~12fps gentle shimmer when idle, instant 60fps on any interaction/VFX)
+      if (isBoardBusy || now - lastIdleBoardDrawMs >= 80) {
+        lastIdleBoardDrawMs = now;
+        renderBoard(nowSec);
+      }
       renderDragGhost(nowSec);
-      requestAnimationFrame(frame);
+      scheduleBbLoop();
     }
 
     // =========================================================================
@@ -6017,7 +6062,8 @@
     syncMuteDOM();
     resizeBoardCanvas();
     setupStage(state.stage);
-    requestAnimationFrame(frame);
+    lastIdleBoardDrawMs = 0;
+    scheduleBbLoop();
     postToParent('ready');
   })();
   </script>

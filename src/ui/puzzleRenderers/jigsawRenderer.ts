@@ -5,7 +5,12 @@ import {
   screenDeltaToViewportDelta,
   sharedMinigameViewport,
 } from '../minigameViewControls';
-import { fillRoundRect, PuzzleArcadeRenderHost } from './sharedCanvasHelpers';
+import {
+  applyPerfShadow,
+  clearPerfShadow,
+  fillRoundRect,
+  PuzzleArcadeRenderHost,
+} from './sharedCanvasHelpers';
 
 // --------------------------------------------------------------------------
 // RENDERER & SMART TRAY: TRANH GHÉP PHÉP THUẬT (9 -> 2.000 MẢNH, ZOOM 600%)
@@ -28,13 +33,10 @@ export function drawJigsawScene(
   barBg.addColorStop(0, 'rgba(58, 36, 23, 0.96)');
   barBg.addColorStop(1, 'rgba(36, 23, 19, 0.98)');
   ctx.fillStyle = barBg;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1.5;
+  applyPerfShadow(ctx, 'rgba(0, 0, 0, 0.34)', 4, 1.5);
   fillRoundRect(ctx, m.timerBarX, m.timerBarY, m.timerBarW, m.timerBarH, 5);
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  clearPerfShadow(ctx);
   ctx.lineWidth = 1;
   ctx.strokeStyle =
     !isSandbox && engine.isTimeCritical ? 'rgba(239, 68, 68, 0.92)' : 'rgba(207, 160, 82, 0.85)';
@@ -99,13 +101,10 @@ export function drawJigsawScene(
     frameGrad.addColorStop(1, '#331d0e');
   }
   ctx.fillStyle = frameGrad;
-  ctx.shadowColor = 'rgba(20, 10, 4, 0.52)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 4;
+  applyPerfShadow(ctx, 'rgba(20, 10, 4, 0.52)', 12, 4);
   fillRoundRect(ctx, m.frameX, m.frameY, m.frameW, m.frameH, 8);
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  clearPerfShadow(ctx);
   ctx.lineWidth = isYuleJigsaw ? 2 : 1.6;
   ctx.strokeStyle = isYuleJigsaw ? '#fbbf24' : '#cfa052';
   ctx.stroke();
@@ -178,13 +177,9 @@ export function drawJigsawScene(
       const isFocused = cl.root === activeRoot;
       ctx.save();
       if (isLifted) {
-        ctx.shadowColor = 'rgba(20, 10, 4, 0.55)';
-        ctx.shadowBlur = 9;
-        ctx.shadowOffsetY = 4;
+        applyPerfShadow(ctx, 'rgba(20, 10, 4, 0.55)', 9, 4);
       } else {
-        ctx.shadowColor = 'rgba(28, 16, 8, 0.36)';
-        ctx.shadowBlur = 3.5;
-        ctx.shadowOffsetY = 1.5;
+        applyPerfShadow(ctx, 'rgba(28, 16, 8, 0.36)', 3.5, 1.5);
       }
       for (const pIdx of cl.members) {
         const r = Math.floor(pIdx / engine.cols);

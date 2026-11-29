@@ -1,6 +1,8 @@
 import { fillCheck } from '../../hpvn/emoji';
 import { SudokuPuzzleEngine } from '../../sim/puzzleArcadeEngine';
 import {
+  applyPerfShadow,
+  clearPerfShadow,
   drawBrassCornerBrackets,
   drawRoundedRect,
   getSudokuDigitFillColor,
@@ -59,11 +61,9 @@ export function drawSudokuScene(
   // 3D bottom lip & tabletop shadow
   drawRoundedRect(ctx, fx, fy + 2.5, fw, fh, 11);
   ctx.fillStyle = isYuleSudoku ? 'rgba(5, 28, 18, 0.62)' : 'rgba(24, 10, 4, 0.55)';
-  ctx.shadowColor = 'rgba(20, 8, 3, 0.42)';
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 4;
+  applyPerfShadow(ctx, 'rgba(20, 8, 3, 0.42)', 14, 4);
   ctx.fill();
-  ctx.shadowColor = 'transparent';
+  clearPerfShadow(ctx);
 
   // Carved dark walnut-oak or Yule evergreen-holly frame body
   drawRoundedRect(ctx, fx, fy, fw, fh, 11);
@@ -293,11 +293,9 @@ export function drawSudokuScene(
     trayGrad.addColorStop(0, '#542d14');
     trayGrad.addColorStop(1, '#2d1507');
     ctx.fillStyle = trayGrad;
-    ctx.shadowColor = 'rgba(20, 8, 3, 0.38)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 3;
+    applyPerfShadow(ctx, 'rgba(20, 8, 3, 0.38)', 10, 3);
     ctx.fill();
-    ctx.shadowColor = 'transparent';
+    clearPerfShadow(ctx);
     ctx.lineWidth = 1.8;
     ctx.strokeStyle = '#e5a93c';
     ctx.stroke();
@@ -407,11 +405,9 @@ export function drawSudokuScene(
   // 3D bottom lip & shadow under right dock
   drawRoundedRect(ctx, padX, padY + 2.5, padW, padH, 12);
   ctx.fillStyle = 'rgba(24, 10, 4, 0.52)';
-  ctx.shadowColor = 'rgba(20, 8, 3, 0.38)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 4;
+  applyPerfShadow(ctx, 'rgba(20, 8, 3, 0.38)', 12, 4);
   ctx.fill();
-  ctx.shadowColor = 'transparent';
+  clearPerfShadow(ctx);
 
   // Carved mahogany-oak dock panel
   drawRoundedRect(ctx, padX, padY, padW, padH, 12);

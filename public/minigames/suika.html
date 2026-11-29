@@ -3540,7 +3540,13 @@
       cssW = Math.floor(world.w * scale);
       cssH = Math.floor(world.h * scale);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const rawDpr = window.devicePixelRatio || 1;
+      const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      const nav = navigator;
+      const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : (isCoarse ? 4 : 8);
+      const mem = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : (isCoarse ? 4 : 8);
+      const lowEnd = Boolean(nav.connection?.saveData) || cores <= 4 || mem <= 4;
+      const dpr = Math.min(rawDpr, lowEnd ? (isCoarse ? 1.35 : 1.5) : (isCoarse ? 1.75 : 2.0));
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;
       const targetW = Math.max(1, Math.round(cssW * dpr));
@@ -6165,10 +6171,20 @@
     }
 
     let visibilityPaused = false;
+    let suikaRafId = 0;
+
+    function scheduleSuikaLoop() {
+      if (suikaRafId || visibilityPaused) return;
+      suikaRafId = requestAnimationFrame(loop);
+    }
 
     function setVisibilityPaused(paused) {
       visibilityPaused = Boolean(paused);
       if (visibilityPaused) {
+        if (suikaRafId) {
+          cancelAnimationFrame(suikaRafId);
+          suikaRafId = 0;
+        }
         state.keys.left = false;
         state.keys.right = false;
         state.pointerActive = false;
@@ -6185,14 +6201,15 @@
         }
         if (soundEnabled) window.HSFoley?.resume?.();
         syncAdaptiveBgmPlayback();
+        scheduleSuikaLoop();
       }
     }
 
     function loop(now) {
+      suikaRafId = 0;
       if (visibilityPaused) {
         lastTime = now;
         accumulator = 0;
-        requestAnimationFrame(loop);
         return;
       }
       const frameDt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -6208,7 +6225,7 @@
       if (steps === 3) accumulator = 0;
 
       render();
-      requestAnimationFrame(loop);
+      scheduleSuikaLoop();
     }
 
     // =========================================================================
@@ -6523,7 +6540,7 @@
     startNewGame('classic', state.unlockedStage);
     requestAnimationFrame(() => resizeCanvas());
     postBridgeMessage('ready');
-    requestAnimationFrame(loop);
+    scheduleSuikaLoop();
   })();
   </script>
 </body>

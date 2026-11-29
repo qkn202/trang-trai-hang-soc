@@ -8,6 +8,8 @@ import {
 } from '../../sim/puzzleArcadeEngine';
 import { sharedMinigameViewport } from '../minigameViewControls';
 import {
+  applyPerfShadow,
+  clearPerfShadow,
   drawParlorTabletopBackdrop,
   drawRoundedRect,
   PA_VIRTUAL_W,
@@ -84,12 +86,9 @@ export function drawCreatureOnetScene(
   barBg.addColorStop(0, 'rgba(20, 29, 25, 0.95)');
   barBg.addColorStop(1, 'rgba(10, 15, 13, 0.98)');
   ctx.fillStyle = barBg;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-  ctx.shadowBlur = 5;
-  ctx.shadowOffsetY = 1.5;
+  applyPerfShadow(ctx, 'rgba(0, 0, 0, 0.35)', 5, 1.5);
   ctx.fillRect(m.timerBarX, m.timerBarY, m.timerBarW, m.timerBarH);
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  clearPerfShadow(ctx);
   ctx.lineWidth = 0.85;
   ctx.strokeStyle =
     !isSandbox && engine.isTimeCritical ? 'rgba(239, 68, 68, 0.9)' : 'rgba(217, 119, 6, 0.72)';
@@ -163,12 +162,9 @@ export function drawCreatureOnetScene(
     trayGrad.addColorStop(1, 'rgba(8, 13, 12, 0.97)');
   }
   ctx.fillStyle = trayGrad;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
+  applyPerfShadow(ctx, 'rgba(0, 0, 0, 0.48)', 10, 3);
   ctx.fillRect(m.frameX, m.frameY, m.frameW, m.frameH);
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  clearPerfShadow(ctx);
   ctx.lineWidth = isYuleOnet ? 1.5 : 1;
   ctx.strokeStyle = isYuleOnet ? 'rgba(251, 191, 36, 0.88)' : 'rgba(217, 119, 6, 0.78)';
   ctx.strokeRect(m.frameX + 0.5, m.frameY + 0.5, m.frameW - 1, m.frameH - 1);
@@ -291,8 +287,7 @@ export function drawCreatureOnetScene(
     ctx.lineJoin = 'miter';
 
     // Outer electric glow (Yule golden-ice starlight vs Classic crimson-red)
-    ctx.shadowColor = isYuleOnet ? '#f59e0b' : '#dc2626';
-    ctx.shadowBlur = 10;
+    applyPerfShadow(ctx, isYuleOnet ? '#f59e0b' : '#dc2626', 10, 0);
     ctx.strokeStyle = isYuleOnet ? '#f59e0b' : '#dc2626';
     ctx.globalAlpha = alpha * 0.9;
     ctx.lineWidth = 6.2 * (1 - t * 0.3);
@@ -304,7 +299,7 @@ export function drawCreatureOnetScene(
     ctx.stroke();
 
     // Mid vivid body
-    ctx.shadowBlur = 0;
+    clearPerfShadow(ctx);
     ctx.strokeStyle = isYuleOnet ? '#38bdf8' : '#ef4444';
     ctx.globalAlpha = alpha;
     ctx.lineWidth = 3.6 * (1 - t * 0.25);
@@ -515,10 +510,9 @@ export function drawTileMatchScene(
   railGrad.addColorStop(0.5, '#451a03');
   railGrad.addColorStop(1, '#290f02');
   ctx.fillStyle = railGrad;
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 4;
+  applyPerfShadow(ctx, 'rgba(0,0,0,0.55)', 12, 4);
   ctx.fill();
+  clearPerfShadow(ctx);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = danger ? '#f87171' : '#f59e0b';
   ctx.stroke();

@@ -598,15 +598,13 @@ progress {
 }
 
 .parchment-dark {
-  background: linear-gradient(180deg, rgba(58, 36, 23, 0.95) 0%, rgba(36, 23, 19, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(58, 36, 23, 0.96) 0%, rgba(36, 23, 19, 0.98) 100%);
   border: 2px solid #d8a95c;
   box-shadow:
     0 var(--elev-card) 0 rgba(20, 12, 8, 0.5),
     0 8px 20px rgba(0, 0, 0, 0.4);
   color: var(--ink-cream);
   border-radius: var(--radius-card);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 /* Unified Non-Overlapping HUD Frame */
@@ -1417,9 +1415,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(58, 36, 23, 0.5);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: rgba(58, 36, 23, 0.56);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -4989,5 +4985,30 @@ b {
 
 button.brass-btn:hover:not(:disabled) {
   filter: brightness(1.03);
+}
+
+/* Cross-platform scroll virtualization for heavy off-screen modal card lists (modern-web-guidance: defer-rendering-heavy-content) */
+dialog > .modal-inner > [id$='DialogContent'] {
+  contain: layout style;
+}
+
+.feast-tier-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 92px;
+}
+
+.hs-lb-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 58px;
+}
+
+.sq-codex-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 74px;
+}
+
+:is(.catalog-card, .barn-item-card, .nb-card, .quest-card) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 108px;
 }
 }

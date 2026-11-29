@@ -23,6 +23,7 @@ import {
   worldIso,
 } from './engine/isometric';
 import { computeAdaptiveDprCap, IsometricRenderer, isTouchOrIOSDevice } from './engine/renderer';
+import { getDevicePerfProfile } from './engine/deviceProfile';
 import type { HayDaySwipeVisualState } from './engine/hayDayWorldOverlay';
 import { SpriteRegistry } from './engine/spriteLoader';
 import { sampleCoasterTrainPositions } from './sim/coaster';
@@ -3934,11 +3935,42 @@ async function bootstrap(): Promise<void> {
     }
   };
 
-  const isTouchDevice = isTouchOrIOSDevice();
+  const deviceProfile = getDevicePerfProfile();
+  const isTouchDevice = deviceProfile.isTouch || isTouchOrIOSDevice();
+  renderer.adaptiveDprCap = Math.min(renderer.adaptiveDprCap, deviceProfile.initialDprCap);
   const match3DlgEl = hud.root.querySelector('#match3Dialog') as HTMLDialogElement | null;
   const puzzleArcadeDlgEl = hud.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null;
   const seedQuizDlgEl = hud.root.querySelector('#seedQuizDialog') as HTMLDialogElement | null;
   const allModalDialogs = Array.from(hud.root.querySelectorAll<HTMLDialogElement>('dialog'));
+  let mainRafId = 0;
+  let fullscreenBgTimer = 0;
+  let lastWorldRenderMs = 0;
+  let fullscreenBgSimAccumSec = 0;
+  let soundscapeAccumSec = 0.25;
+  let lastDprStepDownMs = 0;
+  const DPR_UPWARD_COOLDOWN_MS = 5000;
+  const minimapWrapEl = hud.root.querySelector('#minimapWrap') as HTMLElement | null;
+
+  const stopFullscreenBgHeartbeat = (): void => {
+    if (fullscreenBgTimer) {
+      window.clearInterval(fullscreenBgTimer);
+      fullscreenBgTimer = 0;
+    }
+  };
+
+  const startFullscreenBgHeartbeat = (): void => {
+    if (fullscreenBgTimer || document.hidden) return;
+    // Hibernate the 60fps world rAF completely while a fullscreen minigame hall is active,
+    // ticking farm timers gently at 1 Hz instead (-98% background main-thread wakeups).
+    fullscreenBgTimer = window.setInterval(() => {
+      if (document.hidden || !cachedFullscreenModalOpen) {
+        stopFullscreenBgHeartbeat();
+        return;
+      }
+      sim.update(1.0);
+    }, 1000);
+  };
+
   const syncOpenDialogFlags = (): void => {
     const prevFullscreen = cachedFullscreenModalOpen;
     cachedFullscreenModalOpen = Boolean(
@@ -3949,6 +3981,19 @@ async function bootstrap(): Promise<void> {
     if (cachedAnyDialogOpen && hayDayOverlay.isOpen()) {
       hayDayOverlay.close();
       hayDayOverlayCamSnap = null;
+    }
+    if (cachedFullscreenModalOpen) {
+      if (mainRafId) {
+        cancelAnimationFrame(mainRafId);
+        mainRafId = 0;
+      }
+      startFullscreenBgHeartbeat();
+    } else {
+      stopFullscreenBgHeartbeat();
+      if (prevFullscreen && !document.hidden && !mainRafId) {
+        lastTime = performance.now();
+        mainRafId = requestAnimationFrame(frame);
+      }
     }
     if (prevFullscreen && !cachedFullscreenModalOpen && pendingUiRefreshAfterFullscreen) {
       pendingUiRefreshAfterFullscreen = false;
@@ -3968,18 +4013,15 @@ async function bootstrap(): Promise<void> {
   }
   hud.root.addEventListener('close', syncOpenDialogFlags, true);
 
-  let mainRafId = 0;
-  let lastWorldRenderMs = 0;
-  let fullscreenBgSimAccumSec = 0;
-  let soundscapeAccumSec = 0.25;
-  let lastDprStepDownMs = 0;
-  const DPR_UPWARD_COOLDOWN_MS = 5000;
-  const minimapWrapEl = hud.root.querySelector('#minimapWrap') as HTMLElement | null;
-
   function frame(now: number): void {
     mainRafId = 0;
     if (document.hidden) {
       lastTime = now;
+      return;
+    }
+    if (cachedFullscreenModalOpen) {
+      lastTime = now;
+      startFullscreenBgHeartbeat();
       return;
     }
     if (now - lastTime < minFrameMs) {
@@ -3995,10 +4037,9 @@ async function bootstrap(): Promise<void> {
       if (minimapFrame % 90 === 0 && minimapFrame > 0) {
         const health = telemetry.getHealthReport();
         const targetFps = minFrameMs > 0 ? 30 : 60;
-        const nextCap = computeAdaptiveDprCap(
-          health.p5LowFps,
-          isTouchDevice,
-          targetFps
+        const nextCap = Math.min(
+          deviceProfile.maxDprCap,
+          computeAdaptiveDprCap(health.p5LowFps, isTouchDevice, targetFps)
         );
         if (nextCap < renderer.adaptiveDprCap) {
           renderer.adaptiveDprCap = nextCap;
@@ -4445,7 +4486,11 @@ async function bootstrap(): Promise<void> {
     mainRafId = requestAnimationFrame(frame);
   }
 
-  mainRafId = requestAnimationFrame(frame);
+  if (!cachedFullscreenModalOpen && !document.hidden) {
+    mainRafId = requestAnimationFrame(frame);
+  } else if (cachedFullscreenModalOpen && !document.hidden) {
+    startFullscreenBgHeartbeat();
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -4454,6 +4499,7 @@ async function bootstrap(): Promise<void> {
         cancelAnimationFrame(mainRafId);
         mainRafId = 0;
       }
+      stopFullscreenBgHeartbeat();
       // phones rarely fire beforeunload: save as the page hides
       sim.saveToStorage();
       void flushFarmSave();
@@ -4461,7 +4507,9 @@ async function bootstrap(): Promise<void> {
     } else {
       lastTime = performance.now();
       audio.resume();
-      if (!mainRafId) {
+      if (cachedFullscreenModalOpen) {
+        startFullscreenBgHeartbeat();
+      } else if (!mainRafId) {
         mainRafId = requestAnimationFrame(frame);
       }
     }
@@ -4475,6 +4523,7 @@ async function bootstrap(): Promise<void> {
         cancelAnimationFrame(mainRafId);
         mainRafId = 0;
       }
+      stopFullscreenBgHeartbeat();
       dlgObserver?.disconnect();
       dlgObserver = null;
       gpuWorldRenderer?.destroy();
