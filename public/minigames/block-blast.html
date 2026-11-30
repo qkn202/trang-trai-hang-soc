@@ -1458,11 +1458,11 @@
         </div>
       </div>
       <p id="dlgNote" class="hs-bb-dlg-note"></p>
-      <form method="dialog" class="hs-bb-dlg-actions">
-        <button id="btnDlgRevive" type="submit" value="revive" class="hs-bb-icon-btn is-revive" hidden>Hồi Sinh (1/1)</button>
-        <button id="btnDlgSecondary" type="submit" value="retry" class="hs-bb-icon-btn">Chơi lại</button>
-        <button id="btnDlgPrimary" type="submit" value="next" class="hs-bb-icon-btn is-gold" autofocus>Sang Màn 2</button>
-      </form>
+      <div class="hs-bb-dlg-actions" role="group" aria-label="Hành động kết quả">
+        <button id="btnDlgRevive" type="button" value="revive" class="hs-bb-icon-btn is-revive" hidden>Hồi Sinh (1/1)</button>
+        <button id="btnDlgSecondary" type="button" value="retry" class="hs-bb-icon-btn">Chơi lại</button>
+        <button id="btnDlgPrimary" type="button" value="next" class="hs-bb-icon-btn is-gold" autofocus>Sang Màn 2</button>
+      </div>
     </div>
   </dialog>
 
@@ -2656,6 +2656,10 @@
     }
 
     function setupStage(stageNum) {
+      if (resultDialog && resultDialog.open) {
+        suppressDialogCloseAction = true;
+        resultDialog.close('');
+      }
       state.mode = 'stage';
       state.stage = Math.min(MAX_STAGE, Math.max(1, Math.floor(stageNum || 1)));
       resetCommonRunState();
@@ -4147,6 +4151,34 @@
       if (!resultDialog.open) resultDialog.showModal();
     }
 
+    function handleResultDialogAction(action) {
+      if (action === 'revive' && state.revivesLeft > 0) {
+        performRevive();
+      } else if (action === 'retry') {
+        setupStage(state.stage);
+      } else if (action === 'stage1') {
+        setupStage(1);
+      } else if (action === 'next' || state.status === 'won') {
+        setupStage(Math.min(MAX_STAGE, state.stage + 1));
+      } else {
+        setupStage(state.stage);
+      }
+    }
+
+    for (const btnId of ['btnDlgRevive', 'btnDlgSecondary', 'btnDlgPrimary']) {
+      const dlgBtn = document.getElementById(btnId);
+      if (!dlgBtn) continue;
+      dlgBtn.addEventListener('click', () => {
+        ensureAudio();
+        const action = dlgBtn.value || '';
+        if (resultDialog.open) {
+          resultDialog.close(action);
+        } else {
+          handleResultDialogAction(action);
+        }
+      });
+    }
+
     resultDialog.addEventListener('close', () => {
       if (suppressDialogCloseAction) {
         suppressDialogCloseAction = false;
@@ -4155,17 +4187,7 @@
       }
       const action = resultDialog.returnValue;
       resultDialog.returnValue = '';
-      if (action === 'revive' && state.revivesLeft > 0) {
-        performRevive();
-      } else if (action === 'next' && state.status === 'won') {
-        setupStage(Math.min(MAX_STAGE, state.stage + 1));
-      } else if (action === 'stage1') {
-        setupStage(1);
-      } else if (state.status === 'won') {
-        setupStage(Math.min(MAX_STAGE, state.stage + 1));
-      } else {
-        setupStage(state.stage);
-      }
+      handleResultDialogAction(action);
     });
 
     // =========================================================================

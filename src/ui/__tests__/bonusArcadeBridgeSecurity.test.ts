@@ -358,7 +358,22 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
       expect(html).toContain('visibility-pause');
       expect(html).toContain('visibilitychange');
       expect(html).toContain('ok: false');
+      // Embedded iframe uses sandbox="allow-scripts allow-same-origin" (no allow-forms):
+      // ANY <form> (including <form method="dialog">) or type="submit" button would be blocked by the browser!
+      expect(html).not.toMatch(/<form\b/i);
+      expect(html).not.toMatch(/type\s*=\s*['"]submit['"]/i);
     }
+
+    // Verify Block Blast dialog buttons close via JS dialog.close(action) & handle retry before won-advance
+    const bbHtml = fs.readFileSync(
+      path.join(rootDir, 'public', 'minigames', 'block-blast.html'),
+      'utf8'
+    );
+    expect(bbHtml).toContain('resultDialog.close(action)');
+    const retryBranchIdx = bbHtml.indexOf("else if (action === 'retry')");
+    const wonBranchIdx = bbHtml.indexOf("else if (action === 'next' || state.status === 'won')");
+    expect(retryBranchIdx).toBeGreaterThan(-1);
+    expect(wonBranchIdx).toBeGreaterThan(retryBranchIdx);
 
     // Bridge source itself must never use wildcard postMessage or Math.random()
     const bridgeSrc = fs.readFileSync(
