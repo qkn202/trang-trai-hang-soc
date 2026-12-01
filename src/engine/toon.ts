@@ -149,6 +149,7 @@ export function shouldOutline(key: string): boolean {
   return (
     !key.startsWith('m3_') &&
     !key.startsWith('ui_icon_') &&
+    !key.startsWith('ui_tool_') &&
     !key.startsWith('npc_') &&
     !key.startsWith('villager_') &&
     !key.startsWith('yule_') &&
@@ -160,6 +161,7 @@ export function isGlossyUntoonedSprite(key: string): boolean {
   return (
     key.startsWith('m3_') ||
     key.startsWith('ui_icon_') ||
+    key.startsWith('ui_tool_') ||
     key.startsWith('npc_') ||
     key.startsWith('villager_') ||
     key.startsWith('yule_') ||

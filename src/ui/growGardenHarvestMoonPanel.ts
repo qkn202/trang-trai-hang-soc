@@ -1,3 +1,4 @@
+import { resolveHarvestMoonToolSpriteKey } from '../engine/spriteLoader';
 import {
   FARM_CROPS,
   FARM_GOODS,
@@ -365,7 +366,7 @@ export function renderHarvestMoonTabHtml(hud: GameHUD, nowMs = Date.now()): stri
     return `
       <div class="quest-card-mini" style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="${SPRITE_BASE}${meta.iconKey}.webp" alt="${escapeHtml(meta.nameVi)}" style="width:36px;height:36px;object-fit:contain;" />
+          <img src="${SPRITE_BASE}${resolveHarvestMoonToolSpriteKey(toolKind, tier)}.webp" alt="${escapeHtml(meta.nameVi)}" style="width:40px;height:40px;object-fit:contain;" />
           <div style="flex:1;min-width:0;">
             <div class="hs-card-title" style="font-size:13px;">${escapeHtml(meta.nameVi)}</div>
             <div style="font-size:12px;font-weight:700;color:#b45309;">${escapeHtml(TOOL_TIER_LABELS_VI[tier])} ${toolKind !== 'fishing_rod' ? `· Vùng ${area.labelVi}` : ''}</div>
