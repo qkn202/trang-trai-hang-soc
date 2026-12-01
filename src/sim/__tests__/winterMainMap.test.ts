@@ -129,6 +129,7 @@ describe('Winter Christmas Main Map (Mùa Đông Chào Mừng Giáng Sinh)', () 
 
     // Kiểm tra người chơi vẫn đặt được công trình ngay tại toạ độ cảnh trí Giáng Sinh [16, 19] & [7, 21]
     const sim = new ParkSimulation(createMockAudio());
+    sim.state.galleons = 100_000;
     const plotItem = getCatalogItem('farmland_plot')!;
     expect(sim.canPlaceItem(plotItem, 16, 18, 0).ok).toBe(true);
     expect(sim.canPlaceItem(plotItem, 7, 20, 0).ok).toBe(true);

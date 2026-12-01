@@ -8,6 +8,7 @@ import {
   getCatalogItem,
   getMinRemainingBuildFloorSec,
   PASTURE_ANIMALS,
+  SICKLE_PURCHASE_PRICE_MULTIPLIER,
   TIME_SAND_SKIP_SECONDS,
 } from '../../data/catalog';
 import { LEVELS } from '../../data/levels';
@@ -53,11 +54,12 @@ describe('Bước A — Relaxed Cozy Pacing (5m -> 15m -> 1h -> 4h), Positive Se
     const flourRcp = FARM_WORKSHOP_RECIPES.find((r) => r.id === 'rcp_wheat_flour')!;
     expect(flourRcp.craftSec).toBe(300);
 
-    // Every crop seed must yield positive gross raw ROI (sellValue * yieldQty > seedCost)
+    // Every crop seed scales 100x from balanced base cost (while harvest sellValue stays uninflated)
     for (const crop of Object.values(FARM_CROPS)) {
+      const baseSeedCost = computeBalancedSeedCost(crop.sellValue, crop.yieldQty);
       const grossRaw = crop.sellValue * crop.yieldQty;
-      expect(crop.seedCost).toBe(computeBalancedSeedCost(crop.sellValue, crop.yieldQty));
-      expect(grossRaw).toBeGreaterThan(crop.seedCost);
+      expect(crop.seedCost).toBe(baseSeedCost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
+      expect(grossRaw).toBeGreaterThan(baseSeedCost);
     }
     expect(computeRelaxedCozyCycleSec(1, 'building')).toBe(900);
   });

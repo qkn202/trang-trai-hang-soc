@@ -103,15 +103,15 @@ describe('Commercial Upgrades Suite (Items 1, 2 & 3)', () => {
       expect(eighth.talismanProgress).toBe(0);
       expect(sim.getPhoenixTalismanCount()).toBe(startTalismans + 1);
 
-      // Rèn Bùa tại Kho Đỏ từ 1 thành phẩm xưởng + 180 Sickle
+      // Rèn Bùa tại Kho Đỏ từ 1 thành phẩm xưởng + 18.000 Sickle
       const barn = sim.ensureFarmBarn();
       barn.goods.cinnamon_apple_pie = 2;
-      sim.state.galleons = 500;
+      sim.state.galleons = 50_000;
       const forged = sim.craftPhoenixTalismanFromBarn();
       expect(forged.ok).toBe(true);
       expect(sim.getPhoenixTalismanCount()).toBe(startTalismans + 2);
       expect(barn.goods.cinnamon_apple_pie).toBe(1);
-      expect(sim.state.galleons).toBe(500 - PHOENIX_FORGE_GOLD_COST);
+      expect(sim.state.galleons).toBe(50_000 - PHOENIX_FORGE_GOLD_COST);
 
       // Giao Đơn Hàng Cú: Đơn Đại Tiệc hoặc mỗi đơn thứ 3 trao +1 Bùa
       barn.ordersDelivered = 2; // đơn kế tiếp là đơn thứ 3

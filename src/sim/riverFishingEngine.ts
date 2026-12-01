@@ -197,7 +197,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Lúa Mạch',
     descVi: 'Viên bột lúa mì thơm nhẹ — dễ dẫn dụ cá đồng nội & sinh vật nước hiền lành.',
     iconSrc: `${SPRITE_BASE}ui_icon_crop_ottery_wheat.webp`,
-    costSickle: 15,
+    costSickle: 1_500,
     cropInputs: [{ cropId: 'ottery_wheat', qty: 2 }],
     yieldQty: 3,
     craftXp: 6,
@@ -209,7 +209,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Thảo Dược',
     descVi: 'Hòa quyện cà rốt mật & bí ngô ngọt — tăng mạnh cơ hội gặp thủy quái quý hiếm.',
     iconSrc: `${SPRITE_BASE}res_herb.webp`,
-    costSickle: 35,
+    costSickle: 3_500,
     cropInputs: [
       { cropId: 'honey_carrot', qty: 2 },
       { cropId: 'garden_pumpkin', qty: 1 },
@@ -224,7 +224,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Sao Lấp Lánh',
     descVi: 'Ướp tinh hương hoa cúc & táo vườn — mồi thượng hạng săn Vỏ Cua Lửa & Vảy Kelpie!',
     iconSrc: `${SPRITE_BASE}m3_icon_star.webp`,
-    costSickle: 75,
+    costSickle: 7_500,
     cropInputs: [
       { cropId: 'meadow_daisy', qty: 1 },
       { cropId: 'burrow_apple', qty: 1 },

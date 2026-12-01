@@ -12,8 +12,8 @@ import type { ParkSimulation } from './simulation';
 
 export const DOBBY_HIRE_6H_MS = 6 * 3600_000;
 export const DOBBY_HIRE_12H_MS = 12 * 3600_000;
-export const DOBBY_HIRE_6H_SICKLE = 180;
-export const DOBBY_HIRE_12H_SICKLE = 320;
+export const DOBBY_HIRE_6H_SICKLE = 18_000;
+export const DOBBY_HIRE_12H_SICKLE = 32_000;
 export const DOBBY_MAX_STACK_DURATION_MS = 48 * 3600_000;
 export const DOBBY_BASKET_CAPACITY = 24;
 export const DOBBY_AGUAMENTI_REDUCTION_RATIO = 0.25;

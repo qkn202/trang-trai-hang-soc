@@ -84,6 +84,7 @@ import {
   ensureDobbyHelperState,
   getDobbyBasketCount,
 } from '../sim/dobbyHelperEngine';
+import { STAFF_HIRE_BASE_COSTS } from '../sim/simulationVillagers';
 import {
   getProgressiveHudSummary,
   getProgressiveMilestone,
@@ -2335,35 +2336,35 @@ export function headerRenderStaffDrawer(hud: GameHUD, drawer: HTMLElement): void
         icon: '🧹',
         name: 'Lao Công Phép Thuật',
         desc: 'Tự động dọn vũng bùa chú lỗi và giữ đường đi sạch đẹp.',
-        baseCost: 90,
+        baseCost: STAFF_HIRE_BASE_COSTS.caretaker,
       },
       {
         key: 'artificer',
         icon: '🔧',
         name: 'Phù Thủy Bảo Trì',
         desc: 'Tự động niệm Reparo sửa trò chơi hỏng và bảo trì đường ray.',
-        baseCost: 140,
+        baseCost: STAFF_HIRE_BASE_COSTS.artificer,
       },
       {
         key: 'magizoologist',
         icon: '🥩',
         name: 'Nhà Sinh Vật Học',
         desc: 'Tự động cho Niffler, Bằng Mã & Rồng ăn khi chúng đói.',
-        baseCost: 220,
+        baseCost: STAFF_HIRE_BASE_COSTS.magizoologist,
       },
       {
         key: 'auror',
         icon: '⚡',
         name: 'Thần Sáng Bảo An',
         desc: 'Đuổi bắt thú sổng chuồng và thu hồi vàng Sickle về két.',
-        baseCost: 320,
+        baseCost: STAFF_HIRE_BASE_COSTS.auror,
       },
       {
         key: 'house_elf',
         icon: '🧦',
         name: 'Gia Tinh Tình Nguyện',
         desc: 'Tự gom bong bóng vàng trên mái nhà cả khi Online lẫn Offline!',
-        baseCost: 480,
+        baseCost: STAFF_HIRE_BASE_COSTS.house_elf,
       },
     ];
 

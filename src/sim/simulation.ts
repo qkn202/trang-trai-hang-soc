@@ -2837,9 +2837,9 @@ export class ParkSimulation {
       // while restoring net-new paths that were previously erased charges exact catalog Sickle cost.
       const relocationPoolByType = new Map<string, number>();
       const fallbackPathCost: Record<string, number> = {
-        cobble: 5,
-        snow_brick: 12,
-        wood_pier: 15,
+        cobble: 500,
+        snow_brick: 1200,
+        wood_pier: 1500,
       };
       for (const [k, ov] of Object.entries(this.state.tileOverrides)) {
         const curPath = ov?.path;
@@ -2867,7 +2867,7 @@ export class ParkSimulation {
         } else if (!this.state.sandboxMode) {
           if (this.exchangeInFlight) continue;
           const pathItem = getCatalogItem(`path_${pathType}`);
-          const unitCost = pathItem?.cost ?? fallbackPathCost[pathType] ?? 5;
+          const unitCost = pathItem?.cost ?? fallbackPathCost[pathType] ?? 500;
           if (this.state.galleons < unitCost) continue;
           this.state.galleons -= unitCost;
           this.state.finance.constructionSpent += unitCost;

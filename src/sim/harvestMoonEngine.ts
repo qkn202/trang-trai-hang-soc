@@ -181,19 +181,19 @@ export interface ToolUpgradeRecipe {
 export function getNextToolUpgradeRecipe(currentTier: FarmToolTier): ToolUpgradeRecipe | null {
   switch (currentTier) {
     case 0:
-      return { targetTier: 1, oreId: 'copper_ore', oreQty: 4, sickleCost: 180, labelVi: 'Rèn Bậc Đồng Đỏ' };
+      return { targetTier: 1, oreId: 'copper_ore', oreQty: 4, sickleCost: 18_000, labelVi: 'Rèn Bậc Đồng Đỏ' };
     case 1:
-      return { targetTier: 2, oreId: 'silver_ore', oreQty: 5, sickleCost: 420, labelVi: 'Rèn Bậc Bạc Sáng' };
+      return { targetTier: 2, oreId: 'silver_ore', oreQty: 5, sickleCost: 42_000, labelVi: 'Rèn Bậc Bạc Sáng' };
     case 2:
-      return { targetTier: 3, oreId: 'gold_ore', oreQty: 6, sickleCost: 880, labelVi: 'Rèn Bậc Vàng Ròng' };
+      return { targetTier: 3, oreId: 'gold_ore', oreQty: 6, sickleCost: 88_000, labelVi: 'Rèn Bậc Vàng Ròng' };
     case 3:
-      return { targetTier: 4, oreId: 'mithril_ore', oreQty: 6, sickleCost: 1650, labelVi: 'Rèn Bậc Mithril Phép' };
+      return { targetTier: 4, oreId: 'mithril_ore', oreQty: 6, sickleCost: 165_000, labelVi: 'Rèn Bậc Mithril Phép' };
     case 5:
       return {
         targetTier: 6,
         oreId: 'sea_crystal',
         oreQty: 3,
-        sickleCost: 2200,
+        sickleCost: 220_000,
         requiresElixir: true,
         labelVi: 'Giải Nguyền Thành Thần Khí',
       };

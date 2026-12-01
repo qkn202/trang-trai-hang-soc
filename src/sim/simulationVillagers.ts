@@ -22,19 +22,20 @@ import { createInitialTutorialState, deltaToFacing, VALLEY_VILLAGER_PROFILES } f
 import { ensureRetentionState } from './retentionAndNarrative';
 import type { ParkSimulation } from './simulation';
 
+export const STAFF_HIRE_BASE_COSTS: Record<keyof GameState['staffHired'], number> = {
+  caretaker: 9_000,
+  artificer: 14_000,
+  magizoologist: 22_000,
+  auror: 32_000,
+  house_elf: 48_000,
+};
+
 export function villagersHireStaff(sim: ParkSimulation, role: keyof GameState['staffHired']): boolean {
     if (sim.state.staffHired[role] >= MAX_STAFF_PER_ROLE) {
       sim.onToast?.(`Đã tuyển tối đa ${MAX_STAFF_PER_ROLE}/${MAX_STAFF_PER_ROLE} nhân sự cho vị trí này!`, '🧙');
       return false;
     }
-    const costs: Record<keyof GameState['staffHired'], number> = {
-      caretaker: 90,
-      artificer: 140,
-      magizoologist: 220,
-      auror: 320,
-      house_elf: 480,
-    };
-    const cost = costs[role] * (1 + sim.state.staffHired[role]);
+    const cost = STAFF_HIRE_BASE_COSTS[role] * (1 + sim.state.staffHired[role]);
     if (!sim.state.sandboxMode && sim.state.galleons < cost) {
       sim.onToast?.(`Cần ${cost} Sickle để tuyển thêm nhân sự này!`, '🧙');
       return false;

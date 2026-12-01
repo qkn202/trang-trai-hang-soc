@@ -527,8 +527,8 @@ export class CreatureOnetEngine {
     this.freeHintsLeft = this.stage <= 8 ? 2 : this.stage <= 45 ? 1 : 0;
     this.paidHintsLeft = 3;
     this.paidShufflesLeft = 3;
-    this.hintGoldCost = Math.min(190, 45 + Math.floor(this.stage / 7));
-    this.shuffleGoldCost = Math.min(210, 55 + Math.floor(this.stage / 7));
+    this.hintGoldCost = Math.min(19_000, (45 + Math.floor(this.stage / 7)) * 100);
+    this.shuffleGoldCost = Math.min(21_000, (55 + Math.floor(this.stage / 7)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =

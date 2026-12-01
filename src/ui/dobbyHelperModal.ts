@@ -161,7 +161,7 @@ export function renderDobbyHelperHtml(hud: GameHUD, nowMs = Date.now()): string 
           <article class="hs-mega-card hs-dobby-plan-card">
             <div class="hs-mega-card-head">
               <strong class="hs-mega-card-title">Ca 6 Giờ</strong>
-              <span class="hs-mega-pill is-gold">${DOBBY_HIRE_6H_SICKLE} Sickle</span>
+              <span class="hs-mega-pill is-gold">${DOBBY_HIRE_6H_SICKLE.toLocaleString('vi-VN')} Sickle</span>
             </div>
             <p class="hs-mega-item-sub">Tự tưới Aguamenti (−25%), cho ăn đồng cỏ & thu hoạch vào giỏ suốt 6 giờ.</p>
             <div class="hs-mega-card-actions">
@@ -171,7 +171,7 @@ export function renderDobbyHelperHtml(hud: GameHUD, nowMs = Date.now()): string 
                 data-dobby-hire-plan="6h_sickle"
                 ${sandbox || sickle >= DOBBY_HIRE_6H_SICKLE ? '' : 'disabled'}
               >
-                Thuê 6 Giờ (${DOBBY_HIRE_6H_SICKLE} Sickle)
+                Thuê 6 Giờ (${DOBBY_HIRE_6H_SICKLE.toLocaleString('vi-VN')} Sickle)
               </button>
             </div>
           </article>
@@ -179,7 +179,7 @@ export function renderDobbyHelperHtml(hud: GameHUD, nowMs = Date.now()): string 
           <article class="hs-mega-card hs-dobby-plan-card">
             <div class="hs-mega-card-head">
               <strong class="hs-mega-card-title">Ca 12 Giờ</strong>
-              <span class="hs-mega-pill is-gold">${DOBBY_HIRE_12H_SICKLE} Sickle</span>
+              <span class="hs-mega-pill is-gold">${DOBBY_HIRE_12H_SICKLE.toLocaleString('vi-VN')} Sickle</span>
             </div>
             <p class="hs-mega-item-sub">Tiết kiệm hơn cho ca dài ngày — cộng dồn trực tiếp nếu Dobby đang làm việc!</p>
             <div class="hs-mega-card-actions">
@@ -189,7 +189,7 @@ export function renderDobbyHelperHtml(hud: GameHUD, nowMs = Date.now()): string 
                 data-dobby-hire-plan="12h_sickle"
                 ${sandbox || sickle >= DOBBY_HIRE_12H_SICKLE ? '' : 'disabled'}
               >
-                Thuê 12 Giờ (${DOBBY_HIRE_12H_SICKLE} Sickle)
+                Thuê 12 Giờ (${DOBBY_HIRE_12H_SICKLE.toLocaleString('vi-VN')} Sickle)
               </button>
             </div>
           </article>

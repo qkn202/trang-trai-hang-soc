@@ -4110,7 +4110,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'II',
     nameVi: 'Đất Phù Sa Sông Ottery',
     unlockLevel: 3,
-    upgradeSickle: 85,
+    upgradeSickle: 8500,
     upgradeCompost: 1,
     yieldBonus: 1,
     harvestGoldXpMult: 1.15,
@@ -4122,7 +4122,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'III',
     nameVi: 'Đất Mùn Rừng Cấm',
     unlockLevel: 8,
-    upgradeSickle: 180,
+    upgradeSickle: 18000,
     upgradeCompost: 2,
     yieldBonus: 1,
     harvestGoldXpMult: 1.3,
@@ -4134,7 +4134,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'IV',
     nameVi: 'Đất Nhà Kính Bà Sprout',
     unlockLevel: 15,
-    upgradeSickle: 320,
+    upgradeSickle: 32000,
     upgradeCompost: 3,
     yieldBonus: 2,
     harvestGoldXpMult: 1.5,
@@ -4146,7 +4146,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'V',
     nameVi: 'Đất Tro Phượng Hoàng',
     unlockLevel: 25,
-    upgradeSickle: 520,
+    upgradeSickle: 52000,
     upgradeCompost: 4,
     yieldBonus: 3,
     harvestGoldXpMult: 1.75,
@@ -4155,7 +4155,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
   },
 };
 
-export const COMPOST_SHORTAGE_BUYOUT_SICKLE = 35;
+export const COMPOST_SHORTAGE_BUYOUT_SICKLE = 3500;
 export const GOURMET_FEED_QTY = 2;
 export const GOURMET_FEED_CROP_PRIORITY: readonly FarmCropId[] = [
   'ottery_wheat',
@@ -4355,17 +4355,23 @@ export function formatDurationCountdownVi(totalSec: number): string {
   return `${mins}p ${String(remSec).padStart(2, '0')}s`;
 }
 
-// Áp dụng nhịp chậm vừa đa tầng (5p -> 15p -> 30p -> 1g -> 2g -> 4g) và chuẩn hoá ROI hạt giống dương
+/** Hệ số nhân giá mua bằng Sickle trên toàn bộ nông trại & mini-game (×100 theo yêu cầu). */
+export const SICKLE_PURCHASE_PRICE_MULTIPLIER = 100;
+
+// Áp dụng nhịp chậm vừa đa tầng (5p -> 15p -> 30p -> 1g -> 2g -> 4g) và nhân ×100 giá mua bằng Sickle
 for (const crop of Object.values(FARM_CROPS)) {
   crop.growSec = computeRelaxedCozyCycleSec(
     crop.unlockLevel,
     'crop',
     QUICK_STAPLE_CROP_IDS.has(crop.id)
   );
-  crop.seedCost = computeBalancedSeedCost(crop.sellValue, crop.yieldQty);
+  crop.seedCost = computeBalancedSeedCost(crop.sellValue, crop.yieldQty) * SICKLE_PURCHASE_PRICE_MULTIPLIER;
 }
 for (const animal of Object.values(PASTURE_ANIMALS)) {
   animal.cycleSec = computeRelaxedCozyCycleSec(animal.unlockLevel, 'animal');
+  if (animal.cost > 0) {
+    animal.cost = Math.round(animal.cost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
+  }
 }
 for (const recipe of FARM_WORKSHOP_RECIPES) {
   recipe.craftSec = computeRelaxedCozyCycleSec(
@@ -4376,6 +4382,9 @@ for (const recipe of FARM_WORKSHOP_RECIPES) {
 }
 for (const item of CATALOG) {
   item.buildDurationSec = computeRealTimeBuildSeconds(item);
+  if (item.cost > 0) {
+    item.cost = Math.round(item.cost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
+  }
   if (item.cycleSec > 0) {
     item.cycleSec = computeRelaxedCozyCycleSec(item.unlockLevel, 'building');
   }

@@ -53,7 +53,7 @@ function createFreshSim(): ParkSimulation {
   sim.state.sandboxMode = false;
   sim.state.sandboxTainted = false;
   sim.state.level = 25;
-  sim.state.galleons = 5_000;
+  sim.state.galleons = 500_000;
   sim.state.match3.stars = 50;
   sim.state.timeSand = 10;
   return sim;

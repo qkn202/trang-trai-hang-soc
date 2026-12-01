@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CATALOG,
+  computeBalancedSeedCost,
   computeEconomicCycleSeconds,
   FARM_CROPS,
   FARM_GOODS,
@@ -12,6 +13,7 @@ import {
   MINIGAME_CLEAR_REDUCTION_SEC,
   MIN_LONG_BUILD_FLOOR_SECONDS,
   PASTURE_ANIMALS,
+  SICKLE_PURCHASE_PRICE_MULTIPLIER,
 } from '../../data/catalog';
 import { getItemPuzzleStarCost } from '../../data/match3Levels';
 import { GRID_SIZE, ZONES } from '../../data/zones';
@@ -343,7 +345,7 @@ describe('ParkSimulation & Progression Tests', () => {
       const barn = sim.ensureFarmBarn();
 
       const initialCap = barn.capacity;
-      sim.state.galleons = 5000;
+      sim.state.galleons = 100_000;
       barn.goods.muggle_plug_kit = 5;
 
       const upRes = sim.upgradeFarmBarn();
@@ -467,7 +469,7 @@ describe('ParkSimulation & Progression Tests', () => {
 
       // Mở cấp độ và cấp đủ Sao + Sickle để kiểm tra đặt nhiều ô liền kề trên vùng 0 (x: 0..10, y: 12..23)
       sim.state.level = 10;
-      sim.state.galleons = 2000;
+      sim.state.galleons = 200_000;
       const m3 = sim.state.match3!;
       m3.stars = 100;
       m3.totalStarsEarned = 100;
@@ -478,13 +480,13 @@ describe('ParkSimulation & Progression Tests', () => {
       // Đặt Sân Đàn Gà Mái đầu tiên: trừ 3 Sao, 0 Sickle
       expect(sim.placeItem(chickenItem, 0, 12, 0)).toBe(true);
       expect(m3.stars).toBe(97);
-      expect(sim.state.galleons).toBe(2000);
+      expect(sim.state.galleons).toBe(200_000);
       expect(sim.getEffectiveItemStarCost(chickenItem)).toBe(0);
 
-      // Đặt Sân Đàn Gà Mái thứ hai sát cạnh để ghép rào: trừ 0 Sao, 130 Sickle
+      // Đặt Sân Đàn Gà Mái thứ hai sát cạnh để ghép rào: trừ 0 Sao, chickenItem.cost Sickle
       expect(sim.placeItem(chickenItem, 0, 14, 0)).toBe(true);
       expect(m3.stars).toBe(97);
-      expect(sim.state.galleons).toBe(2000 - chickenItem.cost);
+      expect(sim.state.galleons).toBe(200_000 - chickenItem.cost);
 
       // Xoá bớt ô thứ hai: hoàn Sickle (65%), không nhân bản Sao Phép Thuật
       expect(sim.removeAtTile(0, 14)).toBe(true);
@@ -537,7 +539,7 @@ describe('ParkSimulation & Progression Tests', () => {
 
       // Đặt thử ruộng ở góc Đông-Nam mới mở của vùng Level 1 (gx = 32, gy = 38)
       const plotItem = getCatalogItem('farmland_plot')!;
-      sim.state.galleons = 1000;
+      sim.state.galleons = 100_000;
       expect(sim.placeItem(plotItem, 32, 38, 0)).toBe(true);
     });
   });
@@ -845,7 +847,7 @@ describe('ParkSimulation & Progression Tests', () => {
 
       const sim = new ParkSimulation(createMockAudio());
       sim.state.level = 15;
-      sim.state.galleons = 3000;
+      sim.state.galleons = 300_000;
       const starsBefore = sim.state.match3.stars;
 
       // Đặt 2 Ô Vườn Hoa Cảnh sát cạnh & 2 Đồng Cỏ Chăn Thả sát cạnh -> trừ Vàng, giữ nguyên 100% Sao
@@ -926,6 +928,7 @@ describe('ParkSimulation & Progression Tests', () => {
       const emptyPasture = sim.state.buildings.find(
         (b) => b.itemId === 'burrow_animal_pasture' && !b.pastureAnimalId
       )!;
+      sim.state.galleons = 50_000;
       expect(sim.stockAnimalOnPasture(emptyPasture.uid, 'ottery_sheep').ok).toBe(true);
       expect(sim.getCurrentTutorialStep()?.id).toBe('seed_quiz_or_buy');
 
@@ -1034,7 +1037,9 @@ describe('ParkSimulation & Progression Tests', () => {
       for (const crop of cropsSorted) {
         expect(crop.growSec).toBeGreaterThanOrEqual(FIRST_ECONOMIC_CYCLE_SEC);
         expect(crop.growSec).toBeLessThanOrEqual(14400);
-        expect(crop.seedCost).toBeLessThan(crop.sellValue * crop.yieldQty);
+        expect(crop.seedCost).toBe(
+          computeBalancedSeedCost(crop.sellValue, crop.yieldQty) * SICKLE_PURCHASE_PRICE_MULTIPLIER
+        );
       }
       expect(computeEconomicCycleSeconds(0, 300)).toBe(300);
       expect(computeEconomicCycleSeconds(1, 300)).toBe(345);
@@ -1318,7 +1323,7 @@ describe('ParkSimulation & Progression Tests', () => {
       sim.state.level = 100;
       sim.state.unlockedZones = ZONES.map((z) => z.id);
       sim.rebuildGrid();
-      sim.state.galleons = 50_000;
+      sim.state.galleons = 5_000_000;
       sim.state.match3.stars = 500;
       const findValidSpot = () => {
         for (let gy = 14; gy < 40; gy++) {
@@ -1351,42 +1356,42 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(sim.removeAtTile(emptyPlot.gx, emptyPlot.gy)).toBe(true);
     });
 
-    it('3. Thông tin chi phí nâng cấp Kho Đỏ đồng bộ 100% giữa khi có Phích Cắm (1🔌 + 250G) và khi thiếu Phích Cắm (370G bù 1🔌)', () => {
+    it('3. Thông tin chi phí nâng cấp Kho Đỏ đồng bộ 100% giữa khi có Phích Cắm (1🔌 + 25.000 Sickle) và khi thiếu Phích Cắm (37.000 Sickle bù 1🔌)', () => {
       const sim = new ParkSimulation(createMockAudio());
       const barn = sim.ensureFarmBarn();
       barn.goods.muggle_plug_kit = 0;
-      sim.state.galleons = 300;
+      sim.state.galleons = 30_000;
 
-      // Chưa có 🔌 và mới có 300G (< 370G) -> canAfford = false, báo rõ cần 370G (250G + 120G bù 1🔌)
+      // Chưa có 🔌 và mới có 30.000 (< 37.000) -> canAfford = false, báo rõ cần 37.000 (25.000 + 12.000 bù 1🔌)
       const infoNoPlugShort = sim.getBarnUpgradeCostInfo();
       expect(infoNoPlugShort.hasPlug).toBe(false);
-      expect(infoNoPlugShort.baseGoldCost).toBe(250);
-      expect(infoNoPlugShort.plugShortageBuyout).toBe(120);
-      expect(infoNoPlugShort.effectiveGoldCost).toBe(370);
+      expect(infoNoPlugShort.baseGoldCost).toBe(25_000);
+      expect(infoNoPlugShort.plugShortageBuyout).toBe(12_000);
+      expect(infoNoPlugShort.effectiveGoldCost).toBe(37_000);
       expect(infoNoPlugShort.canAfford).toBe(false);
       const failNoPlug = sim.upgradeFarmBarn();
       expect(failNoPlug.ok).toBe(false);
-      expect(failNoPlug.msg).toContain('370');
+      expect(failNoPlug.msg).toContain('37.000');
 
-      // Đủ 370G khi không có 🔌 -> nâng thành công, trừ đúng 370G và báo rõ bù 1🔌
-      sim.state.galleons = 400;
+      // Đủ 37.000 khi không có 🔌 -> nâng thành công, trừ đúng 37.000 và báo rõ bù 1🔌
+      sim.state.galleons = 40_000;
       expect(sim.getBarnUpgradeCostInfo().canAfford).toBe(true);
       const okBuyout = sim.upgradeFarmBarn();
       expect(okBuyout.ok).toBe(true);
-      expect(sim.state.galleons).toBe(30);
-      expect(okBuyout.msg).toContain('370');
+      expect(sim.state.galleons).toBe(3_000);
+      expect(okBuyout.msg).toContain('37.000');
 
-      // Có sẵn 1🔌 ở bậc tiếp theo (tier 2: baseGoldCost = 160 + 2*90 = 340G) -> trừ đúng 1🔌 và 340G
+      // Có sẵn 1🔌 ở bậc tiếp theo (tier 2: baseGoldCost = (160 + 2*90)*100 = 34.000) -> trừ đúng 1🔌 và 34.000
       barn.goods.muggle_plug_kit = 1;
-      sim.state.galleons = 350;
+      sim.state.galleons = 35_000;
       const infoWithPlug = sim.getBarnUpgradeCostInfo();
       expect(infoWithPlug.hasPlug).toBe(true);
-      expect(infoWithPlug.baseGoldCost).toBe(340);
-      expect(infoWithPlug.effectiveGoldCost).toBe(340);
+      expect(infoWithPlug.baseGoldCost).toBe(34_000);
+      expect(infoWithPlug.effectiveGoldCost).toBe(34_000);
       const okWithPlug = sim.upgradeFarmBarn();
       expect(okWithPlug.ok).toBe(true);
       expect(barn.goods.muggle_plug_kit).toBe(0);
-      expect(sim.state.galleons).toBe(10);
+      expect(sim.state.galleons).toBe(1_000);
     });
 
     it('4. Mọi công thức trong từng xưởng có tên riêng biệt, Toast không lặp đôi emoji và Vạc Phép định dạng thời gian tiếng Việt', () => {
@@ -1436,8 +1441,8 @@ describe('ParkSimulation & Progression Tests', () => {
         expect(it.baseIncome).toBe(0);
         expect(it.buildDurationSec).toBe(0);
         expect(getItemPuzzleStarCost(it)).toBe(0);
-        expect(it.cost).toBeGreaterThanOrEqual(45);
-        expect(it.cost).toBeLessThanOrEqual(750);
+        expect(it.cost).toBeGreaterThanOrEqual(4_500);
+        expect(it.cost).toBeLessThanOrEqual(75_000);
         expect(it.yuleCollection).toBeTruthy();
         collections.add(it.yuleCollection!);
         expect(Boolean(it.spriteKey && spriteSet.has(it.spriteKey))).toBe(true);

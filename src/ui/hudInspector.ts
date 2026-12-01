@@ -823,10 +823,10 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       id="btnInspExpandWsSlot"
                       type="button"
                       class="ws-slot-card empty"
-                      title="Mở thêm +1 khay hàng đợi vĩnh viễn (${nextExtraCost} Sickle)"
+                      title="Mở thêm +1 khay hàng đợi vĩnh viễn (${nextExtraCost.toLocaleString('vi-VN')} Sickle)"
                       style="cursor:pointer;border-style:dashed;padding:4px 6px;"
                     >
-                      <span style="font-size:11px;font-weight:800;line-height:1.2;">+1 Khay<br/>🪙${hud.sim.state.sandboxMode ? 0 : nextExtraCost}</span>
+                      <span style="font-size:11px;font-weight:800;line-height:1.2;">+1 Khay<br/>🪙${hud.sim.state.sandboxMode ? 0 : nextExtraCost.toLocaleString('vi-VN')}</span>
                     </button>
                   `
                   : '';

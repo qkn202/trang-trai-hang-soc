@@ -808,7 +808,7 @@ export function questsGetStoryAutoActionPreview(sim: ParkSimulation): {
     if (story.objectiveType === 'place_paths') {
       const needed = Math.max(1, story.targetAmount - story.progress);
       const pathItem = getCatalogItem('path_cobble');
-      const unitGold = pathItem?.cost ?? 10;
+      const unitGold = pathItem?.cost ?? 1000;
       const totalGold = needed * unitGold;
       return {
         kind: 'auto_paths',
@@ -924,7 +924,7 @@ export function questsCompleteStoryStepWithStar(sim: ParkSimulation): {
     if (story.objectiveType === 'place_paths') {
       const needed = Math.max(1, story.targetAmount - story.progress);
       const pathItem = getCatalogItem('path_cobble');
-      const unitGold = pathItem?.cost ?? 10;
+      const unitGold = pathItem?.cost ?? 1000;
       if (!sim.state.sandboxMode && sim.state.galleons < unitGold) {
         return {
           ok: false,

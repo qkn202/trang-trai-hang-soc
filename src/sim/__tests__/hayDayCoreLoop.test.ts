@@ -21,7 +21,7 @@ import { WorldRenderSnapshotCollector } from '../../render/worldSnapshot';
 function createFreshSim(): ParkSimulation {
   const sim = new ParkSimulation(new MagicalAudio());
   sim.state.sandboxMode = false;
-  sim.state.galleons = 2500;
+  sim.state.galleons = 500_000;
   sim.state.timeSand = 10;
   sim.state.herbalCompost = 2;
   return sim;

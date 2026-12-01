@@ -644,7 +644,7 @@ export class FishShooterEngine {
 
   public freeSkillsLeft: number;
   public paidSkillsLeft: number;
-  public readonly skillGoldCost = 55;
+  public readonly skillGoldCost = 5_500;
   public talismanUsed = false;
 
   public autoFire = true;

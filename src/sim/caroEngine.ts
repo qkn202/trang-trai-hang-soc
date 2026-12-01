@@ -166,8 +166,8 @@ export class CaroGameEngine {
     this.paidUndosLeft = this.stage <= 50 ? 1 : 0;
     this.freeHintsLeft = this.stage <= 4 ? 1 : 0;
     this.paidHintsLeft = this.stage <= 80 ? 1 : 0;
-    this.hintGoldCost = Math.min(260, 90 + Math.floor(this.stage / 5));
-    this.undoGoldCost = Math.min(220, 65 + Math.floor(this.stage / 7));
+    this.hintGoldCost = Math.min(26_000, (90 + Math.floor(this.stage / 5)) * 100);
+    this.undoGoldCost = Math.min(22_000, (65 + Math.floor(this.stage / 7)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =

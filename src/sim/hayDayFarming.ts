@@ -125,7 +125,7 @@ export function advanceHayDayHarvestDropMeter(
 // 2. HAY DAY WORKSHOP MACHINE MASTERY (★1 -> ★3) & EXPANDABLE QUEUE SLOTS
 // ============================================================================
 
-export const WORKSHOP_EXTRA_SLOT_COSTS: readonly [number, number, number] = [120, 240, 420];
+export const WORKSHOP_EXTRA_SLOT_COSTS: readonly [number, number, number] = [12_000, 24_000, 42_000];
 export const MAX_WORKSHOP_EXTRA_SLOTS = 3;
 
 export interface WorkshopMasteryInfo {
@@ -540,7 +540,7 @@ function generateNewspaperEdition(
       kind: 'farm_item',
       itemId: cid,
       qty,
-      priceSickle: Math.max(4, Math.round(meta.sellValue * qty * 1.32)),
+      priceSickle: Math.max(4, Math.round(meta.sellValue * qty * 1.32)) * 100,
       sold: false,
     });
   }
@@ -558,7 +558,7 @@ function generateNewspaperEdition(
       kind: 'farm_item',
       itemId: gid,
       qty,
-      priceSickle: Math.max(12, Math.round(meta.sellValue * qty * 1.38)),
+      priceSickle: Math.max(12, Math.round(meta.sellValue * qty * 1.38)) * 100,
       sold: false,
     });
   }
@@ -573,7 +573,7 @@ function generateNewspaperEdition(
       sellerEmoji: rareSeller.emoji,
       kind: 'muggle_plug',
       qty: 1,
-      priceSickle: 85,
+      priceSickle: 8_500,
       isRareDeal: true,
       sold: false,
     });
@@ -584,7 +584,7 @@ function generateNewspaperEdition(
       sellerEmoji: rareSeller.emoji,
       kind: 'compost',
       qty: 2,
-      priceSickle: 65,
+      priceSickle: 6_500,
       isRareDeal: true,
       sold: false,
     });
@@ -595,7 +595,7 @@ function generateNewspaperEdition(
       sellerEmoji: rareSeller.emoji,
       kind: 'morning_dew',
       qty: 1,
-      priceSickle: 70,
+      priceSickle: 7_000,
       isRareDeal: true,
       sold: false,
     });

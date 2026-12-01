@@ -130,6 +130,7 @@ import {
 } from "./hudShared";
 import {
   computeRoadsideUnitPrice,
+  FARM_HELPER_SICKLE_COST,
   getRoadsideSaleWaitMs,
   ROADSIDE_AD_COOLDOWN_MS,
   RoadsidePriceTier,
@@ -339,11 +340,11 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
             }
             <button id="btnSeedTrayWaterAll" type="button" class="brass-btn" title="Tưới tất cả luống đang lớn chưa được tưới">Tưới tất cả</button>
             <button id="btnSeedTrayHarvestAll" type="button" class="brass-btn gold-cta" title="Gặt tất cả luống đã chín vàng">Gặt tất cả</button>
-            <button id="btnSeedTrayBuyPlot" type="button" class="brass-btn" title="Đặt Thửa Đất (30 Sickle)">
-              + Đất 🪙30
+            <button id="btnSeedTrayBuyPlot" type="button" class="brass-btn" title="Đặt Thửa Đất (${(getCatalogItem('farmland_plot')?.cost ?? 3000).toLocaleString('vi-VN')} Sickle)">
+              + Đất 🪙${(getCatalogItem('farmland_plot')?.cost ?? 3000).toLocaleString('vi-VN')}
             </button>
-            <button id="btnSeedTrayBuyFlowerGarden" type="button" class="brass-btn" title="Đặt Vườn Hoa (55 Sickle)">
-              + Vườn 🪙55
+            <button id="btnSeedTrayBuyFlowerGarden" type="button" class="brass-btn" title="Đặt Vườn Hoa (${(getCatalogItem('burrow_flower_garden')?.cost ?? 5500).toLocaleString('vi-VN')} Sickle)">
+              + Vườn 🪙${(getCatalogItem('burrow_flower_garden')?.cost ?? 5500).toLocaleString('vi-VN')}
             </button>
           </div>
         </div>
@@ -525,7 +526,7 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
       hud.inspectSelection = null;
       hud.selectedCatalogItem = plotItem;
       hud.refreshAll();
-      hud.showToast('Thửa đất · 30 Sickle/ô', '🌱');
+      hud.showToast(`Thửa đất · ${plotItem.cost.toLocaleString('vi-VN')} Sickle/ô`, '🌱');
     });
 
     tray.querySelector('#btnSeedTrayBuyFlowerGarden')?.addEventListener('click', () => {
@@ -536,7 +537,7 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
       hud.inspectSelection = null;
       hud.selectedCatalogItem = gardenItem;
       hud.refreshAll();
-      hud.showToast('Vườn hoa · 55 Sickle/ô', '🌸');
+      hud.showToast(`Vườn hoa · ${gardenItem.cost.toLocaleString('vi-VN')} Sickle/ô`, '🌸');
     });
 
     tray.querySelector('#btnSeedTrayOpenGardenShop')?.addEventListener('click', () => {
@@ -645,8 +646,8 @@ export function farmUiRenderPastureTray(hud: GameHUD): void {
             }</span>
             <span class="seed-tray-sub">Trống ${emptyPastureCount}/${totalPastureCount}</span>
           </div>
-          <button id="btnPastureTrayBuyPlot" type="button" class="brass-btn" title="Đặt Đồng Cỏ (45 Sickle)">
-            + Đồng cỏ 🪙45
+          <button id="btnPastureTrayBuyPlot" type="button" class="brass-btn" title="Đặt Đồng Cỏ (${(getCatalogItem('burrow_animal_pasture')?.cost ?? 4500).toLocaleString('vi-VN')} Sickle)">
+            + Đồng cỏ 🪙${(getCatalogItem('burrow_animal_pasture')?.cost ?? 4500).toLocaleString('vi-VN')}
           </button>
           <button id="btnClosePastureTray" type="button" class="brass-btn hs-tray-close" aria-label="Đóng khay chọn thú chăn thả">✕</button>
         </div>
@@ -755,7 +756,7 @@ export function farmUiRenderPastureTray(hud: GameHUD): void {
       hud.inspectSelection = null;
       hud.selectedCatalogItem = pastureItem;
       hud.refreshAll();
-      hud.showToast('Đồng cỏ · 45 Sickle/ô', '🐾');
+      hud.showToast(`Đồng cỏ · ${pastureItem.cost.toLocaleString('vi-VN')} Sickle/ô`, '🐾');
     });
 
     tray.querySelector('#btnPastureTrayOpenBarn')?.addEventListener('click', () => {
@@ -1134,11 +1135,11 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
   const upgBtnLabel = st.sandboxMode
     ? '+20 Ô (Miễn phí)'
     : upgInfo.hasPlug
-      ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost} Sickle)`
-      : `+20 Ô (${upgInfo.effectiveGoldCost} Sickle)`;
+      ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
+      : `+20 Ô (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
   const plugStatusLabel = upgInfo.hasPlug
     ? `🔌 ×${upgInfo.plugsInBarn}`
-    : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout} Sickle)`;
+    : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle)`;
 
   setText('[data-barn-cap-label]', `🏡 Kho Đỏ (${barnUsed}/${barnCap})`);
   setText('[data-barn-sub-meta]', `🦉 ${barn.ordersDelivered} · ${plugStatusLabel}`);
@@ -1220,7 +1221,7 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
   const forgeBtn = box.querySelector('#btnCraftPhoenixTalisman') as HTMLButtonElement | null;
   if (forgeBtn) {
     forgeBtn.disabled = !canForgeTalisman;
-    forgeBtn.innerHTML = `${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)`;
+    forgeBtn.innerHTML = `${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST.toLocaleString('vi-VN')} Sickle)`;
   }
 
   box.querySelectorAll<HTMLElement>('[data-barn-card]').forEach((card) => {
@@ -1321,11 +1322,11 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
       const upgBtnLabel = st.sandboxMode
         ? '+20 Ô (Miễn phí)'
         : upgInfo.hasPlug
-          ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost} Sickle)`
-          : `+20 Ô (${upgInfo.effectiveGoldCost} Sickle)`;
+          ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
+          : `+20 Ô (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
       const plugStatusLabel = upgInfo.hasPlug
         ? `🔌 ×${upgInfo.plugsInBarn}`
-        : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout} Sickle)`;
+        : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle)`;
       const spCropMeta = getFarmItemMeta(fair.spotlightCropId);
       const spGoodMeta = getFarmItemMeta(fair.spotlightGoodId);
 
@@ -1559,7 +1560,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
                 : ''
             }
             <button type="button" class="brass-btn" data-activate-helper="feast_points" style="padding:5px 10px;font-size:12px;">🍁 2h (20 điểm)</button>
-            <button type="button" class="brass-btn" data-activate-helper="sickle" style="padding:5px 10px;font-size:12px;">🪙 2h (120 Sickle)</button>
+            <button type="button" class="brass-btn" data-activate-helper="sickle" style="padding:5px 10px;font-size:12px;">🪙 2h (${FARM_HELPER_SICKLE_COST.toLocaleString('vi-VN')} Sickle)</button>
           </div>
         </div>
 
@@ -1579,7 +1580,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
             ${!canForgeTalisman ? 'disabled' : ''}
             style="padding:8px 12px;font-size:12px;"
           >
-            ${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST} Sickle)
+            ${iconHtml('beast_phoenix')} Rèn +1 (${craftMeta ? `1 ${escapeHtml(craftMeta.name)}` : '1 Đặc sản'} + ${PHOENIX_FORGE_GOLD_COST.toLocaleString('vi-VN')} Sickle)
           </button>
         </div>
 
@@ -1802,7 +1803,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
                     <div style="font-size:13px;font-weight:700;">${escapeHtml(titleText)}</div>
                   </div>
                   <button type="button" data-newspaper-buy="${escapeHtml(ad.id)}" ${!canBuy ? 'disabled' : ''} class="brass-btn ${canBuy ? 'gold-cta' : ''}" style="width:100%;padding:5px 8px;font-size:12px;">
-                    ${ad.sold ? '✓ Đã mua' : `🪙 Mua (${ad.priceSickle} Sickle)`}
+                    ${ad.sold ? '✓ Đã mua' : `🪙 Mua (${ad.priceSickle.toLocaleString('vi-VN')} Sickle)`}
                   </button>
                 </div>
               `;

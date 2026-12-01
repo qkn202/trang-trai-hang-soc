@@ -48,7 +48,7 @@ describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)',
 
       const simRich = newSim();
       simRich.state.level = 25;
-      simRich.state.galleons = 50_000;
+      simRich.state.galleons = 250_000;
       simRich.state.herbalCompost = 30;
       const plotRich = simRich.state.buildings.find((b) => b.itemId === 'farmland_plot' && !b.cropId)!;
       for (let t = 1; t < 5; t++) {
@@ -67,7 +67,7 @@ describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)',
       const harvestTotal = (full: boolean) => {
         const sim = newSim();
         sim.state.level = 25;
-        sim.state.galleons = 50_000;
+        sim.state.galleons = 250_000;
         sim.state.herbalCompost = 30;
         const plot = sim.state.buildings.find((b) => b.itemId === 'farmland_plot')!;
         for (let t = 1; t < 5; t++) {
@@ -101,10 +101,10 @@ describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)',
       expect(sim.getPlotEffectiveSoilTier(plot)).toBe(1);
 
       // Tier II requires Lv.3 -> fails at Lv.1
-      sim.state.galleons = 500;
+      sim.state.galleons = 50_000;
       expect(sim.upgradePlotSoilTier(plot.uid).ok).toBe(false);
 
-      // Unlock Tier II at Lv.3 (initial compost = 2; Tier II costs 1 compost + 85 Sickle)
+      // Unlock Tier II at Lv.3 (initial compost = 2; Tier II costs 1 compost + 8.500 Sickle)
       sim.state.level = SOIL_TIERS[2].unlockLevel;
       const t2 = sim.upgradePlotSoilTier(plot.uid);
       expect(t2.ok).toBe(true);
@@ -115,9 +115,9 @@ describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)',
       const lockedT3 = sim.upgradePlotSoilTier(plot.uid);
       expect(lockedT3.ok).toBe(false);
 
-      // Level up & test shortage buyout: Tier III costs 2 compost + 180 Sickle; player has 1 compost
+      // Level up & test shortage buyout: Tier III costs 2 compost + 18.000 Sickle; player has 1 compost
       sim.state.level = 10;
-      sim.state.galleons = 2000;
+      sim.state.galleons = 200_000;
       const beforeGold = sim.state.galleons;
       const t3 = sim.upgradePlotSoilTier(plot.uid);
       expect(t3.ok).toBe(true);
@@ -132,7 +132,7 @@ describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)',
       const sim = newSim();
       sim.skipTutorial();
       sim.state.level = 25;
-      sim.state.galleons = 50_000;
+      sim.state.galleons = 250_000;
       sim.state.herbalCompost = 30;
       const plot = sim.state.buildings.find((b) => b.itemId === 'farmland_plot')!;
       for (let t = 1; t < 5; t++) {

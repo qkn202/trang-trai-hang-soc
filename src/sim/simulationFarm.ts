@@ -170,9 +170,9 @@ export interface BarnUpgradeCostInfo {
 export function farmGetBarnUpgradeCostInfo(sim: ParkSimulation): BarnUpgradeCostInfo {
   const barn = sim.ensureFarmBarn();
   const tier = Math.max(1, Math.round((barn.capacity - 40) / 20));
-  const baseGoldCost = 160 + tier * 90;
+  const baseGoldCost = (160 + tier * 90) * 100;
   const plugCost = 1;
-  const plugShortageBuyout = 120;
+  const plugShortageBuyout = 12_000;
   const plugsInBarn = Math.max(0, barn.goods.muggle_plug_kit ?? 0);
   const hasPlug = plugsInBarn >= plugCost;
   const effectiveGoldCost = hasPlug ? baseGoldCost : baseGoldCost + plugShortageBuyout;
@@ -209,21 +209,21 @@ export function farmUpgradeFarmBarn(sim: ParkSimulation): { ok: boolean; msg: st
         if (sim.state.galleons < baseGoldCost) {
           return {
             ok: false,
-            msg: `Cần ${plugCost} 🔌 Bộ Phích Cắm Muggle & ${baseGoldCost} Sickle để nâng cấp Kho Nông Sản (+20 ô)!`,
+            msg: `Cần ${plugCost} 🔌 Bộ Phích Cắm Muggle & ${baseGoldCost.toLocaleString('vi-VN')} Sickle để nâng cấp Kho Nông Sản (+20 ô)!`,
           };
         }
         barn.goods.muggle_plug_kit = Math.max(0, plugsInBarn - plugCost);
         sim.state.galleons -= baseGoldCost;
-        spentDetail = ` (-${plugCost}🔌, -${baseGoldCost} Sickle)`;
+        spentDetail = ` (-${plugCost}🔌, -${baseGoldCost.toLocaleString('vi-VN')} Sickle)`;
       } else {
         if (sim.state.galleons < effectiveGoldCost) {
           return {
             ok: false,
-            msg: `Chưa có 🔌 Bộ Phích Cắm Muggle: cần ${effectiveGoldCost} Sickle (${baseGoldCost} Sickle + ${plugShortageBuyout} Sickle bù 1🔌) hoặc chế 1🔌 ở Kho Ông Arthur để nâng với ${baseGoldCost} Sickle!`,
+            msg: `Chưa có 🔌 Bộ Phích Cắm Muggle: cần ${effectiveGoldCost.toLocaleString('vi-VN')} Sickle (${baseGoldCost.toLocaleString('vi-VN')} Sickle + ${plugShortageBuyout.toLocaleString('vi-VN')} Sickle bù 1🔌) hoặc chế 1🔌 ở Kho Ông Arthur để nâng với ${baseGoldCost.toLocaleString('vi-VN')} Sickle!`,
           };
         }
         sim.state.galleons -= effectiveGoldCost;
-        spentDetail = ` (-${effectiveGoldCost} Sickle gồm ${baseGoldCost} Sickle + ${plugShortageBuyout} Sickle bù 1🔌)`;
+        spentDetail = ` (-${effectiveGoldCost.toLocaleString('vi-VN')} Sickle gồm ${baseGoldCost.toLocaleString('vi-VN')} Sickle + ${plugShortageBuyout.toLocaleString('vi-VN')} Sickle bù 1🔌)`;
       }
     }
 

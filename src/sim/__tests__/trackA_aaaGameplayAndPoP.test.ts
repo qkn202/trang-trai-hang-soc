@@ -118,7 +118,7 @@ describe('Track A — Native-Grade Gameplay Feel, Proof-of-Play Anti-Cheat & 52 
     it('gộp nhiều ô ruộng trong 1 nét lướt với batchOperationActive để không spam UI/save giữa chừng', () => {
       const sim = new ParkSimulation(createMockAudio());
       sim.state.match3.stars = 500;
-      sim.state.galleons = 5000;
+      sim.state.galleons = 50_000;
       sim.buyCropSeedWithGold('ottery_wheat', 5);
       const plotCatalog = getCatalogItem('farmland_plot')!;
       const plotUids: string[] = [];

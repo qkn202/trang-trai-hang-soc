@@ -189,7 +189,7 @@ export class MinesweeperEngine {
 
   public freeHintsLeft: number;
   public paidHintsLeft: number;
-  public readonly hintGoldCost = 45;
+  public readonly hintGoldCost = 4_500;
   public talismanUsed = false;
   public lastHintCell: { r: number; c: number } | null = null;
 

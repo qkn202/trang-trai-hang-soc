@@ -107,8 +107,8 @@ export class WizardChessEngine {
     this.paidUndosLeft = this.stage <= 60 ? 1 : 0;
     this.freeHintsLeft = this.stage <= 3 ? 1 : 0;
     this.paidAssistsLeft = 1; // Strictly max 1 paid assist per stage — no auto-play spamming!
-    this.assistGoldCost = Math.min(280, 110 + Math.floor(this.stage / 5));
-    this.undoGoldCost = Math.min(220, 65 + Math.floor(this.stage / 7));
+    this.assistGoldCost = Math.min(28_000, (110 + Math.floor(this.stage / 5)) * 100);
+    this.undoGoldCost = Math.min(22_000, (65 + Math.floor(this.stage / 7)) * 100);
 
     if (this.subMode === 'tactics') {
       const ord = getChessTacticalOrdinal(this.stage);

@@ -335,7 +335,7 @@ export function getNeighborRoadsideOffer(
   const itemId = pool[hash % pool.length];
   const qty = 2 + (hash % 2);
   const meta = getFarmItemMeta(itemId);
-  const totalSickle = Math.max(4, Math.round(meta.sellValue * qty * 0.8));
+  const totalSickle = Math.max(4, Math.round(meta.sellValue * qty * 0.8)) * 100;
   return { itemId, qty, totalSickle, isRealFriendListing: false };
 }
 
@@ -417,6 +417,8 @@ export function buyVisitedNeighborRoadsideOffer(
 // PHỤ TÁ GIA TINH TRANG TRẠI (FARM HELPER BUFF)
 // ============================================================================
 
+export const FARM_HELPER_SICKLE_COST = 12_000;
+
 export function isFarmHelperActive(state: GameState, nowMs = Date.now()): boolean {
   return Boolean(state.farmBarn?.farmHelperEndsAt && state.farmBarn.farmHelperEndsAt > nowMs);
 }
@@ -456,7 +458,7 @@ export function activateFarmHelper(
       feast.points = Math.max(0, feast.points - 20);
     }
   } else {
-    const cost = 120;
+    const cost = FARM_HELPER_SICKLE_COST;
     if (!sim.state.sandboxMode && sim.state.galleons < cost) {
       return {
         ok: false,

@@ -518,7 +518,7 @@ export class MasterJigsawEngine {
   }
 
   public get hintGoldCost(): number {
-    return this.totalPieces >= 500 ? 65 : 45;
+    return this.totalPieces >= 500 ? 6_500 : 4_500;
   }
 
   public get remainingPieces(): number {

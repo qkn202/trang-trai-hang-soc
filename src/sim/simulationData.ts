@@ -245,7 +245,7 @@ export const CANON_OWL_SENDERS: Array<{
 ];
 
 export const MAX_PHOENIX_TALISMANS = 12;
-export const PHOENIX_FORGE_GOLD_COST = 180;
+export const PHOENIX_FORGE_GOLD_COST = 18_000;
 export const PHOENIX_FORGE_ELIGIBLE_GOODS: ReadonlyArray<FarmGoodId> = [
   'cinnamon_apple_pie',
   'pumpkin_pie',

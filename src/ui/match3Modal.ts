@@ -1317,7 +1317,7 @@ export class Match3ModalController {
       btn.setAttribute('aria-pressed', String(armed));
       const badge = btn.querySelector('.m3-booster-qty') as HTMLElement | null;
       if (badge) {
-        const label = st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost}`;
+        const label = st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost.toLocaleString('vi-VN')}`;
         if (badge.textContent !== label) {
           badge.textContent = label;
         }
@@ -1435,7 +1435,7 @@ export class Match3ModalController {
             ${isBombFail ? '<p>Tiếp sức sẽ lùi nhịp đếm Bom</p>' : ''}
             <div class="pa-victory-actions">
               <button id="btnM3BuyExtraMoves" type="button" class="brass-btn${!this.rescueContext && mySosMatch3?.rescuedAt ? '' : ' gold-cta'}">
-                +${EXTRA_MOVES_COUNT} lượt · ${st.sandboxMode ? '0' : extraMovesCost} Sickle
+                +${EXTRA_MOVES_COUNT} lượt · ${st.sandboxMode ? '0' : extraMovesCost.toLocaleString('vi-VN')} Sickle
               </button>
               ${
                 canRescueTalisman
@@ -1678,7 +1678,7 @@ export class Match3ModalController {
                 <p>+1 ♥\uFE0E sau <strong id="m3NoHeartsCountdown">${mm}:${ss}</strong></p>
                 <div class="pa-victory-actions">
                   <button id="btnM3RefillHeartsNow" type="button" class="brass-btn gold-cta">
-                    ${butterbeerQty > 0 ? `Bia Bơ · 5 ♥\uFE0E · ×${butterbeerQty}` : `5 ♥\uFE0E · ${REFILL_HEARTS_GOLD_COST} Sickle`}
+                    ${butterbeerQty > 0 ? `Bia Bơ · 5 ♥\uFE0E · ×${butterbeerQty}` : `5 ♥\uFE0E · ${REFILL_HEARTS_GOLD_COST.toLocaleString('vi-VN')} Sickle`}
                   </button>
                   <button id="btnM3EmptyGoArcade" type="button" class="brass-btn">5 Môn Khảo Thí</button>
                   <button id="btnM3BackToPark" type="button" class="brass-btn">Về vườn</button>
@@ -1795,7 +1795,7 @@ export class Match3ModalController {
         >
           ${pictureSpriteHtml(media.webp, media.png, 'm3-booster-sprite')}
           <span class="m3-booster-lbl">${escapeHtml(bDef.shortLabel)}</span>
-          <span class="m3-booster-qty ${isBuy ? 'buy' : ''}">${st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost}`}</span>
+          <span class="m3-booster-qty ${isBuy ? 'buy' : ''}">${st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost.toLocaleString('vi-VN')}`}</span>
         </button>
       `;
     }).join('');
@@ -2116,7 +2116,7 @@ export class Match3ModalController {
         const alreadyArmed = this.engine.activeBooster === media.engineKind;
         if (!alreadyArmed && !st.sandboxMode && qty <= 0 && st.galleons < bDef.goldCost) {
           this.sim.audio.playCheekyAlert();
-          this.showToast(`Cần ${bDef.goldCost} Sickle để mua ${bDef.name}!`, '🪙');
+          this.showToast(`Cần ${bDef.goldCost.toLocaleString('vi-VN')} Sickle để mua ${bDef.name}!`, '🪙');
           return;
         }
 

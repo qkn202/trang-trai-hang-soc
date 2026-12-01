@@ -379,7 +379,7 @@ export function buildSampleCoasterLoop(
           elevation: cell.elevation,
         };
       }
-      return { placedCount: placed, cost: placed * 14 };
+      return { placedCount: placed, cost: placed * 1400 };
     }
   }
 

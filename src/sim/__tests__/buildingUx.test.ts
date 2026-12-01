@@ -102,7 +102,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('placeItem chỉ thay đổi state khi vị trí hợp lệ', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 1000;
+    sim.state.galleons = 100_000;
     const bench = getCatalogItem('marble_bench')!;
     const existing = sim.state.buildings[0]!;
     const beforeCount = sim.state.buildings.length;
@@ -154,7 +154,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('Undo hoàn tác đúng một lần đặt và Redo khôi phục đúng một lần đặt', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 2000;
+    sim.state.galleons = 200_000;
     const bench = getCatalogItem('marble_bench')!;
     const spot1 = findFreeSpot(sim, 'marble_bench');
 
@@ -186,7 +186,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('Move công trình không đổi giá tiền (0G), chặn collision và chặn công trình bất biến', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 3000;
+    sim.state.galleons = 300_000;
     const bench = getCatalogItem('marble_bench')!;
     const spotA = findFreeSpot(sim, 'marble_bench');
     sim.placeItem(bench, spotA.gx, spotA.gy, 0);
@@ -221,7 +221,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
   it('rotatePlacedBuilding cập nhật footprint trên grid an toàn, hỗ trợ Undo/Redo và chặn collision sau xoay', () => {
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 20;
-    sim.state.galleons = 20_000;
+    sim.state.galleons = 200_000;
     sim.state.yuleEvent = {
       schemaVersion: 1,
       claimedMainDays: [],
@@ -269,7 +269,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('Xóa công trình indestructible bị chặn; xóa công trình có hazard báo trước (HPVN getRemovalLossText)', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 5000;
+    sim.state.galleons = 500_000;
 
     // 1. Chặn xóa công trình bất biến (isIndestructible = true)
     const burrow = sim.state.buildings[0]!;
@@ -332,7 +332,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('stashBuilding cất lẻ từng món Trang Trí vào Kho (giữ sao, hỗ trợ Undo/Redo, chặn xưởng & ruộng)', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 5000;
+    sim.state.galleons = 500_000;
 
     // 1. Cất lẻ ghế đá trang trí đã nâng 3 sao
     const bench = getCatalogItem('marble_bench')!;
@@ -372,7 +372,7 @@ describe('Mobile Building UX & Safe Placement/Inspector Operations', () => {
 
   it('eraseBrushAtTile xóa mượt đường đi & hàng rào 1x1 theo nét kéo mà không xóa nhầm ruộng/xưởng', () => {
     const sim = new ParkSimulation(createMockAudio());
-    sim.state.galleons = 10_000;
+    sim.state.galleons = 1_000_000;
     sim.state.yuleEvent = {
       schemaVersion: 1,
       claimedMainDays: [],

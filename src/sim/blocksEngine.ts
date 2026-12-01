@@ -474,7 +474,7 @@ export class RunicBlockPuzzleEngine {
       : `${tier.badgeEmoji} ${tier.label}`;
     this.freeHelpsLeft = this.stage <= 12 ? 1 : 0;
     this.paidHelpsLeft = this.stage <= 60 ? 2 : 1;
-    this.assistGoldCost = Math.min(260, 85 + Math.floor(this.stage / 6));
+    this.assistGoldCost = Math.min(26_000, (85 + Math.floor(this.stage / 6)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =

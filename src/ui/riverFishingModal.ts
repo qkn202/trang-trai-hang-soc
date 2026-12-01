@@ -230,7 +230,7 @@ export function renderRiverFishingHtml(
         </div>
         <p class="hs-mega-item-sub">${escapeHtml(recipe.descVi)}</p>
         <div class="hs-mega-reward-strip">
-          <span class="hs-mega-rew-chip ${sandbox || haveSickle ? 'is-gold' : 'is-lack'}">${recipe.costSickle} Sickle</span>
+          <span class="hs-mega-rew-chip ${sandbox || haveSickle ? 'is-gold' : 'is-lack'}">${recipe.costSickle.toLocaleString('vi-VN')} Sickle</span>
           ${ingChips}
         </div>
         <div class="hs-mega-card-actions">

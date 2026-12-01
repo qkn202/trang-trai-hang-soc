@@ -117,7 +117,7 @@ describe('Audit Fixes — Hosting CSP, SW Dev Port, 2.5D Props, Stashed Decor 0G
     const sim = new ParkSimulation(createMockAudio());
     sim.state.sandboxMode = false;
     sim.state.level = 15;
-    sim.state.galleons = 2500;
+    sim.state.galleons = 250_000;
 
     const bench = getCatalogItem('marble_bench')!;
     const spot1 = findFreeSpot(sim, 'marble_bench');
@@ -197,6 +197,7 @@ describe('Audit Fixes — Hosting CSP, SW Dev Port, 2.5D Props, Stashed Decor 0G
     expect(sim.state.galleons).toBe(50);
 
     // 2. Đếm distinct IDs qua unlocked, stash (nhiều bản sao vẫn tính 1) và placed buildings
+    sim.state.galleons = 250_000;
     sim.state.stashedDecorInventory = {
       [sameColItems[1].id]: 4,
     };

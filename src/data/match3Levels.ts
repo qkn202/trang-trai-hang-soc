@@ -18,8 +18,8 @@ export function getMaxStageForDiscipline(kind: string): number {
 }
 export const HEART_REGEN_MS = 5 * 60 * 1000; // 5 minutes per heart
 export const EXTRA_MOVES_COUNT = 5;
-export const EXTRA_MOVES_GOLD_COST = 120;
-export const REFILL_HEARTS_GOLD_COST = 150;
+export const EXTRA_MOVES_GOLD_COST = 12_000;
+export const REFILL_HEARTS_GOLD_COST = 15_000;
 
 export interface MinigameDifficultyTier {
   tierIndex: number; // 1..7
@@ -247,7 +247,7 @@ export function getStageStarReward(rawStage: number): number {
 
 export function getExtraMovesGoldCost(rawLevel: number): number {
   const lv = Math.max(1, Math.min(MAX_MATCH3_STAGE, Math.floor(rawLevel)));
-  return Math.min(680, EXTRA_MOVES_GOLD_COST + Math.floor(lv / 20) * 12);
+  return Math.min(68_000, EXTRA_MOVES_GOLD_COST + Math.floor(lv / 20) * 1_200);
 }
 
 export type GemColor = 'ruby' | 'sapphire' | 'emerald' | 'topaz' | 'amethyst' | 'candy_pink';
@@ -346,7 +346,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Búa Kẹo Đũa Phép',
     shortLabel: 'Búa Kẹo',
     emoji: '🔨',
-    goldCost: 65,
+    goldCost: 6_500,
     requiresCellTarget: true,
     description:
       'Vung Búa Kẹo Đũa Phép đập vỡ ngay 1 viên kẹo, gỡ Bom, phá Khiên Linh Giá hoặc 1 lớp Vật Cản (không tốn lượt).',
@@ -356,7 +356,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Đũa Phép Đổi Kẹo',
     shortLabel: 'Đổi Kẹo',
     emoji: '🪄',
-    goldCost: 95,
+    goldCost: 9_500,
     requiresCellTarget: true,
     description:
       'Vẫy Đũa Phép Đổi Kẹo hoán đổi tự do 2 viên Kẹo Bertie hoặc Ếch Sô-cô-la liền kề mà không tốn lượt đi.',
@@ -366,7 +366,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Kẹo Xoáy Thời Gian',
     shortLabel: 'Xoáy Kẹo',
     emoji: '🍬',
-    goldCost: 55,
+    goldCost: 5_500,
     requiresCellTarget: false,
     description:
       'Xoay Đồng Hồ Đường Vàng xáo trộn mới toàn bộ kẹo trên bàn cờ để mở chuỗi Combo mới (không tốn lượt).',

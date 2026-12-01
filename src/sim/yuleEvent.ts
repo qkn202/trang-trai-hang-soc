@@ -50,7 +50,7 @@ export const YULE_SCHEDULE: readonly YuleDayDef[] = Array.from({ length: YULE_EV
 });
 
 export function yuleDayIndex(now: Date): number { const start = new Date(`${now.getFullYear()}-11-20T00:00:00`); const end = new Date(`${now.getFullYear()}-12-25T23:59:59.999`); if (now < start || now > end) return 0; return Math.floor((now.getTime() - start.getTime()) / 86400000) + 1; }
-export function yuleAssetPrice(itemId: string): number { const item = getCatalogItem(itemId); if (!item?.id.startsWith('yule_')) return 0; return Math.max(20_000, item.cost * 1000); }
+export function yuleAssetPrice(itemId: string): number { const item = getCatalogItem(itemId); if (!item?.id.startsWith('yule_')) return 0; return Math.max(2_000_000, item.cost * 1000); }
 export function yuleCollectionProgress(state: GameState, collection: YuleCollectionId): { owned: number; total: number } {
   const collectionIds = decorIds.filter((id) => getCatalogItem(id)?.yuleCollection === collection);
   const ownedSet = new Set<string>();

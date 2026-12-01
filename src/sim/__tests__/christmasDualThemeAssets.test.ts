@@ -144,7 +144,7 @@ describe('Dual-Theme Christmas Expansion (Harry Potter + Vietnam — Zero Human 
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(mockAudio);
     sim.state.level = 15;
-    sim.state.galleons = 20_000;
+    sim.state.galleons = 500_000;
 
     const pastureItem = getCatalogItem('burrow_animal_pasture')!;
     const [x1, y1] = findFreeSpot(sim, pastureItem);
@@ -169,7 +169,7 @@ describe('Dual-Theme Christmas Expansion (Harry Potter + Vietnam — Zero Human 
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(mockAudio);
     sim.state.level = 10;
-    sim.state.galleons = 50_000;
+    sim.state.galleons = 500_000;
     const starsBefore = sim.state.match3.stars;
 
     const cathedral = getCatalogItem('yule_vn_stone_cathedral')!;

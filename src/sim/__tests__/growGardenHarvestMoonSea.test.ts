@@ -377,7 +377,7 @@ describe('Grow a Garden × Harvest Moon × Expanded 88×88 Lakes & Sea + 120 Que
   it('implements Harvest Moon 6-tier tool forge, 2-tier mine + stamina/hot spring/dishes/power berries, seed maker, goddess pond, shipping bin, heart events & contests', () => {
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 30;
-    sim.state.galleons = 25_000;
+    sim.state.galleons = 1_000_000;
     sim.state.unlockedZones.push('ho_sen_ngoc', 'vinh_bien_cornish');
 
     const hm = ensureHarvestMoonState(sim);

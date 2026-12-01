@@ -69,6 +69,7 @@ import {
   ParkSimulation,
   PHOENIX_FORGE_GOLD_COST,
 } from '../sim/simulation';
+import { CREATURE_TRAIN_SICKLE_COST } from '../sim/simulationCreatures';
 import {
   FRIENDSHIP_CHEST_TOKEN_COST,
   getMinigameKindLabelVi,
@@ -208,7 +209,7 @@ export function suitcaseUiUpdateSuitcaseLiveTimers(hud: GameHUD): void {
           trainBtn.textContent =
             trainWait > 0
               ? `🎾 (${trainWait}s)`
-              : '🎾 Tập (20 Sickle • +45💝)';
+              : `🎾 Tập (${CREATURE_TRAIN_SICKLE_COST.toLocaleString('vi-VN')} Sickle • +45💝)`;
         }
       }
     }
@@ -300,7 +301,7 @@ export function suitcaseUiRenderSuitcaseDialog(hud: GameHUD): void {
         const prod = hud.sim.getBuildingProductionPerCycle(b, item);
         const bio = hud.sim.biomeCache.get(b.uid);
         const hunger = Math.round(b.creatureHunger ?? 90);
-        const feedCost = Math.max(8, Math.round(item.cost * 0.04));
+        const feedCost = Math.max(800, Math.round(item.cost * 0.04));
         const groomWait = st.sandboxMode
           ? 0
           : Math.max(0, Math.ceil((GROOM_COOLDOWN_MS - (now - (b.lastGroomedAt ?? 0))) / 1000));
@@ -406,13 +407,13 @@ export function suitcaseUiRenderSuitcaseDialog(hud: GameHUD): void {
 
               <div class="suitcase-actions-grid">
                 <button id="btnScFeed" type="button" class="brass-btn">
-                  🥩 Ăn (${st.sandboxMode ? '0 Sickle' : `${feedCost} Sickle`} · +22💝)
+                  🥩 Ăn (${st.sandboxMode ? '0 Sickle' : `${feedCost.toLocaleString('vi-VN')} Sickle`} · +22💝)
                 </button>
                 <button id="btnScGroom" type="button" class="brass-btn ${groomWait === 0 ? 'gold-cta' : ''}">
                   ${groomWait > 0 ? `🪮 (${groomWait}s)` : '🪮 Chải (+30💝)'}
                 </button>
                 <button id="btnScTrain" type="button" class="brass-btn">
-                  ${trainWait > 0 ? `🎾 (${trainWait}s)` : '🎾 Tập (20 Sickle · +45💝)'}
+                  ${trainWait > 0 ? `🎾 (${trainWait}s)` : `🎾 Tập (${CREATURE_TRAIN_SICKLE_COST.toLocaleString('vi-VN')} Sickle · +45💝)`}
                 </button>
                 <button id="btnScLocate" type="button" class="brass-btn">
                   📍 Tới chuồng
@@ -503,7 +504,7 @@ export function suitcaseUiRenderSuitcaseDialog(hud: GameHUD): void {
                         class="brass-btn ${!inc ? 'gold-cta' : ''}"
                         ${inc ? 'disabled' : ''}
                       >
-                        ${inc ? '🥚 Đang ấp' : `🥚 Ấp (${st.sandboxMode ? '0 Sickle' : `${cost} Sickle`})`}
+                        ${inc ? '🥚 Đang ấp' : `🥚 Ấp (${st.sandboxMode ? '0 Sickle' : `${cost.toLocaleString('vi-VN')} Sickle`})`}
                       </button>
                     </div>
                   `;

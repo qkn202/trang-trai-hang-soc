@@ -265,7 +265,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       : se.freeHintsLeft > 0
         ? `${se.freeHintsLeft}`
         : se.paidHintsLeft > 0
-          ? `${se.hintGoldCost} Sickle`
+          ? `${se.hintGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     controlsHtml = `
       <button id="btnPaSudokuUndo" type="button" class="pa-tool-btn" ${!se.canUndo ? 'disabled' : ''} title="Hoàn tác bước vừa điền (Z)">
@@ -323,7 +323,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       : me.freeHintsLeft > 0
         ? `${me.freeHintsLeft}`
         : me.paidHintsLeft > 0
-          ? `${me.hintGoldCost} Sickle`
+          ? `${me.hintGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     controlsHtml = `
       <div class="pa-submode-switch" role="group" aria-label="Chế độ mở ô hoặc cắm cờ">
@@ -400,7 +400,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       : fe.freeSkillsLeft > 0
         ? `${fe.freeSkillsLeft}`
         : fe.paidSkillsLeft > 0
-          ? `${fe.skillGoldCost} Sickle`
+          ? `${fe.skillGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     controlsHtml = `
       <button id="btnPaFishAuto" type="button" class="pa-tool-btn ${fe.autoFire ? 'active' : ''}" aria-pressed="${fe.autoFire}" ${fe.status !== 'playing' ? 'disabled' : ''} title="Bật/tắt chế độ Đài Đũa bắn liên tục tự động (A)"><span class="pa-ico"><img class="hs-ico" src="/game/trang-trai-hang-soc/sprites/m3_gem_sapphire.webp" alt="" aria-hidden="true" draggable="false"></span>Liên Thanh <span class="pa-cost-pill">${fe.autoFire ? 'BẬT' : 'TẮT'}</span></button>
@@ -460,14 +460,14 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       : oe.freeHintsLeft > 0
         ? `${oe.freeHintsLeft}`
         : oe.paidHintsLeft > 0
-          ? `${oe.hintGoldCost} Sickle`
+          ? `${oe.hintGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     const shuffleCostLbl = st.sandboxMode
       ? '❤️∞'
       : oe.lives > 0
         ? `❤️${oe.lives}`
         : oe.paidShufflesLeft > 0
-          ? `${oe.shuffleGoldCost} Sickle`
+          ? `${oe.shuffleGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     controlsHtml = `
       <button id="btnPaOnetHint" type="button" class="pa-tool-btn gold" ${!canHint ? 'disabled' : ''} title="Dò Cặp (H)">
@@ -514,7 +514,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       : je.freeHintsLeft > 0
         ? `${je.freeHintsLeft}`
         : je.paidHintsLeft > 0
-          ? `${je.hintGoldCost} Sickle`
+          ? `${je.hintGoldCost.toLocaleString('vi-VN')} Sickle`
           : '0';
     controlsHtml = `
       <button id="btnPaJigsawPreview" type="button" class="pa-tool-btn ${je.showGhostPreview ? 'active' : ''}" aria-pressed="${je.showGhostPreview}" ${je.status !== 'playing' ? 'disabled' : ''} title="Bật/tắt ảnh mẫu mờ trên khung tranh (P)">
@@ -872,7 +872,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : se.freeHintsLeft > 0
             ? `${se.freeHintsLeft}`
             : se.paidHintsLeft > 0
-              ? `${se.hintGoldCost} Sickle`
+              ? `${se.hintGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }
@@ -913,7 +913,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : me.freeHintsLeft > 0
             ? String(me.freeHintsLeft)
             : me.paidHintsLeft > 0
-              ? `${me.hintGoldCost} Sickle`
+              ? `${me.hintGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }
@@ -971,7 +971,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : fe.freeSkillsLeft > 0
             ? String(fe.freeSkillsLeft)
             : fe.paidSkillsLeft > 0
-              ? `${fe.skillGoldCost} Sickle`
+              ? `${fe.skillGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }
@@ -1023,7 +1023,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : oe.freeHintsLeft > 0
             ? String(oe.freeHintsLeft)
             : oe.paidHintsLeft > 0
-              ? `${oe.hintGoldCost} Sickle`
+              ? `${oe.hintGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }
@@ -1040,7 +1040,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : oe.lives > 0
             ? `❤️${oe.lives}`
             : oe.paidShufflesLeft > 0
-              ? `${oe.shuffleGoldCost} Sickle`
+              ? `${oe.shuffleGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }
@@ -1067,7 +1067,7 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
           : je.freeHintsLeft > 0
             ? String(je.freeHintsLeft)
             : je.paidHintsLeft > 0
-              ? `${je.hintGoldCost} Sickle`
+              ? `${je.hintGoldCost.toLocaleString('vi-VN')} Sickle`
               : '0';
       }
     }

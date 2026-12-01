@@ -29,6 +29,8 @@ import {
 } from '../types/game';
 import type { ParkSimulation } from './simulation';
 
+export const CREATURE_TRAIN_SICKLE_COST = 2_000;
+
 export function creaturesFeedCreature(sim: ParkSimulation, uid: string): boolean {
     if (sim.isVisitingNeighbor) return false;
     const b = sim.state.buildings.find((x) => x.uid === uid);
@@ -36,7 +38,7 @@ export function creaturesFeedCreature(sim: ParkSimulation, uid: string): boolean
     const item = getCatalogItem(b.itemId);
     if (!item || !item.isCreatureHabitat || Date.now() < b.constructEndsAt) return false;
 
-    const feedCost = Math.max(8, Math.round(item.cost * 0.04));
+    const feedCost = Math.max(800, Math.round(item.cost * 0.04));
     if (!sim.state.sandboxMode && sim.state.galleons < feedCost) {
       sim.onToast?.(`Cần ${feedCost} Sickle mua khẩu phần thức ăn phép thuật!`, '🥩');
       return false;
@@ -435,7 +437,7 @@ export function creaturesTrainCreatureTrick(sim: ParkSimulation, uid: string): {
       const waitSec = Math.ceil((TRAIN_COOLDOWN_MS - elapsed) / 1000);
       return { ok: false, msg: `Thú cưng vừa biểu diễn xong — nghỉ ngơi ${waitSec}s nữa nhé!` };
     }
-    const trainCost = 20;
+    const trainCost = CREATURE_TRAIN_SICKLE_COST;
     if (!sim.state.sandboxMode && sim.state.galleons < trainCost) {
       return { ok: false, msg: `Cần ${trainCost} Sickle mua bánh thưởng huấn luyện tiết mục!` };
     }
@@ -466,7 +468,7 @@ export function creaturesTrainCreatureTrick(sim: ParkSimulation, uid: string): {
 }
 
 export function creaturesGetMorphIncubationCost(sim: ParkSimulation, item: CatalogItem): number {
-    return Math.max(85, Math.round(item.cost * 0.14));
+    return Math.max(8_500, Math.round(item.cost * 0.14));
 }
 
 export function creaturesStartMorphIncubation(sim: ParkSimulation, habitatUid: string, useStarlight: boolean): { ok: boolean; msg: string } {

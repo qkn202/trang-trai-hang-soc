@@ -181,7 +181,7 @@ export class SudokuPuzzleEngine {
     this.maxMistakes = 3;
     this.freeHintsLeft = this.stage <= 10 ? 1 : 0;
     this.paidHintsLeft = 1;
-    this.hintGoldCost = Math.min(320, 120 + Math.floor(this.stage / 4));
+    this.hintGoldCost = Math.min(32_000, (120 + Math.floor(this.stage / 4)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =
