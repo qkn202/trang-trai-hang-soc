@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   computeExamStreakReductionSec,
   computeStrategicPlotGrowSeconds,
@@ -51,7 +51,14 @@ function createMockAudio(): MagicalAudio {
 
 describe('AAA Transformation Suite (Tactical Economy 2.0, Minigame Synergy, Living World & HPVN Cup/SOS)', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    // Neutral non-festival date (2026-06-11 12:00 VN, Daily Prophet flower buff) for deterministic wheat/pumpkin yield assertions.
+    vi.setSystemTime(new Date('2026-06-11T05:00:00Z'));
     mockLocalStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe('1. Tactical Economy 2.0: Soil Rotation, 12h Soft Cap, Anti-Bulldoze & Crop Mastery', () => {

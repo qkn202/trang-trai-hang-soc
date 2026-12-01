@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:hpvn": "vitest run && node scripts/test-hpvn-core.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "gate": "node scripts/deterministic-gate.mjs",
+    "gate:fast": "node scripts/deterministic-gate.mjs --fast"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -94,8 +94,13 @@ describe('HPVN batch 2', () => {
       const before = sim.state.galleons;
       const before0 = sim.getFarmItemCount(crop.id);
       expect(sim.harvestCropPlot(plot.uid).ok).toBe(true);
-      if (!full) sim.sellFarmItemFromBarn(crop.id, crop.yieldQty);
-      else expect(sim.getFarmItemCount(crop.id)).toBe(before0);
+      if (!full) {
+        const gained = sim.getFarmItemCount(crop.id) - before0;
+        expect(gained).toBeGreaterThanOrEqual(crop.yieldQty);
+        sim.sellFarmItemFromBarn(crop.id, gained);
+      } else {
+        expect(sim.getFarmItemCount(crop.id)).toBe(before0);
+      }
       return sim.state.galleons - before;
     };
     expect(harvestTotal(true)).toBe(harvestTotal(false));

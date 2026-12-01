@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COMPOST_SHORTAGE_BUYOUT_SICKLE,
   computeEconomicCycleSeconds,
@@ -26,6 +26,12 @@ function newSim(): ParkSimulation {
 
 describe('4 Pillars of Gameplay Depth (Time & HPVN Price Invariants Preserved)', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    // Neutral non-festival date (2026-06-11 12:00 VN, Daily Prophet flower buff) so grain/pasture yield assertions stay calendar-invariant.
+    vi.setSystemTime(new Date('2026-06-11T05:00:00Z'));
+  });
+
+  afterEach(() => {
     vi.useRealTimers();
   });
 
