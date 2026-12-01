@@ -11,6 +11,10 @@ export const STORY_CHAPTER_TITLES_VI: Record<number, string> = {
   8: 'Chương 8 • Liễu Roi Cổ Thụ & Quảng Trường Đài Phun Nước',
   9: 'Chương 9 • Suối Bằng Mã, Hồ Đen & Thung Lũng Vọng Âm',
   10: 'Chương 10 • Kỳ Lân Ánh Trăng, Phượng Hoàng & Đỉnh Cao Cấp 100',
+  11: 'Chương 11 • Con Đường Hẻm Xéo & Nhà Ga Hogsmeade (Cấp 101–500)',
+  12: 'Chương 12 • Kho Báu Gringotts & Tháp Độc Dược (Cấp 501–1.777)',
+  13: 'Chương 13 • Giải Quidditch Tứ Đại Nhà & Đỉnh Thiên Văn (Cấp 1.778–4.777)',
+  14: 'Chương 14 • Đại Sảnh Đường & Đỉnh Vinh Quang 7.777 (Cấp 4.778–7.777)',
 };
 
 export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[] = [
@@ -1029,12 +1033,412 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '👑',
     title: 'Chương 10.6: Huyền Thoại Điền Trang Hang Sóc Cấp 100',
     dialogue:
-      'Chạm mốc Cấp Độ 100 Tối Thượng để kích hoạt vĩnh viễn Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) và nhận Quỹ Vàng Hoàng Kim!',
+      'Chạm mốc Cấp Độ 100 để kích hoạt Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) và mở cánh cổng bước vào Kỷ Nguyên 7.777 Cấp!',
     objectiveType: 'reach_level',
     targetAmount: 100,
     rewardSickle: 200000,
     rewardXp: 0,
     rewardTimeSand: 30,
+  },
+
+  // ==================== CHƯƠNG 11 (Lv.101–500): CON ĐƯỜNG HẺM XÉO & NHÀ GA HOGSMEADE (6 nhiệm vụ) ====================
+  {
+    id: 'story_11a_reach_lv120',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Harry Potter',
+    giverTitle: 'Người Dẫn Đường Kỷ Nguyên Mới',
+    giverEmoji: '🌟',
+    title: 'Chương 11.1: Khai Mở Kỷ Nguyên Điền Trang Cấp 120',
+    dialogue:
+      'Chào mừng bước qua ngưỡng Cấp 100! Chạm Cấp 120 để bắt đầu chuỗi đại công trình huyền thoại nối liền Hang Sóc, Hẻm Xéo và Hogwarts nhé!',
+    objectiveType: 'reach_level',
+    targetAmount: 120,
+    rewardSickle: 75000,
+    rewardXp: 30000,
+    rewardTimeSand: 8,
+  },
+  {
+    id: 'story_11b_ollivanders',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Cụ Garrick Ollivander',
+    giverTitle: 'Bậc Thầy Chế Tác Đũa Phép từ 382 TCN',
+    giverEmoji: '🪄',
+    title: 'Chương 11.2: Dựng Tiệm Đũa Phép Ollivanders (Cấp 150)',
+    dialogue:
+      'Đũa phép luôn tự chọn chủ nhân của mình! Đạt Cấp 150 và dựng Tiệm Đũa Phép Ollivanders ánh nến ấm áp ngay giữa ngõ cổ nhé!',
+    objectiveType: 'build_item',
+    targetId: 'hp_ollivanders_wand_shop',
+    targetAmount: 1,
+    rewardSickle: 95000,
+    rewardXp: 36000,
+    rewardTimeSand: 10,
+  },
+  {
+    id: 'story_11c_craft_25',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Molly Weasley',
+    giverTitle: 'Bếp Trưởng Đại Tiệc Hang Sóc',
+    giverEmoji: '🥧',
+    title: 'Chương 11.3: Chế Biến 25 Mẻ Đặc Sản Xưởng Phù Thủy',
+    dialogue:
+      'Khách phương xa tới tiệm Ollivanders đông lắm! Hãy hoàn thành 25 mẻ bánh nướng, áo len hoặc dược thảo từ các xưởng nghề Hang Sóc!',
+    objectiveType: 'craft_workshop',
+    targetAmount: 25,
+    rewardSickle: 105000,
+    rewardXp: 40000,
+    rewardTimeSand: 10,
+  },
+  {
+    id: 'story_11d_weasley_wheezes',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Fred & George Weasley',
+    giverTitle: 'Nhà Sáng Lập Tiệm Trò Đùa Pháp Thuật',
+    giverEmoji: '🎆',
+    title: 'Chương 11.4: Khai Trương Tiệm Trò Đùa Nhà Weasley (Cấp 300)',
+    dialogue:
+      'Đạt Cấp 300 và dựng Tiệm Trò Đùa Pháp Thuật Nhà Weasley với chiếc mũ chóp vàng khổng lồ — bảo đảm cả thung lũng cười vang suốt bốn mùa!',
+    objectiveType: 'build_item',
+    targetId: 'hp_weasleys_wizard_wheezes',
+    targetAmount: 1,
+    rewardSickle: 135000,
+    rewardXp: 48000,
+    rewardTimeSand: 12,
+  },
+  {
+    id: 'story_11e_owl_orders_30',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Cú Tuyết Hedwig',
+    giverTitle: 'Đội Trưởng Bưu Cục Cú Đưa Thư',
+    giverEmoji: '🦉',
+    title: 'Chương 11.5: Giao 30 Đơn Hàng Cú Liên Thung Lũng',
+    dialogue:
+      'Những cánh thư đặt bánh táo, mật ong và pháo hoa bay kín bầu trời! Hãy hoàn tất 30 Đơn Hàng Cú Đưa Thư cho cư dân quanh vùng!',
+    objectiveType: 'fulfill_owl_order',
+    targetAmount: 30,
+    rewardSickle: 145000,
+    rewardXp: 52000,
+    rewardTimeSand: 12,
+  },
+  {
+    id: 'story_11f_express_station',
+    kind: 'story',
+    chapter: 11,
+    giverName: 'Arthur Weasley',
+    giverTitle: 'Tổng Công Trình Sư Đường Sắt Phép Thuật',
+    giverEmoji: '🚂',
+    title: 'Chương 11.6: Khánh Thành Nhà Ga Hogsmeade & Đầu Máy Đỏ Thẫm (Cấp 500)',
+    dialogue:
+      'Đạt Cấp 500 và dựng Nhà Ga Hogsmeade để đầu máy hơi nước đỏ thẫm Hogwarts Express kéo còi cập bến ngay giữa điền trang!',
+    objectiveType: 'build_item',
+    targetId: 'hp_hogwarts_express_station',
+    targetAmount: 1,
+    rewardSickle: 180000,
+    rewardXp: 65000,
+    rewardTimeSand: 15,
+  },
+
+  // ==================== CHƯƠNG 12 (Lv.501–1.777): KHO BÁU GRINGOTTS & THÁP ĐỘC DƯỢC (6 nhiệm vụ) ====================
+  {
+    id: 'story_12a_reach_lv777',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Albus Dumbledore',
+    giverTitle: 'Hiệu Trưởng Trường Pháp Thuật Hogwarts',
+    giverEmoji: '✨',
+    title: 'Chương 12.1: Kỳ Tích Thất Tinh — Chạm Mốc Cấp 777',
+    dialogue:
+      'Con số 777 mang quyền năng phép thuật cổ đại! Chạm Cấp 777 để nâng Hào Quang Bội Thu Toàn Điền Trang lên +65% Sản Lượng!',
+    objectiveType: 'reach_level',
+    targetAmount: 777,
+    rewardSickle: 210000,
+    rewardXp: 78000,
+    rewardTimeSand: 16,
+  },
+  {
+    id: 'story_12b_harvest_crops_120',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Neville Longbottom',
+    giverTitle: 'Giáo Sư Thảo Dược Học Kế Nhiệm',
+    giverEmoji: '🌾',
+    title: 'Chương 12.2: Thu Hoạch 120 Thửa Nông Sản & Hoa Quý',
+    dialogue:
+      'Mùa màng quanh sân ga và vườn đồi đang vào độ chín rộ! Hãy gặt 120 thửa nông sản và hoa cảnh cất vào Kho Đỏ!',
+    objectiveType: 'harvest_crops',
+    targetAmount: 120,
+    rewardSickle: 225000,
+    rewardXp: 82000,
+    rewardTimeSand: 16,
+  },
+  {
+    id: 'story_12c_gringotts',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Bill Weasley',
+    giverTitle: 'Chuyên Gia Giải Lời Nguyền Gringotts',
+    giverEmoji: '🏦',
+    title: 'Chương 12.3: Dựng Ngân Hàng Phù Thủy Gringotts (Cấp 1.000)',
+    dialogue:
+      'Đạt Cấp 1.000 và dựng Ngân Hàng Phù Thủy Gringotts cẩm thạch trắng mái vòm đồng vàng để lưu giữ gia sản huy hoàng của điền trang!',
+    objectiveType: 'build_item',
+    targetId: 'hp_gringotts_vault_hall',
+    targetAmount: 1,
+    rewardSickle: 265000,
+    rewardXp: 95000,
+    rewardTimeSand: 18,
+  },
+  {
+    id: 'story_12d_minigames_250',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Hermione Granger',
+    giverTitle: 'Chủ Tịch Hội Đồng Khảo Thí Hogwarts',
+    giverEmoji: '🏆',
+    title: 'Chương 12.4: Chinh Phục 250 Trận Thắng Đại Sảnh Khảo Thí',
+    dialogue:
+      'Đạt tổng 250 chiến thắng across Bùa Gặt Honeydukes và Đại Sảnh Khảo Thí để khẳng định trí tuệ siêu việt của nhà mình!',
+    objectiveType: 'win_minigame',
+    targetAmount: 250,
+    rewardSickle: 120000,
+    rewardXp: 105000,
+    rewardTimeSand: 18,
+  },
+  {
+    id: 'story_12e_trade_40',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Luna Lovegood',
+    giverTitle: 'Chủ Bút & Chủ Phiên Chợ Sạp Ngõ',
+    giverEmoji: '🧺',
+    title: 'Chương 12.5: Giao Thương Sầm Uất — 40 Lượt Sạp Ngõ & Chợ Phiên',
+    dialogue:
+      'Hoàn thành 40 lượt bán hàng qua Sạp Ven Đường, Khách Ghé Vườn hoặc Chợ Phiên để đặc sản Hang Sóc vang danh khắp nước Anh!',
+    objectiveType: 'sell_farm_trade',
+    targetAmount: 40,
+    rewardSickle: 295000,
+    rewardXp: 112000,
+    rewardTimeSand: 18,
+  },
+  {
+    id: 'story_12f_potions_tower',
+    kind: 'story',
+    chapter: 12,
+    giverName: 'Giáo Sư Sprout',
+    giverTitle: 'Chủ Nhiệm Nhà Kính & Dược Thảo Cổ',
+    giverEmoji: '🧪',
+    title: 'Chương 12.6: Dựng Tháp Độc Dược Slug & Jiggers (Cấp 1.777)',
+    dialogue:
+      'Đạt Cấp 1.777 và dựng Tháp Độc Dược Slug & Jiggers với vạc ngọc lục bảo sôi sùng sục để chưng cất những tinh chất thượng hạng!',
+    objectiveType: 'build_item',
+    targetId: 'hp_potions_apothecary_tower',
+    targetAmount: 1,
+    rewardSickle: 350000,
+    rewardXp: 135000,
+    rewardTimeSand: 20,
+  },
+
+  // ==================== CHƯƠNG 13 (Lv.1.778–4.777): GIẢI QUIDDITCH TỨ ĐẠI NHÀ & ĐỈNH THIÊN VĂN (6 nhiệm vụ) ====================
+  {
+    id: 'story_13a_upgrade_25',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Arthur & Molly Weasley',
+    giverTitle: 'Kiến Tạo Gia Điền Trang Tinh Hoa',
+    giverEmoji: '🌟',
+    title: 'Chương 13.1: Tuyệt Tác Kiến Trúc — 25 Lần Nâng Sao Công Trình',
+    dialogue:
+      'Hoàn tất tổng cộng 25 lần nâng cấp hạng Sao cho các xưởng nghề và đại công trình để mọi mái ngói Hang Sóc đều sáng rực 5 Sao!',
+    objectiveType: 'upgrade_star',
+    targetAmount: 25,
+    rewardSickle: 390000,
+    rewardXp: 150000,
+    rewardTimeSand: 20,
+  },
+  {
+    id: 'story_13b_pastures_60',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Ginny Weasley',
+    giverTitle: 'Đội Trưởng Quidditch & Đồng Cỏ Chăn Thả',
+    giverEmoji: '🥚',
+    title: 'Chương 13.2: Bội Thu 60 Mẻ Trứng, Sữa & Lông Đồng Cỏ',
+    dialogue:
+      'Thu hoạch 60 mẻ sản vật từ đồng cỏ chăn thả để chuẩn bị đại tiệc khao quân trước giờ khai mạc giải Quidditch 4 Nhà!',
+    objectiveType: 'harvest_pastures',
+    targetAmount: 60,
+    rewardSickle: 420000,
+    rewardXp: 165000,
+    rewardTimeSand: 20,
+  },
+  {
+    id: 'story_13c_quidditch_pavilion',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Harry & Ginny',
+    giverTitle: 'Ngôi Sao Tầm Thủ & Truy Thủ Hogwarts',
+    giverEmoji: '🏆',
+    title: 'Chương 13.3: Dựng Khán Đài Quidditch 4 Nhà & Vòng Vàng (Cấp 2.777)',
+    dialogue:
+      'Đạt Cấp 2.777 (kích hoạt Hào Quang +80% Sản Lượng!) và dựng Khán Đài Quidditch 4 Nhà rợp sắc cờ ngay bên bãi cỏ thung lũng!',
+    objectiveType: 'build_item',
+    targetId: 'hp_quidditch_pitch_pavilion',
+    targetAmount: 1,
+    rewardSickle: 520000,
+    rewardXp: 210000,
+    rewardTimeSand: 24,
+  },
+  {
+    id: 'story_13d_river_boat_35',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Gia Tinh Dobby',
+    giverTitle: 'Trợ Lý Chăm Chỉ Bến Tàu & Express',
+    giverEmoji: '🧦',
+    title: 'Chương 13.4: Chất 35 Kiện Hàng Tàu Sông & Express',
+    dialogue:
+      'Dobby rất vui được phụ chủ nhân! Hãy chất đủ 35 kiện hàng lên Tàu Sông hoặc Chuyến Tàu Hogwarts Express cho kịp hội mùa!',
+    objectiveType: 'load_river_boat',
+    targetAmount: 35,
+    rewardSickle: 560000,
+    rewardXp: 225000,
+    rewardTimeSand: 24,
+  },
+  {
+    id: 'story_13e_minigames_500',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Minerva McGonagall',
+    giverTitle: 'Giáo Sư Biến Hình & Trọng Tài Cúp 4 Nhà',
+    giverEmoji: '👑',
+    title: 'Chương 13.5: Huyền Thoại Học Thuật — 500 Trận Thắng Khảo Thí',
+    dialogue:
+      'Chạm mốc 500 trận thắng trên các bàn cờ khảo thí Hogwarts để ghi tên vào Sổ Vàng Vĩnh Cửu của bốn nhà!',
+    objectiveType: 'win_minigame',
+    targetAmount: 500,
+    rewardSickle: 260000,
+    rewardXp: 260000,
+    rewardTimeSand: 25,
+  },
+  {
+    id: 'story_13f_astronomy_tower',
+    kind: 'story',
+    chapter: 13,
+    giverName: 'Luna Lovegood',
+    giverTitle: 'Người Quan Sát Tinh Tú Cổ Đại',
+    giverEmoji: '🌙',
+    title: 'Chương 13.6: Khánh Thành Tháp Thiên Văn Hoàng Kim (Cấp 4.777)',
+    dialogue:
+      'Đạt Cấp 4.777 và dựng Tháp Thiên Văn vòm đồng chòm sao với kính viễn vọng vàng ròng để ngắm dải ngân hà trên bầu trời Ottery!',
+    objectiveType: 'build_item',
+    targetId: 'hp_astronomy_observatory_tower',
+    targetAmount: 1,
+    rewardSickle: 680000,
+    rewardXp: 310000,
+    rewardTimeSand: 28,
+  },
+
+  // ==================== CHƯƠNG 14 (Lv.4.778–7.777): ĐẠI SẢNH ĐƯỜNG & ĐỈNH VINH QUANG 7.777 (6 nhiệm vụ) ====================
+  {
+    id: 'story_14a_reach_lv6000',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Albus Dumbledore',
+    giverTitle: 'Hội Đồng Phù Thủy Tối Cao',
+    giverEmoji: '🌟',
+    title: 'Chương 14.1: Thủ Lĩnh Hội Đồng Phù Thủy — Chạm Mốc Cấp 6.000',
+    dialogue:
+      'Chạm ngưỡng Cấp 6.000 để bước vào chặng đăng quang cuối cùng hướng tới Lâu Đài Hogwarts Huyền Thoại Cấp 7.777!',
+    objectiveType: 'reach_level',
+    targetAmount: 6000,
+    rewardSickle: 780000,
+    rewardXp: 360000,
+    rewardTimeSand: 30,
+  },
+  {
+    id: 'story_14b_feed_creatures_80',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Rubeus Hagrid',
+    giverTitle: 'Người Giữ Khóa & Bảo Tồn Sinh Vật Huyền Bí',
+    giverEmoji: '🐾',
+    title: 'Chương 14.2: Chăm Sóc & Bồi Bổ 80 Lượt Đàn Thú Phép Thuật',
+    dialogue:
+      'Từ chú Buckbeak, Vong Mã, Kỳ Lân tới rồng Norbert đều rất mến tay chăm của con! Bồi bổ 80 lượt cho cả khu bảo tồn nhé!',
+    objectiveType: 'feed_creatures',
+    targetAmount: 80,
+    rewardSickle: 840000,
+    rewardXp: 390000,
+    rewardTimeSand: 30,
+  },
+  {
+    id: 'story_14c_plant_250',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Neville & Giáo Sư Sprout',
+    giverTitle: 'Hội Thảo Dược Học Hogwarts',
+    giverEmoji: '🌱',
+    title: 'Chương 14.3: Phủ Xanh 250 Luống Hoa & Nông Sản Hoàng Kim',
+    dialogue:
+      'Gieo trồng 250 luống hạt và hoa quý để cả thung lũng tỏa hương ngát trời đón ngày khánh thành Lâu Đài Hogwarts!',
+    objectiveType: 'plant_crops',
+    targetAmount: 250,
+    rewardSickle: 920000,
+    rewardXp: 420000,
+    rewardTimeSand: 32,
+  },
+  {
+    id: 'story_14d_harvest_250k',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Bill & Arthur Weasley',
+    giverTitle: 'Tổng Quản Ngân Khố Thung Lũng',
+    giverEmoji: '🏆',
+    title: 'Chương 14.4: Đại Tỷ Phú Thung Lũng — 250.000 Sickle',
+    dialogue:
+      'Tích lũy tổng doanh thu mùa màng & giao thương vượt mốc huyền thoại để ghi danh vào biên niên sử điền trang phép thuật!',
+    objectiveType: 'harvest_galleons',
+    targetAmount: 250000,
+    rewardSickle: 1050000,
+    rewardXp: 480000,
+    rewardTimeSand: 35,
+  },
+  {
+    id: 'story_14e_hogwarts_castle',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Albus Dumbledore & Bốn Nhà Hogwarts',
+    giverTitle: 'Kỳ Quan Tối Thượng Cấp 7.777',
+    giverEmoji: '🏰',
+    title: 'Chương 14.5: Dựng Đại Sảnh Đường & Lâu Đài Hogwarts (Cấp 7.777)',
+    dialogue:
+      'Khoảnh khắc lịch sử đã điểm! Đạt Cấp 7.777 và đặt nền móng cho Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại giữa thung lũng!',
+    objectiveType: 'build_item',
+    targetId: 'hp_hogwarts_grand_castle',
+    targetAmount: 1,
+    rewardSickle: 1500000,
+    rewardXp: 600000,
+    rewardTimeSand: 45,
+  },
+  {
+    id: 'story_14f_legend_7777',
+    kind: 'story',
+    chapter: 14,
+    giverName: 'Toàn Thể Gia Đình Weasley & Hogwarts',
+    giverTitle: 'Vương Miện Chí Tôn Cấp 7.777',
+    giverEmoji: '👑',
+    title: 'Chương 14.6: Chí Tôn Huyền Thoại Điền Trang Hogwarts Cấp 7.777',
+    dialogue:
+      'Chúc mừng đạt Cấp 7.777 Tối Thượng — kích hoạt vĩnh viễn Hào Quang Bội Thu Cực Đại (+100% Sản Lượng Toàn Điền Trang) và nhận Kho Báu Đăng Quang!',
+    objectiveType: 'reach_level',
+    targetAmount: 7777,
+    rewardSickle: 2500000,
+    rewardXp: 0,
+    rewardTimeSand: 77,
   },
 ];
 
@@ -1351,7 +1755,134 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
       farmXp: 8,
     }),
   },
+  {
+    objectiveType: 'water_crops',
+    giverName: 'Gia Tinh Dobby',
+    giverTitle: 'Trợ Lý Chăm Vườn Hang Sóc',
+    giverEmoji: '🧦',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(4, Math.min(12, 4 + Math.floor(eff / 12)));
+      return {
+        title: `Phụ Dobby tưới phép Aguamenti ${amt} luống cây`,
+        dialogue: 'Dobby vừa gánh nước suối Ottery về — cùng tưới mát các luống hoa để cây chín nhanh hơn nhé!',
+        targetAmount: amt,
+        sickleMult: 1.0,
+        xpMult: 1.05,
+        timeSand: 1,
+        farmXp: 12,
+      };
+    },
+  },
+  {
+    objectiveType: 'craft_workshop',
+    giverName: 'Fred & George Weasley',
+    giverTitle: 'Xưởng Pháo Hoa & Kẹo Phép Thuật',
+    giverEmoji: '🎆',
+    requires: 'workshop',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(2, Math.min(8, 2 + Math.floor(eff / 16)));
+      return {
+        title: `Lên lò ${amt} mẻ bánh ngọt, kẹo ếch hoặc đặc sản`,
+        dialogue: 'Tiệm Trò Đùa đang đặt hàng mẻ kẹo và bánh nóng hổi để khai trương rộn ràng cuối tuần này!',
+        targetAmount: amt,
+        sickleMult: 1.22,
+        xpMult: 1.22,
+        timeSand: 1,
+        farmXp: 15,
+      };
+    },
+  },
+  {
+    objectiveType: 'fulfill_owl_order',
+    giverName: 'Harry Potter',
+    giverTitle: 'Đơn Cú Khẩn Từ Hogsmeade',
+    giverEmoji: '🦉',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(2, Math.min(6, 2 + Math.floor(eff / 20)));
+      return {
+        title: `Giao trọn ${amt} Đơn Cú cho bạn bè Hogsmeade`,
+        dialogue: 'Hedwig vừa mang về mấy phong thư đặt đặc sản Hang Sóc, mình cùng đóng gói gửi đi thật nhanh nhé!',
+        targetAmount: amt,
+        sickleMult: 1.28,
+        xpMult: 1.25,
+        timeSand: 1,
+        farmXp: 16,
+      };
+    },
+  },
+  {
+    objectiveType: 'harvest_pastures',
+    giverName: 'Hermione Granger',
+    giverTitle: 'Sổ Ghi Chép Chăn Nuôi & Thảo Dược',
+    giverEmoji: '🥚',
+    requires: 'pasture',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(2, Math.min(9, 2 + Math.floor(eff / 14)));
+      return {
+        title: `Thu gom ${amt} mẻ sản vật đồng cỏ tươi mới`,
+        dialogue: 'Mình đang ghi chép năng suất chuồng gà, cừu và bò sữa để tối ưu công thức bánh của bác Molly!',
+        targetAmount: amt,
+        sickleMult: 1.18,
+        xpMult: 1.18,
+        timeSand: 1,
+        farmXp: 14,
+      };
+    },
+  },
+  {
+    objectiveType: 'load_river_boat',
+    giverName: 'Bill Weasley',
+    giverTitle: 'Chuyến Tàu Hogwarts Express',
+    giverEmoji: '🚂',
+    requires: 'boat',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(2, Math.min(7, 2 + Math.floor(eff / 18)));
+      return {
+        title: `Chất đầy ${amt} kiện hàng lên Tàu Sông / Express`,
+        dialogue: 'Đoàn tàu đỏ thẫm chuẩn bị kéo còi rời ga — chất gọn các kiện hàng để nhận thưởng tốc hành!',
+        targetAmount: amt,
+        sickleMult: 1.3,
+        xpMult: 1.28,
+        timeSand: 1,
+        farmXp: 16,
+      };
+    },
+  },
+  {
+    objectiveType: 'sell_farm_trade',
+    giverName: 'Neville Longbottom',
+    giverTitle: 'Phiên Chợ Hoa & Thảo Dược Thung Lũng',
+    giverEmoji: '🧺',
+    build: (lv) => {
+      const eff = effectiveQuestScaleLevel(lv);
+      const amt = Math.max(2, Math.min(7, 2 + Math.floor(eff / 16)));
+      return {
+        title: `Chốt ${amt} đơn bán nông sản & hoa tại Sạp Ngõ`,
+        dialogue: 'Hoa đồng nội và củ Mandrake non hôm nay rất được săn đón ở Sạp Ven Đường đó!',
+        targetAmount: amt,
+        sickleMult: 1.15,
+        xpMult: 1.15,
+        timeSand: 0,
+        farmXp: 13,
+      };
+    },
+  },
 ];
+
+/**
+ * Giữ nguyên 100% tỷ lệ Cấp 1–100, đồng thời nén căn bậc hai êm ái ở Cấp 101–7.777
+ * để nhiệm vụ Vườn / Đơn Cú / Hàng Ngày luôn vừa sức và có thưởng cân đối.
+ */
+export function effectiveQuestScaleLevel(level: number): number {
+  const safe = Math.max(1, Math.floor(level || 1));
+  if (safe <= 100) return safe;
+  return 100 + Math.round(Math.sqrt(safe - 100) * 3.2);
+}
 
 export function createGardenQuest(
   level: number,
@@ -1359,6 +1890,7 @@ export function createGardenQuest(
   options?: GardenQuestContextOptions
 ): QuestDef {
   const safeSeed = Math.max(0, Math.floor(seedIdx));
+  const effLevel = effectiveQuestScaleLevel(level);
   const exclude = new Set<QuestObjectiveType>(options?.excludeObjectives ?? []);
   const eligible = GARDEN_QUEST_TEMPLATES.filter((t) => {
     if (t.requires === 'workshop' && options?.hasWorkshop === false) return false;
@@ -1369,9 +1901,9 @@ export function createGardenQuest(
   const preferred = eligible.filter((t) => !exclude.has(t.objectiveType));
   const pool = preferred.length > 0 ? preferred : eligible.length > 0 ? eligible : GARDEN_QUEST_TEMPLATES;
   const tpl = pool[safeSeed % pool.length];
-  const spec = tpl.build(Math.max(1, level));
-  const baseSickle = Math.max(8, Math.round((45 + level * 16 + Math.pow(level, 1.25) * 3) / 5));
-  const baseXp = Math.round(24 + level * 12 + Math.pow(level, 1.3) * 2.6);
+  const spec = tpl.build(effLevel);
+  const baseSickle = Math.max(8, Math.round((45 + effLevel * 16 + Math.pow(effLevel, 1.25) * 3) / 5));
+  const baseXp = Math.round(24 + effLevel * 12 + Math.pow(effLevel, 1.3) * 2.6);
   return {
     id: `garden_${Date.now()}_${safeSeed}`,
     kind: 'garden',
@@ -1423,11 +1955,12 @@ export function createOwlOrderQuest(
   seedIdx: number,
   options?: { canFeedCreatures?: boolean; canUpgradeStar?: boolean }
 ): QuestDef {
+  const effLevel = effectiveQuestScaleLevel(level);
   const giver = OWL_GIVERS[seedIdx % OWL_GIVERS.length];
-  const scale = Math.max(1, Math.floor(1 + level * 0.45));
-  const rewardG = Math.round(45 + level * 22 + Math.pow(level, 1.35) * 4);
+  const scale = Math.max(1, Math.floor(1 + effLevel * 0.45));
+  const rewardG = Math.round(45 + effLevel * 22 + Math.pow(effLevel, 1.35) * 4);
   const farmRewardG = Math.max(1, Math.round(rewardG / 5));
-  const rewardXp = Math.round(28 + level * 15 + Math.pow(level, 1.38) * 3.5);
+  const rewardXp = Math.round(28 + effLevel * 15 + Math.pow(effLevel, 1.38) * 3.5);
   const templateIdx = seedIdx % 10;
 
   if (templateIdx === 4 || templateIdx === 9) {
@@ -1661,14 +2194,15 @@ export function createOwlOrderQuest(
 }
 
 export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
-  const minigameBaseG = Math.round(90 + level * 35);
+  const effLevel = effectiveQuestScaleLevel(level);
+  const minigameBaseG = Math.round(90 + effLevel * 35);
   const baseG = Math.max(1, Math.round(minigameBaseG / 5));
-  const baseXp = Math.round(65 + level * 28);
-  const harvestTarget = Math.max(10, Math.round((150 + level * 45) / 5));
-  const cropHarvestTarget = Math.max(4, Math.min(16, 4 + Math.floor(level / 6)));
-  const cropPlantTarget = Math.max(4, Math.min(14, 4 + Math.floor(level / 7)));
-  const pastureTarget = Math.max(2, Math.min(8, 2 + Math.floor(level / 12)));
-  const owlOrderTarget = Math.max(2, Math.min(6, 2 + Math.floor(level / 15)));
+  const baseXp = Math.round(65 + effLevel * 28);
+  const harvestTarget = Math.max(10, Math.round((150 + effLevel * 45) / 5));
+  const cropHarvestTarget = Math.max(4, Math.min(16, 4 + Math.floor(effLevel / 6)));
+  const cropPlantTarget = Math.max(4, Math.min(14, 4 + Math.floor(effLevel / 7)));
+  const pastureTarget = Math.max(2, Math.min(8, 2 + Math.floor(effLevel / 12)));
+  const owlOrderTarget = Math.max(2, Math.min(6, 2 + Math.floor(effLevel / 15)));
   return [
     {
       id: `daily_${dateKey}_1`,

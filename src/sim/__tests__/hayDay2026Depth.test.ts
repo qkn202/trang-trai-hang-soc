@@ -872,7 +872,7 @@ describe('Hay Day 2026 Farm Depth, Bug Fixes & 2.5D Graphics Verification', () =
       expect(fx.emitBuildDustPuff(400, 300, 36)).toBe(0);
     });
 
-    it('preserves all existing base sprites under public/sprites/* and only permits validated beast_*_walk[1-4].webp additions', async () => {
+    it('preserves all existing base sprites under public/sprites/* and only permits validated beast/villager/hp landmark additions', async () => {
       const { fs, path, cp, rootDir } = await loadNodeHelpers();
       const gitDir = path.resolve(rootDir, '.git');
       if (!fs.existsSync(gitDir)) return;
@@ -885,7 +885,9 @@ describe('Hay Day 2026 Farm Depth, Bug Fixes & 2.5D Graphics Verification', () =
       if (!out) return;
       const lines = out.split(/\r?\n/).filter(Boolean);
       for (const line of lines) {
-        expect(line).toMatch(/^(\?\?|A )\s+public\/sprites\/beast_[a-z0-9_]+_walk[1-4]\.webp$/);
+        expect(line).toMatch(
+          /^(\?\?|A )\s+public\/sprites\/(?:beast_[a-z0-9_]+_walk[1-4]|villager_[a-z0-9_]+|hp_[a-z0-9_]+)\.webp$/
+        );
       }
     });
   });

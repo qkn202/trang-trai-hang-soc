@@ -433,7 +433,10 @@ export function economyGetBuildingProductionPerCycle(sim: ParkSimulation, b: Pla
     if (fest === 'quidditch_cup' && item.id === 'burrow_feast_marquee') mult *= 2.0;
     if (curWeather.kind === 'sunny' && item.id === 'burrow_apple_orchard') mult *= 1.1;
 
-    if (sim.state.level >= 100) mult *= 1.5;
+    if (sim.state.level >= 7777) mult *= 2.0;
+    else if (sim.state.level >= 2777) mult *= 1.8;
+    else if (sim.state.level >= 777) mult *= 1.65;
+    else if (sim.state.level >= 100) mult *= 1.5;
 
     // V3 System #1: Disconnected buildings yield only 25% passive income until linked by path!
     if (!sim.isBuildingConnected(b.uid)) {

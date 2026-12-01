@@ -36,9 +36,11 @@ import {
   getLevelInfo,
   getNextLevelXp,
   getPlayerTitle,
+  getRoadmapMilestoneLevels,
   getWinsRequiredForNextLevel,
   LEVELS,
   MAX_LEVEL,
+  type RoadmapEraFilter,
 } from '../data/levels';
 import {
   HARVEST_FEAST_TIERS,
@@ -2189,6 +2191,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
 }
 
 let activeRoadmapTab: 'zones' | 'milestones' = 'zones';
+let activeRoadmapEra: RoadmapEraFilter = 'all';
 
 export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
     const box = hud.root.querySelector('#roadmapDialogContent') as HTMLElement;
@@ -2201,7 +2204,7 @@ export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
     const tabsHtml = `
       <div class="hs-tabs" role="tablist" aria-label="Bản Đồ &amp; Lộ Trình">
         <button type="button" role="tab" data-rmtab="zones" aria-selected="${activeRoadmapTab === 'zones'}" class="hs-tab">Vùng đất <span class="hs-tab-badge">${unlockedCount}/${ZONES.length}</span></button>
-        <button type="button" role="tab" data-rmtab="milestones" aria-selected="${activeRoadmapTab === 'milestones'}" class="hs-tab">Cột mốc <span class="hs-tab-badge">Lv.${hud.sim.state.level}</span></button>
+        <button type="button" role="tab" data-rmtab="milestones" aria-selected="${activeRoadmapTab === 'milestones'}" class="hs-tab">Cột mốc <span class="hs-tab-badge">Lv.${hud.sim.state.level.toLocaleString('vi-VN')}/${MAX_LEVEL.toLocaleString('vi-VN')}</span></button>
       </div>
     `;
 
@@ -2245,10 +2248,25 @@ export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
       }).join('');
       bodyHtml = `${trialCardHtml}<div class="grid-2col">${zonesHtml}</div>`;
     } else {
-      const milestones = LEVELS.filter(
-        (l) => l.unlockedItemIds.length > 0 || l.unlockedZoneId || l.milestoneNote || l.level % 10 === 0
-      );
+      const milestones = getRoadmapMilestoneLevels(hud.sim.state.level, activeRoadmapEra);
+      const eraButtons: Array<{ id: RoadmapEraFilter; label: string }> = [
+        { id: 'all', label: 'Tất cả mốc lớn' },
+        { id: 'classic', label: 'Lv.1–100' },
+        { id: 'prestige', label: 'Lv.101–1.000' },
+        { id: 'legend', label: 'Lv.1.001–7.777' },
+      ];
+      const eraBarHtml = `
+        <div class="hs-tabs" role="tablist" aria-label="Lọc chặng cấp độ" style="margin-block-end:8px;">
+          ${eraButtons
+            .map(
+              (eb) =>
+                `<button type="button" role="tab" data-rmera="${eb.id}" aria-selected="${activeRoadmapEra === eb.id}" class="hs-tab">${eb.label}</button>`
+            )
+            .join('')}
+        </div>
+      `;
       bodyHtml = `
+        ${eraBarHtml}
         <div class="hs-card-list">
           ${milestones
             .map((m) => {
@@ -2257,13 +2275,16 @@ export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
                 .map((id) => getCatalogItem(id)?.name)
                 .filter(Boolean)
                 .join(', ');
+              const subLine = m.titleUnlock
+                ? `${m.titleUnlock}${itemNames ? ` · ${itemNames}` : ''}`
+                : itemNames || m.milestoneNote || '';
               return `
                 <div class="quest-card-mini" style="display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${reached ? '1' : '0.78'};">
-                  <div>
-                    <span style="font-weight:700;font-size:13px;">${reached ? '🌟' : '🔒'} Lv.${m.level}</span>
-                    ${itemNames ? `<span style="font-size:12px;margin-left:6px;">${itemNames}</span>` : ''}
+                  <div style="min-inline-size:0;">
+                    <span style="font-weight:700;font-size:13px;">${reached ? '🌟' : '🔒'} Lv.${m.level.toLocaleString('vi-VN')}</span>
+                    ${subLine ? `<span style="font-size:12px;margin-left:6px;">${escapeHtml(subLine)}</span>` : ''}
                   </div>
-                  <span style="font-size:12px;font-weight:700;white-space:nowrap;">+🪙${m.rewardSickle}</span>
+                  <span style="font-size:12px;font-weight:700;white-space:nowrap;">+🪙${m.rewardSickle.toLocaleString('vi-VN')}${m.rewardTimeSand > 0 ? ` · +⏳${m.rewardTimeSand}` : ''}</span>
                 </div>
               `;
             })
@@ -2279,6 +2300,15 @@ export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
     box.querySelectorAll<HTMLButtonElement>('[data-rmtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeRoadmapTab = btn.dataset.rmtab === 'milestones' ? 'milestones' : 'zones';
+        questsUiRenderRoadmapDialog(hud);
+      });
+    });
+
+    box.querySelectorAll<HTMLButtonElement>('[data-rmera]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const era = btn.dataset.rmera as RoadmapEraFilter;
+        activeRoadmapEra =
+          era === 'classic' || era === 'prestige' || era === 'legend' ? era : 'all';
         questsUiRenderRoadmapDialog(hud);
       });
     });
@@ -2421,7 +2451,7 @@ export function questsUiRenderSettingsDialog(hud: GameHUD): void {
                   <span>Sandbox (Dev)</span>
                   <input id="swSandbox" type="checkbox" switch ${st.sandboxMode ? 'checked' : ''} />
                 </label>
-                <button id="btnPreview100" type="button" class="brass-btn" style="font-size:12px;">${hud.sim.isHeadmasterPreview ? 'Về Save' : 'Xem Lv.100'}</button>
+                <button id="btnPreview100" type="button" class="brass-btn" style="font-size:12px;">${hud.sim.isHeadmasterPreview ? 'Về Save' : 'Xem Lv.7.777'}</button>
                 <button id="btnTestFireworks" type="button" class="brass-btn" style="font-size:12px;">Pháo hoa</button>
                 <button id="btnTestEscape" type="button" class="brass-btn" style="font-size:12px;">Thả Niffler</button>
               </div>`
@@ -2551,7 +2581,7 @@ export function questsUiRenderSettingsDialog(hud: GameHUD): void {
     box.querySelector('#btnPreview100')?.addEventListener('click', () => {
       hud.match3Modal?.resetSession();
       hud.puzzleArcadeModal?.resetSession();
-      hud.sim.toggleHeadmasterPreview(100);
+      hud.sim.toggleHeadmasterPreview(MAX_LEVEL);
       hud.refreshAll();
       questsUiRenderSettingsDialog(hud);
     });

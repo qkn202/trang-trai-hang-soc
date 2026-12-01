@@ -470,6 +470,15 @@ const ITEM_STAR_COST_BY_ID: Record<string, number> = {
   unicorn_glade: 705,
   phoenix_perch: 860,
   dragon_lair: 960,
+  // Prestige Chapters 11-14 (Lv.150 -> Lv.7.777 Grand Wizarding Landmarks)
+  hp_ollivanders_wand_shop: 150,
+  hp_weasleys_wizard_wheezes: 220,
+  hp_hogwarts_express_station: 300,
+  hp_gringotts_vault_hall: 420,
+  hp_potions_apothecary_tower: 560,
+  hp_quidditch_pitch_pavilion: 720,
+  hp_astronomy_observatory_tower: 920,
+  hp_hogwarts_grand_castle: 1200,
 };
 
 const ZONE_STAR_COST_BY_ID: Record<ZoneId, number> = {

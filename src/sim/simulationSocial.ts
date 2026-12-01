@@ -335,7 +335,7 @@ export function socialSyncVerifiedFriendSnapshot(sim: ParkSimulation, profile: V
     nb.remoteUserId = profile.userId;
     nb.isVerifiedPlayer = true;
     nb.parkName = profile.parkName || nb.parkName;
-    nb.level = Math.max(1, Math.min(100, Math.floor(profile.level || nb.level)));
+    nb.level = Math.max(1, Math.min(7777, Math.floor(profile.level || nb.level)));
     nb.house = profile.house || nb.house;
     if (profile.avatarEmoji) nb.avatarEmoji = profile.avatarEmoji;
     if (Array.isArray(profile.unlockedZones) && profile.unlockedZones.length > 0) {

@@ -123,6 +123,15 @@ const NO_OUTLINE_KEYS = new Set([
   'beast_vn_brocade_calf_graze',
   'beast_vn_scarf_hen',
   'beast_vn_scarf_hen_peck',
+  // 8 New Canon Harry Potter Wizarding Landmarks (Plinth-Free Playrix 2.5D with warm espresso oak ink)
+  'hp_ollivanders_wand_shop',
+  'hp_weasleys_wizard_wheezes',
+  'hp_hogwarts_express_station',
+  'hp_gringotts_vault_hall',
+  'hp_potions_apothecary_tower',
+  'hp_quidditch_pitch_pavilion',
+  'hp_astronomy_observatory_tower',
+  'hp_hogwarts_grand_castle',
 ]);
 
 export function shouldOutline(key: string): boolean {

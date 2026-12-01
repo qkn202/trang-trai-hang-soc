@@ -11,6 +11,7 @@ import {
 import { getItemPuzzleStarCost } from '../../data/match3Levels';
 import { SPRITE_KEYS } from '../../engine/spriteLoader';
 import { ParkSimulation, setFarmStore } from '../simulation';
+import { getDailyProphetYieldBonusQty } from '../dailyProphetEngine';
 import { yuleCollectionProgress, yuleTaskProgress } from '../yuleEvent';
 import type { CatalogItem, FarmCropId, PlacedBuilding } from '../../types/game';
 
@@ -31,9 +32,9 @@ function findFreeSpot(sim: ParkSimulation, item: CatalogItem): [number, number] 
 }
 
 describe('Dual-Theme Christmas Expansion (Harry Potter + Vietnam — Zero Human Characters)', () => {
-  it('registers all 43 + 7 second-frame Christmas beast sprites + 68 beast walk + 44 HP villager walk sprites cleanly in SPRITE_KEYS with zero overlap', () => {
+  it('registers all 43 + 7 second-frame Christmas beast sprites + 68 beast walk + 44 HP villager walk + 8 HP landmark sprites cleanly in SPRITE_KEYS with zero overlap', () => {
     const unique = new Set<string>(SPRITE_KEYS);
-    expect(unique.size).toBe(450);
+    expect(unique.size).toBe(458);
     for (const crop of Object.values(FARM_CROPS)) {
       expect(unique.has(crop.iconKey)).toBe(true);
       expect(getFarmItemIconSrc(crop.id)).toBe(`/game/trang-trai-hang-soc/sprites/${crop.iconKey}.webp`);
@@ -70,8 +71,9 @@ describe('Dual-Theme Christmas Expansion (Harry Potter + Vietnam — Zero Human 
       plot.cropReadyAt = Date.now() - 1000;
       const before = sim.getFarmItemCount(cid);
       const snowBonus = sim.getCurrentWeather().kind === 'snow' ? 1 : 0;
+      const prophetBonus = getDailyProphetYieldBonusQty(sim, cid, FARM_CROPS[cid].yieldQty);
       expect(sim.harvestCropPlot(plot.uid).ok).toBe(true);
-      expect(sim.getFarmItemCount(cid)).toBe(before + FARM_CROPS[cid].yieldQty + snowBonus);
+      expect(sim.getFarmItemCount(cid)).toBe(before + FARM_CROPS[cid].yieldQty + snowBonus + prophetBonus);
     }
 
     expect(

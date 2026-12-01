@@ -383,8 +383,10 @@ async function bootstrap(): Promise<void> {
     runtimeRendererMode = 'canvas';
     sim.state.settings.rendererMode = 'canvas';
   }
+  const previewParam = params.get('preview');
+  const isPreviewModeParam = previewParam === '100' || previewParam === '7777';
   const hasExplicitCamParam = Boolean(
-    params.get('preview') === '100' ||
+    isPreviewModeParam ||
       params.get('visit') ||
       params.get('tour') ||
       params.get('zoom') ||
@@ -437,8 +439,8 @@ async function bootstrap(): Promise<void> {
     Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) ||
     import.meta.env.DEV;
 
-  if (params.get('preview') === '100' && isDevHostAllowed) {
-    sim.toggleHeadmasterPreview(100);
+  if (isPreviewModeParam && isDevHostAllowed) {
+    sim.toggleHeadmasterPreview(previewParam === '7777' ? 7777 : 100);
     if (!params.get('tutorial') && sim.isTutorialActive()) {
       sim.skipTutorial();
     }
@@ -498,11 +500,11 @@ async function bootstrap(): Promise<void> {
   ) {
     sim.state.settings.weatherOverride = weatherParam as WeatherOverride;
   }
-  if (params.get('zoom') && params.get('preview') !== '100') {
+  if (params.get('zoom') && !isPreviewModeParam) {
     const z = Number(params.get('zoom'));
     if (Number.isFinite(z) && z >= 0.32 && z <= 2.15) cam.zoom = z;
   }
-  if ((params.get('cx') || params.get('cy')) && params.get('preview') !== '100') {
+  if ((params.get('cx') || params.get('cy')) && !isPreviewModeParam) {
     const rawCx = Number(params.get('cx'));
     const rawCy = Number(params.get('cy'));
     const cx = Number.isFinite(rawCx) && params.get('cx') ? rawCx : 18.0;
@@ -695,6 +697,8 @@ async function bootstrap(): Promise<void> {
           ? 'overall'
           : undefined;
     hud.openLeaderboardDialog(validGame, validScope);
+  } else if (dlgParam === 'roadmap') {
+    (document.getElementById('btnOpenRoadmap') as HTMLButtonElement | null)?.click();
   } else if (!params.get('tour') && !params.get('visit') && !sim.isHeadmasterPreview) {
     try {
       // HPVN: the marker rides in the farm save

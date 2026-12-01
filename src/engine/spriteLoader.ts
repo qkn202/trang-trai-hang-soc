@@ -504,6 +504,15 @@ export const SPRITE_KEYS = [
   'beast_vn_scarf_hen_walk2',
   'beast_vn_scarf_hen_walk3',
   'beast_vn_scarf_hen_walk4',
+  // 8 New Canon Harry Potter Wizarding Landmarks (Lv.150 -> Lv.7.777, Plinth-Free 2.5D -> 458 Total!)
+  'hp_ollivanders_wand_shop',
+  'hp_weasleys_wizard_wheezes',
+  'hp_hogwarts_express_station',
+  'hp_gringotts_vault_hall',
+  'hp_potions_apothecary_tower',
+  'hp_quidditch_pitch_pavilion',
+  'hp_astronomy_observatory_tower',
+  'hp_hogwarts_grand_castle',
 ] as const;
 
 export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {

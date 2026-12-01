@@ -142,8 +142,8 @@ export function shellMountDOM(hud: GameHUD): void {
               id="btnOpenRoadmap"
               type="button"
               class="hg-level-btn"
-              aria-label="Hồ sơ cấp độ và lộ trình 100 cấp"
-              title="Cấp Độ Điền Trang &amp; Lộ Trình 100 Cấp"
+              aria-label="Hồ sơ cấp độ và lộ trình 7.777 cấp"
+              title="Cấp Độ Điền Trang &amp; Lộ Trình 7.777 Cấp"
             >
               <span class="hg-level-ring" aria-hidden="true">
                 <span id="lblLevelNum" data-fly-target="xp" class="hg-level-num">1</span>
@@ -316,7 +316,7 @@ export function shellMountDOM(hud: GameHUD): void {
               <span class="hg-menu-label">Hồ Sơ &amp; BXH</span>
               <span id="badgeCardCount" class="badge-dot hidden">!</span>
             </button>
-            <button id="btnOpenWorldMap" type="button" class="hg-menu-node" title="Đại Bản Đồ 10 Vùng Đất &amp; Lộ Trình 100 Cấp">
+            <button id="btnOpenWorldMap" type="button" class="hg-menu-node" title="Đại Bản Đồ 10 Vùng Đất &amp; Lộ Trình 7.777 Cấp">
               <span class="hg-menu-medal" aria-hidden="true"><img src="/game/trang-trai-hang-soc/sprites/ui_icon_world_map.webp" alt="" class="hg-menu-node-img" /></span>
               <span class="hg-menu-label">Bản Đồ</span>
             </button>
@@ -619,7 +619,7 @@ export function shellMountDOM(hud: GameHUD): void {
         </div>
       </dialog>
 
-      <!-- DIALOG 2: 100 LEVELS & 10 ZONES ROADMAP -->
+      <!-- DIALOG 2: 7,777 LEVELS & 10 ZONES ROADMAP -->
       <dialog id="roadmapDialog" closedby="any" aria-labelledby="roadmapDialogTitle">
         <div class="parchment-panel modal-inner">
           <div class="modal-header">

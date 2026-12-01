@@ -89,8 +89,8 @@ describe('Audit Fixes — Hosting CSP, SW Dev Port, 2.5D Props, Stashed Decor 0G
 
   // HPVN: no hosting CSP files, service worker or dev cache-bypass script ship here (the HPVN server sets the CSP
   // and serves /game/trang-trai-hang-soc/), so upstream's two hosting checks are left out; the sprite count stays.
-  it('giữ nguyên 450 SPRITE_KEYS (bao gồm 68 sprite bước đi thú & 44 sprite bước đi 4-frame + 4 cư dân Hogwarts mới)', () => {
-    expect(SPRITE_KEYS.length).toBe(450);
+  it('giữ nguyên 458 SPRITE_KEYS (bao gồm 68 sprite bước đi thú, 44 sprite cư dân 4-frame & 8 đại công trình Hogwarts mới)', () => {
+    expect(SPRITE_KEYS.length).toBe(458);
   });
 
   it('resolveCatalogPropSpriteKey ánh xạ đủ 3 prop không có spriteKey tới ảnh tồn tại trên đĩa và bật groundBlend', async () => {

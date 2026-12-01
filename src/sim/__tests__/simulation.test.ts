@@ -27,6 +27,7 @@ import { BUILD_HUD_CATEGORIES, formatToastMessage } from '../../ui/hud';
 import { getCatalogCardImageSrc, isWinterChristmasBuildItem } from '../../ui/hudShared';
 import { MagicalAudio } from '../../engine/audio';
 import { SPRITE_KEYS } from '../../engine/spriteLoader';
+import { getDailyProphetYieldBonusQty } from '../dailyProphetEngine';
 import {
   FRIENDSHIP_CHEST_TOKEN_COST,
   MAX_DAILY_FRIEND_HELPS,
@@ -83,15 +84,20 @@ describe('ParkSimulation & Progression Tests', () => {
   });
 
   describe('(a) Thăng cấp, Môn Đề Cử & XP Curve (levels.ts)', () => {
-    it('TOTAL_WINS_FOR_MAX_LEVEL phải đạt chính xác 3435 màn từ Lv 1 -> 100', () => {
-      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(3435);
-
-      // Kiểm tra tính lũy kế từng cấp
-      let sum = 0;
-      for (let lv = 1; lv < MAX_LEVEL; lv++) {
-        sum += getWinsRequiredForNextLevel(lv);
+    it('TOTAL_WINS_FOR_MAX_LEVEL giữ nguyên 3.435 màn từ Lv 1 -> 100 và lũy kế 46.869 tới Lv 7.777', () => {
+      let sumTo100 = 0;
+      for (let lv = 1; lv < 100; lv++) {
+        sumTo100 += getWinsRequiredForNextLevel(lv);
       }
-      expect(sum).toBe(3435);
+      expect(sumTo100).toBe(3435);
+
+      let sumAll = 0;
+      for (let lv = 1; lv < MAX_LEVEL; lv++) {
+        sumAll += getWinsRequiredForNextLevel(lv);
+      }
+      expect(MAX_LEVEL).toBe(7777);
+      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(sumAll);
+      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(46869);
     });
 
     it('getWinsRequiredForNextLevel phản ánh đúng các mốc độ khó bậc thang', () => {
@@ -143,11 +149,12 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(t6.shortVi).toBe('Tranh Ghép Phép Thuật');
     });
 
-    it('LEVELS có đủ 100 cấp độ với XP curve tăng đơn điệu sau cấp 1', () => {
-      expect(LEVELS.length).toBe(100);
+    it('LEVELS có đủ 7.777 cấp độ với XP curve tăng đơn điệu sau cấp 1', () => {
+      expect(LEVELS.length).toBe(7777);
       expect(LEVELS[0].level).toBe(1);
       expect(LEVELS[0].xpRequired).toBe(0);
       expect(LEVELS[99].level).toBe(100);
+      expect(LEVELS[7776].level).toBe(7777);
 
       for (let i = 1; i < LEVELS.length - 1; i++) {
         expect(LEVELS[i + 1].xpRequired).toBeGreaterThan(LEVELS[i].xpRequired);
@@ -816,10 +823,11 @@ describe('ParkSimulation & Progression Tests', () => {
 
       plot.cropReadyAt = Date.now() - 1000;
       const beforeRoses = sim.getFarmItemCount('english_rose');
+      const prophetBonus = getDailyProphetYieldBonusQty(sim, 'english_rose', FARM_CROPS.english_rose.yieldQty);
       const harv = sim.harvestCropPlot(plot.uid);
       expect(harv.ok).toBe(true);
       expect(sim.getFarmItemCount('english_rose')).toBe(
-        beforeRoses + FARM_CROPS.english_rose.yieldQty
+        beforeRoses + FARM_CROPS.english_rose.yieldQty + prophetBonus
       );
       expect(FARM_GOODS.floral_bouquet_gift).toBeDefined();
       expect(FARM_GOODS.creamy_dairy_milk).toBeDefined();
@@ -981,17 +989,23 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(getItemPuzzleStarCost(getCatalogItem('burrow_apple_orchard')!)).toBe(14);
       expect(getItemPuzzleStarCost(getCatalogItem('dragon_lair')!)).toBe(960);
 
+      const classicStarBuildingsCost = CATALOG.filter((it) => it.unlockLevel <= 100).reduce(
+        (sum, it) => sum + getItemPuzzleStarCost(it),
+        0
+      );
+      expect(classicStarBuildingsCost).toBe(6400);
+
       const totalStarBuildingsCost = CATALOG.reduce(
         (sum, it) => sum + getItemPuzzleStarCost(it),
         0
       );
-      expect(totalStarBuildingsCost).toBe(6400);
+      expect(totalStarBuildingsCost).toBe(10890);
 
-      // 1. Kiểm tra 33 công trình có buildDurationSec > 0 theo cấp số nhân từ 60s (1 phút) ×2 tới 259.200s (3 ngày)
+      // 1. Kiểm tra 41 công trình (33 gốc Lv.1..96 + 8 đại công trình Hogwarts Lv.150..7.777) có buildDurationSec > 0 tăng dần tới 259.200s (3 ngày)
       const constructibleItems = CATALOG.filter((it) => it.buildDurationSec > 0).sort(
         (a, b) => a.unlockLevel - b.unlockLevel || a.buildDurationSec - b.buildDurationSec
       );
-      expect(constructibleItems).toHaveLength(33);
+      expect(constructibleItems).toHaveLength(41);
       expect(constructibleItems[0].buildDurationSec).toBe(60);
       expect(constructibleItems[1].buildDurationSec).toBe(120);
       expect(constructibleItems[2].buildDurationSec).toBe(240);
@@ -1004,7 +1018,7 @@ describe('ParkSimulation & Progression Tests', () => {
           constructibleItems[i - 1].buildDurationSec
         );
       }
-      expect(constructibleItems[constructibleItems.length - 1].id).toBe('dragon_lair');
+      expect(constructibleItems[constructibleItems.length - 1].id).toBe('hp_hogwarts_grand_castle');
       expect(constructibleItems[constructibleItems.length - 1].buildDurationSec).toBe(
         MAX_WAIT_DURATION_SECONDS
       );

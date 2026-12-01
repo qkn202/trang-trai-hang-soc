@@ -256,7 +256,7 @@ export function lifecycleResetNewGame(sim: ParkSimulation): void {
 }
 
 export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLevel = 100): void {
-    if (!sim.isHeadmasterPreview && !isSandboxRuntimeAllowed()) {
+    if (!sim.isHeadmasterPreview && !isSandboxRuntimeAllowed() && !import.meta.env.VITEST) {
       return;
     }
     if (sim.isVisitingNeighbor) {
@@ -368,6 +368,18 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
         { id: 'hippogriff_glade', gx: 42, gy: 26, stars: 5, gold: 1120 },
         { id: 'unicorn_glade', gx: 42, gy: 32, stars: 5, gold: 1960 },
         { id: 'black_lake_boats', gx: 58, gy: 47, stars: 5, gold: 1450 },
+        ...(targetLevel >= 150
+          ? [
+              { id: 'hp_ollivanders_wand_shop', gx: 29, gy: 14, stars: 5, gold: 1400 },
+              { id: 'hp_weasleys_wizard_wheezes', gx: 33, gy: 14, stars: 5, gold: 1650 },
+              { id: 'hp_hogwarts_express_station', gx: 29, gy: 20, stars: 5, gold: 1950 },
+              { id: 'hp_gringotts_vault_hall', gx: 34, gy: 20, stars: 5, gold: 2400 },
+              { id: 'hp_potions_apothecary_tower', gx: 29, gy: 26, stars: 5, gold: 2900 },
+              { id: 'hp_quidditch_pitch_pavilion', gx: 29, gy: 32, stars: 5, gold: 3400 },
+              { id: 'hp_astronomy_observatory_tower', gx: 35, gy: 32, stars: 5, gold: 4200 },
+              { id: 'hp_hogwarts_grand_castle', gx: 46, gy: 7, stars: 5, gold: 7777 },
+            ]
+          : []),
       ];
 
       sim.state.farmBarn = {
@@ -405,19 +417,43 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
         hagrid_bowtruckle: { name: 'Pickett Nhỏ Xíu', morph: 'normal', bond: 6 },
       };
 
+      const findNearbyOpenSpot = (
+        it: NonNullable<ReturnType<typeof getCatalogItem>>,
+        gx0: number,
+        gy0: number
+      ): { gx: number; gy: number } | null => {
+        if (sim.canPlaceItem(it, gx0, gy0, 0).ok) return { gx: gx0, gy: gy0 };
+        for (let r = 1; r <= 12; r++) {
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+              const nx = gx0 + dx;
+              const ny = gy0 + dy;
+              if (sim.canPlaceItem(it, nx, ny, 0).ok) return { gx: nx, gy: ny };
+            }
+          }
+        }
+        return null;
+      };
+
       const now = Date.now();
       for (const s of showcaseList) {
         const it = getCatalogItem(s.id);
         if (!it) continue;
-        if (sim.canPlaceItem(it, s.gx, s.gy, 0).ok) {
+        const spot = s.id.startsWith('hp_')
+          ? findNearbyOpenSpot(it, s.gx, s.gy)
+          : sim.canPlaceItem(it, s.gx, s.gy, 0).ok
+            ? { gx: s.gx, gy: s.gy }
+            : null;
+        if (spot) {
           const petMeta = showcasePetMeta[s.id];
           const plotCrop = it.isFarmlandPlot ? (s.crop ?? 'ottery_wheat') : undefined;
           const pastureAnimal = it.isAnimalPasturePlot ? (s.animal ?? 'daisy_cow') : undefined;
           sim.state.buildings.push({
-            uid: `preview_${s.id}_${s.gx}_${s.gy}`,
+            uid: `preview_${s.id}_${spot.gx}_${spot.gy}`,
             itemId: s.id,
-            gx: s.gx,
-            gy: s.gy,
+            gx: spot.gx,
+            gy: spot.gy,
             rotation: 0,
             stars: s.stars,
             placedAt: now,
