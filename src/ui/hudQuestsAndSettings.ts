@@ -1121,6 +1121,7 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
             <span class="hs-glance-chip">📅 ${cup?.weekKey ? `Tuần ${escapeHtml(cup.weekKey)}` : 'Đang tải…'}</span>
             ${!noHouse && cup ? `<span class="hs-glance-chip is-gold">🔥 ${pts(cup.memberTodayPoints)} hôm nay</span>` : ''}
             ${!noHouse && cup ? `<span class="hs-glance-chip">🏆 Đợt ${cup.memberTier}: ${bank}/${perTier}</span>` : ''}
+            <button type="button" id="btnOpenLeaderboardFromCup" class="brass-btn hs-cup-info-btn" title="Mở Bảng Xếp Hạng chi tiết từng môn">🏆 BXH từng môn</button>
           </div>
           ${alliancesHtml}
           ${prizeBannerHtml}
@@ -1484,6 +1485,9 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
       }
     }
 
+    box.querySelector('#btnOpenLeaderboardFromCup')?.addEventListener('click', () => {
+      hud.openLeaderboardDialog();
+    });
     box.querySelector('#btnOpenCupIntroFromTab')?.addEventListener('click', () => {
       (hud.root.querySelector('#albumDialog') as HTMLDialogElement | null)?.close();
       questsUiOpenHouseCupIntroDialog(hud);

@@ -4343,6 +4343,7 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
      40px touch item centred between the rules; from 10.000 the Sickle figure is compact in TS */
   .hud-shell-root .ts-top-hud.hg-top-hud, .hud-shell-root .ts-hud-topleft.hg-top-left { gap: var(--hs-space-1); }
   .hud-shell-root .ts-top-hud.hg-top-hud { padding-inline: 0; }
+  .hud-shell-root .ts-hud-topright.hg-top-actions { gap: 3px; }
   .hg-supplies-pill { gap: 0; padding: 0 var(--hs-space-2); }
   .hg-supplies-pill .hg-res-item { justify-content: center; padding: 0; gap: 3px; }
   .hg-supplies-pill .hg-res-item + .hg-res-item { padding-left: var(--hs-space-1); }
@@ -4357,6 +4358,12 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 /* under 390px a two-word name takes two lines (one word each), so it keeps 8px clear of the card's rims; the card keeps its
    58px and its 29px picture (1px + 3px padding, 12px lines) */
 @media (max-width: 430px) {
+  .hud-shell-root .ts-hud-topright.hg-top-actions { gap: 3px; }
+  .hg-round-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+  .hg-round-frame { width: 24px; height: 24px; }
+  .hg-round-svg, .hg-round-img { width: 22px; height: 22px; }
+  .hg-level-btn { width: 40px; height: 40px; }
+  .hg-supplies-pill { height: 40px; padding: 0 6px; }
   .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-btn.hg-dock-card { padding-block: 1px 3px; }
   .hud-shell-root .ts-corner-left.hg-farm-dock .ts-card-label { flex: none; inline-size: min-content; max-inline-size: 100%; block-size: auto; max-block-size: none; line-height: 12px; text-align: center; white-space: normal; }
 }

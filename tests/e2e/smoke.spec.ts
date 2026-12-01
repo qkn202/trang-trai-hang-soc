@@ -127,6 +127,36 @@ test.describe('Trang Trại Hang Sóc — E2E Smoke Suite', () => {
       `[${testInfo.project.name}] Main farm horizontal overflow`
     ).toBeLessThanOrEqual(overflow.innerWidth + 1);
 
+    // Top-right House Cup shortcut button: visible, non-overlapping with supplies pill, opens Cúp Nhà & BXH từng môn
+    const cupBtn = page.locator('#btnHudHouseCup');
+    await expect(cupBtn).toBeVisible();
+    const layoutCheck = await page.evaluate(() => {
+      const pill = document.querySelector('.hg-supplies-pill')?.getBoundingClientRect();
+      const cup = document.querySelector('#btnHudHouseCup')?.getBoundingClientRect();
+      return {
+        pillRight: pill?.right ?? 0,
+        cupLeft: cup?.left ?? 0,
+        cupRight: cup?.right ?? 0,
+        innerWidth: window.innerWidth,
+      };
+    });
+    expect(layoutCheck.cupLeft, 'House Cup button does not overlap supplies pill').toBeGreaterThanOrEqual(
+      layoutCheck.pillRight - 1
+    );
+    expect(layoutCheck.cupRight, 'House Cup button stays inside viewport').toBeLessThanOrEqual(
+      layoutCheck.innerWidth + 1
+    );
+
+    await cupBtn.click();
+    const albumDlg = page.locator('#albumDialog[open]');
+    await expect(albumDlg).toBeVisible();
+    await expect(albumDlg.locator('[data-atab="cup"][aria-selected="true"]')).toBeVisible();
+    const jumpLbBtn = albumDlg.locator('#btnOpenLeaderboardFromCup');
+    await expect(jumpLbBtn).toBeVisible();
+    await jumpLbBtn.click();
+    await expect(albumDlg.locator('[data-atab="leaderboard"][aria-selected="true"]')).toBeVisible();
+    await expect(albumDlg.locator('.lb-game-tab').first()).toBeVisible();
+
     assertCleanRun(guards, `Main Farm (${testInfo.project.name})`);
   });
 

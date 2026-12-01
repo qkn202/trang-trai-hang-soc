@@ -210,8 +210,20 @@ export function shellMountDOM(hud: GameHUD): void {
             <span id="lblParkRibbonName">Hang Sóc</span>
           </div>
 
-          <!-- 3. TOP-RIGHT: Hagrid's Farm Round Brass Buttons (Kho · Floo/Bạn Bè · Menu Vườn) -->
+          <!-- 3. TOP-RIGHT: Hagrid's Farm Round Brass Buttons (Cúp Nhà · Kho · Floo/Bạn Bè · Menu Vườn) -->
           <div class="ts-hud-topright hg-top-actions">
+            <button
+              id="btnHudHouseCup"
+              type="button"
+              class="hg-round-btn hg-cup-btn"
+              aria-label="Mở Cúp 4 Nhà và Bảng Xếp Hạng từng môn"
+              title="Cúp 4 Nhà &amp; Bảng Xếp Hạng Từng Môn (Phím L)"
+            >
+              <span class="hg-round-frame" aria-hidden="true">
+                <img src="/game/trang-trai-hang-soc/sprites/ui_trophy_cup.webp" alt="" class="hg-round-img" aria-hidden="true" />
+              </span>
+            </button>
+
             <button
               id="chipHudBarn"
               type="button"
@@ -645,7 +657,7 @@ export function shellMountDOM(hud: GameHUD): void {
       <dialog id="albumDialog" closedby="any" aria-labelledby="albumDialogTitle">
         <div class="parchment-panel modal-inner">
           <div class="modal-header">
-            <h2 id="albumDialogTitle" class="modal-title">Hồ Sơ &amp; Xếp Hạng</h2>
+            <h2 id="albumDialogTitle" class="modal-title">Cúp Nhà, BXH &amp; Hồ Sơ</h2>
             <form method="dialog"><button type="submit" class="brass-btn" aria-label="Đóng">✕</button></form>
           </div>
           <div id="albumDialogContent"></div>
@@ -1292,6 +1304,10 @@ export function shellBindEvents(hud: GameHUD): void {
       hud.closeHudPopovers();
       hud.renderFinanceDialog();
       (hud.root.querySelector('#financeDialog') as HTMLDialogElement).showModal();
+    });
+
+    hud.root.querySelector('#btnHudHouseCup')?.addEventListener('click', () => {
+      hud.openHouseCupAndLeaderboardDialog('cup');
     });
 
     hud.root.querySelector('#btnOpenAlbum')?.addEventListener('click', () => {

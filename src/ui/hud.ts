@@ -918,6 +918,26 @@ export class GameHUD {
     return this.puzzleArcadeModalPromise;
   }
 
+  public openHouseCupAndLeaderboardDialog(defaultTab: 'cup' | 'leaderboard' = 'cup'): void {
+    void ensureModalCss('album');
+    this.closeHudPopovers();
+    (this.root.querySelector('#neighborDialog') as HTMLDialogElement | null)?.close();
+    if (defaultTab === 'leaderboard') {
+      this.openLeaderboardDialog();
+      return;
+    }
+    this.activeAlbumTab = 'cup';
+    this.renderAlbumDialog();
+    const dlg = this.root.querySelector('#albumDialog') as HTMLDialogElement | null;
+    if (dlg && !dlg.open) {
+      dlg.showModal();
+    }
+    void this.getLeaderboardModal().then((m) => {
+      m.configure(this.sim.getLastPlayedMinigame());
+      m.syncCloud();
+    }, () => {});
+  }
+
   public openLeaderboardDialog(gameId?: LeaderboardGameId, scope?: LeaderboardScope): void {
     void ensureModalCss('album');
     this.closeHudPopovers();
