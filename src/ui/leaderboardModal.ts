@@ -281,12 +281,20 @@ export class LeaderboardModalController {
     const actionRows = (
       [
         'harvest_crop',
+        'grow_garden_trophy',
         'workshop_batch',
         'owl_order',
         'cargo_crate',
         'county_fair_basket',
         'derby_task',
         'pasture_harvest',
+        'fishing_catch',
+        'sea_harvest',
+        'mine_ore',
+        'tool_forge',
+        'shipping_bin',
+        'goddess_and_seed_maker',
+        'harvest_contest',
         'visitor_sale',
       ] as const
     )

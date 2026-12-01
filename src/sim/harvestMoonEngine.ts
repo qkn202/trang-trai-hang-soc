@@ -1,6 +1,7 @@
 import { FARM_CROPS, FARM_GOODS, getFarmItemMeta } from '../data/catalog';
 import { resolveSeasonFromDayCount, type SeasonId } from '../engine/presentationCeiling';
 import type { FarmCropId, FarmGoodId, FarmItemId, GameState, ValleyVillagerId } from '../types/game';
+import { computeMineOreFarmXp, computeShippingBinFarmXp } from './farmScoreEngine';
 import {
   computeGrowGardenMultiplier,
   ensureGrowGardenState,
@@ -600,9 +601,14 @@ export function mineRockTile(
 
   sim.addXp(14 + Math.min(30, nextFloor));
   sim.recordQuestProgress('mine_ore', oreId, qty);
+  const oreMeta = MINE_ORE_META[oreId];
+  sim.recordFarmScoreAction('mine_ore', {
+    pointsOverride: computeMineOreFarmXp(oreId, nextFloor > floor),
+    labelOverrideVi: `Đập đá +${qty} ${oreMeta.nameVi}`,
+    nowMs,
+  });
   sim.audio.playPlace();
 
-  const oreMeta = MINE_ORE_META[oreId];
   const floorTag = nextFloor > floor ? ` · Xuống Tầng ${nextFloor}!` : ` (Tầng ${floor})`;
   const cursedTag = foundCursedTool
     ? ` · Tìm thấy ${FARM_TOOL_META[foundCursedTool].nameVi} Cổ Bị Nguyền!`
@@ -672,6 +678,10 @@ export function upgradeFarmTool(
   hm.toolTiers[toolKind] = recipe.targetTier;
   sim.addXp(55 * recipe.targetTier);
   sim.recordQuestProgress('upgrade_tool', toolKind, 1);
+  sim.recordFarmScoreAction('tool_forge', {
+    pointsOverride: recipe.targetTier * 22,
+    labelOverrideVi: `Rèn ${FARM_TOOL_META[toolKind].nameVi} (${TOOL_TIER_LABELS_VI[recipe.targetTier]})`,
+  });
   sim.audio.playLevelUp();
   const msg = `Lò Rèn hoàn tất: ${FARM_TOOL_META[toolKind].nameVi} lên ${TOOL_TIER_LABELS_VI[recipe.targetTier]}!`;
   sim.onToast?.(msg, '🔨');
@@ -717,6 +727,10 @@ export function useSeedMaker(
   sim.addCropSeeds(cropId, seedsGained);
   hm.seedMakerUsesCount += 1;
   sim.addXp(eliteGranted ? 28 : 14);
+  sim.recordFarmScoreAction('goddess_and_seed_maker', {
+    pointsOverride: eliteGranted ? 14 : 6,
+    labelOverrideVi: eliteGranted ? `Ép hạt Gen Tinh Tuyển (${meta.name})` : `Máy Ép Hạt (${meta.name})`,
+  });
   sim.audio.playPlace();
   const msg = eliteGranted
     ? `Máy Ép Hạt chiết xuất +${seedsGained} hạt ${meta.name} mang Gen Tinh Tuyển (+15% cân nặng & đột biến)!`
@@ -752,6 +766,12 @@ export function offerToLotusGoddessPond(
   } else {
     sim.audio.playSpell();
   }
+  sim.recordFarmScoreAction('goddess_and_seed_maker', {
+    pointsOverride: berryUnlocked ? 35 : 12,
+    labelOverrideVi: berryUnlocked
+      ? 'Hồ Tiên ban Quả Sức Mạnh'
+      : `Dâng ${meta.name} Hồ Tiên Sen Ngọc`,
+  });
   const msg = berryUnlocked
     ? `Hồ Tiên Sen Ngọc mỉm cười sau 10 lễ vật — ban tặng Quả Sức Mạnh Hồ Tiên!`
     : `Đã thả ${meta.name} dâng Hồ Tiên Sen Ngọc (${hm.goddessOfferingsCount}/10 lễ vật nhận Quả Sức Mạnh)!`;
@@ -846,6 +866,14 @@ export function settleShippingBin(
   sim.state.finance.harvestRevenue += totalSickle;
   sim.addXp(Math.min(250, Math.max(15, Math.round(totalItems * 6))));
   sim.recordQuestProgress('ship_goods', undefined, totalItems);
+  const shippingFarmXp = computeShippingBinFarmXp(totalSickle, totalItems);
+  if (shippingFarmXp > 0) {
+    sim.recordFarmScoreAction('shipping_bin', {
+      pointsOverride: shippingFarmXp,
+      labelOverrideVi: `Chốt Thùng Xuất Hàng (${totalItems} món)`,
+      nowMs,
+    });
+  }
   sim.audio.playCoinChime?.();
   sim.onRewardFly?.('galleons', totalSickle);
   const msg = `Chốt sổ Thùng Xuất Hàng (${totalItems} món): +${totalSickle.toLocaleString('vi-VN')} Sickle · Nổi bật: ${topLabelVi}!`;
@@ -895,6 +923,11 @@ export function claimVillagerHeartEvent(
     grantPowerBerry(sim, 'berry_best_friend');
   }
   const perk = VILLAGER_BIRTHDAYS[villagerId]?.heartPerkVi ?? 'Đặc quyền tri kỷ thung lũng';
+  const heartFarmXp = milestone === 10 ? 85 : milestone === 6 ? 55 : 35;
+  sim.recordFarmScoreAction('harvest_contest', {
+    pointsOverride: heartFarmXp,
+    labelOverrideVi: `Sự Kiện ${milestone} Tim dân làng`,
+  });
   sim.audio.playLevelUp();
   sim.onRewardFly?.('stars', rewardStars);
   sim.onRewardFly?.('galleons', rewardSickle);
@@ -1004,6 +1037,15 @@ export function enterHarvestContest(
   }
   sim.addXp(rank === 'champion' ? 120 : 60);
   sim.recordQuestProgress('win_contest', rank, 1);
+  if (!status.alreadyEnteredThisSeason) {
+    const contestFarmXp =
+      rank === 'champion' ? 90 : rank === 'gold' ? 64 : rank === 'silver' ? 42 : 28;
+    sim.recordFarmScoreAction('harvest_contest', {
+      pointsOverride: contestFarmXp,
+      labelOverrideVi: `${status.festival.titleVi} (${score}/100)`,
+      nowMs: result.judgedAt,
+    });
+  }
   sim.audio.playLevelUp();
   if (rank === 'champion') sim.launchFireworksShow(10);
   sim.onRewardFly?.('galleons', rewardSickle);

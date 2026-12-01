@@ -18,9 +18,38 @@ import type { HouseName } from '../../types/game';
 import {
   computeCropHarvestFarmXp,
   computeDerbyTaskFarmXp,
+  computeFishingCatchFarmXp,
+  computeGrowGardenTrophyFarmXp,
+  computeMineOreFarmXp,
+  computeShippingBinFarmXp,
   FARM_MILESTONE_BANDS,
   getFarmMilestoneXpRequired,
+  GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP,
+  MINE_ORE_DAILY_FARM_XP_CAP,
+  SHIPPING_BIN_DAILY_FARM_XP_CAP,
 } from '../farmScoreEngine';
+import { ensureGrowGardenState } from '../growGardenEngine';
+import {
+  claimVillagerHeartEvent,
+  depositToShippingBin,
+  ensureHarvestMoonState,
+  enterHarvestContest,
+  mineRockTile,
+  offerToLotusGoddessPond,
+  settleShippingBin,
+  upgradeFarmTool,
+  useSeedMaker,
+} from '../harvestMoonEngine';
+import { ensureRetentionState } from '../retentionAndNarrative';
+import {
+  castFishingLine,
+  collectBeachcombSpot,
+  collectCrabPot,
+  deployCrabPot,
+  ensureBeachcombSpots,
+  ensureRiverFishingState,
+  reelInFishingLine,
+} from '../riverFishingEngine';
 import {
   ALL_LEADERBOARD_GAMES,
   buildAllPersonalRecordsSummary,
@@ -352,5 +381,146 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
       { playerHouse: 'Hufflepuff' }
     );
     expect(standings.summaries).toHaveLength(7);
+  });
+
+  it('connects Grow a Garden trophies, River/Lake/Sea fishing, Crab Pots, Beachcombing, and Harvest Moon activities to Farm Leaderboard with anti-spam caps', () => {
+    // Pure helper formulas
+    expect(computeGrowGardenTrophyFarmXp({ sizeRank: 'titanic', variant: 'rainbow', mutationCount: 2 })).toBe(45);
+    expect(computeFishingCatchFarmXp({ rarity: 'legendary', biome: 'cornish_sea', perfect: true, isNewSpecies: true })).toBe(50);
+    expect(computeMineOreFarmXp('sea_crystal', true)).toBe(28);
+    expect(computeShippingBinFarmXp(10, 1)).toBe(0); // < 15 Sickle skipped
+    expect(computeShippingBinFarmXp(150, 4)).toBe(8);
+
+    const sim = createFarmSim();
+    sim.state.level = 30;
+    sim.state.galleons = 500_000;
+    sim.state.unlockedZones.push('ho_sen_ngoc', 'vinh_bien_cornish');
+    const now = Date.now();
+
+    // 1. Grow a Garden Trophy Harvest awards both harvest_crop AND grow_garden_trophy XP
+    const plot = sim.state.buildings.find((b) => getCatalogItem(b.itemId)?.isFarmlandPlot)!;
+    plot.constructEndsAt = 0;
+    plot.cropId = 'garden_pumpkin';
+    plot.cropPlantedAt = now - 60_000;
+    plot.cropReadyAt = now - 1_000;
+    plot.cropVariant = 'golden';
+    plot.cropMutations = ['shocked', 'celestial'];
+    plot.cropWeightKg = 18.5;
+    const xpBeforeTrophy = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(sim.harvestCropPlot(plot.uid).ok).toBe(true);
+    const afterTrophy = sim.getFarmScoreSummary(now);
+    expect(afterTrophy.totalSeasonXp - xpBeforeTrophy).toBeGreaterThanOrEqual(30);
+    expect(afterTrophy.recentLog[0].kind).toBe('grow_garden_trophy');
+
+    // 2. River/Lake/Sea Fishing catch + Crab Pot + Beachcombing
+    const rf = ensureRiverFishingState(sim);
+    rf.baits.herbal_bait = 5;
+    const cast = castFishingLine(sim, 'herbal_bait', now, 777);
+    expect(cast.ok).toBe(true);
+    const sess = cast.session!;
+    const xpBeforeFish = sim.getFarmScoreSummary(now).totalSeasonXp;
+    const caught = reelInFishingLine(sim, {
+      nowMs: sess.nibbleAtMs + 300,
+      tensionOverride: (sess.sweetZoneStart + sess.sweetZoneEnd) / 2,
+    });
+    expect(caught.ok).toBe(true);
+    expect(caught.caught).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBeGreaterThan(xpBeforeFish);
+
+    expect(deployCrabPot(sim, 0, 'herbal_bait', now).ok).toBe(true);
+    const xpBeforePot = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(collectCrabPot(sim, 0, now + 31 * 60_000).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforePot).toBe(22);
+
+    const spots = ensureBeachcombSpots(sim, now);
+    const xpBeforeBeach = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(collectBeachcombSpot(sim, spots[0].id, now).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforeBeach).toBe(10);
+
+    // 3. Harvest Moon: Mine + Tool Forge + Seed Maker + Goddess Pond + Shipping Bin + Heart Event + Contest (first-per-season guard!)
+    const hm = ensureHarvestMoonState(sim);
+    const xpBeforeMine = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(mineRockTile(sim, 'spring_mine', now).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBeGreaterThan(xpBeforeMine);
+
+    hm.ores.copper_ore = 10;
+    const xpBeforeForge = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(upgradeFarmTool(sim, 'watering_can').ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforeForge).toBe(22);
+
+    sim.addFarmItemToBarn('ottery_wheat', 10);
+    const xpBeforeSeedMaker = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(useSeedMaker(sim, 'ottery_wheat').ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforeSeedMaker).toBe(6);
+
+    const xpBeforeGoddess = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(offerToLotusGoddessPond(sim, 'ottery_wheat').ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforeGoddess).toBe(12);
+
+    sim.addFarmItemToBarn('garden_pumpkin', 5);
+    expect(depositToShippingBin(sim, 'garden_pumpkin', 4).ok).toBe(true);
+    const xpBeforeShip = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(settleShippingBin(sim, now).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBeGreaterThan(xpBeforeShip);
+
+    // Tiny < 15 Sickle shipment gives 0 Farm Score XP (anti-spam!)
+    expect(depositToShippingBin(sim, 'ottery_wheat', 1).ok).toBe(true);
+    const xpBeforeTinyShip = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(settleShippingBin(sim, now).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(xpBeforeTinyShip);
+
+    // Heart Event & Contest (2nd contest entry in same season must NOT grant extra Farm Score XP!)
+    ensureRetentionState(sim.state).npcFriendship.molly = { villagerId: 'molly', level: 3, xp: 300 };
+    const xpBeforeHeart = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(claimVillagerHeartEvent(sim, 'molly', 3).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - xpBeforeHeart).toBe(35);
+
+    const gg = ensureGrowGardenState(sim);
+    gg.trophyHarvests.push({
+      id: 'tr_lb_contest',
+      cropId: 'starfall_blossom',
+      weightKg: 8.5,
+      sizeRank: 'titanic',
+      variant: 'rainbow',
+      mutations: ['celestial'],
+      sellValue: 900,
+      harvestedAt: now,
+      locked: true,
+    });
+    const xpBeforeContest1 = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(enterHarvestContest(sim, { trophyId: 'tr_lb_contest' }).ok).toBe(true);
+    const xpAfterContest1 = sim.getFarmScoreSummary(now).totalSeasonXp;
+    expect(xpAfterContest1 - xpBeforeContest1).toBe(90);
+    // Re-entering same season yields 0 Farm Score XP
+    expect(enterHarvestContest(sim, { trophyId: 'tr_lb_contest' }).ok).toBe(true);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(xpAfterContest1);
+
+    // 4. Daily caps strictly bound mine_ore, shipping_bin, and goddess_and_seed_maker
+    storageMap.clear();
+    const capSim = createFarmSim();
+    for (let i = 0; i < 40; i++) {
+      capSim.recordFarmScoreAction('mine_ore', { pointsOverride: 28, nowMs: now, silentToast: true });
+    }
+    expect(capSim.getFarmScoreSummary(now).totalSeasonXp).toBe(MINE_ORE_DAILY_FARM_XP_CAP);
+
+    storageMap.clear();
+    const capShipSim = createFarmSim();
+    for (let i = 0; i < 30; i++) {
+      capShipSim.recordFarmScoreAction('shipping_bin', { pointsOverride: 36, nowMs: now, silentToast: true });
+    }
+    expect(capShipSim.getFarmScoreSummary(now).totalSeasonXp).toBe(SHIPPING_BIN_DAILY_FARM_XP_CAP);
+
+    storageMap.clear();
+    const capGoddessSim = createFarmSim();
+    for (let i = 0; i < 30; i++) {
+      capGoddessSim.recordFarmScoreAction('goddess_and_seed_maker', {
+        pointsOverride: 20,
+        nowMs: now,
+        silentToast: true,
+      });
+    }
+    expect(capGoddessSim.getFarmScoreSummary(now).totalSeasonXp).toBe(
+      GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP
+    );
   });
 });

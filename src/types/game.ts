@@ -1746,7 +1746,15 @@ export type FarmScoreActionKind =
   | 'derby_task'
   | 'building_unveil'
   | 'neighbor_help'
-  | 'garden_quest';
+  | 'garden_quest'
+  | 'grow_garden_trophy'
+  | 'fishing_catch'
+  | 'sea_harvest'
+  | 'mine_ore'
+  | 'tool_forge'
+  | 'shipping_bin'
+  | 'goddess_and_seed_maker'
+  | 'harvest_contest';
 
 export interface FarmScoreRecentEntry {
   kind: FarmScoreActionKind;

@@ -1,5 +1,6 @@
 import { FARM_CROPS, getFarmItemMeta } from '../data/catalog';
 import type { FarmCropId, GameState, RawIngredientId } from '../types/game';
+import { computeFishingCatchFarmXp } from './farmScoreEngine';
 import { grantPowerBerry } from './harvestMoonEngine';
 import type { ParkSimulation } from './simulation';
 
@@ -1295,6 +1296,16 @@ export function reelInFishingLine(
   };
   rf.lastCatch = record;
   sim.recordQuestProgress('catch_fish', caughtBiome, 1);
+  sim.recordFarmScoreAction('fishing_catch', {
+    pointsOverride: computeFishingCatchFarmXp({
+      rarity: species.rarity,
+      biome: caughtBiome,
+      perfect,
+      isNewSpecies,
+    }),
+    labelOverrideVi: `Câu trúng ${species.nameVi} (${weightKg.toFixed(1)} kg)`,
+    nowMs,
+  });
 
   sim.audio.playHarvestBubble();
   if (isNewSpecies || species.rarity === 'epic' || species.rarity === 'legendary') {
@@ -1370,6 +1381,13 @@ export function claimFishingAlmanacMilestone(
   if (speciesTarget >= 8) {
     sim.launchFireworksShow(speciesTarget >= 24 ? 14 : 8);
   }
+
+  const almanacFarmXp =
+    speciesTarget >= 24 ? 95 : speciesTarget >= 16 ? 75 : speciesTarget >= 8 ? 55 : 40;
+  sim.recordFarmScoreAction('fishing_catch', {
+    pointsOverride: almanacFarmXp,
+    labelOverrideVi: `Tuyển Tập Thủy Sản (${speciesTarget} loài)`,
+  });
 
   const msg = `Mở rương ${def.titleVi}: ${def.rewardLabelVi}!`;
   sim.onToast?.(msg, '🏆');
@@ -1475,6 +1493,12 @@ export function collectCrabPot(
   }
 
   sim.recordQuestProgress('catch_fish', 'cornish_sea', 1);
+  const crabPotFarmXp = bait === 'starlight_bait' ? 28 : bait === 'herbal_bait' ? 22 : 18;
+  sim.recordFarmScoreAction('sea_harvest', {
+    pointsOverride: crabPotFarmXp,
+    labelOverrideVi: `Kéo Lồng Tôm Hùm #${slotIndex + 1}`,
+    nowMs,
+  });
   sim.audio.playHarvestBubble();
   sim.onRewardFly?.('galleons', rewardSickle);
   const msg = `Kéo Lồng Tôm #${slotIndex + 1} đầy ắp: +${rewardSickle} Sickle · +${rewardXp} XP${bonusText}!`;
@@ -1557,6 +1581,11 @@ export function collectBeachcombSpot(
   sim.state.galleons += rewardSickle;
   sim.state.finance.harvestRevenue += rewardSickle;
   sim.addXp(24);
+  sim.recordFarmScoreAction('sea_harvest', {
+    pointsOverride: 10,
+    labelOverrideVi: `Nhặt ${spot.labelVi}`,
+    nowMs,
+  });
   sim.audio.playCoinChime?.();
   sim.onRewardFly?.('galleons', rewardSickle);
   const msg = `Nhặt được ${spot.labelVi}: +${rewardSickle} Sickle · +24 XP${bonusText}!`;

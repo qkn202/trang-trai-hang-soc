@@ -23,7 +23,11 @@ import {
   SoilTierMeta,
 } from '../data/catalog';
 import { HOUSES } from '../data/names';
-import { computeCropHarvestFarmXp } from './farmScoreEngine';
+import {
+  computeCropHarvestFarmXp,
+  computeGrowGardenTrophyFarmXp,
+  isQualifyingGrowGardenTrophyForFarmScore,
+} from './farmScoreEngine';
 import {
   getDailyProphetYieldBonusQty,
   recordDailyProphetCrossQuestProgress,
@@ -794,6 +798,25 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
       labelOverrideVi: `Thu hoạch ${crop.name}`,
       nowMs: now,
     });
+    if (
+      ggHarvest.trophy &&
+      isQualifyingGrowGardenTrophyForFarmScore({
+        sizeRank: ggHarvest.trophy.sizeRank,
+        variant: ggHarvest.trophy.variant,
+        mutations: ggHarvest.trophy.mutations,
+      })
+    ) {
+      const tr = ggHarvest.trophy;
+      sim.recordFarmScoreAction('grow_garden_trophy', {
+        pointsOverride: computeGrowGardenTrophyFarmXp({
+          sizeRank: tr.sizeRank,
+          variant: tr.variant,
+          mutationCount: tr.mutations.length,
+        }),
+        labelOverrideVi: `Trái Quý: ${crop.name} (${tr.weightKg.toFixed(1)} kg)`,
+        nowMs: now,
+      });
+    }
     sim.onRewardFly?.('galleons', gold, cx, cy);
     sim.spawnFloatingText(
       cx,

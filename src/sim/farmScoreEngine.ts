@@ -26,8 +26,21 @@ export const FARM_SCORE_MAX_SINGLE_ACTION_XP = 150;
 export const FARM_SCORE_MAX_MILESTONE_JUMP_PER_ACTION = 3;
 export const FARM_SCORE_RECENT_LOG_LIMIT = 6;
 export const ROADSIDE_SALE_DAILY_FARM_XP_CAP = 240;
+export const MINE_ORE_DAILY_FARM_XP_CAP = 320;
+export const SHIPPING_BIN_DAILY_FARM_XP_CAP = 260;
+export const GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP = 180;
 
-const roadsideDailyFarmXpTracker = new WeakMap<GameState, { dayKey: string; xp: number }>();
+const DAILY_FARM_XP_CAP_BY_KIND: Partial<Record<FarmScoreActionKind, number>> = {
+  roadside_sale: ROADSIDE_SALE_DAILY_FARM_XP_CAP,
+  mine_ore: MINE_ORE_DAILY_FARM_XP_CAP,
+  shipping_bin: SHIPPING_BIN_DAILY_FARM_XP_CAP,
+  goddess_and_seed_maker: GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP,
+};
+
+const dailyFarmXpCapTracker = new WeakMap<
+  GameState,
+  Partial<Record<FarmScoreActionKind, { dayKey: string; xp: number }>>
+>();
 
 export interface FarmScoreActionMeta {
   kind: FarmScoreActionKind;
@@ -162,6 +175,62 @@ export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActio
     baseXp: 10,
     rangeNoteVi: '+8–14 XP / nhiệm vụ làm vườn',
   },
+  grow_garden_trophy: {
+    kind: 'grow_garden_trophy',
+    emoji: '✨',
+    labelVi: 'Thu trái Đột Biến / Ngoại Cỡ',
+    baseXp: 16,
+    rangeNoteVi: '+10–45 XP (tăng theo Bạc/Vàng/Cầu Vồng, Ngoại Cỡ & Đột Biến)',
+  },
+  fishing_catch: {
+    kind: 'fishing_catch',
+    emoji: '🐟',
+    labelVi: 'Câu cá Ao · Hồ Sen · Biển Cornish',
+    baseXp: 14,
+    rangeNoteVi: '+8–50 XP / con (Hồ Sen, Biển, Kéo Hoàn Hảo, Loài Mới & Tuyển Tập)',
+  },
+  sea_harvest: {
+    kind: 'sea_harvest',
+    emoji: '🦞',
+    labelVi: 'Lồng Tôm Hùm & Báu Vật Bãi Biển',
+    baseXp: 18,
+    rangeNoteVi: '+10–28 XP (kéo Lồng Tôm 30p & nhặt vỏ sò/ngọc trai)',
+  },
+  mine_ore: {
+    kind: 'mine_ore',
+    emoji: '⛏️',
+    labelVi: 'Khai khoáng Mỏ Đá Quý',
+    baseXp: 10,
+    rangeNoteVi: '+5–28 XP / lượt đập quặng (tối đa 320 XP/ngày)',
+  },
+  tool_forge: {
+    kind: 'tool_forge',
+    emoji: '🔨',
+    labelVi: 'Rèn Nông Cụ 6 Bậc',
+    baseXp: 44,
+    rangeNoteVi: '+22–132 XP / bậc (Đồng → Bạc → Vàng → Mithril → Thần Khí)',
+  },
+  shipping_bin: {
+    kind: 'shipping_bin',
+    emoji: '📦',
+    labelVi: 'Chốt sổ Thùng Xuất Hàng',
+    baseXp: 16,
+    rangeNoteVi: '+4–36 XP / lần chốt từ 15 Sickle (tối đa 260 XP/ngày)',
+  },
+  goddess_and_seed_maker: {
+    kind: 'goddess_and_seed_maker',
+    emoji: '🪷',
+    labelVi: 'Dâng Hồ Tiên & Máy Ép Hạt',
+    baseXp: 12,
+    rangeNoteVi: '+6–35 XP (ép hạt Gen Tinh Tuyển & dâng lễ Hồ Sen, tối đa 180 XP/ngày)',
+  },
+  harvest_contest: {
+    kind: 'harvest_contest',
+    emoji: '🏅',
+    labelVi: 'Hội Thi Mùa Vụ & Sự Kiện Tim',
+    baseXp: 45,
+    rangeNoteVi: '+28–90 XP (dự Hội Thi mỗi mùa & mở mốc 3/6/10 Tim dân làng)',
+  },
 };
 
 const VALID_FARM_ACTION_KINDS = new Set<string>(Object.keys(FARM_SCORE_ACTION_TABLE));
@@ -214,6 +283,96 @@ export function computeDerbyTaskFarmXp(derbyPointsEarned: number): number {
   const pts = Math.max(0, Math.floor(Number(derbyPointsEarned) || 0));
   if (pts <= 0) return 0;
   return Math.max(45, Math.min(FARM_SCORE_MAX_SINGLE_ACTION_XP, Math.round(pts * 0.35)));
+}
+
+/**
+ * Chỉ cộng thưởng `grow_garden_trophy` cho Trái Quý thực thụ (Ngoại Cỡ / Kỳ Quan, Biến Thể Bạc/Vàng/Cầu Vồng,
+ * hoặc có đột biến thời tiết hiếm ngoài `wet` từ tưới nước thông thường) để chống farm XP từ tưới lúa thường.
+ */
+export function isQualifyingGrowGardenTrophyForFarmScore(opts: {
+  sizeRank: 'normal' | 'large' | 'giant' | 'titanic';
+  variant: 'normal' | 'silver' | 'golden' | 'rainbow';
+  mutations: readonly string[];
+}): boolean {
+  if (opts.variant !== 'normal') return true;
+  if (opts.sizeRank === 'giant' || opts.sizeRank === 'titanic') return true;
+  const rareMuts = opts.mutations.filter((m) => m !== 'wet');
+  return rareMuts.length > 0 || opts.mutations.length >= 2;
+}
+
+/** Tính điểm thưởng XP Nông Trại cho Nông Sản Quý Grow a Garden (Ngoại Cỡ / Biến Thể / Đột Biến thời tiết). */
+export function computeGrowGardenTrophyFarmXp(opts: {
+  sizeRank: 'normal' | 'large' | 'giant' | 'titanic';
+  variant: 'normal' | 'silver' | 'golden' | 'rainbow';
+  mutationCount: number;
+}): number {
+  const sizeBonus =
+    opts.sizeRank === 'titanic'
+      ? 20
+      : opts.sizeRank === 'giant'
+        ? 10
+        : opts.sizeRank === 'large'
+          ? 4
+          : 0;
+  const variantBonus =
+    opts.variant === 'rainbow'
+      ? 18
+      : opts.variant === 'golden'
+        ? 10
+        : opts.variant === 'silver'
+          ? 4
+          : 0;
+  const mutBonus = Math.max(0, Math.floor(opts.mutationCount || 0)) * 4;
+  return Math.max(10, Math.min(45, 8 + sizeBonus + variantBonus + mutBonus));
+}
+
+/** Tính điểm thưởng XP Nông Trại khi câu trúng cá tại Sông Ottery, Hồ Sen Ngọc hoặc Vịnh Biển Cornish. */
+export function computeFishingCatchFarmXp(opts: {
+  rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+  biome: 'river_pond' | 'lotus_lake' | 'cornish_sea';
+  perfect: boolean;
+  isNewSpecies: boolean;
+}): number {
+  const rarityBase =
+    opts.rarity === 'legendary'
+      ? 36
+      : opts.rarity === 'epic'
+        ? 26
+        : opts.rarity === 'rare'
+          ? 18
+          : opts.rarity === 'uncommon'
+            ? 12
+            : 8;
+  const biomeBonus = opts.biome === 'cornish_sea' ? 6 : opts.biome === 'lotus_lake' ? 3 : 0;
+  const perfectBonus = opts.perfect ? 4 : 0;
+  const discoveryBonus = opts.isNewSpecies ? 8 : 0;
+  return Math.max(8, Math.min(50, rarityBase + biomeBonus + perfectBonus + discoveryBonus));
+}
+
+/** Tính điểm thưởng XP Nông Trại khi đập đá khai khoáng tại Mỏ Mùa Xuân / Mỏ Hồ Băng. */
+export function computeMineOreFarmXp(
+  oreId: 'copper_ore' | 'silver_ore' | 'gold_ore' | 'mithril_ore' | 'sea_crystal',
+  advancedFloor = false
+): number {
+  const base =
+    oreId === 'sea_crystal'
+      ? 24
+      : oreId === 'mithril_ore'
+        ? 18
+        : oreId === 'gold_ore'
+          ? 12
+          : oreId === 'silver_ore'
+            ? 8
+            : 5;
+  return Math.min(28, base + (advancedFloor ? 4 : 0));
+}
+
+/** Tính điểm thưởng XP Nông Trại khi chốt sổ Thùng Xuất Hàng Harvest Moon (bỏ qua lô vụn < 15 Sickle). */
+export function computeShippingBinFarmXp(totalSickle: number, totalItems: number): number {
+  const sickle = Math.max(0, Math.floor(Number(totalSickle) || 0));
+  const items = Math.max(0, Math.floor(Number(totalItems) || 0));
+  if (sickle < 15 || items <= 0) return 0;
+  return Math.max(4, Math.min(36, Math.floor(sickle / 25) + Math.floor(items / 2)));
 }
 
 function clampInt(raw: unknown, min: number, max: number, fallback: number): number {
@@ -467,13 +626,16 @@ export function recordFarmScoreAction(
   const rawXp = opts?.pointsOverride !== undefined ? opts.pointsOverride : meta.baseXp;
   let xpAdded = clampInt(rawXp, 0, FARM_SCORE_MAX_SINGLE_ACTION_XP, meta.baseXp);
   const todayKey = getVietnamCalendarKey(nowMs);
-  if (kind === 'roadside_sale' && xpAdded > 0) {
-    const prevTrack = roadsideDailyFarmXpTracker.get(targetState);
+  const dailyCap = DAILY_FARM_XP_CAP_BY_KIND[kind];
+  if (dailyCap && xpAdded > 0) {
+    const tracker = dailyFarmXpCapTracker.get(targetState) ?? {};
+    const prevTrack = tracker[kind];
     const usedToday = prevTrack?.dayKey === todayKey ? prevTrack.xp : 0;
-    const remaining = Math.max(0, ROADSIDE_SALE_DAILY_FARM_XP_CAP - usedToday);
+    const remaining = Math.max(0, dailyCap - usedToday);
     xpAdded = Math.min(xpAdded, remaining);
     if (xpAdded > 0) {
-      roadsideDailyFarmXpTracker.set(targetState, { dayKey: todayKey, xp: usedToday + xpAdded });
+      tracker[kind] = { dayKey: todayKey, xp: usedToday + xpAdded };
+      dailyFarmXpCapTracker.set(targetState, tracker);
     }
   }
   if (xpAdded <= 0) {
