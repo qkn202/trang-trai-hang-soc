@@ -28,6 +28,15 @@ import {
   getDailyProphetYieldBonusQty,
   recordDailyProphetCrossQuestProgress,
 } from './dailyProphetEngine';
+import {
+  CROP_VARIANT_META,
+  getActiveGearBuffsAtTile,
+  getSizeRankLabelVi,
+  initializePlotGrowGardenProfile,
+  mergeCropEnvMutations,
+  processGrowGardenOnHarvest,
+} from './growGardenEngine';
+import { ensureHarvestMoonState, getToolAreaRadius } from './harvestMoonEngine';
 import { TUTORIAL_STEPS } from '../data/quests';
 import { villagersTriggerNearbyCheer } from './simulationVillagers';
 import { MagicalAudio } from '../engine/audio';
@@ -474,11 +483,13 @@ export function farmPlantCropOnPlot(sim: ParkSimulation,
     );
     const seasonCropMult =
       typeof sim.getSeasonCropSpeedMult === 'function' ? sim.getSeasonCropSpeedMult(cropId) : 1.0;
-    const effectiveGrowSec = Math.max(60, Math.round(strat.growSec * seasonCropMult));
+    const gearBuffs = getActiveGearBuffsAtTile(sim, b.gx, b.gy, now);
+    const effectiveGrowSec = Math.max(60, Math.round(strat.growSec * seasonCropMult * gearBuffs.speedMult));
     const growMs = sim.state.sandboxMode ? 4000 : effectiveGrowSec * 1000;
     const curWeather = sim.getCurrentWeather(now);
     const autoRainOrHelper =
       curWeather.kind === 'rain' ||
+      gearBuffs.hasSprinkler ||
       Boolean(barn.farmHelperEndsAt && barn.farmHelperEndsAt > now);
     const finalGrowMs = autoRainOrHelper
       ? Math.max(1000, growMs - Math.max(3000, Math.round(growMs * 0.3)))
@@ -490,9 +501,11 @@ export function farmPlantCropOnPlot(sim: ParkSimulation,
     b.cropReadyAt = now + finalGrowMs;
     b.cropWateredBoost = autoRainOrHelper;
     b.cropRotatedBonus = strat.isRotatedBonus;
+    b.cropBatchIndex = 0;
     b.readyBubbles = 0;
     b.storedSickle = 0;
     b.storedXp = 0;
+    initializePlotGrowGardenProfile(sim, b, cropId, now);
 
     sim.audio.playPlace();
     sim.onBuildingTactile?.(b.uid);
@@ -543,10 +556,34 @@ export function farmWaterCropPlot(sim: ParkSimulation, uid: string): { ok: boole
     if (b.cropWateredBoost) {
       return { ok: false, msg: 'Luống cây này đã được tưới đẫm nước mát rồi!' };
     }
+    const hm = ensureHarvestMoonState(sim);
+    const canTier = hm.toolTiers.watering_can;
+    const waterRatio = canTier >= 6 ? 0.35 : 0.3;
     const leftMs = b.cropReadyAt - now;
-    const savedMs = Math.max(3000, Math.round(leftMs * 0.3));
+    const savedMs = Math.max(3000, Math.round(leftMs * waterRatio));
     b.cropReadyAt = Math.max(now + 1000, b.cropReadyAt - savedMs);
     b.cropWateredBoost = true;
+    b.cropMutations = mergeCropEnvMutations(b.cropMutations ?? [], 'wet');
+    if (canTier === 5) {
+      hm.cursedToolUses.watering_can = (hm.cursedToolUses.watering_can ?? 0) + 1;
+    }
+    // Harvest Moon Upgraded Watering Can splashes neighboring growing plots in its tier footprint!
+    const area = getToolAreaRadius(canTier);
+    let splashCount = 0;
+    if (area.dx > 0 || area.dy > 0) {
+      const spanX = Math.max(2, area.dx * 2);
+      const spanY = Math.max(2, area.dy * 2);
+      for (const nb of sim.state.buildings) {
+        if (nb.uid === b.uid || !nb.cropId || !nb.cropReadyAt || nb.cropWateredBoost || now >= nb.cropReadyAt) continue;
+        if (Math.abs(nb.gx - b.gx) <= spanX && Math.abs(nb.gy - b.gy) <= spanY) {
+          const nLeft = nb.cropReadyAt - now;
+          nb.cropReadyAt = Math.max(now + 1000, nb.cropReadyAt - Math.max(3000, Math.round(nLeft * waterRatio)));
+          nb.cropWateredBoost = true;
+          nb.cropMutations = mergeCropEnvMutations(nb.cropMutations ?? [], 'wet');
+          splashCount++;
+        }
+      }
+    }
     // [P1-A6] Prevent 0-second plant -> water -> bulldoze Farm Score / XP / Multitask spam per tile (60s cooldown)
     const tileKey = `${b.gx},${b.gy}`;
     const lastWaterReward = sim.waterPlotFarmXpAt.get(tileKey) ?? 0;
@@ -584,6 +621,12 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
     if (now < b.cropReadyAt) {
       const left = Math.ceil((b.cropReadyAt - now) / 1000);
       return { ok: false, msg: `Cây đang lớn xanh tốt (${left}s nữa chín)!` };
+    }
+    if (b.cropFavoriteLock) {
+      return {
+        ok: false,
+        msg: '🔒 Luống cây này đang Khóa Yêu Thích để nuôi thêm đột biến — hãy mở khóa trước khi gặt!',
+      };
     }
 
     const item = getCatalogItem(b.itemId);
@@ -677,17 +720,40 @@ export function farmHarvestCropPlot(sim: ParkSimulation, uid: string): { ok: boo
       },
     };
 
-    // Clear plot to freshly-tilled dark loam ready for Seed Picker!
+    // Grow a Garden Trophy Harvest (Weight kg + 2-Channel Mutations) & Multi-Harvest Regrowth!
+    const ggHarvest = processGrowGardenOnHarvest(sim, b, crop.id, now);
+    const hmTool = ensureHarvestMoonState(sim);
+    if (hmTool.toolTiers.sickle === 5) {
+      hmTool.cursedToolUses.sickle = (hmTool.cursedToolUses.sickle ?? 0) + 1;
+    }
+
+    // Clear plot ONLY if not regrowing a Multi-Harvest batch!
     b.harvestCycleCount = nextFatigue;
-    b.cropId = undefined;
-    b.cropPlantedAt = undefined;
-    b.cropReadyAt = undefined;
-    b.cropWateredBoost = false;
-    b.cropRotatedBonus = false;
-    b.cropCompostBoost = false;
+    if (!ggHarvest.regrewMultiHarvest) {
+      b.cropId = undefined;
+      b.cropPlantedAt = undefined;
+      b.cropReadyAt = undefined;
+      b.cropWateredBoost = false;
+      b.cropRotatedBonus = false;
+      b.cropCompostBoost = false;
+    } else {
+      b.cropRotatedBonus = false;
+      b.cropCompostBoost = false;
+    }
     b.readyBubbles = 0;
     b.storedSickle = 0;
     b.storedXp = 0;
+
+    if (ggHarvest.trophy && !sim.batchOperationActive) {
+      const tr = ggHarvest.trophy;
+      const vLabel = tr.variant !== 'normal' ? ` · ${CROP_VARIANT_META[tr.variant].labelVi}` : '';
+      const sLabel = tr.sizeRank !== 'normal' ? ` [${getSizeRankLabelVi(tr.sizeRank)}]` : '';
+      const batchNote = ggHarvest.regrewMultiHarvest && ggHarvest.batchLabelVi ? ` · Cây tự đâm chồi ${ggHarvest.batchLabelVi}!` : '';
+      sim.onToast?.(
+        `🌟 Thu hoạch Nông Sản Quý: ${crop.name} (${tr.weightKg.toFixed(2)} kg${sLabel}${vLabel}) — định giá ${tr.sellValue.toLocaleString('vi-VN')} Sickle trong Tủ Quý${batchNote}`,
+        '🌟'
+      );
+    }
 
     sim.state.galleons += gold;
     sim.state.finance.harvestRevenue += gold;

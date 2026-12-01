@@ -2468,8 +2468,12 @@ export function entitiesRenderMinimap(self: IsometricRenderer, minimapCanvas: HT
                 cCtx.fillStyle = '#f97316';
               } else if (c.path !== 'none') {
                 cCtx.fillStyle = isWinter ? '#d6c5ab' : '#d6d3d1';
+              } else if (c.terrain === 'sea') {
+                cCtx.fillStyle = '#0284c7';
               } else if (c.terrain === 'water') {
                 cCtx.fillStyle = '#38bdf8';
+              } else if (c.terrain === 'sand') {
+                cCtx.fillStyle = '#eab308';
               } else if (isWinter || c.terrain === 'snow') {
                 cCtx.fillStyle = '#e6f0fa';
               } else {
@@ -2503,8 +2507,12 @@ export function entitiesRenderMinimap(self: IsometricRenderer, minimapCanvas: HT
             mCtx.fillStyle = '#f97316';
           } else if (c.path !== 'none') {
             mCtx.fillStyle = isWinter ? '#d6c5ab' : '#d6d3d1';
+          } else if (c.terrain === 'sea') {
+            mCtx.fillStyle = '#0284c7';
           } else if (c.terrain === 'water') {
             mCtx.fillStyle = '#38bdf8';
+          } else if (c.terrain === 'sand') {
+            mCtx.fillStyle = '#eab308';
           } else if (isWinter || c.terrain === 'snow') {
             mCtx.fillStyle = '#e6f0fa';
           } else {

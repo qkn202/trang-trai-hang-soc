@@ -141,9 +141,16 @@ import {
   renderRiverBoatForecastHtml,
   updateCountyFairAndBoatLiveTimers,
 } from './countyFairPanel';
+import {
+  handleGrowGardenOrHarvestMoonClick,
+  renderGrowGardenTabHtml,
+  renderHarvestMoonTabHtml,
+} from './growGardenHarvestMoonPanel';
+import { ensureGrowGardenState } from '../sim/growGardenEngine';
+import { ensureHarvestMoonState, getMaxMineStamina } from '../sim/harvestMoonEngine';
 import type { GameHUD } from './hud';
 
-export function farmUiOpenWorkshopDialog(hud: GameHUD, tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy'): void {
+export function farmUiOpenWorkshopDialog(hud: GameHUD, tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy' | 'garden' | 'mine'): void {
     if (tab) hud.activeWorkshopTab = tab;
     farmUiRenderWorkshopDialog(hud);
     const dlg = hud.root.querySelector('#workshopDialog') as HTMLDialogElement;
@@ -281,7 +288,7 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
               </span>
               <img src="${getFarmItemIconSrc(crop.id)}" alt="${escapeHtml(crop.name)}" class="seed-card-img" />
               <span class="seed-card-name">${escapeHtml(crop.name)}</span>
-              <span class="seed-card-meta">${growLabel}</span>
+              <span class="seed-card-meta">${growLabel}${crop.multiHarvest ? ' · ♻️' : ''}</span>
             </button>
             ${
               !locked
@@ -307,6 +314,9 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
             }</span>
             <span class="seed-tray-sub">Trống ${emptyPlotCount}/${totalPlotCount}</span>
           </div>
+          <button id="btnSeedTrayOpenGardenShop" type="button" class="brass-btn" title="Sạp Hạt 5 Phút, Vòi Phun & Quầy Cân Đột Biến">
+            ✨ Sạp 5p
+          </button>
           <button id="btnSeedTrayOpenQuiz" type="button" class="brass-btn sq-tray-quiz-cta" title="Đố nhận hạt 0 Sickle">
             Đố nhận hạt
           </button>
@@ -527,6 +537,13 @@ export function farmUiRenderSeedTray(hud: GameHUD): void {
       hud.selectedCatalogItem = gardenItem;
       hud.refreshAll();
       hud.showToast('Vườn hoa · 55 Sickle/ô', '🌸');
+    });
+
+    tray.querySelector('#btnSeedTrayOpenGardenShop')?.addEventListener('click', () => {
+      hud.seedTrayOpen = false;
+      hud.pendingSowPlotUid = null;
+      hud.refreshAll();
+      farmUiOpenWorkshopDialog(hud, 'garden');
     });
 
     tray.querySelector('#btnSeedTrayOpenBarn')?.addEventListener('click', () => {
@@ -858,6 +875,9 @@ function ensureWorkshopDelegatedEvents(box: HTMLElement, hud: GameHUD): void {
 
     if (btn.dataset.pouchHint) {
       activeHud.showToast(btn.dataset.pouchHint, btn.dataset.pouchIcon || '✨');
+      return;
+    }
+    if (handleGrowGardenOrHarvestMoonClick(btn, activeHud, () => farmUiRenderWorkshopDialog(activeHud))) {
       return;
     }
     if (btn.dataset.wsTab) {
@@ -1260,11 +1280,20 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     const stand = hud.sim.ensureRoadsideStand();
     const standSoldCount = stand.slots.filter((s) => Boolean(s.itemId && s.soldAt)).length;
     const standListedCount = stand.slots.filter((s) => Boolean(s.itemId)).length;
+    const ggState = ensureGrowGardenState(hud.sim);
+    const hmState = ensureHarvestMoonState(hud.sim);
+    const hmMaxStam = getMaxMineStamina(hmState);
 
     const tabsHtml = `
-      <div class="workshop-tabs" role="tablist" aria-label="Kho, Sạp Ngõ, Chợ Phiên &amp; Xưởng">
+      <div class="workshop-tabs" role="tablist" aria-label="Kho, Sạp Ngõ, Chợ Phiên, Quầy Cân, Hầm Mỏ &amp; Xưởng">
         <button type="button" role="tab" id="wsTabBarn" data-ws-tab="barn" data-active="${hud.activeWorkshopTab === 'barn'}" aria-selected="${hud.activeWorkshopTab === 'barn'}" class="brass-btn">
           <span class="nb-tab-ico">🏡</span> Kho <span class="nb-tab-badge">${barnUsed}/${barnCap}</span>
+        </button>
+        <button type="button" role="tab" id="wsTabGarden" data-ws-tab="garden" data-active="${hud.activeWorkshopTab === 'garden'}" aria-selected="${hud.activeWorkshopTab === 'garden'}" class="brass-btn">
+          <span class="nb-tab-ico">✨</span> <span class="hs-long">Quầy Cân</span><span class="hs-short">Đột biến</span> <span class="nb-tab-badge">${ggState.trophyHarvests.length}</span>
+        </button>
+        <button type="button" role="tab" id="wsTabMine" data-ws-tab="mine" data-active="${hud.activeWorkshopTab === 'mine'}" aria-selected="${hud.activeWorkshopTab === 'mine'}" class="brass-btn">
+          <span class="nb-tab-ico">⛏</span> <span class="hs-long">Mỏ &amp; Rèn</span><span class="hs-short">Mỏ</span> <span class="nb-tab-badge">${hmState.mineStamina}/${hmMaxStam}</span>
         </button>
         <button type="button" role="tab" id="wsTabStand" data-ws-tab="stand" data-active="${hud.activeWorkshopTab === 'stand'}" aria-selected="${hud.activeWorkshopTab === 'stand'}" class="brass-btn">
           <span class="nb-tab-ico">🧺</span> <span class="hs-long">Sạp Ngõ</span><span class="hs-short">Sạp</span> <span class="nb-tab-badge">${standSoldCount > 0 ? `${standSoldCount} xong` : `${standListedCount}/${stand.slots.length}`}</span>
@@ -1455,7 +1484,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
                 </div>
                 <div class="hs-star-alchemy-lock-note hs-glance-strip" title="Mở khoá khi đạt 1 trong 3 điều kiện: Cấp 50, mở đủ 10 vùng đất, hoặc vượt Màn 777 ở bất kỳ môn nào">
                   <span class="hs-glance-chip">⭐ Lv.${alchemy.progress.level}/50</span>
-                  <span class="hs-glance-chip">🗺️ ${alchemy.progress.zonesUnlocked}/10 vùng</span>
+                  <span class="hs-glance-chip">🗺️ ${alchemy.progress.zonesUnlocked}/${ZONES.length} vùng</span>
                   <span class="hs-glance-chip">👑 ${alchemy.progress.maxClearedStage}/777 màn</span>
                 </div>
               </section>
@@ -2141,6 +2170,10 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
 
         ${forecastSectionHtml}
       `;
+    } else if (hud.activeWorkshopTab === 'garden') {
+      bodyHtml = renderGrowGardenTabHtml(hud, now);
+    } else if (hud.activeWorkshopTab === 'mine') {
+      bodyHtml = renderHarvestMoonTabHtml(hud, now);
     } else {
       bodyHtml = `
         <div class="grid-2col">

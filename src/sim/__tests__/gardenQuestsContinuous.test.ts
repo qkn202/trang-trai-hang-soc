@@ -52,9 +52,9 @@ describe('Continuous Pure-Gardening Quests (Làm Vườn Liên Hoàn)', () => {
     storageMap.clear();
   });
 
-  it('initializes 4 distinct pure-gardening slots, 8 daily quests, and preserves 84 story quests', () => {
+  it('initializes 4 distinct pure-gardening slots, daily quests, and preserves 120 story quests', () => {
     const sim = new ParkSimulation(createMockAudio());
-    expect(STORY_QUESTS.length).toBe(84);
+    expect(STORY_QUESTS.length).toBe(120);
 
     const summary = sim.getGardenQuestSummary();
     expect(summary.quests.length).toBe(GARDEN_QUEST_SLOTS);
@@ -71,8 +71,8 @@ describe('Continuous Pure-Gardening Quests (Làm Vườn Liên Hoàn)', () => {
     }
 
     const dailies = createDailyQuests(5, '2026-11-28');
-    expect(dailies.length).toBe(8);
-    expect(dailies.slice(4).map((q) => q.objectiveType)).toEqual([
+    expect(dailies.length).toBe(12);
+    expect(dailies.slice(4, 8).map((q) => q.objectiveType)).toEqual([
       'harvest_crops',
       'plant_crops',
       'harvest_pastures',

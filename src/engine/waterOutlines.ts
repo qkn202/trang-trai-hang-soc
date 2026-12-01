@@ -12,39 +12,40 @@
  * revision and re-projects every frame cheaply.
  */
 
-/** One closed shoreline loop. `pts` is a smooth closed polyline in grid-corner space. */
+/** One shoreline loop (or open ocean coastline). `pts` is a smooth polyline in grid-corner space. */
 export interface WaterLoop {
-  /** Closed polyline in grid-corner space; last point connects to first. */
+  /** Polyline in grid-corner space; closed when `isClosed !== false`. */
   pts: Array<{ i: number; j: number }>;
   /** Terrain elevation (in ELEV_PX cell units) the shore should be drawn on. */
   elev: number;
   /** Zone ids the lake touches (so the renderer can skip locked zones). */
   zones: string[];
+  /** False for open ocean coastlines touching the outer map horizon (no closing diagonal). */
+  isClosed?: boolean;
 }
 
 /**
  * Extract rounded shoreline loops for every contiguous water body.
  *
- * `water[gy * size + gx]` is true for water cells; `elev[gy * size + gx]`
- * is that cell's terrain elevation; `zoneOf` maps a cell to its zone id
- * (used so locked zones skip the shoreline — their mist glaze darkens the
- * water, and a bright sand band would cut through it).
- *
- * Corner convention: corner (i, j) is the *top* vertex of the diamond at
- * cell (i, j), so a cell's four corners are top=(i,j), right=(i+1,j),
- * bottom=(i+1,j+1), left=(i,j+1).
+ * `water[gy * size + gx]` is true for water/sea cells; `elev[gy * size + gx]`
+ * is that cell's terrain elevation; `zoneOf` maps a cell to its zone id.
+ * Optional `seaMask[gy * size + gx]` marks open ocean cells whose outer map-edge
+ * boundaries (south/east/west horizon) should stay open instead of drawing a closed sand wall.
  */
 export function computeWaterShoreLoops(
   water: boolean[],
   elev: number[],
   size: number,
-  zoneOf: (gx: number, gy: number) => string
+  zoneOf: (gx: number, gy: number) => string,
+  seaMask?: boolean[]
 ): WaterLoop[] {
   const isWater = (gx: number, gy: number) =>
     gx >= 0 && gy >= 0 && gx < size && gy < size && water[gy * size + gx];
+  const isSea = (gx: number, gy: number) =>
+    Boolean(seaMask && gx >= 0 && gy >= 0 && gx < size && gy < size && seaMask[gy * size + gx]);
 
   // 1. Emit boundary unit-segments. For each water cell, add a clockwise edge
-  //    (in corner space) for every non-water neighbour.
+  //    (in corner space) for every non-water neighbour (skipping outer ocean horizons).
   interface Corner {
     i: number;
     j: number;
@@ -57,19 +58,24 @@ export function computeWaterShoreLoops(
       if (!isWater(gx, gy)) continue;
       const e = elev[gy * size + gx] || 0;
       const zone = zoneOf(gx, gy);
+      const seaTile = isSea(gx, gy);
       const c = (i: number, j: number): Corner => ({ i, j, e, zone });
       if (!isWater(gx, gy - 1)) segs.push([c(gx, gy), c(gx + 1, gy)]); // north
-      if (!isWater(gx + 1, gy)) segs.push([c(gx + 1, gy), c(gx + 1, gy + 1)]); // east
-      if (!isWater(gx, gy + 1)) segs.push([c(gx, gy + 1), c(gx + 1, gy + 1)]); // south
-      if (!isWater(gx - 1, gy)) segs.push([c(gx, gy), c(gx, gy + 1)]); // west
+      if (!isWater(gx + 1, gy) && !(seaTile && gx === size - 1)) {
+        segs.push([c(gx + 1, gy), c(gx + 1, gy + 1)]); // east
+      }
+      if (!isWater(gx, gy + 1) && !(seaTile && gy === size - 1)) {
+        segs.push([c(gx, gy + 1), c(gx + 1, gy + 1)]); // south
+      }
+      if (!isWater(gx - 1, gy) && !(seaTile && gx === 0)) {
+        segs.push([c(gx, gy), c(gx, gy + 1)]); // west
+      }
     }
   }
 
   if (segs.length === 0) return [];
 
-  // 2. Chain segments into closed loops. Build a corner -> incident-segment
-  //    map; a well-formed water region's outer boundary is a simple polygon
-  //    so each corner normally meets two segments and the walk is clean.
+  // 2. Chain segments into loops and open coastal polylines.
   const keyOf = (c: Corner) => c.i * 4096 + c.j;
   const adj = new Map<number, number[]>();
   segs.forEach((seg, k) => {
@@ -80,25 +86,25 @@ export function computeWaterShoreLoops(
   });
 
   const used = new Array(segs.length).fill(false);
-  const loops: Array<{ pts: Corner[]; elev: number; zones: string[] }> = [];
+  const loops: Array<{ pts: Corner[]; elev: number; zones: string[]; isClosed: boolean }> = [];
 
-  for (let s0 = 0; s0 < segs.length; s0++) {
-    if (used[s0]) continue;
-    used[s0] = true;
-    const startCorner = segs[s0][0];
+  // Pass 2a: trace open coastal chains starting from degree-1 endpoints first!
+  const walkFrom = (startSeg: number, startEnd: 0 | 1) => {
+    used[startSeg] = true;
+    const startCorner = segs[startSeg][startEnd];
     const startKey = keyOf(startCorner);
-    let cur = segs[s0][1];
+    let cur = segs[startSeg][startEnd === 0 ? 1 : 0];
     const loop: Corner[] = [startCorner, cur];
+    let closed = false;
 
-    // Walk forward from `cur`, leaving on the only other un-visited segment
-    // that touches the current corner, until we close back on the start.
     for (let guard = 0; guard < segs.length + 2; guard++) {
       const curKey = keyOf(cur);
-      if (curKey === startKey) break; // closed
+      if (curKey === startKey) {
+        closed = true;
+        break;
+      }
       const incident = adj.get(curKey);
-      if (!incident || incident.length === 0) break; // open chain (rare)
-      // Choose the next segment: prefer one that isn't the one we came in
-      // on (we track that by "used"), and that continues the shore.
+      if (!incident || incident.length === 0) break;
       let nextSeg = -1;
       for (const cand of incident) {
         if (!used[cand]) {
@@ -110,11 +116,13 @@ export function computeWaterShoreLoops(
       used[nextSeg] = true;
       const a = segs[nextSeg][0];
       const b = segs[nextSeg][1];
-      // Continue from whichever end isn't where we already are.
       const cont = keyOf(a) === curKey ? b : a;
       loop.push(cont);
       cur = cont;
-      if (keyOf(cur) === startKey) break;
+      if (keyOf(cur) === startKey) {
+        closed = true;
+        break;
+      }
     }
 
     if (loop.length >= 4) {
@@ -126,17 +134,65 @@ export function computeWaterShoreLoops(
           zones.push(c.zone);
         }
       }
-      loops.push({ pts: loop, elev: loop[0].e, zones });
+      loops.push({ pts: loop, elev: loop[0].e, zones, isClosed: closed });
     }
+  };
+
+  for (let s0 = 0; s0 < segs.length; s0++) {
+    if (used[s0]) continue;
+    const d0 = adj.get(keyOf(segs[s0][0]))?.length ?? 0;
+    const d1 = adj.get(keyOf(segs[s0][1]))?.length ?? 0;
+    if (d0 === 1) walkFrom(s0, 0);
+    else if (d1 === 1) walkFrom(s0, 1);
+  }
+  for (let s0 = 0; s0 < segs.length; s0++) {
+    if (!used[s0]) walkFrom(s0, 0);
   }
 
-  // 3. Smooth each loop with a closed Catmull-Rom subdivision so the
-  //    staircase diamond edges become a soft organic shoreline.
+  // 3. Smooth each polyline with Catmull-Rom subdivision.
   return loops.map((l) => ({
-    pts: smoothClosedLoop(l.pts),
+    pts: l.isClosed ? smoothClosedLoop(l.pts) : smoothOpenChain(l.pts),
     elev: l.elev,
     zones: l.zones,
+    isClosed: l.isClosed,
   }));
+}
+
+/** Open Catmull-Rom subdivision for coastal sea shorelines (clamped endpoints). */
+function smoothOpenChain(chain: Array<{ i: number; j: number }>): Array<{ i: number; j: number }> {
+  const n = chain.length;
+  if (n < 3) return chain;
+  const samplesPerSeg = 3;
+  const pts: Array<{ i: number; j: number }> = [];
+  const P = (k: number) => chain[Math.max(0, Math.min(n - 1, k))];
+
+  for (let s = 0; s < n - 1; s++) {
+    const p0 = P(s - 1);
+    const p1 = P(s);
+    const p2 = P(s + 1);
+    const p3 = P(s + 2);
+    for (let t = 0; t < samplesPerSeg; t++) {
+      const u = t / samplesPerSeg;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      const i =
+        0.5 *
+        (2 * p1.i +
+          (-p0.i + p2.i) * u +
+          (2 * p0.i - 5 * p1.i + 4 * p2.i - p3.i) * u2 +
+          (-p0.i + 3 * p1.i - 3 * p2.i + p3.i) * u3);
+      const j =
+        0.5 *
+        (2 * p1.j +
+          (-p0.j + p2.j) * u +
+          (2 * p0.j - 5 * p1.j + 4 * p2.j - p3.j) * u2 +
+          (-p0.j + 3 * p1.j - 3 * p2.j + p3.j) * u3);
+      pts.push({ i: Math.round(i * 1000) / 1000, j: Math.round(j * 1000) / 1000 });
+    }
+  }
+  const last = chain[n - 1];
+  pts.push({ i: last.i, j: last.j });
+  return pts;
 }
 
 /** Closed Catmull-Rom subdivision: each corner feeds 3 curve samples. */

@@ -362,6 +362,7 @@ import {
   tickRoadsideStandBuyers,
 } from './roadsideStandAndEvents';
 import { tickHogwartsExpress } from './hogwartsExpressEngine';
+import { tickGrowGardenWeatherMutations } from './growGardenEngine';
 import { tickDobbyHelper } from './dobbyHelperEngine';
 import {
   buildTxnBeginStroke,
@@ -1322,6 +1323,7 @@ export class ParkSimulation {
         tickRoadsideStandBuyers(this, now, false);
         tickFarmHelperAutoTend(this, now, false);
         tickHogwartsExpress(this, now, false);
+        tickGrowGardenWeatherMutations(this, now, false);
         tickDobbyHelper(this, now, false);
         maybeSpawnHomeVisitorGift(this, now);
       }
@@ -2736,7 +2738,7 @@ export class ParkSimulation {
       for (let dy = 0; dy < bh; dy++) {
         for (let dx = 0; dx < bw; dx++) {
           const cell = this.grid[gy + dy]?.[gx + dx];
-          if (!cell || !unlockedSet.has(cell.zoneId) || cell.terrain === 'water') {
+          if (!cell || !unlockedSet.has(cell.zoneId) || cell.terrain === 'water' || cell.terrain === 'sea') {
             return false;
           }
         }
@@ -2855,7 +2857,7 @@ export class ParkSimulation {
         if (!pathType || pathType === 'none' || occupiedFootprint.has(k)) continue;
         const [kx, ky] = k.split(',').map(Number);
         const c = this.grid[ky]?.[kx];
-        if (!c || !unlockedSet.has(c.zoneId) || c.terrain === 'water') continue;
+        if (!c || !unlockedSet.has(c.zoneId) || c.terrain === 'water' || c.terrain === 'sea') continue;
         if (this.state.tileOverrides[k]?.path === pathType) {
           continue;
         }

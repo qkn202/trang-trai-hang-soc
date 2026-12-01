@@ -56,6 +56,14 @@ import { sanitizeBonusArcadeState } from './bonusArcadeGames';
 import { sanitizeFarmScoreState } from './farmScoreEngine';
 import { sanitizeStarAlchemyDailyState } from './starAlchemySink';
 import {
+  CROP_ENV_MUTATION_META,
+  createInitialGrowGardenState,
+  sanitizeGrowGardenState,
+  type CropEnvMutationId,
+} from './growGardenEngine';
+import { createInitialHarvestMoonState, sanitizeHarvestMoonState } from './harvestMoonEngine';
+import { sanitizeRiverFishingState } from './riverFishingEngine';
+import {
   CatalogItem,
   CountyFairBasket,
   CountyFairState,
@@ -435,6 +443,12 @@ export function createInitialFarmBarnState(): FarmBarnState {
       vn_noel_golden_kumquat: 0,
       vn_highland_coffee_berry: 0,
       vn_winter_sweet_potato: 0,
+      giant_beanstalk: 0,
+      jade_lotus: 0,
+      golden_coconut: 0,
+      coral_pineapple: 0,
+      moon_kelp: 0,
+      starfall_blossom: 0,
     },
     goods: {
       cinnamon_apple_pie: 2,
@@ -461,6 +475,12 @@ export function createInitialFarmBarnState(): FarmBarnState {
       vn_banh_mi_ginger_soymilk: 0,
       vn_pandan_berry_yule_log: 0,
       vn_ginger_sweet_rice_balls: 0,
+      lotus_honey_tea: 0,
+      beach_coconut_drink: 0,
+      butter_garlic_lobster: 0,
+      pearl_scallop_soup: 0,
+      coral_pineapple_tart: 0,
+      sea_pearl_elixir: 0,
     },
     seeds: {
       ottery_wheat: 3,
@@ -1853,6 +1873,28 @@ export function migrateLoadedState(parsed: GameState): GameState {
         typeof b.harvestCycleCount === 'number' && Number.isFinite(b.harvestCycleCount)
           ? Math.max(-1, Math.min(50, Math.round(b.harvestCycleCount)))
           : undefined,
+      cropVariant:
+        b.cropVariant === 'silver' || b.cropVariant === 'golden' || b.cropVariant === 'rainbow'
+          ? b.cropVariant
+          : undefined,
+      cropMutations:
+        Array.isArray(b.cropMutations) && b.cropMutations.length > 0
+          ? Array.from(
+              new Set(
+                b.cropMutations.filter((m): m is CropEnvMutationId => m in CROP_ENV_MUTATION_META)
+              )
+            )
+          : undefined,
+      cropWeightKg:
+        typeof b.cropWeightKg === 'number' && Number.isFinite(b.cropWeightKg) && b.cropWeightKg > 0
+          ? Math.min(999, Math.round(b.cropWeightKg * 100) / 100)
+          : undefined,
+      cropBatchIndex:
+        typeof b.cropBatchIndex === 'number' && Number.isFinite(b.cropBatchIndex) && b.cropBatchIndex > 0
+          ? Math.min(20, Math.floor(b.cropBatchIndex))
+          : undefined,
+      cropFavoriteLock: b.cropFavoriteLock ? true : undefined,
+      cropGeneBoost: b.cropGeneBoost ? true : undefined,
     });
   }
 
@@ -2053,7 +2095,9 @@ export function migrateLoadedState(parsed: GameState): GameState {
           ov.terrain === 'water' ||
           ov.terrain === 'snow' ||
           ov.terrain === 'forest' ||
-          ov.terrain === 'volcanic'
+          ov.terrain === 'volcanic' ||
+          ov.terrain === 'sand' ||
+          ov.terrain === 'sea'
         ) {
           clean.terrain = ov.terrain;
         }
@@ -3036,6 +3080,9 @@ export function migrateLoadedState(parsed: GameState): GameState {
         purchasedAssetIds: Array.from(new Set(list('purchasedAssetIds').filter((x): x is string => typeof x === 'string'))),
       };
     })(),
+    riverFishing: parsed.riverFishing ? sanitizeRiverFishingState(parsed.riverFishing) : undefined,
+    growGarden: parsed.growGarden ? sanitizeGrowGardenState(parsed.growGarden) : createInitialGrowGardenState(),
+    harvestMoon: parsed.harvestMoon ? sanitizeHarvestMoonState(parsed.harvestMoon) : createInitialHarvestMoonState(),
     staffPatrolZones: parsed.staffPatrolZones ?? {},
     minigamePlays: (() => {
       const raw = parsed.minigamePlays;

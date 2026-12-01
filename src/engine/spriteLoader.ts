@@ -513,6 +513,27 @@ export const SPRITE_KEYS = [
   'hp_quidditch_pitch_pavilion',
   'hp_astronomy_observatory_tower',
   'hp_hogwarts_grand_castle',
+  // V11 Grow a Garden × Harvest Moon × Ao Hồ & Biển Cornish (20 bespoke WebP sprites)
+  'hp_cornish_lighthouse',
+  'hp_seaside_harbor_pier',
+  'hp_lotus_koi_pavilion',
+  'hp_mineral_mine_entrance',
+  'hp_shipping_bin_stall',
+  'hp_beach_tiki_smoothie_bar',
+  'prop_sprinkler_magic',
+  'prop_lightning_rod',
+  'prop_crab_pot_buoy',
+  'prop_lotus_lily_cluster',
+  'prop_beach_seashell_cluster',
+  'ui_icon_crop_jade_lotus',
+  'ui_icon_crop_golden_coconut',
+  'ui_icon_crop_starfall_blossom',
+  'ui_icon_crop_giant_beanstalk',
+  'ui_icon_crop_coral_pineapple',
+  'ui_icon_crop_moon_kelp',
+  'ui_icon_seafood_lobster',
+  'ui_icon_mineral_ore',
+  'ui_icon_power_berry',
 ] as const;
 
 export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {

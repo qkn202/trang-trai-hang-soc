@@ -41,6 +41,10 @@ export const SPRITE: Record<string, string> = {
   '🍮': 'ui_icon_yule_flaming_pudding', '🍗': 'ui_icon_yule_roast_turkey',
   '🥖': 'ui_icon_vn_banh_mi_soymilk', '🥣': 'ui_icon_vn_che_troi_nuoc',
   '🐈': 'beast_vn_tabby_cat', '🐃': 'beast_vn_brocade_calf',
+  // V11 Grow a Garden × Harvest Moon × Ao Hồ & Biển Cornish
+  '🥥': 'ui_icon_crop_golden_coconut', '🍍': 'ui_icon_crop_coral_pineapple', '🪷': 'ui_icon_crop_jade_lotus',
+  '🦞': 'ui_icon_seafood_lobster', '🐟': 'ui_icon_seafood_lobster', '⛏': 'ui_icon_mineral_ore', '🐚': 'prop_beach_seashell_cluster',
+  '⚡': 'prop_lightning_rod', '🌊': 'hp_seaside_harbor_pier', '⚓': 'hp_cornish_lighthouse',
 };
 // pictographic code points that are plain text glyphs here (the rest of the keep list is not pictographic at all)
 export const KEEP = new Set([...'♥♦♟♂♀↔↕↖↗↘↙↩↪⬆⬇⬅➡▶◀©®™']);

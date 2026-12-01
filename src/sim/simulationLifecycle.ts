@@ -368,6 +368,13 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
         { id: 'hippogriff_glade', gx: 42, gy: 26, stars: 5, gold: 1120 },
         { id: 'unicorn_glade', gx: 42, gy: 32, stars: 5, gold: 1960 },
         { id: 'black_lake_boats', gx: 58, gy: 47, stars: 5, gold: 1450 },
+        // 6 Công trình Ao Hồ – Biển Cornish & Harvest Moon (luôn hiện trong preview)
+        { id: 'hp_shipping_bin_stall', gx: 12, gy: 22, stars: 5, gold: 240 },
+        { id: 'hp_mineral_mine_entrance', gx: 7, gy: 13, stars: 5, gold: 480 },
+        { id: 'hp_lotus_koi_pavilion', gx: 79, gy: 30, stars: 5, gold: 960 },
+        { id: 'hp_seaside_harbor_pier', gx: 38, gy: 75, stars: 5, gold: 1580 },
+        { id: 'hp_beach_tiki_smoothie_bar', gx: 26, gy: 73, stars: 5, gold: 1820 },
+        { id: 'hp_cornish_lighthouse', gx: 67, gy: 73, stars: 5, gold: 2600 },
         ...(targetLevel >= 150
           ? [
               { id: 'hp_ollivanders_wand_shop', gx: 29, gy: 14, stars: 5, gold: 1400 },
@@ -486,7 +493,7 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
       // Lay connected AAA Golden Cobblestone Homestead Avenues across unoccupied grass tiles in Headmaster Lv.100 Preview!
       const layPreviewCobble = (gx: number, gy: number) => {
         const cell = sim.grid[gy]?.[gx];
-        if (!cell || cell.buildingUid || cell.terrain === 'water') return;
+        if (!cell || cell.buildingUid || cell.terrain === 'water' || cell.terrain === 'sea') return;
         const k = `${gx},${gy}`;
         sim.state.tileOverrides[k] = { ...(sim.state.tileOverrides[k] ?? {}), path: 'cobble' };
       };

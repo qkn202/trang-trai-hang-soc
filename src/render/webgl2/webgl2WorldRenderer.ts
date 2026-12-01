@@ -652,6 +652,18 @@ void main() {
       vec3 sculptedSnow = evalSculptedWinterSnow(isoPos, brushBroad, uTime);
       col = mix(col, sculptedSnow, snowCover * uWinterSnow * 0.99);
     }
+  } else if (terrainKind > 3.5) {
+    // 5. Golden Sunlit Cornish Beach Sand (gentle rolling dunes + subtle pearlescent shell sparkle)
+    float dune = fbm3(isoPos * 0.0085 + vec2(7.2, 19.4));
+    float ripple = vnoise(vec2(vWorldPos.x * 0.12, vWorldPos.y * 0.34));
+    vec3 warmGold = vec3(0.96, 0.87, 0.65);
+    vec3 coolDune = vec3(0.84, 0.72, 0.49);
+    col = mix(coolDune, warmGold, smoothstep(0.24, 0.76, dune));
+    col += (ripple - 0.5) * vec3(0.05, 0.04, 0.025);
+    // Warm sunlit beach keeps a coastal breeze even during Yule (light frost dusting only)
+    if (uWinterSnow > 0.01) {
+      col = mix(col, vec3(0.92, 0.90, 0.86), uWinterSnow * 0.25);
+    }
   } else if (terrainKind > 2.5) {
     float brushBroad = vnoise(vec2(vWorldPos.x * 0.19, vWorldPos.y * 0.46));
     col = evalSculptedWinterSnow(isoPos, brushBroad, uTime);
@@ -1045,13 +1057,26 @@ void main() {
     }
   }
 
-  vec3 waterDeep = mix(vec3(0.06, 0.44, 0.64), vec3(0.05, 0.34, 0.56), uWinterSnow);
-  vec3 waterShallow = mix(vec3(0.16, 0.72, 0.80), vec3(0.32, 0.76, 0.92), uWinterSnow);
-  vec3 baseWater = mix(waterShallow, waterDeep, vWaterMeta.y);
+  float seaMix = smoothstep(1.12, 1.48, vWaterMeta.y);
+  float localDepth = mix(clamp(vWaterMeta.y, 0.0, 1.0), clamp((vWaterMeta.y - 1.25) / 0.70, 0.0, 1.0), seaMix);
+  vec3 lakeDeep = mix(vec3(0.06, 0.44, 0.64), vec3(0.05, 0.34, 0.56), uWinterSnow);
+  vec3 lakeShallow = mix(vec3(0.16, 0.72, 0.80), vec3(0.32, 0.76, 0.92), uWinterSnow);
+  vec3 seaDeep = mix(vec3(0.03, 0.28, 0.54), vec3(0.03, 0.22, 0.44), uWinterSnow);
+  vec3 seaShallow = mix(vec3(0.10, 0.66, 0.84), vec3(0.22, 0.68, 0.88), uWinterSnow);
+  vec3 waterDeep = mix(lakeDeep, seaDeep, seaMix);
+  vec3 waterShallow = mix(lakeShallow, seaShallow, seaMix);
+  vec3 baseWater = mix(waterShallow, waterDeep, localDepth);
 
-  // Refractive sunlit caustics dancing on shallow pebbles
+  // Rolling turquoise whitecap surf swells across the Cornish Sea!
+  if (seaMix > 0.05) {
+    float swell = sin(vWorldPos.y * 0.055 - animT * 2.1 + vnoise(vWorldPos * 0.025) * 4.5);
+    float whitecap = smoothstep(0.76, 0.96, swell) * (0.45 + 0.55 * vnoise(vWorldPos * 0.14 + vec2(animT * 0.4, 0.0)));
+    baseWater = mix(baseWater, vec3(0.86, 0.97, 1.0), whitecap * seaMix * 0.36);
+  }
+
+  // Refractive sunlit caustics dancing on shallow pebbles & coastal sandbars
   float caus = causticPattern(vWorldPos + waveGrad * 22.0, animT);
-  baseWater += uSunColor * caus * (1.25 - vWaterMeta.y * 0.55) * (0.42 * (1.0 - rainAmt * 0.55));
+  baseWater += uSunColor * caus * (1.25 - localDepth * 0.55) * (0.42 * (1.0 - rainAmt * 0.55));
 
   // Procedural sky-gradient + drifting cloud reflection sheared along Ottery River ripples (1 vnoise + 1 sin!)
   vec3 normal = normalize(vec3(waveGrad.x, waveGrad.y, 1.0));

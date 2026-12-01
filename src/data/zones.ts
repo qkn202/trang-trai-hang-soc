@@ -1,6 +1,10 @@
-import { ZoneDef, ZoneId } from '../types/game';
+import { PathType, TerrainType, ZoneDef, ZoneId } from '../types/game';
 
-export const GRID_SIZE = 72;
+export const GRID_SIZE = 88;
+
+export function isWaterLikeTerrain(terrain: TerrainType | undefined | null): boolean {
+  return terrain === 'water' || terrain === 'sea';
+}
 
 export const ZONES: ZoneDef[] = [
   {
@@ -153,7 +157,118 @@ export const ZONES: ZoneDef[] = [
     guardianQuote: 'Không phép thuật nào ấm áp hơn một mùa màng trù phú được sẻ chia bên gia đình và bè bạn.',
     accentColor: '#fbbf24',
   },
+  {
+    id: 'ho_sen_ngoc',
+    name: 'Hồ Sen Ngọc & Đầm Cá Koi Hogsmeade',
+    subtitle: 'Đầm hồ trong vắt phía Đông nở rộ sen hồng, đảo gỗ nối đôi cầu ván, Thủy Tạ ngắm cá Koi & dòng suối đổ thẳng ra biển',
+    x1: 72,
+    y1: 0,
+    x2: 87,
+    y2: 71,
+    defaultTerrain: 'grass',
+    unlockLevel: 12,
+    unlockCost: 0,
+    guardianName: 'Luna Lovegood & Neville Longbottom',
+    guardianQuote: 'Hoa sen ngọc nở rộ trên mặt hồ tĩnh lặng — nghe nói thả lễ vật xuống Đảo Sen sẽ đánh thức lời chúc cổ xưa đấy!',
+    accentColor: '#14b8a6',
+  },
+  {
+    id: 'vinh_bien_cornish',
+    name: 'Vịnh Biển San Hô & Hải Đăng Cornish',
+    subtitle: 'Bãi cát vàng nắng ấm ngập vỏ sò, cầu cảng gỗ vươn ra đại dương xanh thẳm, ngọn hải đăng xoay đèn & lồng bắt tôm hùm',
+    x1: 0,
+    y1: 72,
+    x2: 87,
+    y2: 87,
+    defaultTerrain: 'sand',
+    unlockLevel: 25,
+    unlockCost: 0,
+    guardianName: 'Bill & Fleur Weasley (Lều Vỏ Sò)',
+    guardianQuote: 'Gió biển Cornish mặn mà mang theo vỏ sò ngọc và tôm hùm xanh — ra cầu cảng quăng cần câu đại dương ngay nào!',
+    accentColor: '#0284c7',
+  },
 ];
+
+/** Sinusoidal organic coastal shoreline dividing sandy beach (<= shoreY) from deep Cornish sea (> shoreY). */
+export function getCornishCoastShoreY(gx: number): number {
+  return 75 + Math.round(Math.sin(gx * 0.16) * 1.0);
+}
+
+/**
+ * Procedural 0-byte default terrain layout for expanded lakeside & coastal zones (`ho_sen_ngoc`, `vinh_bien_cornish`).
+ * Keeps all legacy `[0..71, 0..71]` tiles 100% untouched while preventing 2,560+ entries from bloating Firestore save JSON.
+ */
+export function getDefaultTerrainAt(gx: number, gy: number, zone?: ZoneDef): TerrainType {
+  const z = zone ?? getZoneAt(gx, gy);
+
+  // Vùng #11: Hồ Sen Ngọc & Đầm Cá Koi (x: 72..87, y: 0..71)
+  if (z.id === 'ho_sen_ngoc') {
+    // Đảo Sen Giữa Hồ xây được công trình Thủy Tạ (x: 78..82, y: 28..35)
+    if (gx >= 78 && gx <= 82 && gy >= 28 && gy <= 35) {
+      return 'grass';
+    }
+    // Lạch suối chảy xuôi từ Hồ Sen xuống hòa vào Vịnh Biển Cornish (x: 78..81, y: 58..71)
+    if (gy >= 58 && gy <= 71 && gx >= 78 && gx <= 81) {
+      return 'water';
+    }
+    // Mặt Hồ Sen uốn lượn (x: 75..85, y: 12..57) với đường cong mềm ở góc
+    if (gx >= 75 && gx <= 85 && gy >= 12 && gy <= 57) {
+      const dx = (gx - 80) / 5.4;
+      const dy = (gy - 34.5) / 23.2;
+      const organicRim = Math.sin(gy * 0.24) * 0.14;
+      if (dx * dx + dy * dy <= 1.08 + organicRim) {
+        return 'water';
+      }
+    }
+    return 'grass';
+  }
+
+  // Vùng #12: Vịnh Biển San Hô & Hải Đăng Cornish (x: 0..87, y: 72..87)
+  if (z.id === 'vinh_bien_cornish') {
+    // Mũi Đá Hải Đăng nhô ra biển ở phía Đông Nam (x: 64..73, y: 72..78)
+    if (gx >= 64 && gx <= 73 && gy >= 72 && gy <= 78) {
+      const dx = (gx - 68.5) / 4.8;
+      const dy = (gy - 72.0) / 6.2;
+      if (dx * dx + dy * dy <= 1.05) {
+        return gx >= 66 && gx <= 71 && gy >= 73 && gy <= 76 ? 'stone' : 'sand';
+      }
+    }
+    // Cửa sông từ Hồ Sen Ngọc đổ thẳng ra đại dương (x: 78..81, y: 72..75)
+    if (gx >= 78 && gx <= 81 && gy >= 72 && gy <= 75) {
+      return 'water';
+    }
+    const shoreY = getCornishCoastShoreY(gx);
+    return gy <= shoreY ? 'sand' : 'sea';
+  }
+
+  return z.defaultTerrain;
+}
+
+/** Procedural 0-byte default wooden bridges & harbor piers for the expanded lake and sea zones. */
+export function getDefaultPathAt(gx: number, gy: number, zone?: ZoneDef): PathType {
+  const z = zone ?? getZoneAt(gx, gy);
+  if (z.id === 'ho_sen_ngoc') {
+    // Đôi cầu gỗ mộc bắc sang Đảo Sen Giữa Hồ
+    if ((gy === 31 || gy === 32) && ((gx >= 74 && gx <= 77) || (gx >= 83 && gx <= 85))) {
+      return 'wood_pier';
+    }
+    // Cầu gỗ qua lạch nước nối sang bãi cát phía Đông
+    if ((gy === 65 || gy === 66) && gx >= 77 && gx <= 82) {
+      return 'wood_pier';
+    }
+  }
+  if (z.id === 'vinh_bien_cornish') {
+    // Cầu Cảng Gỗ Vịnh Cornish vươn thẳng ra sóng biển (x: 34..37, y: 74..81)
+    if (gx >= 34 && gx <= 37 && gy >= 74 && gy <= 81) {
+      return 'wood_pier';
+    }
+    // Cầu gỗ ven bờ bắc qua cửa sông Hồ Sen đổ ra biển
+    if ((gy === 73 || gy === 74) && gx >= 77 && gx <= 82) {
+      return 'wood_pier';
+    }
+  }
+  return 'none';
+}
 
 export function getZoneAt(gx: number, gy: number): ZoneDef {
   for (const z of ZONES) {

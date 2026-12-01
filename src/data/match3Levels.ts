@@ -479,6 +479,13 @@ const ITEM_STAR_COST_BY_ID: Record<string, number> = {
   hp_quidditch_pitch_pavilion: 720,
   hp_astronomy_observatory_tower: 920,
   hp_hogwarts_grand_castle: 1200,
+  // 6 Công trình Ao Hồ – Biển Cornish & Harvest Moon (mua bằng Sickle thuần nông trại, 0 🌟 để giữ nguyên quỹ 6.400 🌟 gốc)
+  hp_shipping_bin_stall: 0,
+  hp_mineral_mine_entrance: 0,
+  hp_lotus_koi_pavilion: 0,
+  hp_seaside_harbor_pier: 0,
+  hp_beach_tiki_smoothie_bar: 0,
+  hp_cornish_lighthouse: 0,
 };
 
 const ZONE_STAR_COST_BY_ID: Record<ZoneId, number> = {
@@ -492,6 +499,8 @@ const ZONE_STAR_COST_BY_ID: Record<ZoneId, number> = {
   san_quidditch: 32,
   thung_lung_rong: 64,
   lau_dai_hogwarts: 128,
+  ho_sen_ngoc: 48,
+  vinh_bien_cornish: 96,
 };
 
 export function getItemPuzzleStarCost(item: CatalogItem): number {

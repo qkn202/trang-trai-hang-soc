@@ -12,7 +12,14 @@ import {
 import { HOUSES } from '../data/names';
 import { DISTRICT_SYNERGIES, evaluateDistrictSynergies } from '../data/synergiesAndSupply';
 import { getItemPuzzleStarCost, getUpgradePuzzleStarCost, getZonePuzzleStarCost } from '../data/match3Levels';
-import { getZoneAt, getZoneById, GRID_SIZE } from '../data/zones';
+import {
+  getDefaultPathAt,
+  getDefaultTerrainAt,
+  getZoneAt,
+  getZoneById,
+  GRID_SIZE,
+  isWaterLikeTerrain,
+} from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
 import {
   CatalogItem,
@@ -57,8 +64,8 @@ export function worldRebuildGrid(sim: ParkSimulation): void {
           gx,
           gy,
           zoneId: zone.id,
-          terrain: ov?.terrain ?? zone.defaultTerrain,
-          path: ov?.path ?? 'none',
+          terrain: ov?.terrain ?? getDefaultTerrainAt(gx, gy, zone),
+          path: ov?.path ?? getDefaultPathAt(gx, gy, zone),
           elevation: ov?.elevation ?? 0,
           coasterTrack: Boolean(ov?.coasterTrack),
           zooFence: Boolean(ov?.zooFence),
@@ -583,7 +590,7 @@ export function worldCanPlaceItem(sim: ParkSimulation,
           if (nextE < 0 || nextE > 3) {
             return { ok: false, reason: item.elevationDelta > 0 ? 'Đã đạt đỉnh đồi +3' : 'Đã ở mặt đất 0' };
           }
-          if (cell.terrain === 'water' && nextE > 0) {
+          if (isWaterLikeTerrain(cell.terrain) && nextE > 0) {
             return { ok: false, reason: 'Hãy lấp mặt nước trước khi nâng đồi' };
           }
           continue;
@@ -604,7 +611,7 @@ export function worldCanPlaceItem(sim: ParkSimulation,
         }
 
         if (item.category === 'terrain') {
-          if (item.terrainType === 'water' && cell.buildingUid && cell.buildingUid !== ignoreBuildingUid) {
+          if (isWaterLikeTerrain(item.terrainType) && cell.buildingUid && cell.buildingUid !== ignoreBuildingUid) {
             return { ok: false, reason: 'Không thể đào nước dưới công trình' };
           }
           continue;
@@ -625,7 +632,11 @@ export function worldCanPlaceItem(sim: ParkSimulation,
         if (cell.coasterTrack) {
           return { ok: false, reason: 'Ô đất đang có Đường Ray Tàu Lượn' };
         }
-        if (cell.terrain === 'water' && item.id !== 'black_lake_boats') {
+        if (
+          isWaterLikeTerrain(cell.terrain) &&
+          item.id !== 'black_lake_boats' &&
+          item.id !== 'hp_seaside_harbor_pier'
+        ) {
           return { ok: false, reason: 'Không thể xây trên mặt nước' };
         }
         if (cell.elevation !== baseElev) {
@@ -705,7 +716,7 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
         sim.state.galleons -= item.cost;
         sim.state.finance.constructionSpent += item.cost;
       }
-      if (item.terrainType === 'water') {
+      if (isWaterLikeTerrain(item.terrainType)) {
         cell.elevation = 0;
       }
       cell.terrain = item.terrainType;
@@ -1018,7 +1029,9 @@ export function worldFindSmartSpotForStoryBuilding(
               c.zooFence ||
               (c.path !== 'none' && !item.isBench) ||
               c.elevation !== baseElev ||
-              (c.terrain === 'water' && item.id !== 'black_lake_boats')
+              (isWaterLikeTerrain(c.terrain) &&
+                item.id !== 'black_lake_boats' &&
+                item.id !== 'hp_seaside_harbor_pier')
             ) {
               footprintOk = false;
               break;

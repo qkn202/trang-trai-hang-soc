@@ -502,12 +502,12 @@ describe('ParkSimulation & Progression Tests', () => {
     });
   });
 
-  describe('(g) Bản đồ mở rộng 72×72 (5.184 ô) & thung lũng Level 1 rộng 36×30 (1.080 ô)', () => {
-    it('Lưới 72×72 được phủ kín không chồng lấn và mở sẵn đúng 1.080 ô ở Level 1', () => {
-      expect(GRID_SIZE).toBe(72);
-      expect(GRID_SIZE * GRID_SIZE).toBe(5184);
+  describe('(g) Bản đồ mở rộng 88×88 (7.744 ô) & thung lũng Level 1 rộng 36×30 (1.080 ô)', () => {
+    it('Lưới 88×88 được phủ kín không chồng lấn và mở sẵn đúng 1.080 ô ở Level 1', () => {
+      expect(GRID_SIZE).toBe(88);
+      expect(GRID_SIZE * GRID_SIZE).toBe(7744);
 
-      // Kiểm tra 10 vùng đất phủ kín chính xác 72×72 = 5.184 ô, không hở và không chồng lấn
+      // Kiểm tra 12 vùng đất phủ kín chính xác 88×88 = 7.744 ô, không hở và không chồng lấn
       let coveredCount = 0;
       for (let gy = 0; gy < GRID_SIZE; gy++) {
         for (let gx = 0; gx < GRID_SIZE; gx++) {
@@ -516,7 +516,7 @@ describe('ParkSimulation & Progression Tests', () => {
           coveredCount++;
         }
       }
-      expect(coveredCount).toBe(5184);
+      expect(coveredCount).toBe(7744);
 
       // Kiểm tra diện tích mở sẵn ở Level 1 = 36×30 = 1.080 ô với > 950 ô đất khô xây được
       const sim = new ParkSimulation(createMockAudio());
@@ -800,11 +800,11 @@ describe('ParkSimulation & Progression Tests', () => {
   });
 
   describe('(i) 8 hạt giống hoa mới, Ô Vườn Hoa Cảnh & Đồng Cỏ Chăn Thả ghép liền rào', () => {
-    it('Đủ 42 loại hạt giống (21 loài hoa có isFlowerCrop), gieo & gặt hoa vào Kho và bó hoa quà tặng', () => {
+    it('Đủ 48 loại hạt giống (23 loài hoa có isFlowerCrop), gieo & gặt hoa vào Kho và bó hoa quà tặng', () => {
       const allCrops = Object.values(FARM_CROPS);
       const flowerCrops = allCrops.filter((c) => c.isFlowerCrop);
-      expect(allCrops.length).toBe(42);
-      expect(flowerCrops.length).toBe(21);
+      expect(allCrops.length).toBe(48);
+      expect(flowerCrops.length).toBe(23);
       expect(FARM_CROPS.moonlight_flower.nocturnalGlowColor).toBeTruthy();
       expect(FARM_CROPS.phoenix_fireflower.nocturnalGlowColor).toBeTruthy();
 
@@ -1026,7 +1026,7 @@ describe('ParkSimulation & Progression Tests', () => {
 
       // 2. Kiểm tra hoạt động kinh tế (42 hạt giống, 15 thú chăn thả, 32 công thức xưởng) theo nhịp chậm vừa đa tầng (5p -> 15p -> 30p -> 1g -> 2g -> 4g) và ROI hạt dương
       const cropsSorted = Object.values(FARM_CROPS);
-      expect(cropsSorted).toHaveLength(42);
+      expect(cropsSorted).toHaveLength(48);
       expect(FARM_CROPS.ottery_wheat.growSec).toBe(FIRST_ECONOMIC_CYCLE_SEC);
       expect(FARM_CROPS.garden_pumpkin.growSec).toBe(900);
       expect(FARM_CROPS.baby_mandrake.growSec).toBe(3600);

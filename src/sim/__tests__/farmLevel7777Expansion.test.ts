@@ -151,12 +151,12 @@ describe('Farm Level 7.777 Expansion, 8 New Canon HP Landmarks & Chapters 11-14 
     }
   });
 
-  it('expands story quests to 14 chapters (84 quests) covering all 8 new landmarks and keeps Lv.7777 repeatable quests balanced', () => {
-    expect(STORY_QUESTS.length).toBe(84);
+  it('expands story quests to 20 chapters (120 quests) covering all 8 new landmarks and keeps Lv.7777 repeatable quests balanced', () => {
+    expect(STORY_QUESTS.length).toBe(120);
     const ids = new Set(STORY_QUESTS.map((q) => q.id));
-    expect(ids.size).toBe(84);
+    expect(ids.size).toBe(120);
 
-    for (let ch = 1; ch <= 14; ch++) {
+    for (let ch = 1; ch <= 20; ch++) {
       expect(STORY_CHAPTER_TITLES_VI[ch]).toBeTruthy();
       expect(STORY_QUESTS.filter((q) => q.chapter === ch).length).toBe(6);
     }

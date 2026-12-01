@@ -4,7 +4,7 @@
 import { getCatalogItem } from '../data/catalog';
 import { HOUSES } from '../data/names';
 import { TUTORIAL_STEPS } from '../data/quests';
-import { getZoneAt, getZoneById, GRID_SIZE } from '../data/zones';
+import { getZoneAt, getZoneById, GRID_SIZE, isWaterLikeTerrain } from '../data/zones';
 import { MagicalAudio } from '../engine/audio';
 import { getRandomUnlockedPathTile } from '../engine/pathfinding';
 import {
@@ -759,7 +759,7 @@ export function villagersCollectVillagerWalkSpots(sim: ParkSimulation): Array<{ 
     const pushSpot = (gx: number, gy: number, isPoi: boolean): void => {
       if (gx < 1 || gy < 1 || gx >= GRID_SIZE - 1 || gy >= GRID_SIZE - 1) return;
       const cell = sim.grid[gy]?.[gx];
-      if (!cell || !unlockedSet.has(cell.zoneId) || cell.terrain === 'water') return;
+      if (!cell || !unlockedSet.has(cell.zoneId) || isWaterLikeTerrain(cell.terrain)) return;
       if (cell.buildingUid) return;
       const k = `${gx},${gy}`;
       if (seen.has(k)) return;
@@ -811,7 +811,7 @@ export function villagersSyncValleyVillagers(sim: ParkSimulation): void {
       const prev = existingById.get(prof.id);
       if (prev) {
         const cell = sim.grid[Math.floor(prev.gy)]?.[Math.floor(prev.gx)];
-        if (cell && cell.terrain !== 'water' && !cell.buildingUid) {
+        if (cell && !isWaterLikeTerrain(cell.terrain) && !cell.buildingUid) {
           nextList.push(prev);
           return;
         }
@@ -894,7 +894,7 @@ export function villagersUpdateValleyVillagers(sim: ParkSimulation, dt: number, 
         const nx = v.gx + (dx / dist) * step;
         const ny = v.gy + (dy / dist) * step;
         const nextCell = sim.grid[Math.floor(ny)]?.[Math.floor(nx)];
-        if (nextCell && nextCell.terrain !== 'water') {
+        if (nextCell && !isWaterLikeTerrain(nextCell.terrain)) {
           v.gx = nx;
           v.gy = ny;
           v.walkPhase = (v.walkPhase + dt * 6.4) % (Math.PI * 20);

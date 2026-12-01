@@ -1,11 +1,12 @@
 import { FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { CREATURE_SPECIES_PROFILES, getSpeciesProfile } from '../data/suitcase';
-import { GRID_SIZE } from '../data/zones';
+import { GRID_SIZE, isWaterLikeTerrain } from '../data/zones';
 import { getVietnamCalendarKey } from './neighborSocial';
 import { ensureRetentionState } from './retentionAndNarrative';
 import type { ParkSimulation } from './simulation';
 import { VALLEY_VILLAGER_PROFILES } from './simulationData';
 import { EXTRA_HP_VILLAGER_GIFT_META } from '../data/villagerSpritesMeta';
+import { isVillagerBirthdayToday } from './harvestMoonEngine';
 import { FarmCropId, FarmItemId, StrollRobeId, ValleyVillagerId } from '../types/game';
 
 export interface StrollRobeMeta {
@@ -234,9 +235,10 @@ export function giftItemToVillager(
   }
 
   const isFavorite = giftMeta.favoriteGifts.includes(itemId);
-  const xpGain = isFavorite ? 70 : 35;
-  const sickleGain = isFavorite ? 18 : 10;
-  const feastPts = isFavorite ? 8 : 4;
+  const isBirthday = isVillagerBirthdayToday(sim, villagerId);
+  const xpGain = (isFavorite ? 70 : 35) * (isBirthday ? 3 : 1);
+  const sickleGain = (isFavorite ? 18 : 10) * (isBirthday ? 2 : 1);
+  const feastPts = (isFavorite ? 8 : 4) * (isBirthday ? 2 : 1);
 
   entry.lastGiftedDayKey = todayKey;
   entry.xp += xpGain;
@@ -277,9 +279,10 @@ export function giftItemToVillager(
   sim.onUiChange?.();
 
   const quote = isFavorite ? giftMeta.thankFavoriteVi : giftMeta.thankNormalVi;
+  const birthdayTag = isBirthday ? ' · Sinh Nhật ×3 Tim!' : '';
   return {
     ok: true,
-    msg: `💝 Tặng ${itemMeta.name} cho ${prof.nameVi}${isFavorite ? ' (Món yêu thích ×2!)' : ''}: "${quote}" (+${xpGain} XP Thân Thiết, +${sickleGain} Sickle${leveledUp ? `, Lên Cấp ${entry.level} +1 🌟!` : ''})`,
+    msg: `💝 Tặng ${itemMeta.name} cho ${prof.nameVi}${isFavorite ? ' (Món yêu thích ×2!)' : ''}${birthdayTag}: "${quote}" (+${xpGain} XP Thân Thiết, +${sickleGain} Sickle${leveledUp ? `, Lên Cấp ${entry.level} +1 🌟!` : ''})`,
     isFavorite,
     newLevel: entry.level,
     leveledUp,
@@ -511,7 +514,7 @@ export function setStrollDestination(sim: ParkSimulation, gx: number, gy: number
   const cx = Math.max(1, Math.min(GRID_SIZE - 2, Math.floor(gx)));
   const cy = Math.max(1, Math.min(GRID_SIZE - 2, Math.floor(gy)));
   const cell = sim.grid[cy]?.[cx];
-  if (!cell || cell.terrain === 'water') return false;
+  if (!cell || isWaterLikeTerrain(cell.terrain)) return false;
   sim.playerStrollAvatar.targetGx = cx + 0.5;
   sim.playerStrollAvatar.targetGy = cy + 0.5;
   return true;
@@ -595,7 +598,7 @@ export function updateRoamingPetAndStroll(sim: ParkSimulation, dt: number): void
       const nx = av.gx + (dx / dist) * step;
       const ny = av.gy + (dy / dist) * step;
       const c = sim.grid[Math.floor(ny)]?.[Math.floor(nx)];
-      if (c && c.terrain !== 'water') {
+      if (c && !isWaterLikeTerrain(c.terrain)) {
         av.gx = nx;
         av.gy = ny;
         av.facingLeft = dx - dy < 0;

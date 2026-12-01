@@ -9,7 +9,7 @@ import {
   PASTURE_ANIMALS,
 } from '../data/catalog';
 import { getZonePuzzleStarCost } from '../data/match3Levels';
-import { getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { getZoneById, GRID_SIZE, isWaterLikeTerrain, ZONES } from '../data/zones';
 import { sampleCoasterTrainPositions } from '../sim/coaster';
 import { getGardenHelpMetaVi, getPresetNoteMeta } from '../sim/neighborSocial';
 import type { ParkSimulation } from '../sim/simulation';
@@ -70,17 +70,23 @@ export function waterDrawOrganicWaterShorelines(self: IsometricRenderer,
     if (self.waterLoopsRevision !== sim.stateRevision) {
       const size = GRID_SIZE;
       const water: boolean[] = new Array(size * size).fill(false);
+      const seaMask: boolean[] = new Array(size * size).fill(false);
       const elev: number[] = new Array(size * size).fill(0);
       for (let gy = 0; gy < size; gy++) {
         for (let gx = 0; gx < size; gx++) {
           const cell = sim.grid[gy]?.[gx];
           if (!cell) continue;
-          if (cell.terrain === 'water') water[gy * size + gx] = true;
+          if (isWaterLikeTerrain(cell.terrain)) water[gy * size + gx] = true;
+          if (cell.terrain === 'sea') seaMask[gy * size + gx] = true;
           elev[gy * size + gx] = cell.elevation ?? 0;
         }
       }
-      self.waterLoops = computeWaterShoreLoops(water, elev, size, (gx, gy) =>
-        sim.grid[gy]?.[gx]?.zoneId ?? ''
+      self.waterLoops = computeWaterShoreLoops(
+        water,
+        elev,
+        size,
+        (gx, gy) => sim.grid[gy]?.[gx]?.zoneId ?? '',
+        seaMask
       );
       self.waterLoopsRevision = sim.stateRevision;
     }
@@ -171,8 +177,16 @@ export function waterDrawOrganicWaterShorelines(self: IsometricRenderer,
       const pad = 40 * zoom;
       if (maxX < -pad || minX > viewW + pad || maxY < -pad || minY > viewH + pad) continue;
 
-      for (const pass of passes) {
-        ctx.strokeStyle = pass.color;
+      const isClosedLoop = loop.isClosed !== false;
+      const isSeaCoast = !isClosedLoop || loop.zones.includes('vinh_bien_cornish');
+      for (let passIdx = 0; passIdx < passes.length; passIdx++) {
+        const pass = passes[passIdx];
+        ctx.strokeStyle =
+          isSeaCoast && !isWinter && passIdx === 0
+            ? isNight
+              ? 'rgba(132, 114, 86, 0.78)'
+              : 'rgba(224, 194, 134, 0.92)'
+            : pass.color;
         ctx.lineWidth = pass.width(zoom);
         ctx.beginPath();
         for (let k = 0; k < screen.length; k++) {
@@ -180,12 +194,11 @@ export function waterDrawOrganicWaterShorelines(self: IsometricRenderer,
           if (k === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.closePath();
+        if (isClosedLoop) ctx.closePath();
         ctx.stroke();
 
-        // The foam lap sits just inside the shore: redraw the same loop
-        // slightly shrunk toward its own centroid.
-        if (pass.offset === 1) {
+        // The foam lap sits just inside the shore (closed lakes only; open sea uses dynamic surf crests)
+        if (pass.offset === 1 && isClosedLoop) {
           let cx = 0;
           let cy = 0;
           for (const s of screen) {
@@ -232,24 +245,28 @@ export function waterDrawSeamlessWaterDetails(self: IsometricRenderer,
     const isWinter =
       typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
 
+    const isSeaTile = cell?.terrain === 'sea';
     const isLand = (nx: number, ny: number): boolean => {
       const nc = sim.grid[ny]?.[nx];
-      return Boolean(nc && nc.terrain !== 'water');
+      return Boolean(nc && !isWaterLikeTerrain(nc.terrain));
     };
     const nearBank =
       isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
     const hash = Math.abs((gx * 73 + gy * 137) % 17);
 
-    // 0. AAA River Ottery Depth Gradient & Submerged Shallows Boulders (Mockup 1 & 2)
+    // 0. AAA River / Lotus Pond / Deep Cornish Sea Depth Gradient
     if (!nearBank) {
-      // Deeper jewel sapphire-teal mid-channel core (crisp glacier sapphire in winter)
-      ctx.fillStyle = isWinter
+      ctx.fillStyle = isSeaTile
         ? isNight
-          ? 'rgba(8, 28, 54, 0.58)'
-          : 'rgba(12, 74, 110, 0.48)'
-        : isNight
-          ? 'rgba(6, 30, 56, 0.52)'
-          : 'rgba(10, 96, 126, 0.42)';
+          ? 'rgba(4, 24, 52, 0.62)'
+          : 'rgba(8, 78, 128, 0.46)'
+        : isWinter
+          ? isNight
+            ? 'rgba(8, 28, 54, 0.58)'
+            : 'rgba(12, 74, 110, 0.48)'
+          : isNight
+            ? 'rgba(6, 30, 56, 0.52)'
+            : 'rgba(10, 96, 126, 0.42)';
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx + hw, sy + hh);
@@ -516,13 +533,13 @@ export function waterDrawAnimatedGroundOverlays(
       const { gx, gy } = rotTileToWorldTile(rx0, ry0, viewRot);
       const cell = sim.grid[gy]?.[gx];
       if (!cell) continue;
-      if (cell.terrain !== 'water' && !cell.hasLitter) continue;
+      if (!isWaterLikeTerrain(cell.terrain) && !cell.hasLitter) continue;
       if (!sandbox && !unlockedSet.has(cell.zoneId)) continue;
 
       const sx = viewW * 0.5 + ((rx0 - ry0) * (TILE_W * 0.5) - cam.x) * zoom;
       const sy = viewH * 0.5 + (sum * (TILE_H * 0.5) - cell.elevation * ELEV_PX - cam.y) * zoom;
 
-      if (cell.terrain === 'water' && (!cell.path || cell.path === 'none') && (gx + gy) % 2 === 0) {
+      if (isWaterLikeTerrain(cell.terrain) && (!cell.path || cell.path === 'none') && (gx + gy) % 2 === 0) {
         const wave = Math.sin(wavePhase + gx * 0.8 + gy * 0.6) * 3.8 * zoom;
         ctx.moveTo(sx - 9.8 * zoom + wave, sy + hh - 1.6 * zoom);
         ctx.quadraticCurveTo(

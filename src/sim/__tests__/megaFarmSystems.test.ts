@@ -618,8 +618,8 @@ describe('Trợ Lý Gia Tinh Dobby (dobbyHelperEngine)', () => {
 // ============================================================================
 
 describe('Bến Câu Cá Sông Ottery (riverFishingEngine)', () => {
-  it('defines all 8 canonical wizarding river catches with exact Vietnamese names', () => {
-    expect(RIVER_FISH_SPECIES).toHaveLength(8);
+  it('defines all 24 canonical wizarding river, lotus lake & Cornish sea catches with exact Vietnamese names', () => {
+    expect(RIVER_FISH_SPECIES).toHaveLength(24);
     const names = RIVER_FISH_SPECIES.map((s) => s.nameVi);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -855,7 +855,7 @@ describe('Cross-System Safety Guards & UI Modal Smoke Tests', () => {
     expect(html2).toContain('Rương Bảo Vật Hogsmeade');
     expect(html3).toContain('Trợ Lý Gia Tinh Dobby');
     expect(html3).toContain('Giỏ Thu Hoạch Của Dobby');
-    expect(html4).toContain('Bến Câu Cá Sông Ottery');
+    expect(html4).toContain('Đại Bến Câu Ao · Hồ Sen · Biển Cornish');
     expect(html4).toContain('Mồi Lúa Mạch');
 
     const combined = [html1, html2, html3, html4].join('\n');

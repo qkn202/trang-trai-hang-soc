@@ -654,8 +654,17 @@ async function bootstrap(): Promise<void> {
     hud.openHogwartsExpressDialog();
   } else if (dlgParam === 'dobby' || dlgParam === 'helper') {
     hud.openDobbyHelperDialog();
-  } else if (dlgParam === 'river' || dlgParam === 'riverfishing' || dlgParam === 'ottery') {
-    hud.openRiverFishingDialog();
+  } else if (dlgParam === 'river' || dlgParam === 'riverfishing' || dlgParam === 'ottery' || dlgParam === 'seafishing') {
+    const rawBiome = params.get('biome');
+    const validBiome =
+      rawBiome === 'river_pond' || rawBiome === 'lotus_lake' || rawBiome === 'cornish_sea'
+        ? rawBiome
+        : undefined;
+    hud.openRiverFishingDialog(validBiome);
+  } else if (dlgParam === 'garden' || dlgParam === 'growgarden') {
+    hud.openWorkshopDialog('garden');
+  } else if (dlgParam === 'mine' || dlgParam === 'harvestmoon' || dlgParam === 'forge') {
+    hud.openWorkshopDialog('mine');
   } else if (dlgParam === 'leaderboard') {
     const rawGame = params.get('lbgame');
     const mappedGame =
@@ -3843,6 +3852,20 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
+    if (
+      !sim.isVisitingNeighbor &&
+      !hud.inspectSelection &&
+      clickedTile &&
+      !clickedTile.buildingUid &&
+      (clickedTile.terrain === 'sea' ||
+        (clickedTile.terrain === 'water' && clickedTile.zoneId === 'ho_sen_ngoc'))
+    ) {
+      hayDayOverlay.close();
+      hayDayOverlayCamSnap = null;
+      hud.openRiverFishingDialog(clickedTile.terrain === 'sea' ? 'cornish_sea' : 'lotus_lake');
+      return;
+    }
+
     hayDayOverlay.close();
     hayDayOverlayCamSnap = null;
     hud.inspectSelection = null;
@@ -4260,7 +4283,7 @@ async function bootstrap(): Promise<void> {
         if (!row) continue;
         for (let dx = -5; dx <= 5; dx++) {
           const cell = row[cgx + dx];
-          if (!cell || cell.terrain !== 'water') continue;
+          if (!cell || (cell.terrain !== 'water' && cell.terrain !== 'sea')) continue;
           const wIso = worldIso(cgx + dx + 0.5, cgy + dy + 0.5, rot);
           const d = Math.hypot(cam.x - wIso.wx, cam.y - wIso.wy);
           if (d < waterDistPx) waterDistPx = d;

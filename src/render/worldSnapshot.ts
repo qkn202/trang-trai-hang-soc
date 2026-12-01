@@ -4,7 +4,7 @@
 // - Toàn bộ công trình, ruộng cây, cầu đá, rừng cây và dân làng trộn chung vào 1 đồ thị tô-pô Kahn (`IsoSceneSortedPass`) để giữ chuẩn 100% thứ tự che khuất Isometric 2.5D.
 
 import { FARM_CROPS, getCatalogItem, PASTURE_ANIMALS } from '../data/catalog';
-import { GRID_SIZE } from '../data/zones';
+import { GRID_SIZE, isWaterLikeTerrain } from '../data/zones';
 import {
   Camera,
   ELEV_PX,
@@ -705,7 +705,8 @@ export class WorldRenderSnapshotCollector {
         const wy = (rx0 + ry0 + 1) * (TILE_H * 0.5) - elev * ELEV_PX;
         const seed = hash2d(gx, gy);
 
-        if (c.terrain === 'water') {
+        if (isWaterLikeTerrain(c.terrain)) {
+          const isSea = c.terrain === 'sea';
           // Encode neighbor land flags (ry-1, rx+1, ry+1, rx-1 in rotated diamond space) for shoreline SDF foam
           let shoreMask = 0;
           const neighbors: ReadonlyArray<[number, number]> = [
@@ -715,7 +716,9 @@ export class WorldRenderSnapshotCollector {
             [gx - 1, gy],
           ];
           for (const [ngx, ngy] of neighbors) {
-            if (sim.grid[ngy]?.[ngx]?.terrain !== 'water') {
+            const outOfMap = ngx < 0 || ngy < 0 || ngx >= GRID_SIZE || ngy >= GRID_SIZE;
+            if (isSea && outOfMap) continue; // Open Cornish ocean horizon never draws a fake shore rim!
+            if (!isWaterLikeTerrain(sim.grid[ngy]?.[ngx]?.terrain)) {
               const { rx0: nrx, ry0: nry } = rotateGridRect(ngx, ngy, 1, 1, viewRot);
               const drx = nrx - rx0;
               const dry = nry - ry0;
@@ -725,7 +728,14 @@ export class WorldRenderSnapshotCollector {
               else if (drx === -1) shoreMask |= 8;
             }
           }
-          const depthFactor = shoreMask === 0 ? 1.0 : 0.42;
+          const seaDepthBoost = isSea ? 1.38 + Math.min(0.55, Math.max(0, (gy - 75) * 0.055)) : 0;
+          const depthFactor = isSea
+            ? shoreMask === 0
+              ? Math.max(1.55, seaDepthBoost)
+              : 1.32
+            : shoreMask === 0
+              ? 1.0
+              : 0.42;
 
           const wi = wCount * WATER_STRIDE;
           this.waterData[wi] = wx;
@@ -741,12 +751,17 @@ export class WorldRenderSnapshotCollector {
         let r = 0.36;
         let g = 0.63;
         let b = 0.175;
-        let terrainKindCode = 0; // 0 = meadow grass, 1 = forest, 2 = stone plaza, 3 = snow field
+        let terrainKindCode = 0; // 0 = meadow grass, 1 = forest, 2 = stone plaza, 3 = snow field, 4 = coastal beach sand
         const effectiveTerrain = c.terrain;
 
         // Zero per-tile random RGB jumps on natural terrain so adjacent isometric diamonds
-        // weld with 0.00 seam; all rolling hills, clover beds & snow drifts are Continuous FBM in TERRAIN_FS!
-        if (effectiveTerrain === 'snow') {
+        // weld with 0.00 seam; all rolling hills, clover beds, beach dunes & snow drifts are Continuous FBM in TERRAIN_FS!
+        if (effectiveTerrain === 'sand') {
+          r = 0.92;
+          g = 0.825;
+          b = 0.59;
+          terrainKindCode = 4;
+        } else if (effectiveTerrain === 'snow') {
           r = 0.92;
           g = 0.95;
           b = 0.99;

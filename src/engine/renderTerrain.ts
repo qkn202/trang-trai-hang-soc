@@ -9,7 +9,7 @@ import {
   PASTURE_ANIMALS,
 } from '../data/catalog';
 import { getZonePuzzleStarCost } from '../data/match3Levels';
-import { getZoneById, GRID_SIZE, ZONES } from '../data/zones';
+import { getZoneById, GRID_SIZE, isWaterLikeTerrain, ZONES } from '../data/zones';
 import { sampleCoasterTrainPositions } from '../sim/coaster';
 import { getGardenHelpMetaVi, getPresetNoteMeta } from '../sim/neighborSocial';
 import type { ParkSimulation } from '../sim/simulation';
@@ -353,11 +353,13 @@ export function terrainDrawFloatingIslandRim(self: IsometricRenderer,
           ? isNightLike
             ? '#a3bad4'
             : '#f8fbff'
-          : cell?.terrain === 'water'
+          : isWaterLikeTerrain(cell?.terrain)
             ? '#38bdf8'
-            : isNightLike
-              ? '#2e5d46'
-              : '#65ad55';
+            : cell?.terrain === 'sand'
+              ? '#e4c583'
+              : isNightLike
+                ? '#2e5d46'
+                : '#65ad55';
       ctx.fillStyle = lipCol;
       ctx.beginPath();
       ctx.moveTo(p.sx - hw, p.sy + hh);
@@ -415,11 +417,13 @@ export function terrainDrawFloatingIslandRim(self: IsometricRenderer,
           ? isNightLike
             ? '#8aa2be'
             : '#e6f0fa'
-          : cell?.terrain === 'water'
+          : isWaterLikeTerrain(cell?.terrain)
             ? '#0ea5e9'
-            : isNightLike
-              ? '#234937'
-              : '#4f9342';
+            : cell?.terrain === 'sand'
+              ? '#d4b16a'
+              : isNightLike
+                ? '#234937'
+                : '#4f9342';
       ctx.fillStyle = lipCol;
       ctx.beginPath();
       ctx.moveTo(p.sx, p.sy + hh * 2);
@@ -565,10 +569,32 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
               : '#dce8f6';
         } else if (isWinter && cell.terrain === 'water') {
           ctx.fillStyle = isNightLike ? '#0c3f63' : '#1f83a8';
+        } else if (cell.terrain === 'sea') {
+          ctx.fillStyle = isNightLike ? '#092e4d' : isWinter ? '#12648f' : '#1089b8';
+        } else if (cell.terrain === 'sand') {
+          ctx.fillStyle = isNightLike ? '#736451' : '#ebd297';
         } else {
           ctx.fillStyle = isNightLike ? pal.night : pal.day;
         }
         ctx.fill();
+
+        // Warm sunlit sandy beach dune shimmer & wet-sand tide border
+        if (cell.terrain === 'sand' && !cell.buildingUid && cell.path === 'none') {
+          const sandRipple = Math.sin(gx * 0.25 + gy * 0.18) + Math.cos(gx * 0.14 - gy * 0.22);
+          if (!isNightLike && sandRipple > 0.1) {
+            ctx.fillStyle = `rgba(255, 248, 220, ${(Math.min(0.28, sandRipple * 0.14)).toFixed(3)})`;
+            ctx.fill();
+          }
+          const nearSea =
+            sim.grid[gy + 1]?.[gx]?.terrain === 'sea' ||
+            sim.grid[gy - 1]?.[gx]?.terrain === 'sea' ||
+            sim.grid[gy]?.[gx + 1]?.terrain === 'sea' ||
+            sim.grid[gy]?.[gx - 1]?.terrain === 'sea';
+          if (nearSea) {
+            ctx.fillStyle = isNightLike ? 'rgba(42, 34, 24, 0.24)' : 'rgba(176, 134, 72, 0.24)';
+            ctx.fill();
+          }
+        }
 
         // AAA 2.5D Seamless Sunlit Rolling Meadow OR Sculpted Winter Snowdrifts
         if (!cell.buildingUid && cell.path === 'none') {
@@ -1065,8 +1091,8 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
           ctx.stroke();
         }
 
-        // 2c. Seamless Auto-Tiled Water Shorelines, Lilypads & Ripples
-        if (cell.terrain === 'water' && unlocked) {
+        // 2c. Seamless Auto-Tiled Water & Sea Shorelines, Lilypads & Ripples
+        if (isWaterLikeTerrain(cell.terrain) && unlocked) {
           self.drawSeamlessWaterDetails(
             sim,
             rx0,
@@ -1099,7 +1125,7 @@ export function terrainRenderGroundTilesLayer(self: IsometricRenderer,
             hw,
             hh,
             cell.path,
-            cell.terrain === 'water',
+            isWaterLikeTerrain(cell.terrain),
             isNightLike,
             cam.zoom
           );

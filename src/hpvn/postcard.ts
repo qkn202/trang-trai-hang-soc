@@ -1,5 +1,6 @@
 // HPVN: the drawing half of upstream's src/ui/hpvnBridge.ts (postcard + Floo text); its postMessage protocol is
 // replaced by src/hpvn/bridge.ts, which sends the picture to Floo (`farm-share`).
+import { ZONES } from '../data/zones';
 import { prepareGpuCanvasForCapture } from './bridge';
 import { canvasSpritesReady, fillTextRaw, measureTextRaw } from './emoji';
 
@@ -60,7 +61,7 @@ export function formatFlooShareMessage(ctx: FlooShareContext = {}): string {
       : '';
 
   // HPVN: no emoji in the template; the names stay exactly as the member wrote them
-  return `[${parkName}${playerPart} · Cấp ${level}${housePart}${titlePart}]${weatherPart} — ${zones}/10 vùng mở khóa, ${buildings} công trình & ${stars} Sao Phép Thuật!`;
+  return `[${parkName}${playerPart} · Cấp ${level}${housePart}${titlePart}]${weatherPart} — ${zones}/${ZONES.length} vùng mở khóa, ${buildings} công trình & ${stars} Sao Phép Thuật!`;
 }
 
 
@@ -262,7 +263,7 @@ export function renderValleyPostcardCanvas(
   const titleSuffix = meta.keeperTitle ? ` · ${meta.keeperTitle}` : '';
   fillTextRaw(ctx, playerName, px + 14, py + 42);
   ctx.fillText(
-    ` · Nhà ${house}${titleSuffix} · ${zones}/10 vùng · ${buildings} công trình · ${stars} 🌟`,
+    ` · Nhà ${house}${titleSuffix} · ${zones}/${ZONES.length} vùng · ${buildings} công trình · ${stars} 🌟`,
     px + 14 + measureTextRaw(ctx, playerName),
     py + 42
   );

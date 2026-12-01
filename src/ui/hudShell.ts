@@ -316,7 +316,7 @@ export function shellMountDOM(hud: GameHUD): void {
               <span class="hg-menu-label">Hồ Sơ &amp; BXH</span>
               <span id="badgeCardCount" class="badge-dot hidden">!</span>
             </button>
-            <button id="btnOpenWorldMap" type="button" class="hg-menu-node" title="Đại Bản Đồ 10 Vùng Đất &amp; Lộ Trình 7.777 Cấp">
+            <button id="btnOpenWorldMap" type="button" class="hg-menu-node" title="Đại Bản Đồ 12 Vùng Đất (Gồm Hồ Sen &amp; Vịnh Biển) &amp; Lộ Trình 7.777 Cấp">
               <span class="hg-menu-medal" aria-hidden="true"><img src="/game/trang-trai-hang-soc/sprites/ui_icon_world_map.webp" alt="" class="hg-menu-node-img" /></span>
               <span class="hg-menu-label">Bản Đồ</span>
             </button>

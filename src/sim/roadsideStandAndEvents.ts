@@ -565,7 +565,7 @@ export function spawnFieldMicroEvent(
     for (let y = 16; y <= 28; y++) {
       for (let x = 14; x <= 24; x++) {
         const c = sim.grid[y]?.[x];
-        if (c && unlockedSet.has(c.zoneId) && c.terrain !== 'water' && !c.buildingUid) {
+        if (c && unlockedSet.has(c.zoneId) && c.terrain !== 'water' && c.terrain !== 'sea' && !c.buildingUid) {
           gx = x + 0.5;
           gy = y + 0.5;
           break;

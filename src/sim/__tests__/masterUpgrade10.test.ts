@@ -67,11 +67,11 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
     mockLocalStorage.clear();
   });
 
-  describe('Đợt 1 — 458 Sprite Plinth-Free & Thung Lũng Sống Động (10 Dân Làng Đi Dạo 4-Frame + 8 Đại Công Trình Hogwarts + Bộ Sưu Tập Giáng Sinh 2-Pose + 68 Frame Bước Đi Thú)', () => {
-    it('đăng ký đúng 458 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 10 cư dân 4-frame, 8 đại công trình Hogwarts & toàn bộ thú có chuỗi bước đi 4-frame', () => {
-      expect(SPRITE_KEYS.length).toBe(458);
+  describe('Đợt 1 — 478 Sprite Plinth-Free & Thung Lũng Sống Động (10 Dân Làng Đi Dạo 4-Frame + 8 Đại Công Trình Hogwarts + 20 Sprite Hồ/Biển/Grow a Garden/Harvest Moon)', () => {
+    it('đăng ký đúng 478 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 10 cư dân 4-frame, 8 đại công trình Hogwarts & 20 sprite biển/hồ mới', () => {
+      expect(SPRITE_KEYS.length).toBe(478);
       const unique = new Set(SPRITE_KEYS);
-      expect(unique.size).toBe(458);
+      expect(unique.size).toBe(478);
 
       for (const requiredKey of [
         'prop_windmill_sails',
@@ -293,12 +293,12 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
       expect(celebration?.feastPoints).toBe(25);
     });
 
-    it('cấu trúc đủ 84 Nhiệm Vụ Cốt Truyện trải đều qua 14 Chương (Chương 1 -> Chương 14 tới Cấp 7.777)', () => {
-      expect(STORY_QUESTS.length).toBe(84);
+    it('cấu trúc đủ 120 Nhiệm Vụ Cốt Truyện trải đều qua 20 Chương (Chương 1 -> Chương 20 tới Cấp 7.777)', () => {
+      expect(STORY_QUESTS.length).toBe(120);
       const ids = new Set(STORY_QUESTS.map((q) => q.id));
-      expect(ids.size).toBe(84);
+      expect(ids.size).toBe(120);
 
-      for (let ch = 1; ch <= 14; ch++) {
+      for (let ch = 1; ch <= 20; ch++) {
         expect(STORY_CHAPTER_TITLES_VI[ch]).toBeTruthy();
         const inChapter = STORY_QUESTS.filter((q) => q.chapter === ch);
         expect(inChapter.length).toBe(6);

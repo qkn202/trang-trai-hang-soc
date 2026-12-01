@@ -113,7 +113,7 @@ describe('Track B — SoA WorldRenderSnapshot, Offline Hitmasks, Spine Range Sli
       );
       const revInitial = collector.terrainRevision;
       expect(revInitial).toBeGreaterThan(0);
-      expect(collector.terrainCount + collector.waterCount).toBe(72 * 72);
+      expect(collector.terrainCount + collector.waterCount).toBe(88 * 88);
       expect(collector.waterCount).toBeGreaterThan(0);
       expect(collector.sceneCount).toBeGreaterThan(0);
       expect(collector.sceneSpriteIds).toBeInstanceOf(Uint16Array);

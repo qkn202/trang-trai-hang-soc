@@ -1,4 +1,4 @@
-export type TerrainType = 'grass' | 'snow' | 'stone' | 'forest' | 'water' | 'volcanic';
+export type TerrainType = 'grass' | 'snow' | 'stone' | 'forest' | 'water' | 'volcanic' | 'sand' | 'sea';
 
 export type PathType = 'none' | 'cobble' | 'snow_brick' | 'queue_gold' | 'wood_pier';
 
@@ -10,6 +10,8 @@ import type { DailyProphetEditionState } from '../sim/dailyProphetEngine';
 import type { HogwartsExpressState } from '../sim/hogwartsExpressEngine';
 import type { DobbyHelperState } from '../sim/dobbyHelperEngine';
 import type { RiverFishingState } from '../sim/riverFishingEngine';
+import type { CropEnvMutationId, CropGrowthVariant, GrowGardenState } from '../sim/growGardenEngine';
+import type { HarvestMoonState } from '../sim/harvestMoonEngine';
 
 export type ZoneId =
   | 'ga_hogsmeade'
@@ -21,7 +23,9 @@ export type ZoneId =
   | 'ham_gringotts'
   | 'san_quidditch'
   | 'thung_lung_rong'
-  | 'lau_dai_hogwarts';
+  | 'lau_dai_hogwarts'
+  | 'ho_sen_ngoc'
+  | 'vinh_bien_cornish';
 
 export type BuildingCategory =
   | 'path'
@@ -130,7 +134,13 @@ export type FarmCropId =
   | 'vn_dalat_frost_strawberry'
   | 'vn_noel_golden_kumquat'
   | 'vn_highland_coffee_berry'
-  | 'vn_winter_sweet_potato';
+  | 'vn_winter_sweet_potato'
+  | 'giant_beanstalk'
+  | 'jade_lotus'
+  | 'golden_coconut'
+  | 'coral_pineapple'
+  | 'moon_kelp'
+  | 'starfall_blossom';
 
 export type YuleCollectionId =
   | 'burrow'
@@ -172,7 +182,13 @@ export type FarmGoodId =
   | 'vn_grilled_corn_sweetpotato'
   | 'vn_banh_mi_ginger_soymilk'
   | 'vn_pandan_berry_yule_log'
-  | 'vn_ginger_sweet_rice_balls';
+  | 'vn_ginger_sweet_rice_balls'
+  | 'lotus_honey_tea'
+  | 'beach_coconut_drink'
+  | 'butter_garlic_lobster'
+  | 'pearl_scallop_soup'
+  | 'coral_pineapple_tart'
+  | 'sea_pearl_elixir';
 
 export type PastureAnimalId =
   | 'burrow_hen'
@@ -568,6 +584,13 @@ export interface PlacedBuilding {
   cropRotatedBonus?: boolean; // Mùa Vụ Vàng Luân Canh (+100% sản lượng khi đổi họ cây trồng)
   soilTier?: SoilFertilityTier; // Bậc đất màu mỡ vĩnh viễn của thửa ruộng (I..V)
   cropCompostBoost?: boolean; // Đã bón Phân Ủ Thảo Dược ở vụ hiện tại (+2 sản lượng & xoá mỏi đất)
+  // V11 Grow a Garden on-plot mutations, weight & multi-harvest state
+  cropVariant?: CropGrowthVariant;
+  cropMutations?: CropEnvMutationId[];
+  cropWeightKg?: number;
+  cropBatchIndex?: number; // 0..maxBatches-1 cho cây đa thu hoạch
+  cropFavoriteLock?: boolean; // Khóa yêu thích tránh gặt nhầm để nuôi thêm đột biến
+  cropGeneBoost?: boolean; // Hạt ép từ Máy Ép Hạt Giống Harvest Moon (+15% cân nặng)
   pastureAnimalId?: PastureAnimalId | null;
   pastureStockedAt?: number;
   pastureReadyAt?: number;
@@ -780,7 +803,15 @@ export type QuestObjectiveType =
   | 'craft_workshop'
   | 'fulfill_owl_order'
   | 'sell_farm_trade'
-  | 'load_river_boat';
+  | 'load_river_boat'
+  | 'catch_fish'
+  | 'harvest_mutation'
+  | 'harvest_giant'
+  | 'mine_ore'
+  | 'upgrade_tool'
+  | 'win_contest'
+  | 'ship_goods'
+  | 'goddess_offering';
 
 export type MinigameTrialKind = 'match3' | 'sudoku' | 'caro' | 'chess' | 'blocks' | 'jigsaw';
 
@@ -1895,8 +1926,12 @@ export interface GameState {
   hogwartsExpress?: HogwartsExpressState;
   /** Trợ lý Gia Tinh Dobby tự động tưới ruộng, chăm chuồng & gom nông sản 6–12 giờ. */
   dobbyHelper?: DobbyHelperState;
-  /** Bến Câu Cá Sông Ottery: mồi phép, phiên câu & Bách Khoa 8 loài cá phép. */
+  /** Bến Câu Cá 3 Thủy Vực (Ao – Hồ Sen – Biển Cornish), Lồng Tôm Hùm & Nhặt Vỏ Sò. */
   riverFishing?: RiverFishingState;
+  /** Grow a Garden: Đột biến 2 kênh, cân nặng kg, Tủ Nông Sản Quý, Sạp Hạt & Tiệm Dụng Cụ 5 phút. */
+  growGarden?: GrowGardenState;
+  /** Harvest Moon: Lò Rèn 4 Nông Cụ 6 Bậc, Hầm Mỏ 2 Tầng, Suối Nước Nóng, Máy Ép Hạt, Thùng Xuất Hàng & Hội Thi. */
+  harvestMoon?: HarvestMoonState;
   seasonalFestivalState?: SeasonalFestivalProgressState;
   almanacState?: CollectionAlmanacState;
   staffPatrolZones: Record<string, ZoneId | 'all'>;

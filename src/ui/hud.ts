@@ -314,7 +314,7 @@ export class GameHUD {
   public lastInspectedKey = '';
   public displayedSickle = -1;
   public galleonRollRaf = 0;
-  public activeWorkshopTab: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy' = 'barn';
+  public activeWorkshopTab: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy' | 'garden' | 'mine' = 'barn';
   public activeFeastTab: 'feast' | 'fair' = 'feast';
   public selectedStandItemId: FarmItemId = 'ottery_wheat';
   public selectedStandPriceTier: 'bargain' | 'fair' | 'premium' = 'fair';
@@ -718,7 +718,7 @@ export class GameHUD {
 
   public syncHudFocusVisibility(): void { return headerSyncHudFocusVisibility(this); }
 
-  public openWorkshopDialog(tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy'): void {
+  public openWorkshopDialog(tab?: 'barn' | 'stand' | 'market' | 'brew' | 'cargo' | 'synergy' | 'garden' | 'mine'): void {
     void ensureModalCss('workshop');
     return farmUiOpenWorkshopDialog(this, tab);
   }
@@ -1115,9 +1115,13 @@ export class GameHUD {
     openDobbyHelperModal(this, this.root.querySelector('#dobbyHelperDialog') as HTMLDialogElement | null);
   }
 
-  public openRiverFishingDialog(): void {
+  public openRiverFishingDialog(biome?: 'river_pond' | 'lotus_lake' | 'cornish_sea'): void {
     void ensureModalCss('megaSystems');
-    openRiverFishingModal(this, this.root.querySelector('#riverFishingDialog') as HTMLDialogElement | null);
+    openRiverFishingModal(
+      this,
+      this.root.querySelector('#riverFishingDialog') as HTMLDialogElement | null,
+      biome
+    );
   }
 
   public renderHouseCupIntroDialog(): void { return questsUiRenderHouseCupIntroDialog(this); }

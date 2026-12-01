@@ -423,6 +423,8 @@ export const TERRAIN_PALETTE: Record<TerrainType, { day: string; night: string; 
   forest: { day: '#4c9439', night: '#1f3d32', border: 'rgba(34, 72, 42, 0.26)' },
   water: { day: '#2db7cc', night: '#124668', border: 'rgba(176, 240, 252, 0.32)' },
   volcanic: { day: '#886e74', night: '#33263a', border: 'rgba(249, 145, 62, 0.28)' },
+  sand: { day: '#ebd297', night: '#736451', border: 'rgba(196, 156, 86, 0.26)' },
+  sea: { day: '#1089b8', night: '#092e4d', border: 'rgba(165, 243, 252, 0.36)' },
 };
 
 export interface LockedSceneryProp {

@@ -1,10 +1,55 @@
 import { FARM_CROPS, getFarmItemMeta } from '../data/catalog';
 import type { FarmCropId, GameState, RawIngredientId } from '../types/game';
+import { grantPowerBerry } from './harvestMoonEngine';
 import type { ParkSimulation } from './simulation';
 
 export type FishingBaitId = 'wheat_bait' | 'herbal_bait' | 'starlight_bait';
 
+export type FishingBiomeId = 'river_pond' | 'lotus_lake' | 'cornish_sea';
+
+export interface FishingBiomeDef {
+  id: FishingBiomeId;
+  nameVi: string;
+  subtitleVi: string;
+  unlockLevel: number;
+  requiredZoneId?: 'ho_sen_ngoc' | 'vinh_bien_cornish';
+  iconSrc: string;
+}
+
+export const FISHING_BIOMES: Record<FishingBiomeId, FishingBiomeDef> = {
+  river_pond: {
+    id: 'river_pond',
+    nameVi: 'Ao Làng & Sông Ottery',
+    subtitleVi: 'Dòng sông lau sậy & ao ếch hiền hòa quanh Hang Sóc (8 loài nước ngọt)',
+    unlockLevel: 1,
+    iconSrc: '/game/trang-trai-hang-soc/sprites/prop_lotus_lily_cluster.webp',
+  },
+  lotus_lake: {
+    id: 'lotus_lake',
+    nameVi: 'Hồ Sen Ngọc & Đầm Cá Koi',
+    subtitleVi: 'Đầm nước sâu nở rộ sen hồng phía Đông — quê hương Cá Koi Hoàng Kim & Rùa Mai Ngọc (8 loài hồ sâu)',
+    unlockLevel: 12,
+    requiredZoneId: 'ho_sen_ngoc',
+    iconSrc: '/game/trang-trai-hang-soc/sprites/hp_lotus_koi_pavilion.webp',
+  },
+  cornish_sea: {
+    id: 'cornish_sea',
+    nameVi: 'Vịnh Biển Đại Dương Cornish',
+    subtitleVi: 'Sóng xanh đại dương & cầu cảng Hải Đăng — săn Tôm Hùm Vua, Bạch Tuộc & Cá Voi Ánh Trăng (8 loài biển)',
+    unlockLevel: 25,
+    requiredZoneId: 'vinh_bien_cornish',
+    iconSrc: '/game/trang-trai-hang-soc/sprites/hp_seaside_harbor_pier.webp',
+  },
+};
+
+export const FISHING_BIOME_ORDER: readonly FishingBiomeId[] = [
+  'river_pond',
+  'lotus_lake',
+  'cornish_sea',
+];
+
 export type RiverFishSpeciesId =
+  // 1. Ao Làng & Sông Ottery (8 loài)
   | 'plimpy_glossy'
   | 'ottery_gold_carp'
   | 'baby_giant_squid'
@@ -12,7 +57,25 @@ export type RiverFishSpeciesId =
   | 'grindylow_pearl'
   | 'mist_silver_eel'
   | 'fire_crab_shell'
-  | 'kelpie_scale';
+  | 'kelpie_scale'
+  // 2. Hồ Sen Ngọc & Đầm Cá Koi (8 loài)
+  | 'golden_koi_emperor'
+  | 'jade_lotus_frog'
+  | 'silver_arowana'
+  | 'jade_shell_turtle'
+  | 'thunder_lake_eel'
+  | 'moon_mirror_carp'
+  | 'sapphire_crayfish'
+  | 'black_lake_nautilus'
+  // 3. Vịnh Biển Đại Dương Cornish (8 loài)
+  | 'royal_blue_lobster'
+  | 'yellowfin_cornish_tuna'
+  | 'pearl_queen_scallop'
+  | 'crimson_sea_starfish'
+  | 'giant_reef_octopus'
+  | 'celestial_manta_ray'
+  | 'magic_seahorse_king'
+  | 'moonlight_baby_whale';
 
 export type RiverFishRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
@@ -31,6 +94,7 @@ export interface FishingBaitRecipe {
 
 export interface RiverFishSpeciesDef {
   id: RiverFishSpeciesId;
+  biome?: FishingBiomeId;
   nameVi: string;
   rarity: RiverFishRarity;
   rarityLabelVi: string;
@@ -55,8 +119,25 @@ export interface FishingAlmanacEntry {
   lastCaughtAt: number;
 }
 
+export interface CrabPotSlot {
+  slotIndex: number;
+  baitId: FishingBaitId | null;
+  deployedAtMs: number;
+  readyAtMs: number;
+}
+
+export interface BeachcombSpot {
+  id: string;
+  gx: number;
+  gy: number;
+  kind: 'conch_shell' | 'coral_starfish' | 'message_bottle' | 'sea_pearl';
+  labelVi: string;
+  collected: boolean;
+}
+
 export interface RiverFishingSession {
   phase: 'casting' | 'nibbling';
+  biome?: FishingBiomeId;
   baitId: FishingBaitId;
   castAtMs: number;
   nibbleAtMs: number;
@@ -71,6 +152,7 @@ export interface RiverFishingSession {
 export interface RiverCatchRecordSummary {
   success: boolean;
   perfect: boolean;
+  biome?: FishingBiomeId;
   speciesId: RiverFishSpeciesId;
   speciesNameVi: string;
   rarity: RiverFishRarity;
@@ -84,12 +166,20 @@ export interface RiverCatchRecordSummary {
 }
 
 export interface RiverFishingState {
+  activeBiome?: FishingBiomeId;
   baits: Record<FishingBaitId, number>;
   almanac: Partial<Record<RiverFishSpeciesId, FishingAlmanacEntry>>;
-  claimedAlmanacMilestones: number[]; // [4, 8]
+  claimedAlmanacMilestones: number[]; // [4, 8, 16, 24]
   totalCasts: number;
   totalCatches: number;
   perfectCatches: number;
+  seaCatches?: number;
+  lakeCatches?: number;
+  crabPots?: CrabPotSlot[];
+  crabPotsCollected?: number;
+  beachcombDayKey?: string;
+  beachcombSpots?: BeachcombSpot[];
+  beachcombsCollected?: number;
   activeSession: RiverFishingSession | null;
   lastCatch: RiverCatchRecordSummary | null;
 }
@@ -288,14 +378,308 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     loreVi: 'Chiếc vảy lục bảo huyền thoại của thủy mã Kelpie ẩn mình giữa sương sớm sông Ottery!',
     baitWeights: { wheat_bait: 0, herbal_bait: 1, starlight_bait: 10 },
   },
+  // ==================== 2. HỒ SEN NGỌC & ĐẦM CÁ KOI (8 LOÀI HỒ SÂU) ====================
+  {
+    id: 'golden_koi_emperor',
+    biome: 'lotus_lake',
+    nameVi: 'Cá Chép Koi Hoàng Kim',
+    rarity: 'common',
+    rarityLabelVi: 'Thường',
+    iconSrc: `${SPRITE_BASE}m3_gem_topaz.webp`,
+    minWeightKg: 1.4,
+    maxWeightKg: 6.2,
+    rewardSickle: 42,
+    rewardXp: 24,
+    rewardFeastPoints: 10,
+    sweetZoneWidth: 30,
+    barSpeedPerSec: 68,
+    loreVi: 'Chú cá chép Koi vảy vàng ánh ngọc lượn quanh trụ gỗ Thủy Tạ Hồ Sen.',
+    baitWeights: { wheat_bait: 30, herbal_bait: 18, starlight_bait: 8 },
+  },
+  {
+    id: 'jade_lotus_frog',
+    biome: 'lotus_lake',
+    nameVi: 'Ếch Sen Ngọc Bích',
+    rarity: 'common',
+    rarityLabelVi: 'Thường',
+    iconSrc: `${SPRITE_BASE}prop_lotus_lily_cluster.webp`,
+    minWeightKg: 0.3,
+    maxWeightKg: 1.5,
+    rewardSickle: 38,
+    rewardXp: 22,
+    rewardFeastPoints: 9,
+    sweetZoneWidth: 32,
+    barSpeedPerSec: 66,
+    loreVi: 'Chú ếch xanh ngọc hay đậu trên lá súng hát vang mỗi chiều mưa phớt.',
+    baitWeights: { wheat_bait: 32, herbal_bait: 16, starlight_bait: 6 },
+  },
+  {
+    id: 'silver_arowana',
+    biome: 'lotus_lake',
+    nameVi: 'Cá Rồng Vảy Bạc Hồ Sen',
+    rarity: 'uncommon',
+    rarityLabelVi: 'Khá Hiếm',
+    iconSrc: `${SPRITE_BASE}ui_icon_crop_moon_kelp.webp`,
+    minWeightKg: 2.2,
+    maxWeightKg: 9.8,
+    rewardSickle: 64,
+    rewardXp: 34,
+    rewardFeastPoints: 12,
+    bonusSupply: 'herbal_compost',
+    sweetZoneWidth: 26,
+    barSpeedPerSec: 76,
+    loreVi: 'Thân dài lấp lánh như ánh trăng trên mặt hồ tĩnh lặng — rất quý trong tiệc Hogsmeade.',
+    baitWeights: { wheat_bait: 14, herbal_bait: 24, starlight_bait: 12 },
+  },
+  {
+    id: 'sapphire_crayfish',
+    biome: 'lotus_lake',
+    nameVi: 'Tôm Càng Lam Đầm Súng',
+    rarity: 'uncommon',
+    rarityLabelVi: 'Khá Hiếm',
+    iconSrc: `${SPRITE_BASE}m3_gem_sapphire.webp`,
+    minWeightKg: 0.5,
+    maxWeightKg: 2.4,
+    rewardSickle: 58,
+    rewardXp: 30,
+    rewardFeastPoints: 11,
+    sweetZoneWidth: 28,
+    barSpeedPerSec: 74,
+    loreVi: 'Chú tôm càng màu lam ngọc trốn dưới gốc sen hồng.',
+    baitWeights: { wheat_bait: 18, herbal_bait: 24, starlight_bait: 10 },
+  },
+  {
+    id: 'jade_shell_turtle',
+    biome: 'lotus_lake',
+    nameVi: 'Rùa Mai Ngọc Hồ Tiên',
+    rarity: 'rare',
+    rarityLabelVi: 'Quý Hiếm',
+    iconSrc: `${SPRITE_BASE}res_herb.webp`,
+    minWeightKg: 3.5,
+    maxWeightKg: 14.0,
+    rewardSickle: 92,
+    rewardXp: 46,
+    rewardFeastPoints: 15,
+    bonusSupply: 'morning_dew',
+    sweetZoneWidth: 23,
+    barSpeedPerSec: 84,
+    loreVi: 'Cụ rùa mai phủ rêu ngọc trăm tuổi canh giữ Đảo Sen Giữa Hồ.',
+    baitWeights: { wheat_bait: 4, herbal_bait: 14, starlight_bait: 20 },
+  },
+  {
+    id: 'thunder_lake_eel',
+    biome: 'lotus_lake',
+    nameVi: 'Lươn Lôi Điện Hồ Sâu',
+    rarity: 'rare',
+    rarityLabelVi: 'Quý Hiếm',
+    iconSrc: `${SPRITE_BASE}prop_lightning_rod.webp`,
+    minWeightKg: 1.8,
+    maxWeightKg: 8.6,
+    rewardSickle: 98,
+    rewardXp: 48,
+    rewardFeastPoints: 15,
+    ingredientReward: { id: 'magic_cacao', labelVi: 'Hạt Ca Cao Phép', qty: 1 },
+    sweetZoneWidth: 22,
+    barSpeedPerSec: 88,
+    loreVi: 'Vệt điện xanh xẹt ngang mặt hồ mỗi khi mây giông kéo tới!',
+    baitWeights: { wheat_bait: 2, herbal_bait: 10, starlight_bait: 18 },
+  },
+  {
+    id: 'moon_mirror_carp',
+    biome: 'lotus_lake',
+    nameVi: 'Cá Chép Gương Trăng',
+    rarity: 'epic',
+    rarityLabelVi: 'Sử Thi',
+    iconSrc: `${SPRITE_BASE}ui_icon_crop_jade_lotus.webp`,
+    minWeightKg: 4.0,
+    maxWeightKg: 18.5,
+    rewardSickle: 142,
+    rewardXp: 64,
+    rewardFeastPoints: 18,
+    ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 1 },
+    sweetZoneWidth: 19,
+    barSpeedPerSec: 94,
+    loreVi: 'Vảy cá phản chiếu trọn vẹn vầng trăng tròn giữa Hồ Sen Ngọc.',
+    baitWeights: { wheat_bait: 0, herbal_bait: 4, starlight_bait: 16 },
+  },
+  {
+    id: 'black_lake_nautilus',
+    biome: 'lotus_lake',
+    nameVi: 'Ốc Anh Vũ Cổ Hồ Đen',
+    rarity: 'legendary',
+    rarityLabelVi: 'Huyền Thoại',
+    iconSrc: `${SPRITE_BASE}prop_beach_seashell_cluster.webp`,
+    minWeightKg: 5.5,
+    maxWeightKg: 22.0,
+    rewardSickle: 215,
+    rewardXp: 88,
+    rewardFeastPoints: 24,
+    ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 2 },
+    bonusSupply: 'morning_dew',
+    sweetZoneWidth: 17,
+    barSpeedPerSec: 100,
+    loreVi: 'Sinh vật cổ đại vỏ xoắn xà cừ tỏa ánh lục bảo sâu dưới đáy Hồ Sen!',
+    baitWeights: { wheat_bait: 0, herbal_bait: 1, starlight_bait: 10 },
+  },
+  // ==================== 3. VỊNH BIỂN ĐẠI DƯƠNG CORNISH (8 LOÀI HẢI SẢN BIỂN SÂU) ====================
+  {
+    id: 'royal_blue_lobster',
+    biome: 'cornish_sea',
+    nameVi: 'Tôm Hùm Xanh Vịnh Cornish',
+    rarity: 'common',
+    rarityLabelVi: 'Thường',
+    iconSrc: `${SPRITE_BASE}ui_icon_seafood_lobster.webp`,
+    minWeightKg: 1.2,
+    maxWeightKg: 5.4,
+    rewardSickle: 56,
+    rewardXp: 32,
+    rewardFeastPoints: 12,
+    sweetZoneWidth: 28,
+    barSpeedPerSec: 72,
+    loreVi: 'Đặc sản trứ danh của ngư dân Vịnh Cornish — nướng bơ tỏi thơm nức cả bãi cát!',
+    baitWeights: { wheat_bait: 30, herbal_bait: 20, starlight_bait: 8 },
+  },
+  {
+    id: 'crimson_sea_starfish',
+    biome: 'cornish_sea',
+    nameVi: 'Sao Biển San Hô Rực Đỏ',
+    rarity: 'common',
+    rarityLabelVi: 'Thường',
+    iconSrc: `${SPRITE_BASE}prop_beach_seashell_cluster.webp`,
+    minWeightKg: 0.4,
+    maxWeightKg: 2.2,
+    rewardSickle: 48,
+    rewardXp: 28,
+    rewardFeastPoints: 11,
+    sweetZoneWidth: 30,
+    barSpeedPerSec: 70,
+    loreVi: 'Ngôi sao năm cánh màu san hô bám quanh cột gỗ Cầu Cảng Cornish.',
+    baitWeights: { wheat_bait: 32, herbal_bait: 18, starlight_bait: 6 },
+  },
+  {
+    id: 'yellowfin_cornish_tuna',
+    biome: 'cornish_sea',
+    nameVi: 'Cá Ngừ Vây Vàng Đại Dương',
+    rarity: 'uncommon',
+    rarityLabelVi: 'Khá Hiếm',
+    iconSrc: `${SPRITE_BASE}m3_gem_topaz.webp`,
+    minWeightKg: 6.0,
+    maxWeightKg: 34.0,
+    rewardSickle: 86,
+    rewardXp: 44,
+    rewardFeastPoints: 14,
+    sweetZoneWidth: 25,
+    barSpeedPerSec: 82,
+    loreVi: 'Tay bơi siêu tốc ngoài khơi Hải Đăng Cornish — giật cần cực đã tay!',
+    baitWeights: { wheat_bait: 14, herbal_bait: 24, starlight_bait: 12 },
+  },
+  {
+    id: 'pearl_queen_scallop',
+    biome: 'cornish_sea',
+    nameVi: 'Sò Điệp Ngọc Trai Hoàng Hậu',
+    rarity: 'uncommon',
+    rarityLabelVi: 'Khá Hiếm',
+    iconSrc: `${SPRITE_BASE}ui_icon_crop_moon_kelp.webp`,
+    minWeightKg: 0.8,
+    maxWeightKg: 3.6,
+    rewardSickle: 82,
+    rewardXp: 42,
+    rewardFeastPoints: 14,
+    bonusSupply: 'morning_dew',
+    sweetZoneWidth: 26,
+    barSpeedPerSec: 78,
+    loreVi: 'Mở vỏ sò là ánh ngọc trai hồng lung linh — nguyên liệu hầm Súp Sò Điệp thượng hạng.',
+    baitWeights: { wheat_bait: 16, herbal_bait: 24, starlight_bait: 12 },
+  },
+  {
+    id: 'giant_reef_octopus',
+    biome: 'cornish_sea',
+    nameVi: 'Bạch Tuộc Rạn San Hô Khổng Lồ',
+    rarity: 'rare',
+    rarityLabelVi: 'Quý Hiếm',
+    iconSrc: `${SPRITE_BASE}m3_gem_ruby.webp`,
+    minWeightKg: 8.0,
+    maxWeightKg: 42.0,
+    rewardSickle: 128,
+    rewardXp: 58,
+    rewardFeastPoints: 18,
+    ingredientReward: { id: 'magic_cacao', labelVi: 'Hạt Ca Cao Phép', qty: 1 },
+    sweetZoneWidth: 22,
+    barSpeedPerSec: 90,
+    loreVi: 'Bạch tuộc thông minh thích sưu tầm đồng xu rơi dưới gầm thuyền buồm Cornish.',
+    baitWeights: { wheat_bait: 3, herbal_bait: 14, starlight_bait: 20 },
+  },
+  {
+    id: 'magic_seahorse_king',
+    biome: 'cornish_sea',
+    nameVi: 'Hải Mã Hoàng Gia Phép Thuật',
+    rarity: 'rare',
+    rarityLabelVi: 'Quý Hiếm',
+    iconSrc: `${SPRITE_BASE}m3_gem_sapphire.webp`,
+    minWeightKg: 1.5,
+    maxWeightKg: 6.8,
+    rewardSickle: 136,
+    rewardXp: 62,
+    rewardFeastPoints: 18,
+    bonusSupply: 'morning_dew',
+    sweetZoneWidth: 21,
+    barSpeedPerSec: 92,
+    loreVi: 'Vua Hải Mã bờm ánh lam lướt giữa sóng bạc bên chân Ngọn Hải Đăng.',
+    baitWeights: { wheat_bait: 2, herbal_bait: 10, starlight_bait: 18 },
+  },
+  {
+    id: 'celestial_manta_ray',
+    biome: 'cornish_sea',
+    nameVi: 'Cá Đuối Tinh Tú Đại Dương',
+    rarity: 'epic',
+    rarityLabelVi: 'Sử Thi',
+    iconSrc: `${SPRITE_BASE}ui_icon_crop_starfall_blossom.webp`,
+    minWeightKg: 15.0,
+    maxWeightKg: 68.0,
+    rewardSickle: 195,
+    rewardXp: 82,
+    rewardFeastPoints: 22,
+    ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 2 },
+    sweetZoneWidth: 18,
+    barSpeedPerSec: 98,
+    loreVi: 'Đôi cánh rộng phủ chấm sao phát sáng lướt êm như bay giữa đêm biển Cornish.',
+    baitWeights: { wheat_bait: 0, herbal_bait: 4, starlight_bait: 16 },
+  },
+  {
+    id: 'moonlight_baby_whale',
+    biome: 'cornish_sea',
+    nameVi: 'Cá Voi Con Ánh Trăng Huyền Thoại',
+    rarity: 'legendary',
+    rarityLabelVi: 'Huyền Thoại',
+    iconSrc: `${SPRITE_BASE}m3_icon_star.webp`,
+    minWeightKg: 28.0,
+    maxWeightKg: 99.0,
+    rewardSickle: 285,
+    rewardXp: 118,
+    rewardFeastPoints: 30,
+    ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 3 },
+    bonusSupply: 'morning_dew',
+    sweetZoneWidth: 16,
+    barSpeedPerSec: 104,
+    loreVi: 'Chú cá voi con hiền hậu nổi lên phun cầu vồng chào Ngọn Hải Đăng Cornish — báu vật tối thượng của biển cả!',
+    baitWeights: { wheat_bait: 0, herbal_bait: 1, starlight_bait: 10 },
+  },
 ];
+
+export function getFishBiome(sp: RiverFishSpeciesDef): FishingBiomeId {
+  return sp.biome ?? 'river_pond';
+}
+
+export function getSpeciesForBiome(biome: FishingBiomeId): RiverFishSpeciesDef[] {
+  return RIVER_FISH_SPECIES.filter((s) => getFishBiome(s) === biome);
+}
 
 export const RIVER_FISH_BY_ID: Record<RiverFishSpeciesId, RiverFishSpeciesDef> = Object.fromEntries(
   RIVER_FISH_SPECIES.map((s) => [s.id, s])
 ) as Record<RiverFishSpeciesId, RiverFishSpeciesDef>;
 
 export interface FishingAlmanacMilestoneDef {
-  speciesTarget: 4 | 8;
+  speciesTarget: 4 | 8 | 16 | 24;
   titleVi: string;
   rewardSickle: number;
   rewardStars: number;
@@ -307,7 +691,7 @@ export interface FishingAlmanacMilestoneDef {
 export const FISHING_ALMANAC_MILESTONES: readonly FishingAlmanacMilestoneDef[] = [
   {
     speciesTarget: 4,
-    titleVi: 'Mốc 4/8 Loài Sông Ottery',
+    titleVi: 'Mốc 4/24 Loài Ao & Sông Ottery',
     rewardSickle: 150,
     rewardStars: 1,
     rewardMorningDew: 2,
@@ -315,11 +699,28 @@ export const FISHING_ALMANAC_MILESTONES: readonly FishingAlmanacMilestoneDef[] =
   },
   {
     speciesTarget: 8,
-    titleVi: 'Trọn Bộ 8/8 Tuyển Tập Bến Sông',
+    titleVi: 'Mốc 8/24 Bậc Thầy Bến Sông',
     rewardSickle: 350,
     rewardStars: 2,
     rewardTimeSand: 3,
     rewardLabelVi: '+350 Sickle · +2 Sao · +3 Cát Thời Gian',
+  },
+  {
+    speciesTarget: 16,
+    titleVi: 'Mốc 16/24 Thuyền Trưởng Hồ Sen & Biển',
+    rewardSickle: 750,
+    rewardStars: 4,
+    rewardMorningDew: 4,
+    rewardTimeSand: 4,
+    rewardLabelVi: '+750 Sickle · +4 Sao · +4 Sương Mai · +4 Cát',
+  },
+  {
+    speciesTarget: 24,
+    titleVi: 'Trọn Bộ 24/24 Đại Tuyển Tập Ao – Hồ – Biển',
+    rewardSickle: 1600,
+    rewardStars: 8,
+    rewardTimeSand: 8,
+    rewardLabelVi: '+1.600 Sickle · +8 Sao · +8 Cát Thời Gian',
   },
 ];
 
@@ -336,6 +737,7 @@ function resolveState(stateOrSim: ParkSimulation | GameState): GameStateWithRive
 
 export function createInitialRiverFishingState(): RiverFishingState {
   return {
+    activeBiome: 'river_pond',
     baits: {
       wheat_bait: 2,
       herbal_bait: 0,
@@ -346,6 +748,18 @@ export function createInitialRiverFishingState(): RiverFishingState {
     totalCasts: 0,
     totalCatches: 0,
     perfectCatches: 0,
+    seaCatches: 0,
+    lakeCatches: 0,
+    crabPots: Array.from({ length: 6 }, (_, i) => ({
+      slotIndex: i,
+      baitId: null,
+      deployedAtMs: 0,
+      readyAtMs: 0,
+    })),
+    crabPotsCollected: 0,
+    beachcombDayKey: '',
+    beachcombSpots: [],
+    beachcombsCollected: 0,
     activeSession: null,
     lastCatch: null,
   };
@@ -379,16 +793,58 @@ export function sanitizeRiverFishingState(
   }
 
   const claimed = Array.isArray(raw.claimedAlmanacMilestones)
-    ? raw.claimedAlmanacMilestones.filter((n): n is number => n === 4 || n === 8)
+    ? raw.claimedAlmanacMilestones.filter((n): n is number => n === 4 || n === 8 || n === 16 || n === 24)
+    : [];
+
+  const activeBiome: FishingBiomeId =
+    raw.activeBiome === 'lotus_lake' || raw.activeBiome === 'cornish_sea' ? raw.activeBiome : 'river_pond';
+
+  const crabPots: CrabPotSlot[] = Array.from({ length: 6 }, (_, i) => {
+    const src = Array.isArray(raw.crabPots) ? raw.crabPots[i] : undefined;
+    const validBait: FishingBaitId | null =
+      src?.baitId === 'wheat_bait' || src?.baitId === 'herbal_bait' || src?.baitId === 'starlight_bait'
+        ? src.baitId
+        : null;
+    return {
+      slotIndex: i,
+      baitId: validBait,
+      deployedAtMs: validBait ? Math.max(0, Math.round(Number(src?.deployedAtMs) || 0)) : 0,
+      readyAtMs: validBait ? Math.max(0, Math.round(Number(src?.readyAtMs) || 0)) : 0,
+    };
+  });
+
+  const beachcombSpots: BeachcombSpot[] = Array.isArray(raw.beachcombSpots)
+    ? raw.beachcombSpots
+        .filter((s): s is BeachcombSpot => Boolean(s && typeof s === 'object' && typeof s.id === 'string'))
+        .slice(0, 6)
+        .map((s) => ({
+          id: s.id,
+          gx: Math.max(0, Math.min(87, Math.floor(Number(s.gx) || 12))),
+          gy: Math.max(72, Math.min(76, Math.floor(Number(s.gy) || 73))),
+          kind:
+            s.kind === 'coral_starfish' || s.kind === 'message_bottle' || s.kind === 'sea_pearl'
+              ? s.kind
+              : 'conch_shell',
+          labelVi: String(s.labelVi || 'Vỏ Sò Ngọc').slice(0, 48),
+          collected: Boolean(s.collected),
+        }))
     : [];
 
   return {
+    activeBiome,
     baits,
     almanac,
     claimedAlmanacMilestones: Array.from(new Set(claimed)).sort((a, b) => a - b),
     totalCasts: Math.max(0, Math.min(999_999, Math.floor(Number(raw.totalCasts) || 0))),
     totalCatches: Math.max(0, Math.min(999_999, Math.floor(Number(raw.totalCatches) || 0))),
     perfectCatches: Math.max(0, Math.min(999_999, Math.floor(Number(raw.perfectCatches) || 0))),
+    seaCatches: Math.max(0, Math.min(999_999, Math.floor(Number(raw.seaCatches) || 0))),
+    lakeCatches: Math.max(0, Math.min(999_999, Math.floor(Number(raw.lakeCatches) || 0))),
+    crabPots,
+    crabPotsCollected: Math.max(0, Math.min(999_999, Math.floor(Number(raw.crabPotsCollected) || 0))),
+    beachcombDayKey: typeof raw.beachcombDayKey === 'string' ? raw.beachcombDayKey.slice(0, 20) : '',
+    beachcombSpots,
+    beachcombsCollected: Math.max(0, Math.min(999_999, Math.floor(Number(raw.beachcombsCollected) || 0))),
     activeSession: null, // Always start cleanly idle after reload
     lastCatch: raw.lastCatch && typeof raw.lastCatch === 'object' && raw.lastCatch.speciesId in RIVER_FISH_BY_ID
       ? raw.lastCatch
@@ -427,20 +883,59 @@ export function getFishingAlmanacProgress(stateOrSim: ParkSimulation | GameState
   };
 }
 
-export function rollRiverFishSpecies(baitId: FishingBaitId, seed: number): RiverFishSpeciesDef {
+export function isFishingBiomeUnlocked(
+  stateOrSim: ParkSimulation | GameState,
+  biome: FishingBiomeId
+): boolean {
+  const st = resolveState(stateOrSim);
+  if (st.sandboxMode || biome === 'river_pond') return true;
+  const def = FISHING_BIOMES[biome];
+  if (!def) return false;
+  if (def.requiredZoneId && Array.isArray(st.unlockedZones) && st.unlockedZones.includes(def.requiredZoneId)) {
+    return true;
+  }
+  return (st.level ?? 1) >= def.unlockLevel;
+}
+
+export function setActiveFishingBiome(
+  sim: ParkSimulation,
+  biome: FishingBiomeId
+): { ok: boolean; msg: string } {
+  if (!FISHING_BIOMES[biome]) return { ok: false, msg: 'Thủy vực câu cá không hợp lệ!' };
+  if (!isFishingBiomeUnlocked(sim, biome)) {
+    const def = FISHING_BIOMES[biome];
+    return {
+      ok: false,
+      msg: `Cần đạt Cấp ${def.unlockLevel} hoặc mở khóa vùng ${def.nameVi} để thả câu tại đây!`,
+    };
+  }
+  const rf = ensureRiverFishingState(sim);
+  rf.activeBiome = biome;
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return { ok: true, msg: `Đã chuyển điểm câu sang ${FISHING_BIOMES[biome].nameVi}!` };
+}
+
+export function rollRiverFishSpecies(
+  baitId: FishingBaitId,
+  seed: number,
+  biome: FishingBiomeId = 'river_pond'
+): RiverFishSpeciesDef {
+  const pool = getSpeciesForBiome(biome);
+  const activePool = pool.length > 0 ? pool : RIVER_FISH_SPECIES;
   const h = hashFishingSeed(seed);
   let totalWeight = 0;
-  for (const sp of RIVER_FISH_SPECIES) {
+  for (const sp of activePool) {
     totalWeight += sp.baitWeights[baitId];
   }
   let target = h % Math.max(1, totalWeight);
-  for (const sp of RIVER_FISH_SPECIES) {
+  for (const sp of activePool) {
     const w = sp.baitWeights[baitId];
     if (w <= 0) continue;
     if (target < w) return sp;
     target -= w;
   }
-  return RIVER_FISH_SPECIES[0];
+  return activePool[0];
 }
 
 export function craftFishingBait(
@@ -507,12 +1002,23 @@ export function castFishingLine(
   sim: ParkSimulation,
   baitId: FishingBaitId,
   nowMs = Date.now(),
-  seedOverride?: number
+  seedOverride?: number,
+  biomeOverride?: FishingBiomeId
 ): { ok: boolean; msg: string; session: RiverFishingSession | null } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Bến Sông Ottery nhà bạn để thả câu!', session: null };
   }
   const rf = ensureRiverFishingState(sim);
+  const targetBiome: FishingBiomeId = biomeOverride ?? rf.activeBiome ?? 'river_pond';
+  if (!isFishingBiomeUnlocked(sim, targetBiome)) {
+    const def = FISHING_BIOMES[targetBiome];
+    return {
+      ok: false,
+      msg: `Cần đạt Cấp ${def.unlockLevel} hoặc mở vùng ${def.nameVi} để thả câu!`,
+      session: null,
+    };
+  }
+  rf.activeBiome = targetBiome;
   const recipe = FISHING_BAIT_RECIPES[baitId];
   if (!recipe) {
     return { ok: false, msg: 'Loại mồi không hợp lệ!', session: null };
@@ -520,7 +1026,7 @@ export function castFishingLine(
   if (rf.activeSession) {
     advanceFishingSession(sim, nowMs);
     if (rf.activeSession) {
-      return { ok: false, msg: 'Cần câu đang thả xuống sông — hãy chờ cá cắn câu hoặc kéo lên!', session: rf.activeSession };
+      return { ok: false, msg: 'Cần câu đang thả xuống nước — hãy chờ cá cắn câu hoặc kéo lên!', session: rf.activeSession };
     }
   }
   if (!sim.state.sandboxMode && (rf.baits[baitId] ?? 0) < 1) {
@@ -540,16 +1046,21 @@ export function castFishingLine(
     typeof seedOverride === 'number'
       ? seedOverride >>> 0
       : hashFishingSeed((nowMs & 0xffffffff) ^ (rf.totalCasts * 2654435761));
-  const species = rollRiverFishSpecies(baitId, rollSeed);
+  const species = rollRiverFishSpecies(baitId, rollSeed, targetBiome);
+
+  // Harvest Moon Fishing Rod tier widens sweetZoneWidth (+3 per tier, up to +18 for Blessed Rod!)
+  const rodTierIdx = Math.max(0, Math.min(6, Number((sim.state as { harvestMoon?: { toolTiers?: { fishing_rod?: number } } }).harvestMoon?.toolTiers?.fishing_rod ?? 0)));
+  const effectiveSweetWidth = Math.min(48, species.sweetZoneWidth + rodTierIdx * 3);
 
   const nibbleDelayMs = 2000 + (hashFishingSeed(rollSeed + 7) % 1800); // 2.0s .. 3.8s
   const biteWindowMs = 12_000; // 12s thoải mái kéo cần
-  const maxStart = Math.max(10, 100 - species.sweetZoneWidth - 10);
+  const maxStart = Math.max(10, 100 - effectiveSweetWidth - 10);
   const sweetZoneStart = 10 + (hashFishingSeed(rollSeed + 19) % Math.max(1, maxStart - 10));
-  const sweetZoneEnd = Math.min(94, sweetZoneStart + species.sweetZoneWidth);
+  const sweetZoneEnd = Math.min(94, sweetZoneStart + effectiveSweetWidth);
 
   const session: RiverFishingSession = {
     phase: 'casting',
+    biome: targetBiome,
     baitId,
     castAtMs: nowMs,
     nibbleAtMs: nowMs + nibbleDelayMs,
@@ -568,7 +1079,7 @@ export function castFishingLine(
 
   return {
     ok: true,
-    msg: `Đã thả cần với ${recipe.nameVi} xuống dòng sông Ottery — chú ý phao rung nhé!`,
+    msg: `Đã thả cần với ${recipe.nameVi} tại ${FISHING_BIOMES[targetBiome].nameVi} — chú ý phao rung nhé!`,
     session,
   };
 }
@@ -758,9 +1269,19 @@ export function reelInFishingLine(
   }
 
   const bonusLootVi = bonusParts.length > 0 ? bonusParts.join(' · ') : undefined;
+  const caughtBiome = getFishBiome(species);
+  if (caughtBiome === 'cornish_sea') {
+    rf.seaCatches = (rf.seaCatches ?? 0) + 1;
+    if (rf.seaCatches >= 5) {
+      grantPowerBerry(sim, 'berry_sea_catch');
+    }
+  } else if (caughtBiome === 'lotus_lake') {
+    rf.lakeCatches = (rf.lakeCatches ?? 0) + 1;
+  }
   const record: RiverCatchRecordSummary = {
     success: true,
     perfect,
+    biome: caughtBiome,
     speciesId: species.id,
     speciesNameVi: species.nameVi,
     rarity: species.rarity,
@@ -773,6 +1294,7 @@ export function reelInFishingLine(
     caughtAtMs: nowMs,
   };
   rf.lastCatch = record;
+  sim.recordQuestProgress('catch_fish', caughtBiome, 1);
 
   sim.audio.playHarvestBubble();
   if (isNewSpecies || species.rarity === 'epic' || species.rarity === 'legendary') {
@@ -802,7 +1324,7 @@ export function reelInFishingLine(
 
 export function claimFishingAlmanacMilestone(
   sim: ParkSimulation,
-  speciesTarget: 4 | 8
+  speciesTarget: 4 | 8 | 16 | 24
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Bến Sông Ottery nhà bạn để mở thưởng Tuyển Tập!' };
@@ -818,7 +1340,7 @@ export function claimFishingAlmanacMilestone(
   if (!sim.state.sandboxMode && prog.discoveredCount < speciesTarget) {
     return {
       ok: false,
-      msg: `Cần sưu tầm đủ ${speciesTarget}/${prog.totalSpecies} loài sông Ottery (hiện có ${prog.discoveredCount}/${prog.totalSpecies})!`,
+      msg: `Cần sưu tầm đủ ${speciesTarget}/${prog.totalSpecies} loài thủy sản (hiện có ${prog.discoveredCount}/${prog.totalSpecies})!`,
     };
   }
 
@@ -845,8 +1367,8 @@ export function claimFishingAlmanacMilestone(
   sim.audio.playLevelUp();
   sim.onRewardFly?.('stars', def.rewardStars);
   sim.onRewardFly?.('galleons', def.rewardSickle);
-  if (speciesTarget === 8) {
-    sim.launchFireworksShow(8);
+  if (speciesTarget >= 8) {
+    sim.launchFireworksShow(speciesTarget >= 24 ? 14 : 8);
   }
 
   const msg = `Mở rương ${def.titleVi}: ${def.rewardLabelVi}!`;
@@ -854,4 +1376,192 @@ export function claimFishingAlmanacMilestone(
   sim.saveToStorage();
   sim.onUiChange?.();
   return { ok: true, msg };
+}
+
+// ==================== LỒNG BẮT TÔM HÙM / VẸM NGỌC (CRAB POTS) & NHẶT VỎ SÒ BÃI BIỂN ====================
+export const MAX_CRAB_POTS = 6;
+export const CRAB_POT_DURATION_MS = 30 * 60_000; // 30 phút 1 mẻ lồng tôm
+
+export function ensureCrabPots(sim: ParkSimulation): CrabPotSlot[] {
+  const rf = ensureRiverFishingState(sim);
+  if (!Array.isArray(rf.crabPots) || rf.crabPots.length !== MAX_CRAB_POTS) {
+    rf.crabPots = Array.from({ length: MAX_CRAB_POTS }, (_, i) => ({
+      slotIndex: i,
+      baitId: rf.crabPots?.[i]?.baitId ?? null,
+      deployedAtMs: rf.crabPots?.[i]?.deployedAtMs ?? 0,
+      readyAtMs: rf.crabPots?.[i]?.readyAtMs ?? 0,
+    }));
+  }
+  return rf.crabPots;
+}
+
+export function deployCrabPot(
+  sim: ParkSimulation,
+  slotIndex: number,
+  baitId: FishingBaitId = 'wheat_bait',
+  nowMs = Date.now()
+): { ok: boolean; msg: string } {
+  if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
+    return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để thả Lồng Tôm Hùm!' };
+  }
+  if (!isFishingBiomeUnlocked(sim, 'cornish_sea')) {
+    return { ok: false, msg: 'Mở khóa Vịnh Biển Cornish (Cấp 25) để thả Lồng Bắt Tôm Hùm!' };
+  }
+  const pots = ensureCrabPots(sim);
+  const slot = pots[slotIndex];
+  if (!slot) return { ok: false, msg: 'Ô Lồng Tôm không hợp lệ!' };
+  if (slot.baitId) return { ok: false, msg: `Lồng #${slotIndex + 1} đang ngâm dưới sóng biển!` };
+  const rf = ensureRiverFishingState(sim);
+  if (!sim.state.sandboxMode && (rf.baits[baitId] ?? 0) < 1) {
+    return { ok: false, msg: `Cần 1 ${FISHING_BAIT_RECIPES[baitId].nameVi} để thả vào Lồng Tôm!` };
+  }
+  if (!sim.state.sandboxMode) {
+    rf.baits[baitId] = Math.max(0, rf.baits[baitId] - 1);
+  }
+  const durMs = sim.state.sandboxMode ? 5000 : CRAB_POT_DURATION_MS;
+  slot.baitId = baitId;
+  slot.deployedAtMs = nowMs;
+  slot.readyAtMs = nowMs + durMs;
+  sim.audio.playWaterSplash?.();
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return { ok: true, msg: `Đã thả Lồng Tôm Hùm #${slotIndex + 1} xuống Vịnh Biển Cornish!` };
+}
+
+export function collectCrabPot(
+  sim: ParkSimulation,
+  slotIndex: number,
+  nowMs = Date.now()
+): { ok: boolean; msg: string; rewardSickle?: number; bonusGoodId?: 'butter_garlic_lobster' | 'pearl_scallop_soup' } {
+  if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
+    return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để kéo Lồng Tôm!' };
+  }
+  const pots = ensureCrabPots(sim);
+  const slot = pots[slotIndex];
+  if (!slot || !slot.baitId) return { ok: false, msg: 'Lồng này chưa thả mồi!' };
+  if (nowMs < slot.readyAtMs) {
+    const remMin = Math.max(1, Math.ceil((slot.readyAtMs - nowMs) / 60_000));
+    return { ok: false, msg: `Lồng #${slotIndex + 1} cần thêm ~${remMin} phút để tôm hùm & sò chui vào!` };
+  }
+  const rf = ensureRiverFishingState(sim);
+  const bait = slot.baitId;
+  const roll = hashFishingSeed((nowMs & 0xffffffff) ^ ((slotIndex + 1) * 7919) ^ ((rf.crabPotsCollected ?? 0) * 3571));
+  const tierBonus = bait === 'starlight_bait' ? 1.5 : bait === 'herbal_bait' ? 1.25 : 1.0;
+  const rewardSickle = Math.round((75 + (roll % 55)) * tierBonus);
+  const rewardXp = Math.round(32 * tierBonus);
+
+  slot.baitId = null;
+  slot.deployedAtMs = 0;
+  slot.readyAtMs = 0;
+  rf.crabPotsCollected = (rf.crabPotsCollected ?? 0) + 1;
+
+  sim.state.galleons += rewardSickle;
+  sim.state.finance.harvestRevenue += rewardSickle;
+  sim.addXp(rewardXp);
+
+  let bonusGoodId: 'butter_garlic_lobster' | 'pearl_scallop_soup' | undefined;
+  let bonusText = '';
+  if (roll % 3 === 0) {
+    bonusGoodId = 'butter_garlic_lobster';
+    sim.addFarmItemToBarn('butter_garlic_lobster', 1);
+    bonusText = ' · +1 Tôm Hùm Nướng Bơ Tỏi';
+  } else if (roll % 3 === 1) {
+    bonusGoodId = 'pearl_scallop_soup';
+    sim.addFarmItemToBarn('pearl_scallop_soup', 1);
+    bonusText = ' · +1 Súp Sò Điệp Ngọc';
+  } else {
+    sim.addCropSeeds('moon_kelp', 1);
+    bonusText = ' · +1 hạt Tảo Ánh Trăng';
+  }
+
+  sim.recordQuestProgress('catch_fish', 'cornish_sea', 1);
+  sim.audio.playHarvestBubble();
+  sim.onRewardFly?.('galleons', rewardSickle);
+  const msg = `Kéo Lồng Tôm #${slotIndex + 1} đầy ắp: +${rewardSickle} Sickle · +${rewardXp} XP${bonusText}!`;
+  sim.onToast?.(msg, '🦞');
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return { ok: true, msg, rewardSickle, bonusGoodId };
+}
+
+export function ensureBeachcombSpots(sim: ParkSimulation, nowMs = Date.now()): BeachcombSpot[] {
+  const rf = ensureRiverFishingState(sim);
+  const d = new Date(nowMs + 7 * 3600_000);
+  const dayKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  if (rf.beachcombDayKey === dayKey && Array.isArray(rf.beachcombSpots) && rf.beachcombSpots.length > 0) {
+    return rf.beachcombSpots;
+  }
+  const templates: ReadonlyArray<{
+    kind: BeachcombSpot['kind'];
+    labelVi: string;
+    gx: number;
+    gy: number;
+  }> = [
+    { kind: 'conch_shell', labelVi: 'Vỏ Sò Xà Cừ Ánh Ngọc', gx: 14, gy: 73 },
+    { kind: 'coral_starfish', labelVi: 'Sao Biển San Hô Rực Đỏ', gx: 29, gy: 74 },
+    { kind: 'message_bottle', labelVi: 'Chai Thư Trôi Dạt Biển Xa', gx: 48, gy: 73 },
+    { kind: 'sea_pearl', labelVi: 'Ngọc Trai Vịnh Cornish', gx: 61, gy: 74 },
+  ];
+  const seed = hashFishingSeed(Number(dayKey.replace(/-/g, '')) || 20261201);
+  rf.beachcombDayKey = dayKey;
+  rf.beachcombSpots = templates.map((t, idx) => ({
+    id: `bc_${dayKey}_${idx}`,
+    gx: t.gx + ((seed >> (idx * 3)) % 5) - 2,
+    gy: t.gy,
+    kind: t.kind,
+    labelVi: t.labelVi,
+    collected: false,
+  }));
+  return rf.beachcombSpots;
+}
+
+export function collectBeachcombSpot(
+  sim: ParkSimulation,
+  spotId: string,
+  nowMs = Date.now()
+): { ok: boolean; msg: string; rewardSickle?: number } {
+  if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
+    return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để nhặt vỏ sò!' };
+  }
+  if (!isFishingBiomeUnlocked(sim, 'cornish_sea')) {
+    return { ok: false, msg: 'Mở khóa Vịnh Biển Cornish (Cấp 25) để nhặt vỏ sò trên bãi cát!' };
+  }
+  const spots = ensureBeachcombSpots(sim, nowMs);
+  const spot = spots.find((s) => s.id === spotId);
+  if (!spot) return { ok: false, msg: 'Không tìm thấy báu vật bãi cát!' };
+  if (spot.collected) return { ok: false, msg: 'Bạn đã nhặt báu vật này hôm nay rồi!' };
+
+  spot.collected = true;
+  const rf = ensureRiverFishingState(sim);
+  rf.beachcombsCollected = (rf.beachcombsCollected ?? 0) + 1;
+
+  let rewardSickle = 65;
+  let bonusText = '';
+  if (spot.kind === 'message_bottle') {
+    rewardSickle = 95;
+    sim.addCropSeeds('golden_coconut', 1);
+    bonusText = ' · +1 hạt Dừa Vàng Bãi Biển';
+  } else if (spot.kind === 'sea_pearl') {
+    rewardSickle = 140;
+    sim.addCropSeeds('coral_pineapple', 1);
+    bonusText = ' · +1 hạt Dứa San Hô';
+  } else if (spot.kind === 'coral_starfish') {
+    rewardSickle = 80;
+    sim.state.morningDewPhials = Math.min(99, (sim.state.morningDewPhials ?? 0) + 1);
+    bonusText = ' · +1 Sương Mai';
+  } else {
+    sim.addCropSeeds('jade_lotus', 1);
+    bonusText = ' · +1 hạt Sen Ngọc';
+  }
+
+  sim.state.galleons += rewardSickle;
+  sim.state.finance.harvestRevenue += rewardSickle;
+  sim.addXp(24);
+  sim.audio.playCoinChime?.();
+  sim.onRewardFly?.('galleons', rewardSickle);
+  const msg = `Nhặt được ${spot.labelVi}: +${rewardSickle} Sickle · +24 XP${bonusText}!`;
+  sim.onToast?.(msg, '🐚');
+  sim.saveToStorage();
+  sim.onUiChange?.();
+  return { ok: true, msg, rewardSickle };
 }

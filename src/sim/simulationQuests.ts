@@ -339,6 +339,41 @@ export function questsComputeObjectiveSnapshot(sim: ParkSimulation,
       if (type === 'upgrade_star') return Math.max(tracked, sim.state.stats.starUpgradesDone);
       if (type === 'harvest_galleons') return Math.max(tracked, sim.state.stats.totalSickleHarvested);
       if (type === 'win_minigame' && !targetId) return Math.max(tracked, sim.state.stats.minigamesWon ?? 0);
+      if (type === 'catch_fish') {
+        const rf = sim.state.riverFishing;
+        const count =
+          targetId === 'cornish_sea'
+            ? (rf?.seaCatches ?? 0) + (rf?.crabPotsCollected ?? 0)
+            : targetId === 'lotus_lake'
+              ? rf?.lakeCatches ?? 0
+              : (rf?.totalCatches ?? 0) + (rf?.crabPotsCollected ?? 0);
+        return Math.max(tracked, count);
+      }
+      if (type === 'harvest_mutation') {
+        return Math.max(tracked, sim.state.growGarden?.totalMutationsHarvested ?? 0);
+      }
+      if (type === 'harvest_giant') {
+        return Math.max(tracked, sim.state.growGarden?.totalGiantHarvests ?? 0);
+      }
+      if (type === 'mine_ore') {
+        return Math.max(tracked, sim.state.harvestMoon?.totalOresMined ?? 0);
+      }
+      if (type === 'ship_goods') {
+        return Math.max(tracked, sim.state.harvestMoon?.totalShippedItems ?? 0);
+      }
+      if (type === 'upgrade_tool') {
+        const tiers = sim.state.harvestMoon?.toolTiers;
+        const sumTiers = tiers
+          ? tiers.watering_can + tiers.sickle + tiers.hoe + tiers.fishing_rod
+          : 0;
+        return Math.max(tracked, sumTiers);
+      }
+      if (type === 'goddess_offering') {
+        return Math.max(tracked, sim.state.harvestMoon?.goddessOfferingsCount ?? 0);
+      }
+      if (type === 'win_contest') {
+        return Math.max(tracked, sim.state.harvestMoon?.contestWinsCount ?? 0);
+      }
       return tracked;
     }
     return 0;

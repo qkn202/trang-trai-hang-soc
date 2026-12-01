@@ -16,6 +16,8 @@ const TERRAIN_NAMES_VI: Record<TerrainType, string> = {
   forest: 'Rêu Rừng Cấm',
   water: 'Nước Hồ Đen',
   volcanic: 'Đá Dung Nham',
+  sand: 'Cát Vàng Bãi Biển',
+  sea: 'Biển Xanh Cornish',
 };
 
 export function getBuildingGates(b: PlacedBuilding, bw: number, bh: number): BuildingGates {

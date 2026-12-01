@@ -4,17 +4,27 @@ import {
   cancelFishingSession,
   castFishingLine,
   claimFishingAlmanacMilestone,
+  collectBeachcombSpot,
+  collectCrabPot,
   computeTensionBarPosition,
   craftFishingBait,
+  deployCrabPot,
+  ensureBeachcombSpots,
+  ensureCrabPots,
   ensureRiverFishingState,
   FISHING_ALMANAC_MILESTONES,
   FISHING_BAIT_ORDER,
   FISHING_BAIT_RECIPES,
+  FISHING_BIOME_ORDER,
+  FISHING_BIOMES,
   getFishingAlmanacProgress,
+  getSpeciesForBiome,
+  isFishingBiomeUnlocked,
   reelInFishingLine,
   RIVER_FISH_BY_ID,
-  RIVER_FISH_SPECIES,
+  setActiveFishingBiome,
   type FishingBaitId,
+  type FishingBiomeId,
 } from '../sim/riverFishingEngine';
 import type { GameHUD } from './hud';
 import { escapeHtml } from './hudShared';
@@ -56,9 +66,37 @@ export function renderRiverFishingHtml(
   statusNotice?: string
 ): string {
   const rf = ensureRiverFishingState(hud.sim);
+  const activeBiome: FishingBiomeId = rf.activeBiome ?? 'river_pond';
+  const activeBiomeDef = FISHING_BIOMES[activeBiome];
+  const biomeSpecies = getSpeciesForBiome(activeBiome);
   const progress = getFishingAlmanacProgress(hud.sim);
   const sandbox = Boolean(hud.sim.state.sandboxMode);
   const session = rf.activeSession;
+  const crabPots = ensureCrabPots(hud.sim);
+  const beachSpots = ensureBeachcombSpots(hud.sim, nowMs);
+  const seaUnlocked = isFishingBiomeUnlocked(hud.sim, 'cornish_sea');
+
+  const biomeTabsHtml = FISHING_BIOME_ORDER.map((bId) => {
+    const def = FISHING_BIOMES[bId];
+    const unlocked = isFishingBiomeUnlocked(hud.sim, bId);
+    const isSel = bId === activeBiome;
+    const bList = getSpeciesForBiome(bId);
+    const bFound = bList.filter((sp) => (rf.almanac[sp.id]?.caughtCount ?? 0) > 0).length;
+    return `
+      <button
+        type="button"
+        class="hs-fish-bait-pill ${isSel ? 'is-selected' : ''}"
+        data-fish-select-biome="${bId}"
+        ${session ? 'disabled' : ''}
+      >
+        <img src="${escapeHtml(def.iconSrc)}" alt="" width="24" height="24" draggable="false" />
+        <span class="hs-fish-bait-pill-copy">
+          <strong>${escapeHtml(def.nameVi)}</strong>
+          <small>${unlocked ? `${bFound}/${bList.length} loài` : `Mở Cấp ${def.unlockLevel}`}</small>
+        </span>
+      </button>
+    `;
+  }).join('');
 
   const baitPillsHtml = FISHING_BAIT_ORDER.map((bid) => {
     const recipe = FISHING_BAIT_RECIPES[bid];
@@ -87,8 +125,8 @@ export function renderRiverFishingHtml(
     dockStageHtml = `
       <div class="hs-fish-water-stage is-idle">
         <div class="hs-fish-stage-copy">
-          <strong>Mặt Sông Ottery Êm Ả</strong>
-          <span>Chọn loại mồi rồi thả cần câu — khi phao rung hãy canh thanh lực vào vùng sáng!</span>
+          <strong>${escapeHtml(activeBiomeDef.nameVi)}</strong>
+          <span>${escapeHtml(activeBiomeDef.subtitleVi)}</span>
         </div>
         <button
           type="button"
@@ -230,7 +268,7 @@ export function renderRiverFishingHtml(
     `;
   }).join('');
 
-  const almanacCardsHtml = RIVER_FISH_SPECIES.map((sp) => {
+  const almanacCardsHtml = biomeSpecies.map((sp) => {
     const entry = rf.almanac[sp.id];
     const discovered = Boolean(entry && entry.caughtCount > 0);
     return `
@@ -256,39 +294,93 @@ export function renderRiverFishingHtml(
               </div>
               <p class="hs-fish-almanac-lore">${escapeHtml(sp.loreVi)}</p>
             `
-            : `<p class="hs-fish-almanac-lore">Thử thay đổi bậc mồi câu tại Bến Sông Ottery để khám phá loài này.</p>`
+            : `<p class="hs-fish-almanac-lore">Thử thả mồi tại ${escapeHtml(activeBiomeDef.nameVi)} để khám phá loài này.</p>`
         }
       </article>
     `;
   }).join('');
+
+  const crabPotsHtml = crabPots
+    .map((pot) => {
+      const ready = Boolean(pot.baitId && nowMs >= pot.readyAtMs);
+      const remMin = pot.baitId ? Math.max(1, Math.ceil((pot.readyAtMs - nowMs) / 60_000)) : 0;
+      return `
+        <div class="hs-mega-milestone-card">
+          <div class="hs-mega-item-copy">
+            <strong>Lồng Tôm #${pot.slotIndex + 1}</strong>
+            <span class="hs-mega-item-sub">${
+              !pot.baitId
+                ? 'Trống · Thả 1 mồi thu sau 30p'
+                : ready
+                  ? 'Đầy ắp tôm hùm & sò ngọc!'
+                  : `Đang ngâm sóng · còn ~${remMin} phút`
+            }</span>
+          </div>
+          ${
+            !pot.baitId
+              ? `<button type="button" class="hs-mega-btn ${seaUnlocked ? 'is-paper' : 'is-muted'}" data-fish-deploy-pot="${pot.slotIndex}" ${seaUnlocked ? '' : 'disabled'}>Thả Lồng</button>`
+              : ready
+                ? `<button type="button" class="hs-mega-btn is-gold" data-fish-collect-pot="${pot.slotIndex}">Kéo Lồng</button>`
+                : `<span class="hs-mega-pill">⏳ ${remMin}p</span>`
+          }
+        </div>
+      `;
+    })
+    .join('');
+
+  const beachcombsHtml = beachSpots
+    .map((sp) => `
+      <div class="hs-mega-milestone-card">
+        <div class="hs-mega-item-copy">
+          <strong>${escapeHtml(sp.labelVi)}</strong>
+          <span class="hs-mega-item-sub">Bãi Cát Vàng (${sp.gx}, ${sp.gy})</span>
+        </div>
+        ${
+          sp.collected
+            ? `<span class="hs-mega-pill is-ok">✓ Đã nhặt</span>`
+            : `<button type="button" class="hs-mega-btn ${seaUnlocked ? 'is-gold' : 'is-muted'}" data-fish-beachcomb="${escapeHtml(sp.id)}" ${seaUnlocked ? '' : 'disabled'}>Nhặt Ngay</button>`
+        }
+      </div>
+    `)
+    .join('');
 
   return `
     <div class="hs-mega-panel hs-fish-panel" data-fish-phase="${session ? session.phase : 'idle'}">
       <header class="hs-mega-hero hs-fish-hero">
         <img
           class="hs-mega-hero-img"
-          src="${SPRITE_BASE}vehicle_lake_boat.webp"
-          alt="Bến Câu Cá Sông Ottery"
+          src="${escapeHtml(activeBiomeDef.iconSrc)}"
+          alt="${escapeHtml(activeBiomeDef.nameVi)}"
           width="58"
           height="58"
           draggable="false"
         />
         <div class="hs-mega-hero-copy">
           <div class="hs-mega-hero-top-row">
-            <h3 class="hs-mega-hero-title">Bến Câu Cá Sông Ottery</h3>
+            <h3 class="hs-mega-hero-title">Đại Bến Câu Ao · Hồ Sen · Biển Cornish</h3>
             <span class="hs-mega-pill is-gold">Tuyển tập ${progress.discoveredCount}/${progress.totalSpecies} loài</span>
           </div>
           <p class="hs-mega-hero-sub">
-            Chế mồi phép thuật từ nông sản vườn nhà, canh nhịp kéo cần săn 8 sinh vật sông huyền bí!
+            Chuyển tự do giữa 3 thủy vực Ao Sông, Hồ Sen Ngọc &amp; Vịnh Biển Cornish — săn 24 loài thủy sản, kéo Lồng Tôm Hùm &amp; nhặt Vỏ Sò bãi cát!
           </p>
         </div>
       </header>
 
       <section class="hs-mega-card hs-fish-dock-card" aria-label="Khu vực thả câu">
+        <div class="hs-fish-bait-row">${biomeTabsHtml}</div>
         <div class="hs-fish-bait-row">${baitPillsHtml}</div>
         ${dockStageHtml}
         ${statusNotice ? `<div class="hs-fish-status-notice" role="status">${escapeHtml(statusNotice)}</div>` : ''}
         ${lastCatchHtml}
+      </section>
+
+      <section class="hs-mega-section" aria-label="Lồng Bắt Tôm Hùm & Nhặt Vỏ Sò Bãi Biển">
+        <div class="hs-mega-sec-head">
+          <h4 class="hs-mega-sec-title">Lồng Tôm Hùm Vịnh Cornish &amp; Báu Vật Bãi Cát</h4>
+          <span class="hs-mega-pill">${seaUnlocked ? `Đã kéo: ${rf.crabPotsCollected ?? 0} · Vỏ sò: ${rf.beachcombsCollected ?? 0}` : 'Mở Vịnh Biển Cấp 25'}</span>
+        </div>
+        <div class="hs-mega-grid-2">${crabPotsHtml}</div>
+        <div class="hs-mega-grid-2">${beachcombsHtml}</div>
       </section>
 
       <section class="hs-mega-section" aria-label="Chế mồi câu phép thuật">
@@ -299,9 +391,9 @@ export function renderRiverFishingHtml(
         <div class="hs-mega-grid-3">${craftCardsHtml}</div>
       </section>
 
-      <section class="hs-mega-section" aria-label="Tuyển tập sinh vật sông Ottery">
+      <section class="hs-mega-section" aria-label="Tuyển tập sinh vật thủy sinh">
         <div class="hs-mega-sec-head">
-          <h4 class="hs-mega-sec-title">Tuyển Tập Sinh Vật Sông Ottery (${progress.completionPct}%)</h4>
+          <h4 class="hs-mega-sec-title">Tuyển Tập ${escapeHtml(activeBiomeDef.nameVi)} (Tổng ${progress.completionPct}%)</h4>
           <span class="hs-mega-pill">Tổng câu: ${rf.totalCatches} · Hoàn hảo: ${rf.perfectCatches}</span>
         </div>
         <div class="hs-mega-grid-2">${milestonesHtml}</div>
@@ -414,10 +506,57 @@ export function bindRiverFishingEvents(
     });
   });
 
+  box.querySelectorAll<HTMLButtonElement>('[data-fish-select-biome]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const bId = btn.dataset.fishSelectBiome as FishingBiomeId | undefined;
+      if (!bId || !(bId in FISHING_BIOMES)) return;
+      const res = setActiveFishingBiome(hud.sim, bId);
+      rt.lastStatusMsg = res.msg;
+      if (!res.ok) hud.showToast(res.msg, '🌊');
+      rerender();
+    });
+  });
+
+  box.querySelectorAll<HTMLButtonElement>('[data-fish-deploy-pot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.fishDeployPot);
+      if (!Number.isInteger(idx)) return;
+      const res = deployCrabPot(hud.sim, idx, rt.selectedBait);
+      rt.lastStatusMsg = res.msg;
+      if (!res.ok) hud.showToast(res.msg, '🦞');
+      hud.refreshHeader();
+      rerender();
+    });
+  });
+
+  box.querySelectorAll<HTMLButtonElement>('[data-fish-collect-pot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.fishCollectPot);
+      if (!Number.isInteger(idx)) return;
+      const res = collectCrabPot(hud.sim, idx);
+      rt.lastStatusMsg = res.msg;
+      if (!res.ok) hud.showToast(res.msg, '🦞');
+      hud.refreshHeader();
+      rerender();
+    });
+  });
+
+  box.querySelectorAll<HTMLButtonElement>('[data-fish-beachcomb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const spotId = btn.dataset.fishBeachcomb;
+      if (!spotId) return;
+      const res = collectBeachcombSpot(hud.sim, spotId);
+      rt.lastStatusMsg = res.msg;
+      if (!res.ok) hud.showToast(res.msg, '🐚');
+      hud.refreshHeader();
+      rerender();
+    });
+  });
+
   box.querySelectorAll<HTMLButtonElement>('[data-fish-claim-ms]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = Number(btn.dataset.fishClaimMs);
-      if (target !== 4 && target !== 8) return;
+      if (target !== 4 && target !== 8 && target !== 16 && target !== 24) return;
       const res = claimFishingAlmanacMilestone(hud.sim, target);
       rt.lastStatusMsg = res.msg;
       if (!res.ok) hud.showToast(res.msg, '🏆');
@@ -436,7 +575,8 @@ export function bindRiverFishingEvents(
 
 export function openRiverFishingModal(
   hud: GameHUD,
-  dialogEl?: HTMLDialogElement | null
+  dialogEl?: HTMLDialogElement | null,
+  initialBiome?: FishingBiomeId
 ): boolean {
   const dlg =
     dialogEl ?? (hud.root.querySelector(`#${RIVER_FISHING_DIALOG_ID}`) as HTMLDialogElement | null);
@@ -444,6 +584,10 @@ export function openRiverFishingModal(
     (dlg?.querySelector(`#${RIVER_FISHING_CONTENT_ID}`) as HTMLElement | null) ??
     (hud.root.querySelector(`#${RIVER_FISHING_CONTENT_ID}`) as HTMLElement | null);
   if (!dlg || !box) return false;
+
+  if (initialBiome && isFishingBiomeUnlocked(hud.sim, initialBiome)) {
+    setActiveFishingBiome(hud.sim, initialBiome);
+  }
 
   const rt = getRuntime(box);
 

@@ -132,6 +132,17 @@ const NO_OUTLINE_KEYS = new Set([
   'hp_quidditch_pitch_pavilion',
   'hp_astronomy_observatory_tower',
   'hp_hogwarts_grand_castle',
+  'hp_cornish_lighthouse',
+  'hp_seaside_harbor_pier',
+  'hp_lotus_koi_pavilion',
+  'hp_mineral_mine_entrance',
+  'hp_shipping_bin_stall',
+  'hp_beach_tiki_smoothie_bar',
+  'prop_sprinkler_magic',
+  'prop_lightning_rod',
+  'prop_crab_pot_buoy',
+  'prop_lotus_lily_cluster',
+  'prop_beach_seashell_cluster',
 ]);
 
 export function shouldOutline(key: string): boolean {

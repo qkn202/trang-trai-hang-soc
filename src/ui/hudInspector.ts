@@ -131,6 +131,11 @@ import {
   escapeHtml,
   getCatalogCardImageSrc,
 } from "./hudShared";
+import {
+  CROP_ENV_MUTATION_META,
+  CROP_VARIANT_META,
+  togglePlotFavoriteLock,
+} from '../sim/growGardenEngine';
 import type { GameHUD } from './hud';
 
 export function inspectorRenderInspector(hud: GameHUD): void {
@@ -208,7 +213,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
             ? 100
             : Math.max(6, Math.min(98, Math.round(((now - plantedAt) / Math.max(1000, readyAt - plantedAt)) * 100)));
           cropLeftText = `${isRipe ? 'Chín' : formatDurationCountdownVi(cropLeftSec)}${b.cropRotatedBonus ? ' · ×2' : ''}`;
-          cropSig = `${cropDef.id}:${isRipe ? 1 : 0}:${b.cropWateredBoost ? 1 : 0}:${b.cropRotatedBonus ? 1 : 0}:${effSoilTier}:${b.cropCompostBoost ? 1 : 0}:${compostOwned}:${soilCanAfford}:${hud.sim.state.morningDewPhials ?? 0}`;
+          cropSig = `${cropDef.id}:${isRipe ? 1 : 0}:${b.cropWateredBoost ? 1 : 0}:${b.cropRotatedBonus ? 1 : 0}:${effSoilTier}:${b.cropCompostBoost ? 1 : 0}:${compostOwned}:${soilCanAfford}:${hud.sim.state.morningDewPhials ?? 0}:${b.cropFavoriteLock ? 1 : 0}:${b.cropVariant ?? 'normal'}:${(b.cropMutations ?? []).join('.')}:${b.cropBatchIndex ?? 0}`;
         }
       }
 
@@ -586,8 +591,29 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       <div class="hs-insp-stat" data-insp-live="crop-timer">
                         ${isRipe ? 'Chín' : formatDurationCountdownVi(cropLeftSec)}${b.cropRotatedBonus ? ' · ×2' : ''}
                       </div>
-                      <div class="hs-insp-meta">${masteryCount} vụ</div>
+                      <div class="hs-insp-meta">${masteryCount} vụ${
+                        typeof b.cropWeightKg === 'number' && b.cropWeightKg > 0
+                          ? ` · ⚖️ ${b.cropWeightKg.toFixed(2)} kg`
+                          : ''
+                      }${
+                        b.cropVariant && b.cropVariant !== 'normal'
+                          ? ` · ✨ ${CROP_VARIANT_META[b.cropVariant].labelVi}`
+                          : ''
+                      }${
+                        b.cropMutations && b.cropMutations.length > 0
+                          ? ` · ${b.cropMutations.map((m) => CROP_ENV_MUTATION_META[m].labelVi).join(', ')}`
+                          : ''
+                      }${
+                        cropDef.multiHarvest ? ` · ♻️ Nhiều vụ (${b.cropBatchIndex ?? 0})` : ''
+                      }</div>
                     </div>
+                    <button
+                      id="btnInspTogglePlotLock"
+                      type="button"
+                      class="brass-btn"
+                      style="padding:4px 7px;font-size:11px;"
+                      title="Khóa Yêu Thích chống gặt nhầm trong khi chờ chồng Đột Biến thời tiết"
+                    >${b.cropFavoriteLock ? '🔒' : '🔓'}</button>
                   </div>
                   <div class="quest-bar" style="height:8px;margin-bottom:8px;">
                     <div class="quest-bar-fill" data-insp-live="crop-bar" style="width:${growPct}%"></div>
@@ -1234,6 +1260,40 @@ export function inspectorRenderInspector(hud: GameHUD): void {
             : ''
         }
         ${
+          item.id === 'hp_shipping_bin_stall' && !isBuilding
+            ? `<div class="hs-insp-actions-row" style="margin-bottom:8px;">
+                <button id="btnInspOpenGardenScale" type="button" class="brass-btn gold-cta" style="flex:1;">✨ Quầy Cân &amp; Sạp 5p</button>
+                <button id="btnInspOpenMineForge" type="button" class="brass-btn" style="flex:1;">📦 Thùng Xuất Hàng</button>
+              </div>`
+            : ''
+        }
+        ${
+          item.id === 'hp_mineral_mine_entrance' && !isBuilding
+            ? `<button id="btnInspOpenMineForge" type="button" class="brass-btn gold-cta" style="width:100%;margin-bottom:8px;">⛏ Vào Hầm Mỏ 2 Tầng &amp; Lò Rèn 6 Bậc</button>`
+            : ''
+        }
+        ${
+          item.id === 'hp_lotus_koi_pavilion' && !isBuilding
+            ? `<div class="hs-insp-actions-row" style="margin-bottom:8px;">
+                <button id="btnInspOpenLotusFishing" type="button" class="brass-btn gold-cta" style="flex:1;">🐟 Câu Cá Hồ Sen Ngọc</button>
+                <button id="btnInspOpenMineForge" type="button" class="brass-btn" style="flex:1;">🪷 Hồ Tiên Sen Ngọc</button>
+              </div>`
+            : ''
+        }
+        ${
+          item.id === 'hp_seaside_harbor_pier' && !isBuilding
+            ? `<button id="btnInspOpenSeaFishing" type="button" class="brass-btn gold-cta" style="width:100%;margin-bottom:8px;">⚓ Câu Cá Biển Cornish &amp; Lồng Tôm Hùm</button>`
+            : ''
+        }
+        ${
+          item.id === 'hp_cornish_lighthouse' && !isBuilding
+            ? `<div class="hs-insp-actions-row" style="margin-bottom:8px;">
+                <button id="btnInspOpenSeaFishing" type="button" class="brass-btn gold-cta" style="flex:1;">🌊 Câu Biển Cornish</button>
+                <button id="btnInspOpenGardenScale" type="button" class="brass-btn" style="flex:1;">☄️ Quầy Đột Biến</button>
+              </div>`
+            : ''
+        }
+        ${
           !isBuilding
             ? `<div class="hs-insp-actions-row">
                 ${
@@ -1557,6 +1617,31 @@ export function inspectorRenderInspector(hud: GameHUD): void {
         hud.inspectSelection = null;
         hud.refreshAll();
         hud.openNeighborDialog('friends');
+      });
+      panel.querySelector('#btnInspTogglePlotLock')?.addEventListener('click', () => {
+        const res = togglePlotFavoriteLock(hud.sim, b.uid);
+        hud.showToast(res.msg, res.locked ? '🔒' : '🔓');
+        inspectorRenderInspector(hud);
+      });
+      panel.querySelector('#btnInspOpenGardenScale')?.addEventListener('click', () => {
+        hud.inspectSelection = null;
+        hud.refreshAll();
+        hud.openWorkshopDialog('garden');
+      });
+      panel.querySelector('#btnInspOpenMineForge')?.addEventListener('click', () => {
+        hud.inspectSelection = null;
+        hud.refreshAll();
+        hud.openWorkshopDialog('mine');
+      });
+      panel.querySelector('#btnInspOpenLotusFishing')?.addEventListener('click', () => {
+        hud.inspectSelection = null;
+        hud.refreshAll();
+        hud.openRiverFishingDialog('lotus_lake');
+      });
+      panel.querySelector('#btnInspOpenSeaFishing')?.addEventListener('click', () => {
+        hud.inspectSelection = null;
+        hud.refreshAll();
+        hud.openRiverFishingDialog('cornish_sea');
       });
       panel.querySelector('#btnUpgStar')?.addEventListener('click', () => {
         const res = hud.sim.upgradeBuildingStar(b.uid);

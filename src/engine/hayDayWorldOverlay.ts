@@ -1,5 +1,12 @@
 import { FARM_CROPS, FARM_GOODS, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { GRID_SIZE } from '../data/zones';
+import {
+  classifyCropSizeRank,
+  CROP_ENV_MUTATION_META,
+  CROP_VARIANT_META,
+  getCropBaseWeightKg,
+} from '../sim/growGardenEngine';
+import { ensureBeachcombSpots, ensureCrabPots } from '../sim/riverFishingEngine';
 import type { ParkSimulation } from '../sim/simulation';
 import type { ExpressCargoCrate, FarmCropId, FarmVisitorOffer, SoilFertilityTier } from '../types/game';
 import { Camera, ELEV_PX, gridToScreen, TILE_H, TILE_W } from './isometric';
@@ -3467,6 +3474,212 @@ function drawPastureBiologicalCues(
 }
 
 // ============================================================================
+// K. GROW A GARDEN MUTATIONS, PLACED GEAR & LOTUS LAKE / CORNISH SEA PROPS
+// ============================================================================
+
+const LOTUS_LAKE_PROP_SPOTS: ReadonlyArray<readonly [number, number]> = [
+  [76.4, 18.5],
+  [83.2, 22.0],
+  [76.2, 38.5],
+  [83.8, 43.0],
+  [77.8, 51.0],
+  [82.4, 54.0],
+];
+
+const CRAB_POT_SEA_SPOTS: ReadonlyArray<readonly [number, number]> = [
+  [31.5, 78.5],
+  [32.5, 81.2],
+  [39.5, 78.5],
+  [40.5, 81.2],
+  [44.5, 79.4],
+  [27.5, 79.6],
+];
+
+function drawGrowGardenAndMarineWorldProps(
+  self: IsometricRenderer,
+  sim: ParkSimulation,
+  cam: Camera,
+  viewW: number,
+  viewH: number,
+  now: number,
+  isNight: boolean
+): void {
+  const ctx = self.ctx;
+  const z = cam.zoom;
+  const tSec = now * 0.001;
+  const unlockedSet = new Set(sim.state.unlockedZones ?? []);
+  const sandbox = Boolean(sim.state.sandboxMode || sim.isHeadmasterPreview);
+
+  // 1. On-plot Grow a Garden Mutation Auras, Lightning Sparks & Giant Weight Badges
+  const buildings = sim.state?.buildings ?? [];
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (!b.cropId) continue;
+    const variant = b.cropVariant ?? 'normal';
+    const muts = b.cropMutations ?? [];
+    const baseKg = getCropBaseWeightKg(b.cropId);
+    const weightKg = b.cropWeightKg ?? baseKg;
+    const rank = classifyCropSizeRank(weightKg, baseKg);
+    if (variant === 'normal' && muts.length === 0 && rank === 'normal' && !b.cropFavoriteLock) continue;
+
+    const item = getCatalogItem(b.itemId);
+    if (!item?.isFarmlandPlot) continue;
+    const elev = sim.grid[b.gy]?.[b.gx]?.elevation ?? 0;
+    const pt = gridToScreen(b.gx + item.width * 0.5, b.gy + item.height * 0.5, cam, viewW, viewH, elev * ELEV_PX);
+    if (pt.sx < -90 || pt.sx > viewW + 90 || pt.sy < -90 || pt.sy > viewH + 90) continue;
+
+    ctx.save();
+    const glowColor =
+      variant === 'rainbow'
+        ? `hsla(${Math.round((tSec * 90 + i * 37) % 360)}, 92%, 66%, 0.42)`
+        : variant === 'golden'
+          ? 'rgba(250, 204, 21, 0.44)'
+          : muts.includes('celestial')
+            ? 'rgba(232, 121, 249, 0.42)'
+            : muts.includes('shocked')
+              ? 'rgba(251, 191, 36, 0.40)'
+              : muts.includes('frozen')
+                ? 'rgba(125, 211, 252, 0.42)'
+                : muts.includes('moonlit')
+                  ? 'rgba(192, 132, 252, 0.38)'
+                  : muts.includes('seamist')
+                    ? 'rgba(45, 212, 191, 0.34)'
+                    : 'rgba(186, 230, 253, 0.28)';
+
+    const rScale = rank === 'titanic' ? 1.38 : rank === 'giant' ? 1.2 : 1.0;
+    safeRadialGlow(self, ctx, pt.sx, pt.sy - 8 * z, 28 * z * rScale, glowColor);
+
+    // Crackling lightning bolt cue for Shocked crops
+    if (muts.includes('shocked') && !self.reducedMotion && ((Math.floor(tSec * 5) + i) % 3 === 0)) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = Math.max(1.3, 1.8 * z);
+      ctx.beginPath();
+      ctx.moveTo(pt.sx - 6 * z, pt.sy - 28 * z);
+      ctx.lineTo(pt.sx + 2 * z, pt.sy - 18 * z);
+      ctx.lineTo(pt.sx - 3 * z, pt.sy - 14 * z);
+      ctx.lineTo(pt.sx + 5 * z, pt.sy - 5 * z);
+      ctx.stroke();
+    }
+
+    // Crisp micro-tag for Giant/Mutated/Locked crops at readable zoom
+    if (z >= 0.56) {
+      const parts: string[] = [];
+      if (b.cropFavoriteLock) parts.push('KHÓA');
+      if (variant !== 'normal') parts.push(CROP_VARIANT_META[variant].labelVi);
+      else if (muts.length > 0) parts.push(CROP_ENV_MUTATION_META[muts[0]].labelVi);
+      if (rank === 'giant' || rank === 'titanic') parts.push(`${weightKg.toFixed(1)}kg`);
+      if (parts.length > 0) {
+        const tag = parts.slice(0, 2).join(' · ');
+        ctx.font = `700 ${Math.max(9, Math.round(9.5 * z))}px ${FONT_FAMILY}`;
+        const tw = ctx.measureText(tag).width + 10 * z;
+        const th = 14 * z;
+        const ty = pt.sy - 26 * z;
+        ctx.fillStyle = variant === 'rainbow' ? 'rgba(88, 28, 135, 0.86)' : 'rgba(28, 22, 16, 0.82)';
+        ctx.strokeStyle = variant !== 'normal' ? CROP_VARIANT_META[variant].color : '#fde68a';
+        ctx.lineWidth = Math.max(1, 1.2 * z);
+        ctx.beginPath();
+        safeRoundRect(ctx, pt.sx - tw * 0.5, ty - th * 0.5, tw, th, 6 * z);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef9c3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, pt.sx, ty + 0.5);
+      }
+    }
+    ctx.restore();
+  }
+
+  // 2. Placed Garden Gear (Sprinklers, Lightning Rods, Star Callers)
+  const placedGear = sim.state.growGarden?.placedGear ?? [];
+  for (let i = 0; i < placedGear.length; i++) {
+    const g = placedGear[i];
+    if (g.expiresAt <= now || g.chargesLeft <= 0) continue;
+    const elev = sim.grid[g.gy]?.[g.gx]?.elevation ?? 0;
+    const pt = gridToScreen(g.gx + 0.5, g.gy + 0.5, cam, viewW, viewH, elev * ELEV_PX);
+    if (pt.sx < -90 || pt.sx > viewW + 90 || pt.sy < -90 || pt.sy > viewH + 90) continue;
+
+    const spKey =
+      g.kind === 'lightning_rod'
+        ? 'prop_lightning_rod'
+        : g.kind === 'star_caller'
+          ? 'ui_icon_crop_starfall_blossom'
+          : 'prop_sprinkler_magic';
+    const sp = safeGetSprite(self, spKey);
+    ctx.save();
+    if (g.kind.startsWith('sprinkler_')) {
+      const pulse = self.reducedMotion ? 1 : 0.86 + Math.sin(tSec * 4.5 + i) * 0.14;
+      safeRadialGlow(self, ctx, pt.sx, pt.sy - 6 * z, 36 * z * pulse, 'rgba(56, 189, 248, 0.24)');
+    } else if (g.kind === 'lightning_rod') {
+      safeRadialGlow(self, ctx, pt.sx, pt.sy - 14 * z, 28 * z, 'rgba(250, 204, 21, 0.28)');
+    } else {
+      safeRadialGlow(self, ctx, pt.sx, pt.sy - 12 * z, 30 * z, 'rgba(216, 180, 254, 0.34)');
+    }
+    if (sp && sp.width > 0 && sp.height > 0) {
+      const dh = 46 * z;
+      const dw = dh * (sp.width / sp.height);
+      ctx.drawImage(sp, pt.sx - dw * 0.5, pt.sy - dh + 6 * z, dw, dh);
+    }
+    ctx.restore();
+  }
+
+  // 3. Scenic Blooming Lotus Clusters floating on Hồ Sen Ngọc (`ho_sen_ngoc`)
+  if (sandbox || unlockedSet.has('ho_sen_ngoc')) {
+    const lotusSp = safeGetSprite(self, 'prop_lotus_lily_cluster');
+    if (lotusSp && lotusSp.width > 0) {
+      for (let i = 0; i < LOTUS_LAKE_PROP_SPOTS.length; i++) {
+        const [gx, gy] = LOTUS_LAKE_PROP_SPOTS[i];
+        const pt = gridToScreen(gx, gy, cam, viewW, viewH, 0);
+        if (pt.sx < -60 || pt.sx > viewW + 60 || pt.sy < -60 || pt.sy > viewH + 60) continue;
+        const bob = self.reducedMotion ? 0 : Math.sin(tSec * 1.9 + i * 1.4) * 1.8 * z;
+        const dw = 36 * z;
+        const dh = dw * (lotusSp.height / lotusSp.width);
+        ctx.drawImage(lotusSp, pt.sx - dw * 0.5, pt.sy - dh * 0.5 + bob, dw, dh);
+      }
+    }
+  }
+
+  // 4. Cornish Sea Floating Crab Pots & Beachcombing Seashell Clusters (`vinh_bien_cornish`)
+  if (sandbox || unlockedSet.has('vinh_bien_cornish')) {
+    const buoySp = safeGetSprite(self, 'prop_crab_pot_buoy');
+    const pots = ensureCrabPots(sim);
+    if (buoySp && buoySp.width > 0) {
+      for (let i = 0; i < Math.min(pots.length, CRAB_POT_SEA_SPOTS.length); i++) {
+        const pot = pots[i];
+        if (!pot.baitId && !sandbox) continue;
+        const [gx, gy] = CRAB_POT_SEA_SPOTS[i];
+        const pt = gridToScreen(gx, gy, cam, viewW, viewH, 0);
+        if (pt.sx < -60 || pt.sx > viewW + 60 || pt.sy < -60 || pt.sy > viewH + 60) continue;
+        const bob = self.reducedMotion ? 0 : Math.sin(tSec * 2.5 + i * 1.1) * 2.4 * z;
+        const dw = 32 * z;
+        const dh = dw * (buoySp.height / buoySp.width);
+        if (pot.baitId && now >= pot.readyAtMs) {
+          safeRadialGlow(self, ctx, pt.sx, pt.sy + bob, 22 * z, 'rgba(253, 224, 71, 0.48)');
+        }
+        ctx.drawImage(buoySp, pt.sx - dw * 0.5, pt.sy - dh * 0.6 + bob, dw, dh);
+      }
+    }
+
+    const shellSp = safeGetSprite(self, 'prop_beach_seashell_cluster');
+    const beachSpots = ensureBeachcombSpots(sim, now);
+    if (shellSp && shellSp.width > 0) {
+      for (let i = 0; i < beachSpots.length; i++) {
+        const sp = beachSpots[i];
+        if (sp.collected) continue;
+        const pt = gridToScreen(sp.gx + 0.5, sp.gy + 0.5, cam, viewW, viewH, 0);
+        if (pt.sx < -60 || pt.sx > viewW + 60 || pt.sy < -60 || pt.sy > viewH + 60) continue;
+        const dw = 30 * z;
+        const dh = dw * (shellSp.height / shellSp.width);
+        if (!isNight) {
+          safeRadialGlow(self, ctx, pt.sx, pt.sy, 18 * z, 'rgba(254, 240, 138, 0.36)');
+        }
+        ctx.drawImage(shellSp, pt.sx - dw * 0.5, pt.sy - dh * 0.65, dw, dh);
+      }
+    }
+  }
+}
+
+// ============================================================================
 // PUBLIC ENTRYPOINT
 // ============================================================================
 
@@ -3488,6 +3701,9 @@ export function drawHayDayDiegeticWorldOverlay(
 
   // E1. Ripe crop sunlit diagonal shimmer across visible ready farmland plots
   drawRipeCropGoldenShimmer(self, sim, cam, viewW, viewH, now);
+
+  // K. Grow a Garden mutations/gear + Lotus Lake lilies + Cornish Sea crab pots & beach shells
+  drawGrowGardenAndMarineWorldProps(self, sim, cam, viewW, viewH, now, isNight);
 
   // J. Pasture animal biological cues (unfed thought bubble, gourmet hearts, ready shimmer arc)
   drawPastureBiologicalCues(self, sim, cam, viewW, viewH, now);
