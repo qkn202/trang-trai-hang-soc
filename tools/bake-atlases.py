@@ -150,7 +150,7 @@ def load_catalog_dims(repo_root: Path) -> dict[str, tuple[int, int, str]]:
 
 
 def should_apply_ground_blend(key: str, ground_blend_keys: set[str]) -> bool:
-    return key in ground_blend_keys or key.startswith("yule_")
+    return key in ground_blend_keys or key.startswith(("yule_", "hp_", "crop_plot_tier_"))
 
 
 def apply_ground_blend_rgba(
@@ -357,7 +357,11 @@ def main() -> None:
     items = []
     for p in files:
         key = p.stem
-        if key.startswith("m3_") or key.startswith("ui_icon_"):
+        # Exclude DOM/Match-3/tool icons and on-demand lazy upgrade tiers so initial WebGL2 atlases stay lean
+        if (
+            key.startswith(("m3_", "ui_icon_", "ui_tool_", "crop_plot_tier_"))
+            or re.search(r"_s[2-5]$", key) is not None
+        ):
             continue
         with Image.open(p) as im:
             orig_w, orig_h = im.size
