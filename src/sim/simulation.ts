@@ -712,6 +712,7 @@ export class ParkSimulation {
     tileOverrides: GameState['tileOverrides'];
     stashedDecorInventory?: Record<string, number>;
     stashedDecorStars?: Record<string, number[]>;
+    stashedDecorPaidSickle?: Record<string, number[]>;
     galleons: number;
     prevShowGrid: boolean;
   } | null = null;
@@ -2628,6 +2629,9 @@ export class ParkSimulation {
       stashedDecorStars: this.state.stashedDecorStars
         ? structuredClone(this.state.stashedDecorStars)
         : undefined,
+      stashedDecorPaidSickle: this.state.stashedDecorPaidSickle
+        ? structuredClone(this.state.stashedDecorPaidSickle)
+        : undefined,
       galleons: this.state.galleons,
       prevShowGrid: Boolean(this.state.settings.showGrid),
     };
@@ -2670,6 +2674,9 @@ export class ParkSimulation {
       : undefined;
     this.state.stashedDecorStars = snap.stashedDecorStars
       ? structuredClone(snap.stashedDecorStars)
+      : undefined;
+    this.state.stashedDecorPaidSickle = snap.stashedDecorPaidSickle
+      ? structuredClone(snap.stashedDecorPaidSickle)
       : undefined;
     // Giữ nguyên số dư Sickle hiện hành để tránh ghi đè thu nhập/chi tiêu không thuộc bố cục
     this.buildUndoStack = [];
@@ -2918,6 +2925,10 @@ export class ParkSimulation {
     for (const [k, arr] of Object.entries(this.state.stashedDecorStars ?? {})) {
       if (Array.isArray(arr)) stashStars[k] = [...arr];
     }
+    const stashPaid: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(this.state.stashedDecorPaidSickle ?? {})) {
+      if (Array.isArray(arr)) stashPaid[k] = [...arr];
+    }
     const kept: PlacedBuilding[] = [];
     let count = 0;
     for (const b of this.state.buildings) {
@@ -2936,6 +2947,12 @@ export class ParkSimulation {
         stash[b.itemId] = (stash[b.itemId] ?? 0) + 1;
         if (!stashStars[b.itemId]) stashStars[b.itemId] = [];
         stashStars[b.itemId].push(Math.max(1, Math.min(5, Math.floor(b.stars || 1))));
+        if (!stashPaid[b.itemId]) stashPaid[b.itemId] = [];
+        stashPaid[b.itemId].push(
+          typeof b.paidSickle === 'number' && Number.isFinite(b.paidSickle)
+            ? Math.max(0, Math.round(b.paidSickle))
+            : 0
+        );
         count++;
       } else {
         kept.push(b);
@@ -2951,6 +2968,7 @@ export class ParkSimulation {
     this.state.buildings = kept;
     this.state.stashedDecorInventory = stash;
     this.state.stashedDecorStars = stashStars;
+    this.state.stashedDecorPaidSickle = stashPaid;
     this.buildUndoStack = [];
     this.buildRedoStack = [];
     this.rebuildGrid();
@@ -2973,6 +2991,10 @@ export class ParkSimulation {
     for (const [k, arr] of Object.entries(this.state.stashedDecorStars ?? {})) {
       if (Array.isArray(arr)) stashStars[k] = [...arr];
     }
+    const stashPaid: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(this.state.stashedDecorPaidSickle ?? {})) {
+      if (Array.isArray(arr)) stashPaid[k] = [...arr];
+    }
     let placed = 0;
     const now = Date.now();
     for (const [itemId, qty] of Object.entries(stash)) {
@@ -2993,6 +3015,7 @@ export class ParkSimulation {
         }
         if (!spot) break;
         const restoredStar = stashStars[itemId]?.pop() ?? 1;
+        const restoredPaid = Math.max(0, Math.round(stashPaid[itemId]?.pop() ?? 0));
         this.state.buildings.push({
           uid: `decor_${itemId}_${now}_${placed}`,
           itemId,
@@ -3008,6 +3031,7 @@ export class ParkSimulation {
           readyBubbles: 0,
           durability: 100,
           visitorsServed: 0,
+          paidSickle: restoredPaid,
         });
         this.rebuildGrid();
         left--;
@@ -3016,12 +3040,17 @@ export class ParkSimulation {
       if (left <= 0) {
         delete stash[itemId];
         delete stashStars[itemId];
+        delete stashPaid[itemId];
       } else {
         stash[itemId] = left;
+        if (stashPaid[itemId]?.length === 0) {
+          delete stashPaid[itemId];
+        }
       }
     }
     this.state.stashedDecorInventory = stash;
     this.state.stashedDecorStars = stashStars;
+    this.state.stashedDecorPaidSickle = Object.keys(stashPaid).length > 0 ? stashPaid : undefined;
     if (placed === 0) {
       return { ok: false, msg: 'Kho Trang Trí đang trống hoặc sân không còn ô trống!', placed: 0 };
     }

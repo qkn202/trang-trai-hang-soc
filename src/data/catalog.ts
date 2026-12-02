@@ -4385,11 +4385,16 @@ for (const item of CATALOG) {
   if (item.cost > 0) {
     item.cost = Math.round(item.cost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
   }
+  const rawCycleSec = item.cycleSec;
   if (item.cycleSec > 0) {
     item.cycleSec = computeRelaxedCozyCycleSec(item.unlockLevel, 'building');
   }
   if (item.baseIncome > 0) {
-    item.baseIncome = Math.max(1, Math.round(item.baseIncome / 5));
+    // Giữ thu nhập/giờ cân đối khi nén chu kỳ dài (ví dụ 3 ngày -> 2–4 giờ), tránh nhảy tiền thụ động
+    const cycleCompressRatio =
+      rawCycleSec > 0 && item.cycleSec > 0 ? Math.max(1, rawCycleSec / item.cycleSec) : 1;
+    const incomeDivisor = Math.max(5, cycleCompressRatio * 5);
+    item.baseIncome = Math.max(1, Math.round(item.baseIncome / incomeDivisor));
   }
   if (item.ticketPrice && item.ticketPrice > 0) {
     item.ticketPrice = Math.max(1, Math.round(item.ticketPrice / 5));

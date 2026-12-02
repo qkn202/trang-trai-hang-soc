@@ -22,6 +22,7 @@ export interface BuildSnapshot {
   tileOverrides: Record<string, TileOverrideData>;
   stashedDecorInventory?: Record<string, number>;
   stashedDecorStars?: Record<string, number[]>;
+  stashedDecorPaidSickle?: Record<string, number[]>;
   after?: {
     galleons: number;
     xp: number;
@@ -31,6 +32,7 @@ export interface BuildSnapshot {
     tileOverrides: Record<string, TileOverrideData>;
     stashedDecorInventory?: Record<string, number>;
     stashedDecorStars?: Record<string, number[]>;
+    stashedDecorPaidSickle?: Record<string, number[]>;
   };
 }
 
@@ -49,6 +51,9 @@ export function buildTxnCapture(sim: ParkSimulation): BuildSnapshot {
       : undefined,
     stashedDecorStars: sim.state.stashedDecorStars
       ? structuredClone(sim.state.stashedDecorStars)
+      : undefined,
+    stashedDecorPaidSickle: sim.state.stashedDecorPaidSickle
+      ? structuredClone(sim.state.stashedDecorPaidSickle)
       : undefined,
   };
 }
@@ -186,6 +191,30 @@ function buildTxnApplyTransition(
     }
     sim.state.stashedDecorStars = Object.keys(curStarsMap).length > 0 ? curStarsMap : undefined;
   }
+  if (fromSnap.stashedDecorPaidSickle || toSnap.stashedDecorPaidSickle) {
+    const fPaid = fromSnap.stashedDecorPaidSickle ?? {};
+    const tPaid = toSnap.stashedDecorPaidSickle ?? {};
+    const curPaidMap: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(sim.state.stashedDecorPaidSickle ?? {})) {
+      if (Array.isArray(arr)) curPaidMap[k] = [...arr];
+    }
+    const paidKeys = new Set([...Object.keys(fPaid), ...Object.keys(tPaid)]);
+    for (const k of paidKeys) {
+      const fArr = fPaid[k] ?? [];
+      const tArr = tPaid[k] ?? [];
+      if (JSON.stringify(fArr) === JSON.stringify(tArr)) continue;
+      if (tArr.length > fArr.length) {
+        curPaidMap[k] = [...(curPaidMap[k] ?? []), ...tArr.slice(fArr.length)];
+      } else if (tArr.length < fArr.length) {
+        const dropCount = fArr.length - tArr.length;
+        const nextArr = [...(curPaidMap[k] ?? [])];
+        nextArr.splice(Math.max(0, nextArr.length - dropCount), dropCount);
+        if (nextArr.length > 0) curPaidMap[k] = nextArr;
+        else delete curPaidMap[k];
+      }
+    }
+    sim.state.stashedDecorPaidSickle = Object.keys(curPaidMap).length > 0 ? curPaidMap : undefined;
+  }
 
   sim.rideQueues.clear();
   sim.rideQueueTailSpot.clear();
@@ -211,6 +240,9 @@ function buildTxnRestoreImmediate(sim: ParkSimulation, s: BuildSnapshot): void {
     : undefined;
   sim.state.stashedDecorStars = s.stashedDecorStars
     ? structuredClone(s.stashedDecorStars)
+    : undefined;
+  sim.state.stashedDecorPaidSickle = s.stashedDecorPaidSickle
+    ? structuredClone(s.stashedDecorPaidSickle)
     : undefined;
   sim.rideQueues.clear();
   sim.rideQueueTailSpot.clear();
@@ -260,6 +292,7 @@ export function buildTxnCommitStroke(sim: ParkSimulation): void {
       tileOverrides: afterSnap.tileOverrides,
       stashedDecorInventory: afterSnap.stashedDecorInventory,
       stashedDecorStars: afterSnap.stashedDecorStars,
+      stashedDecorPaidSickle: afterSnap.stashedDecorPaidSickle,
     };
     sim.buildUndoStack.push(sim.pendingBuildStroke);
     if (sim.buildUndoStack.length > MAX_BUILD_UNDO) sim.buildUndoStack.shift();

@@ -132,6 +132,7 @@ export function lifecycleSyncPlayerPrimitivesToHomeState(sim: ParkSimulation): v
     h.finishXpItemIds = sim.state.finishXpItemIds;
     h.stashedDecorInventory = sim.state.stashedDecorInventory;
     h.stashedDecorStars = sim.state.stashedDecorStars;
+    h.stashedDecorPaidSickle = sim.state.stashedDecorPaidSickle;
     h.layoutPresets = sim.state.layoutPresets;
     h.finance = sim.state.finance;
     h.stats = sim.state.stats;

@@ -8,6 +8,7 @@ import {
   formatDurationCompactVi,
   getCatalogItem,
   PASTURE_ANIMALS,
+  SICKLE_PURCHASE_PRICE_MULTIPLIER,
 } from '../data/catalog';
 import { HOUSES } from '../data/names';
 import { DISTRICT_SYNERGIES, evaluateDistrictSynergies } from '../data/synergiesAndSupply';
@@ -491,11 +492,22 @@ export function worldStashBuilding(
     }
     if (!stashStars[b.itemId]) stashStars[b.itemId] = [];
     stashStars[b.itemId].push(Math.max(1, Math.min(5, Math.floor(b.stars || 1))));
+    const stashPaid: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(sim.state.stashedDecorPaidSickle ?? {})) {
+      if (Array.isArray(arr)) stashPaid[k] = [...arr];
+    }
+    if (!stashPaid[b.itemId]) stashPaid[b.itemId] = [];
+    const savedPaid =
+      typeof b.paidSickle === 'number' && Number.isFinite(b.paidSickle)
+        ? Math.max(0, Math.round(b.paidSickle))
+        : 0;
+    stashPaid[b.itemId].push(savedPaid);
 
     sim.state.buildings.splice(idx, 1);
     sim.rideQueues.delete(b.uid);
     sim.state.stashedDecorInventory = stash;
     sim.state.stashedDecorStars = stashStars;
+    sim.state.stashedDecorPaidSickle = stashPaid;
     worldRebuildGrid(sim);
     sim.audio.playClick();
     sim.spawnFloatingText(b.gx + 0.5, b.gy + 0.5, '📦 Đã cất vào Kho!', '#a7f3d0');
@@ -763,6 +775,7 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
     const starCost = sim.getEffectiveItemStarCost(item);
     const fromStash = worldGetStashedDecorCount(sim, item) > 0;
     let restoredStar = 1;
+    let paidSickleForNewBuilding = 0;
     if (fromStash) {
       const inv = (sim.state.stashedDecorInventory ??= {});
       const rem = Math.max(0, (inv[item.id] ?? 1) - 1);
@@ -775,6 +788,15 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
           delete sim.state.stashedDecorStars[item.id];
         }
       }
+      const paidArr = sim.state.stashedDecorPaidSickle?.[item.id];
+      if (Array.isArray(paidArr) && paidArr.length > 0) {
+        paidSickleForNewBuilding = Math.max(0, Math.round(paidArr.pop() ?? 0));
+        if ((paidArr.length === 0 || rem <= 0) && sim.state.stashedDecorPaidSickle) {
+          delete sim.state.stashedDecorPaidSickle[item.id];
+        }
+      } else if (rem <= 0 && sim.state.stashedDecorPaidSickle) {
+        delete sim.state.stashedDecorPaidSickle[item.id];
+      }
     } else if (!sim.state.sandboxMode) {
       if (starCost > 0) {
         if (sim.state.match3) {
@@ -783,6 +805,7 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
       } else {
         sim.state.galleons -= item.cost;
         sim.state.finance.constructionSpent += item.cost;
+        paidSickleForNewBuilding = Math.max(0, Math.round(item.cost));
       }
     }
 
@@ -827,6 +850,7 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
       creatureMorph: item.isCreatureHabitat ? 'normal' : undefined,
       isEscaped: false,
       builtInSandbox: sim.state.sandboxMode ? true : undefined,
+      paidSickle: paidSickleForNewBuilding,
       constructionNotified: durMs <= 0,
     };
 
@@ -1160,11 +1184,21 @@ function computeBuildingBulldozeRefund(
     (item.connectableGroup || item.isFlooPortal) && sameItemCount > 1
       ? 0
       : getItemPuzzleStarCost(item);
-  let totalGoldInvested = baseStars > 0 ? 0 : item.cost;
   let totalStarsInvested = baseStars;
   for (let s = 1; s < b.stars; s++) {
-    totalGoldInvested += getUpgradeCost(item, s);
     totalStarsInvested += getUpgradePuzzleStarCost(s, item);
+  }
+  let totalGoldInvested = 0;
+  if (typeof b.paidSickle === 'number' && Number.isFinite(b.paidSickle)) {
+    // Hoàn tối đa 65% đúng số Sickle thực tế đã chi (ô khởi đầu/quà miễn phí = 0)
+    totalGoldInvested = Math.max(0, Math.round(b.paidSickle));
+  } else {
+    // Save cũ trước bản ×100 giá mua chưa ghi paidSickle -> quy về giá gốc trước ×100 để chặn hoàn tiền ảo 65×
+    const legacyDiv = Math.max(1, SICKLE_PURCHASE_PRICE_MULTIPLIER);
+    totalGoldInvested = baseStars > 0 ? 0 : Math.round(item.cost / legacyDiv);
+    for (let s = 1; s < b.stars; s++) {
+      totalGoldInvested += Math.round(getUpgradeCost(item, s) / legacyDiv);
+    }
   }
   return {
     refund: Math.round(totalGoldInvested * 0.65),

@@ -9,6 +9,7 @@ import {
   getCatalogItem,
   getMinRemainingBuildFloorSec,
   PASTURE_ANIMALS,
+  SICKLE_PURCHASE_PRICE_MULTIPLIER,
   TIME_SAND_SKIP_SECONDS,
 } from '../data/catalog';
 import { HOUSES } from '../data/names';
@@ -128,6 +129,24 @@ export function economyUpgradeBuildingStar(sim: ParkSimulation, uid: string): { 
       sim.state.galleons -= cost;
       sim.state.finance.constructionSpent += cost;
       sim.state.match3.stars = Math.max(0, sim.state.match3.stars - starCost);
+      // Ghi nhận chính xác số Sickle thực chi (save cũ trước ×100 chỉ quy ước phần nền theo giá trước ×100)
+      let priorPaid = 0;
+      if (typeof b.paidSickle === 'number' && Number.isFinite(b.paidSickle)) {
+        priorPaid = Math.max(0, Math.round(b.paidSickle));
+      } else {
+        const legacyDiv = Math.max(1, SICKLE_PURCHASE_PRICE_MULTIPLIER);
+        const sameItemCount = sim.state.buildings.filter((x) => x.itemId === b.itemId).length;
+        const baseStars =
+          (item.connectableGroup || item.isFlooPortal) && sameItemCount > 1
+            ? 0
+            : getItemPuzzleStarCost(item);
+        let legacyTotal = baseStars > 0 ? 0 : Math.round(item.cost / legacyDiv);
+        for (let s = 1; s < b.stars; s++) {
+          legacyTotal += Math.round(getUpgradeCost(item, s) / legacyDiv);
+        }
+        priorPaid = legacyTotal;
+      }
+      b.paidSickle = priorPaid + cost;
     }
     b.stars += 1;
     if (item.isCreatureHabitat) {
@@ -172,7 +191,7 @@ export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulatio
     const now = Date.now();
     const budgetMs = budgetSec * 1000;
 
-    // Rút ngắn thời gian các hoạt động kinh tế đang chạy (cây trồng, chăn thả, lò chế biến, vạc phép, chu kỳ thu hoạch)
+    // Rút ngắn thời gian các hoạt động đang chờ (cây trồng, chăn thả, lò chế biến, vạc phép)
     let anyEcoReduced = false;
     if (budgetMs > 0) {
       for (const b of targetBuildings) {
@@ -191,16 +210,6 @@ export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulatio
             slot.startedAt = Math.max(0, slot.startedAt - budgetMs);
             slot.endsAt = Math.max(now, slot.endsAt - budgetMs);
           }
-          anyEcoReduced = true;
-        }
-        if (
-          now >= b.constructEndsAt &&
-          item.cycleSec > 0 &&
-          item.baseIncome > 0 &&
-          !item.isFarmlandPlot &&
-          !item.isAnimalPasturePlot
-        ) {
-          b.lastTickAt = (b.lastTickAt || now) - budgetMs;
           anyEcoReduced = true;
         }
       }
@@ -464,8 +473,8 @@ export function economyGetBuildingProductionPerCycle(sim: ParkSimulation, b: Pla
       xpMult *= 1.35;
     }
 
-    // [P2-2] Soft-cap extreme composite passive multipliers (<= 18x) to prevent runaway passive inflation
-    mult = Math.min(18, mult);
+    // [P2-2] Soft-cap composite passive multipliers (<= 5x) to prevent runaway passive Sickle spikes
+    mult = Math.min(5, mult);
 
     return {
       galleons: Math.max(1, Math.round(item.baseIncome * mult)),

@@ -573,6 +573,8 @@ export interface PlacedBuilding {
   lastTrainedAt?: number;
   isIndestructible?: boolean;
   builtInSandbox?: boolean;
+  /** Tổng số Sickle thực tế đã chi để xây & nâng cấp công trình này (0 cho ô khởi đầu/quà miễn phí/xây bằng Sao) */
+  paidSickle?: number;
   constructionNotified?: boolean;
   awaitingUnveil?: boolean; // Chờ Lễ Cắt Băng Khánh Thành công trình mới xây xong
   buildReducedSec?: number; // Tổng số giây đã rút ngắn xây dựng nhờ thắng Minigame & Quiz Ngoại Ngữ
@@ -1916,6 +1918,7 @@ export interface GameState {
   examWinStreak?: number; // Consecutive minigame stage wins (x1 -> x3 timer reduction)
   stashedDecorInventory?: Record<string, number>; // Quick-stashed decor items ready to re-place for 0 Sickle
   stashedDecorStars?: Record<string, number[]>; // Preserves 1★–5★ upgrade tiers for stashed decor items
+  stashedDecorPaidSickle?: Record<string, number[]>; // Preserves actual Sickle spent for stashed items (0 for free event/starter gifts)
   finishXpItemIds?: string[]; // Building types that have already claimed their one-time construction finish XP
   layoutPresets?: Partial<Record<LayoutPresetId, LayoutPresetEntry>>;
   a11ySettings?: {

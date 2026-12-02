@@ -313,7 +313,7 @@ export function sanitizeGrowGardenState(raw: Partial<GrowGardenState> | undefine
                 )
               )
             : [],
-          sellValue: Math.max(1, Math.min(250_000, Math.round(Number(t.sellValue) || 10))),
+          sellValue: Math.max(1, Math.min(MAX_TROPHY_SELL_VALUE, Math.round(Number(t.sellValue) || 10))),
           harvestedAt: Math.max(0, Math.round(Number(t.harvestedAt) || 0)),
           locked: Boolean(t.locked),
         }))
@@ -478,11 +478,14 @@ export function mergeCropEnvMutations(
   return Array.from(set);
 }
 
+/** Trần giá bán tối đa mỗi nông sản quý trong Tủ Quý để tránh nhảy tiền đột biến ở cấp cao. */
+export const MAX_TROPHY_SELL_VALUE = 2_500;
+
 /**
  * Exact Grow a Garden 2-channel value multiplier:
  *   VariantMult × (1 + Σ EnvBonus)
  *   × (weightKg / baseWeightKg)^1.5
- * Safely clamped to `600 + level * 45` Sickle per trophy so HPVN `verifyFarmEconomyDelta` stays 100% green.
+ * Safely clamped to `min(2_500, 400 + min(100, level) * 21)` Sickle per trophy so HPVN `verifyFarmEconomyDelta` stays 100% green.
  */
 export function computeGrowGardenMultiplier(
   variant: CropGrowthVariant,
@@ -510,7 +513,9 @@ export function computeTrophySellValue(
   const weightFactor = Math.pow(weightRatio, 1.5);
   const mutMult = computeGrowGardenMultiplier(variant, mutations);
   const raw = Math.round(baseVal * weightFactor * mutMult);
-  const safeCap = Math.max(600, 600 + Math.max(1, Math.floor(playerLevel)) * 45);
+  const safeLevel = Number.isFinite(playerLevel) ? Math.floor(playerLevel) : 1;
+  const clampedLv = Math.min(100, Math.max(1, safeLevel));
+  const safeCap = Math.min(MAX_TROPHY_SELL_VALUE, 400 + clampedLv * 21);
   return Math.max(baseVal, Math.min(safeCap, raw));
 }
 
@@ -1082,7 +1087,14 @@ export function sellTrophyHarvest(sim: ParkSimulation, trophyId: string): { ok: 
   if (item.locked) return { ok: false, sickleEarned: 0, msg: 'Vật phẩm đang Khóa Yêu Thích — hãy mở khóa trước khi bán!' };
 
   gg.trophyHarvests.splice(idx, 1);
-  const payout = item.sellValue;
+  const cappedByFormula = computeTrophySellValue(
+    item.cropId,
+    item.weightKg,
+    item.variant,
+    item.mutations,
+    sim.state.level
+  );
+  const payout = Math.max(1, Math.min(MAX_TROPHY_SELL_VALUE, Math.round(item.sellValue), cappedByFormula));
   sim.state.galleons += payout;
   sim.state.finance.harvestRevenue += payout;
   gg.totalTrophySickleEarned += payout;
@@ -1110,7 +1122,14 @@ export function sellAllUnlockedTrophies(sim: ParkSimulation): { ok: boolean; cou
       kept.push(t);
     } else {
       count++;
-      total += t.sellValue;
+      const cappedByFormula = computeTrophySellValue(
+        t.cropId,
+        t.weightKg,
+        t.variant,
+        t.mutations,
+        sim.state.level
+      );
+      total += Math.max(1, Math.min(MAX_TROPHY_SELL_VALUE, Math.round(t.sellValue), cappedByFormula));
     }
   }
   if (count === 0) return { ok: false, count: 0, sickleEarned: 0, msg: 'Không có nông sản quý nào đang mở khóa để bán!' };

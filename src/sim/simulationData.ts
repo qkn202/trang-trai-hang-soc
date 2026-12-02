@@ -821,6 +821,7 @@ export function createInitialGameState(): GameState {
     durability: 100,
     visitorsServed: 24,
     isIndestructible: indestructible,
+    paidSickle: 0,
   });
 
   // Build-From-Scratch Lv.1 Start: 2 merged tilled farmland plots + 2 merged animal pastures in the 36×30 sunlit valley!
@@ -1814,6 +1815,10 @@ export function migrateLoadedState(parsed: GameState): GameState {
             : 'normal') as CreatureMorphVariant)
         : undefined,
       builtInSandbox: b.builtInSandbox ? true : undefined,
+      paidSickle:
+        typeof b.paidSickle === 'number' && Number.isFinite(b.paidSickle)
+          ? Math.round(clampFinite(b.paidSickle, 0, 999_999_999, 0))
+          : undefined,
       awaitingUnveil: Boolean(b.awaitingUnveil) ? true : undefined,
       cropId: resolvedCropId,
       cropPlantedAt: item.isFarmlandPlot && typeof b.cropPlantedAt === 'number' ? b.cropPlantedAt : undefined,
@@ -2219,6 +2224,26 @@ export function migrateLoadedState(parsed: GameState): GameState {
           .filter((x): x is number => typeof x === 'number' && Number.isFinite(x))
           .map((x) => Math.max(1, Math.min(5, Math.floor(x))))
           .slice(0, 999);
+        if (cleanArr.length > 0) out[k] = cleanArr;
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    })(),
+    stashedDecorPaidSickle: (() => {
+      const rawPaid = parsed.stashedDecorPaidSickle;
+      const rawInv = parsed.stashedDecorInventory;
+      if (!rawPaid || typeof rawPaid !== 'object' || !rawInv || typeof rawInv !== 'object') return undefined;
+      const out: Record<string, number[]> = {};
+      for (const [k, arr] of Object.entries(rawPaid)) {
+        if (!Array.isArray(arr) || !getCatalogItem(k)) continue;
+        const invQty =
+          typeof rawInv[k] === 'number' && Number.isFinite(rawInv[k])
+            ? Math.min(999, Math.max(0, Math.floor(rawInv[k])))
+            : 0;
+        if (invQty <= 0) continue;
+        const cleanArr = arr
+          .filter((x): x is number => typeof x === 'number' && Number.isFinite(x))
+          .map((x) => Math.max(0, Math.min(999_999_999, Math.round(x))))
+          .slice(-invQty);
         if (cleanArr.length > 0) out[k] = cleanArr;
       }
       return Object.keys(out).length > 0 ? out : undefined;
