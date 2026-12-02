@@ -1,4 +1,4 @@
-var $=Object.defineProperty;var R=(a,s,t)=>s in a?$(a,s,{enumerable:!0,configurable:!0,writable:!0,value:t}):a[s]=t;var c=(a,s,t)=>R(a,typeof s!="symbol"?s+"":s,t);import{cU as x,cS as S,cw as C,cV as V}from"./sim-foundation-JJYI_L6E.js";import{p as T,Y as P}from"./hpvn-platform-BOXVEVHO.js";const v=512,k=8,A=7,B=[[1.45,1.12,.32],[.25,1.38,.76],[1.42,.42,.62],[.42,1.05,1.48],[1.12,.58,1.45]],E=`#version 300 es
+var $=Object.defineProperty;var R=(a,s,t)=>s in a?$(a,s,{enumerable:!0,configurable:!0,writable:!0,value:t}):a[s]=t;var c=(a,s,t)=>R(a,typeof s!="symbol"?s+"":s,t);import{cU as x,cS as S,cw as C,cV as V}from"./sim-foundation-CYZUdIvj.js";import{p as T,Y as P}from"./hpvn-platform-D9ldkQzT.js";const v=512,k=8,A=7,B=[[1.45,1.12,.32],[.25,1.38,.76],[1.42,.42,.62],[.42,1.05,1.48],[1.12,.58,1.45]],E=`#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aQuad;
 layout(location = 1) in vec3 iPosSize; // (sx, sy, size)
