@@ -3,6 +3,10 @@ import {
   CANDY_HOGWARTS_TOTAL_LEVELS,
   generateCandyHogwartsLevel,
 } from '../../data/candyHogwartsLevels';
+import {
+  getMatch3LevelDef,
+  MATCH3_STAGE_MOVES_MULTIPLIER,
+} from '../../data/match3Levels';
 import { CandyHogwartsEngine } from '../candyHogwartsEngine';
 
 describe('Match-3 Bùa Gặt 7.777-Stage Solvability & Progressive Balance Audit', () => {
@@ -11,8 +15,11 @@ describe('Match-3 Bùa Gặt 7.777-Stage Solvability & Progressive Balance Audit
 
     for (let id = 1; id <= CANDY_HOGWARTS_TOTAL_LEVELS; id++) {
       const lv = generateCandyHogwartsLevel(id);
-      if (lv.moves < 13) {
-        violations.push({ levelId: id, reason: `moves=${lv.moves} < 13` });
+      if (lv.moves < 20) {
+        violations.push({ levelId: id, reason: `moves=${lv.moves} < 20 (+50% boost floor)` });
+      }
+      if (lv.moves > 99) {
+        violations.push({ levelId: id, reason: `moves=${lv.moves} > 99 (save clamp ceiling)` });
       }
       let activeCells = 0;
       for (let r = 0; r < lv.size; r++) {
@@ -83,7 +90,8 @@ describe('Match-3 Bùa Gặt 7.777-Stage Solvability & Progressive Balance Audit
         instantAnimations: true,
       });
       expect(engine.status).toBe('playing');
-      expect(engine.movesLeft).toBeGreaterThanOrEqual(13);
+      expect(engine.movesLeft).toBeGreaterThanOrEqual(20);
+      expect(engine.movesLeft).toBe(generateCandyHogwartsLevel(stageId).moves);
       for (let turn = 0; turn < 3 && engine.status === 'playing' && engine.movesLeft > 0; turn++) {
         const mv = engine.findAnyValidMove();
         expect(mv).not.toBeNull();
@@ -92,6 +100,33 @@ describe('Match-3 Bùa Gặt 7.777-Stage Solvability & Progressive Balance Audit
         }
       }
       expect(engine.movesUsed).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('scales stage moves by +50% across Candy Hogwarts & legacy Match-3 without inflating collect targets', () => {
+    expect(MATCH3_STAGE_MOVES_MULTIPLIER).toBe(1.5);
+
+    const lv1 = generateCandyHogwartsLevel(1);
+    const lv2 = generateCandyHogwartsLevel(2);
+    const lv100 = generateCandyHogwartsLevel(100);
+    const lv7777 = generateCandyHogwartsLevel(7777);
+
+    // Base moves: Lv.1 = 16 -> 24, Lv.2 = 14 -> 21, Lv.100 = 19 -> 29, Lv.7777 = 21 -> 32
+    expect(lv1.moves).toBe(24);
+    expect(lv2.moves).toBe(21);
+    expect(lv100.moves).toBe(29);
+    expect(lv7777.moves).toBe(32);
+
+    // Collect target on Lv.2 stays computed from baseMoves=14 (not inflated by +50% moves)
+    const lv2Collect = lv2.objectives.find((o) => o.type === 'collect');
+    expect(lv2Collect).toBeDefined();
+    expect(lv2Collect!.target).toBe(Math.round(14 * (2.45 + (1 / 7776) * 0.75) + 5));
+
+    // Legacy Match3LevelDef also applies +50% moves per stage (min base 13 -> 20, max boss 26 -> 39)
+    for (const id of [1, 25, 100, 300, 777, 7777]) {
+      const legacy = getMatch3LevelDef(id);
+      expect(legacy.moves).toBeGreaterThanOrEqual(20);
+      expect(legacy.moves).toBeLessThanOrEqual(39);
     }
   });
 });

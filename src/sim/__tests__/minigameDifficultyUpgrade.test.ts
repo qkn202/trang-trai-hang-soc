@@ -52,9 +52,9 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
     expect(countBlanks(s777)).toBe(56);
   });
 
-  it('tightens Candy Hogwarts moves, raises Boss HP (+25%) & cast speed, and escalates legacy Match-3', () => {
+  it('applies +50% moves per Match-3 stage while keeping Boss HP (+25%), cast speed & legacy Match-3 intact', () => {
     const lv1 = generateCandyHogwartsLevel(1);
-    expect(lv1.moves).toBe(16);
+    expect(lv1.moves).toBe(24); // base 16 × 1.5 (+50% moves)
     expect(lv1.objectives).toEqual([
       { type: 'collect', tileId: 4, target: 28 },
       { type: 'collect', tileId: 0, target: 28 },
@@ -80,7 +80,8 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
 
     for (const id of [1, 15, 60, 250, 777, 1500, 3500, 5500, 7777]) {
       const lv = generateCandyHogwartsLevel(id);
-      expect(lv.moves).toBeGreaterThanOrEqual(13);
+      expect(lv.moves).toBeGreaterThanOrEqual(20);
+      expect(lv.moves).toBeLessThanOrEqual(99);
       if (id >= 4 && id >= 300) {
         expect(lv.numColors).toBe(6);
       }
@@ -88,10 +89,10 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
 
     const legacy300 = getMatch3LevelDef(300);
     const legacy7777 = getMatch3LevelDef(7777);
-    expect(legacy300.moves).toBeGreaterThanOrEqual(13);
-    expect(legacy300.moves).toBeLessThanOrEqual(28);
+    expect(legacy300.moves).toBeGreaterThanOrEqual(20);
+    expect(legacy300.moves).toBeLessThanOrEqual(39);
     expect(legacy7777.level).toBe(7777);
-    expect(legacy7777.moves).toBeGreaterThanOrEqual(13);
+    expect(legacy7777.moves).toBeGreaterThanOrEqual(20);
   });
 
   it('upgrades Caro AI strength to >= 2, blocks open-four immediately, and seeds early runes safely', () => {

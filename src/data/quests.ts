@@ -2097,6 +2097,7 @@ export const HARVEST_FEAST_TIERS: HarvestFeastTierDef[] = [
 
 export const GARDEN_QUEST_SLOTS = 4;
 export const GARDEN_QUEST_MILESTONE_EVERY = 5;
+export const GARDEN_QUEST_DAILY_LIMIT = 15;
 export const GARDEN_QUEST_REROLL_COOLDOWN_MS = 120_000;
 
 export interface GardenQuestContextOptions {
@@ -2112,6 +2113,7 @@ interface GardenQuestTemplate {
   giverTitle: string;
   giverEmoji: string;
   requires?: 'workshop' | 'pasture' | 'boat';
+  minLevel?: number;
   build: (level: number) => {
     title: string;
     dialogue: string;
@@ -2483,6 +2485,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Bill Weasley',
     giverTitle: 'Đại Bến Câu Ao – Hồ – Biển Cornish',
     giverEmoji: '🌊',
+    minLevel: 4,
     build: (lv) => {
       const eff = effectiveQuestScaleLevel(lv);
       const amt = Math.max(2, Math.min(8, 2 + Math.floor(eff / 25)));
@@ -2502,6 +2505,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Giáo Sư Sprout',
     giverTitle: 'Phòng Thí Nghiệm Đột Biến Thời Tiết',
     giverEmoji: '⚡',
+    minLevel: 5,
     build: (lv) => {
       const eff = effectiveQuestScaleLevel(lv);
       const amt = Math.max(1, Math.min(5, 1 + Math.floor(eff / 40)));
@@ -2521,6 +2525,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Rubeus Hagrid',
     giverTitle: 'Kỷ Lục Nông Sản Khổng Lồ (kg)',
     giverEmoji: '🎃',
+    minLevel: 8,
     build: () => ({
       title: 'Thu hoạch 1 nông sản Khổng Lồ hoặc Kỳ Quan',
       dialogue: 'Bón phân, đặt Vòi Phun Sương hoặc nâng Liềm Gặt để gặt quả siêu to nặng cân cho Quầy Cân!',
@@ -2536,6 +2541,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Arthur Weasley',
     giverTitle: 'Hầm Mỏ Đá Quý & Lò Rèn Hang Sóc',
     giverEmoji: '⛏',
+    minLevel: 6,
     build: (lv) => {
       const eff = effectiveQuestScaleLevel(lv);
       const amt = Math.max(3, Math.min(12, 3 + Math.floor(eff / 18)));
@@ -2555,6 +2561,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Molly Weasley',
     giverTitle: 'Thùng Xuất Hàng Harvest Moon',
     giverEmoji: '📦',
+    minLevel: 4,
     build: (lv) => {
       const eff = effectiveQuestScaleLevel(lv);
       const amt = Math.max(4, Math.min(18, 4 + Math.floor(eff / 14)));
@@ -2574,6 +2581,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Luna Lovegood',
     giverTitle: 'Hồ Tiên Sen Ngọc Phía Đông',
     giverEmoji: '🪷',
+    minLevel: 6,
     build: () => ({
       title: 'Thả 2 lễ vật nông sản xuống Hồ Tiên Sen Ngọc',
       dialogue: 'Hồ Tiên rất thích nông sản tươi — đủ 10 lễ vật sẽ ban tặng Quả Sức Mạnh tăng vĩnh viễn Thể Lực Mỏ!',
@@ -2589,6 +2597,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Arthur Weasley',
     giverTitle: 'Lò Rèn 4 Nông Cụ 6 Bậc',
     giverEmoji: '🔨',
+    minLevel: 8,
     build: () => ({
       title: 'Rèn nâng cấp 1 bậc Nông Cụ tại Lò Rèn',
       dialogue: 'Rèn Bình Tưới, Liềm Gặt, Cuốc Cày hoặc Cần Câu lên bậc cao hơn để mở rộng sức mạnh làm nông!',
@@ -2604,6 +2613,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
     giverName: 'Albus Dumbledore',
     giverTitle: 'Hội Thi Nông Sản & Bãi Biển 4 Mùa',
     giverEmoji: '🏆',
+    minLevel: 10,
     build: () => ({
       title: 'Gửi nông sản dự thi 1 kỳ Hội Thi Mùa Vụ',
       dialogue: 'Mang quả đột biến hoặc nông sản tốt nhất dự Hội Thi 4 Mùa tranh Cúp Vô Địch!',
@@ -2631,10 +2641,12 @@ export function createGardenQuest(
   seedIdx: number,
   options?: GardenQuestContextOptions
 ): QuestDef {
+  const safeLevel = Math.max(1, Math.floor(level || 1));
   const safeSeed = Math.max(0, Math.floor(seedIdx));
-  const effLevel = effectiveQuestScaleLevel(level);
+  const effLevel = effectiveQuestScaleLevel(safeLevel);
   const exclude = new Set<QuestObjectiveType>(options?.excludeObjectives ?? []);
   const eligible = GARDEN_QUEST_TEMPLATES.filter((t) => {
+    if (t.minLevel && safeLevel < t.minLevel) return false;
     if (t.requires === 'workshop' && options?.hasWorkshop === false) return false;
     if (t.requires === 'pasture' && options?.hasPasture === false) return false;
     if (t.requires === 'boat' && options?.hasRiverBoat === false) return false;
@@ -2983,17 +2995,18 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
     {
       id: `daily_${dateKey}_3`,
       kind: 'daily',
-      giverName: 'Cú Tuyết Hedwig',
-      giverTitle: 'Chuyến Thư Đồi Gió (Làm mới 00:00)',
-      giverEmoji: '🦉',
-      title: 'Phục vụ 5 lượt Bánh Nướng & Đồ Uống Ấm',
-      dialogue: 'Giữ cho gian bếp bà Molly và bàn gỗ dưới tán táo luôn rộn ràng tiếng cười!',
-      objectiveType: 'serve_butterbeer',
-      targetAmount: 5,
+      giverName: 'Bà Molly Weasley',
+      giverTitle: 'Lò Bánh & Vạc Chế Biến (Làm mới 00:00)',
+      giverEmoji: '🥧',
+      title: `Ra lò ${Math.max(2, Math.min(6, 2 + Math.floor(effLevel / 15)))} mẻ Bánh Nướng, Đặc Sản hoặc Ủ Vạc Phép`,
+      dialogue: 'Giữ lửa Lò Bánh Bà Molly và Vạc Chế Biến luôn đỏ hồng để tích lũy Thông Thạo Xưởng & đặc sản giao Cú!',
+      objectiveType: 'craft_workshop',
+      targetAmount: Math.max(2, Math.min(6, 2 + Math.floor(effLevel / 15))),
       progress: 0,
       rewardSickle: baseG,
       rewardXp: Math.round(baseXp * 1.15),
       rewardTimeSand: 2,
+      rewardFarmXp: 12,
       completed: false,
       claimed: false,
     },

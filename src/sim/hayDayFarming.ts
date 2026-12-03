@@ -127,6 +127,7 @@ export function advanceHayDayHarvestDropMeter(
 
 export const WORKSHOP_EXTRA_SLOT_COSTS: readonly [number, number, number] = [12_000, 24_000, 42_000];
 export const MAX_WORKSHOP_EXTRA_SLOTS = 3;
+export const MAX_WORKSHOP_READY_GOODS = 12;
 
 export interface WorkshopMasteryInfo {
   tier: 0 | 1 | 2 | 3;

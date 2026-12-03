@@ -2,7 +2,12 @@
 // Độ khó tăng dần xuyên suốt 1 → 7.777, cao hơn Gardenscapes tối thiểu +2 bậc ở cùng cấp màn.
 
 import { HouseName } from '../types/game';
-import { getStageStarReward, isMilestoneBossStage, MAX_MATCH3_STAGE } from './match3Levels';
+import {
+  getStageStarReward,
+  isMilestoneBossStage,
+  MATCH3_STAGE_MOVES_MULTIPLIER,
+  MAX_MATCH3_STAGE,
+} from './match3Levels';
 
 export const CANDY_HOGWARTS_TOTAL_SEASONS = 7;
 export const CANDY_HOGWARTS_LEVELS_PER_SEASON = 111;
@@ -2390,37 +2395,37 @@ export function generateCandyHogwartsLevel(rawLevelNum: number): CandyHogwartsLe
     };
   }
 
-  // 9. Ngân sách Lượt đi siết chặt chuẩn Gardenscapes +2 bậc (13–21 lượt, 100% khả giải khi ghép combo)
-  let moves = 14;
+  // 9. Ngân sách Lượt đi cơ sở (13–21 lượt) dùng để giữ nguyên độ khó mục tiêu, sau đó tăng +50% lượt chơi mỗi màn
+  let baseMoves = 14;
   if (levelNum === 1) {
-    moves = 16;
+    baseMoves = 16;
   } else if (levelNum <= 100) {
-    if (isBoss) moves = levelNum === 100 ? 19 : 16 + Math.floor(levelNum / 55);
-    else if (difficultyTier === 'nightmare') moves = 13;
-    else if (difficultyTier === 'hard') moves = 13 + (levelNum % 2);
-    else moves = 14 + (levelNum % 2);
+    if (isBoss) baseMoves = levelNum === 100 ? 19 : 16 + Math.floor(levelNum / 55);
+    else if (difficultyTier === 'nightmare') baseMoves = 13;
+    else if (difficultyTier === 'hard') baseMoves = 13 + (levelNum % 2);
+    else baseMoves = 14 + (levelNum % 2);
   } else if (ascensionRank === 0) {
     const highYearPad = seasonId >= 6 ? 1 : 0;
-    if (isSeasonFinale) moves = 20 + highYearPad;
-    else if (isBoss) moves = 17 + highYearPad;
-    else if (difficultyTier === 'nightmare' || isExamTrial) moves = 13 + highYearPad;
-    else if (difficultyTier === 'hard') moves = 14 + highYearPad;
-    else moves = 14 + (levelNum % 2) + highYearPad;
+    if (isSeasonFinale) baseMoves = 20 + highYearPad;
+    else if (isBoss) baseMoves = 17 + highYearPad;
+    else if (difficultyTier === 'nightmare' || isExamTrial) baseMoves = 13 + highYearPad;
+    else if (difficultyTier === 'hard') baseMoves = 14 + highYearPad;
+    else baseMoves = 14 + (levelNum % 2) + highYearPad;
   } else {
     const lateTighten = ascensionRank >= 6 ? -1 : 0;
-    if (levelNum === CANDY_HOGWARTS_TOTAL_LEVELS) moves = 21;
-    else if (isSeasonFinale) moves = Math.max(18, 20 + lateTighten);
-    else if (isBoss) moves = Math.max(16, 18 + lateTighten);
-    else if (difficultyTier === 'nightmare' || isExamTrial) moves = 13;
-    else moves = 13 + (levelNum % 2);
+    if (levelNum === CANDY_HOGWARTS_TOTAL_LEVELS) baseMoves = 21;
+    else if (isSeasonFinale) baseMoves = Math.max(18, 20 + lateTighten);
+    else if (isBoss) baseMoves = Math.max(16, 18 + lateTighten);
+    else if (difficultyTier === 'nightmare' || isExamTrial) baseMoves = 13;
+    else baseMoves = 13 + (levelNum % 2);
   }
 
   if (hasIngredients && !isBoss) {
-    moves = Math.max(moves, 11 + Math.ceil(ingredientTarget * 1.15));
+    baseMoves = Math.max(baseMoves, 11 + Math.ceil(ingredientTarget * 1.15));
   }
-  if (actualHorcruxes >= 6 && !isBoss) moves += 2;
-  else if (actualHorcruxes >= 4 && !isBoss) moves += 1;
-  moves = Math.max(13, moves);
+  if (actualHorcruxes >= 6 && !isBoss) baseMoves += 2;
+  else if (actualHorcruxes >= 4 && !isBoss) baseMoves += 1;
+  baseMoves = Math.max(13, baseMoves);
 
   // 10. Lệnh chế tạo Kẹo Phép & Số màu kẹo trên bàn cờ (giữ cân bằng 5 màu ở các màn đòi >= 3 Cầu Vồng)
   const specialOrder = getSpecialOrderSpec(
@@ -2430,15 +2435,16 @@ export function generateCandyHogwartsLevel(rawLevelNum: number): CandyHogwartsLe
     isBoss,
     isSeasonFinale,
     actualDecrees > 0,
-    moves
+    baseMoves
   );
   let numColors = 6;
   if (levelNum <= 3) {
     numColors = 5;
   } else if (specialOrder?.specialKind === 'color_bomb' && specialOrder.target >= 3) {
     numColors = 5;
-    moves = Math.max(moves, specialOrder.target >= 4 ? 17 : 15);
+    baseMoves = Math.max(baseMoves, specialOrder.target >= 4 ? 17 : 15);
   }
+  const moves = Math.round(baseMoves * MATCH3_STAGE_MOVES_MULTIPLIER);
 
   // 11. Ngưỡng 1–2–3 Sao tăng dần xuyên suốt 1 -> 7777
   const baseStar1 = Math.round(
@@ -2524,7 +2530,7 @@ export function generateCandyHogwartsLevel(rawLevelNum: number): CandyHogwartsLe
         (isSpike ? 2.65 : numColors === 6 ? 2.35 : 2.45) + progress7777 * 0.75;
       const collectTarget = Math.max(
         34,
-        Math.round(moves * multiplier + seasonId * 5 + ascensionRank * 4)
+        Math.round(baseMoves * multiplier + seasonId * 5 + ascensionRank * 4)
       );
       objectives.push({
         type: 'collect',

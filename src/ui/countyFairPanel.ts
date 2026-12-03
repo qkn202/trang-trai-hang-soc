@@ -5,7 +5,9 @@ import {
 import {
   COUNTY_FAIR_RIBBON_MILESTONES,
   COUNTY_FAIR_STAMP_MILESTONES,
+  getMultitaskDailyStatus,
 } from '../sim/hayDay2026Depth';
+import { secondsToVietnamMidnight } from '../sim/neighborSocial';
 import type { FarmItemId } from '../types/game';
 import type { GameHUD } from './hud';
 import { escapeHtml } from './hudShared';
@@ -34,12 +36,15 @@ export function getCountyFairReadyBadgeCount(hud: GameHUD, nowMs = Date.now()): 
       count += 1;
     }
   }
+  const mtStatus = getMultitaskDailyStatus(board, sandbox);
+  let readyMt = 0;
   for (const slot of board.slots) {
     const isTrashed = Boolean(slot.trashedUntilAt && slot.trashedUntilAt > nowMs);
     if (!isTrashed && (sandbox || slot.progress >= slot.target)) {
-      count += 1;
+      readyMt += 1;
     }
   }
+  count += sandbox ? readyMt : Math.min(readyMt, mtStatus.dailyRemaining);
   return count;
 }
 
@@ -140,13 +145,17 @@ export function renderCountyFairAndMultitaskHtml(hud: GameHUD, nowMs = Date.now(
     `;
   }).join('');
 
+  const mtStatus = getMultitaskDailyStatus(board, sandbox);
   const activeMultitaskCount = board.slots.filter(
     (s) => !(s.trashedUntilAt && s.trashedUntilAt > nowMs)
   ).length;
-  const readyMultitaskCount = board.slots.filter((s) => {
+  const rawReadyMultitaskCount = board.slots.filter((s) => {
     const trashed = Boolean(s.trashedUntilAt && s.trashedUntilAt > nowMs);
     return !trashed && (sandbox || s.progress >= s.target);
   }).length;
+  const readyMultitaskCount = sandbox
+    ? rawReadyMultitaskCount
+    : Math.min(rawReadyMultitaskCount, mtStatus.dailyRemaining);
 
   const multitaskCardsHtml = board.slots
     .map((slot) => {
@@ -186,16 +195,20 @@ export function renderCountyFairAndMultitaskHtml(hud: GameHUD, nowMs = Date.now(
           </div>
           <div class="hs-mt-actions">
             ${
-              done
-                ? `<button type="button" class="hs-cf-btn is-green" data-mt-claim-slot="${slot.slotIndex}">🎁 Nhận</button>`
-                : `<span class="hs-mt-running-pill">Đang chạy song song</span>`
-            }
+              mtStatus.limitReached
+                ? `<span class="hs-mt-running-pill">⏳ Hẹn 00:00</span>`
+                : `${
+                    done
+                      ? `<button type="button" class="hs-cf-btn is-green" data-mt-claim-slot="${slot.slotIndex}">🎁 Nhận</button>`
+                      : `<span class="hs-mt-running-pill">Đang chạy song song</span>`
+                  }
             <button
               type="button"
               class="hs-cf-btn is-trash"
               data-mt-trash-slot="${slot.slotIndex}"
               title="Đổi miễn phí nhiệm vụ này — việc mới về sau 5 phút"
-            >🧹 Đổi (5p)</button>
+            >🧹 Đổi (5p)</button>`
+            }
           </div>
         </article>
       `;
@@ -251,15 +264,20 @@ export function renderCountyFairAndMultitaskHtml(hud: GameHUD, nowMs = Date.now(
         <div class="hs-cf-header">
           <div class="hs-cf-header-copy">
             <h3 class="hs-cf-title">⭐ Bảng Sự Kiện Đa Nhiệm (4 Ô)</h3>
-            <div class="hs-cf-sub hs-glance-strip" title="Cả 4 việc tự động chạy song song ngoài trang trại · Đổi việc miễn phí mỗi 5 phút">
+            <div class="hs-cf-sub hs-glance-strip" title="Tối đa ${mtStatus.dailyLimit} việc Đa Nhiệm/ngày (làm mới lúc 00:00 giờ VN) · Đổi việc miễn phí mỗi 5 phút">
+              <span class="hs-glance-chip ${mtStatus.limitReached ? 'is-gold' : 'is-ok'}">⭐ Hôm nay ${sandbox ? '∞' : `${mtStatus.dailyClaimed}/${mtStatus.dailyLimit}`}</span>
               <span class="hs-glance-chip">⚡ ${activeMultitaskCount}/4 ô</span>
-              <span class="hs-glance-chip is-ok">🧹 Đổi miễn phí · 5p</span>
             </div>
           </div>
           <span class="hs-cf-badge-pill ${readyMultitaskCount > 0 ? 'is-ready' : ''}">
-            ${readyMultitaskCount > 0 ? `🎁 ${readyMultitaskCount} sẵn sàng` : `Đã xong: ${board.completedCount}`}
+            ${mtStatus.limitReached ? `⏳ 00:00` : readyMultitaskCount > 0 ? `🎁 ${readyMultitaskCount} sẵn sàng` : `Tổng xong: ${board.completedCount}`}
           </span>
         </div>
+        ${
+          mtStatus.limitReached
+            ? `<div class="quest-card-mini" style="margin-bottom:8px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--ink);">⏳ Đã hoàn thành đủ ${mtStatus.dailyLimit}/${mtStatus.dailyLimit} việc Đa Nhiệm hôm nay · Làm mới sau ${formatDurationCountdownVi(secondsToVietnamMidnight(nowMs))}</div>`
+            : ''
+        }
         <div class="hs-mt-grid">${multitaskCardsHtml}</div>
       </div>
     </section>

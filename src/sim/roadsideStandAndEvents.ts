@@ -524,9 +524,16 @@ export function tickFarmHelperAutoTend(
       if (left.length !== b.readyFarmGoods.length) {
         b.readyFarmGoods = left;
         if (left.length === 0 && b.storedSickle > 0) {
-          sim.state.galleons += b.storedSickle;
-          sim.state.finance.harvestRevenue += b.storedSickle;
+          const collectedSickle = b.storedSickle;
+          sim.state.galleons += collectedSickle;
+          sim.state.finance.harvestRevenue += collectedSickle;
+          sim.state.stats.totalSickleHarvested += collectedSickle;
           sim.addXp(b.storedXp);
+          sim.recordQuestProgress('harvest_galleons', undefined, collectedSickle);
+          if (item.grantsButterbeer) {
+            sim.state.stats.butterbeerServed++;
+            sim.recordQuestProgress('serve_butterbeer', undefined, 1);
+          }
           b.storedSickle = 0;
           b.storedXp = 0;
           b.readyBubbles = 0;

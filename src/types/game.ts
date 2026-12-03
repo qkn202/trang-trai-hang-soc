@@ -1798,6 +1798,8 @@ export interface MultitaskEventBoardState {
   dayKey: string;
   seedOffset: number;
   completedCount: number;
+  /** Số việc Đa Nhiệm đã nhận thưởng trong ngày VN (`dayKey`), tối đa MULTITASK_DAILY_LIMIT (15/ngày) */
+  dailyCompletedCount?: number;
   slots: MultitaskBoardSlot[];
 }
 
@@ -1866,10 +1868,12 @@ export interface GameState {
   storyClaimedIds: string[];
   owlQuests: QuestDef[];
   dailyQuests: QuestDef[];
-  /** Chuỗi Nhiệm Vụ Làm Vườn Liên Hoàn (4 ô thuần nông trại, tự động đổi mới vô tận sau khi nhận) */
+  /** Chuỗi Nhiệm Vụ Làm Vườn Liên Hoàn (4 ô thuần nông trại, tối đa 15 việc/ngày VN) */
   gardenQuests?: QuestDef[];
   gardenQuestSeed?: number;
   gardenQuestsCompleted?: number;
+  /** Bộ đếm lượt nhận thưởng Nhiệm Vụ Làm Vườn theo ngày VN (reset 00:00 giờ VN) */
+  gardenQuestDaily?: { dayKey: string; claimedCount: number };
   lastDailyResetKey: string; // YYYY-MM-DD local date
   collectedCards: Record<string, number>; // Chocolate Frog Wizard Cards id -> count
   supply: SupplyChainState;
@@ -1955,6 +1959,11 @@ export interface GameState {
   stats: {
     totalSickleHarvested: number;
     farmHarvestsCount?: number;
+    cropsPlantedTotal?: number;
+    pasturesHarvestedTotal?: number;
+    workshopBatchesCompleted?: number;
+    farmTradesDone?: number;
+    cargoCratesLoadedTotal?: number;
     neighborHelpsDone?: number;
     butterbeerServed: number;
     wandsSold: number;

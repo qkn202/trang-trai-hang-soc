@@ -1663,6 +1663,7 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
     const readyQuestCount =
       (story?.completed ? 1 : 0) +
       gardenSummary.readyCount +
+      hud.sim.state.owlQuests.filter((q) => q.completed && !q.claimed).length +
       hud.sim.state.dailyQuests.filter((q) => q.completed && !q.claimed).length;
     const derbySummary = hud.sim.getWeeklyDerbySummary();
     const readyDerbyCount =
@@ -2023,12 +2024,13 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
         isGarden && !q.completed && !q.claimed && q.rerollCooldownUntil && q.rerollCooldownUntil > nowRenderMs
           ? Math.ceil((q.rerollCooldownUntil - nowRenderMs) / 1000)
           : 0;
+      const gardenCapped = isGarden && gardenSummary.dailyLimitReached;
       const gardenRerollBtn =
-        isGarden && !q.completed && !q.claimed
+        isGarden && !gardenCapped && !q.completed && !q.claimed
           ? `<button type="button" data-garden-reroll="${escapeHtml(q.id)}" class="brass-btn" ${rerollLeftSec > 0 ? 'disabled' : ''} style="padding:4px 9px;font-size:11px;min-height:30px;margin-top:6px;" title="Đổi sang một nhiệm vụ làm vườn khác (hồi chiêu 2 phút)">${rerollLeftSec > 0 ? `⏳ ${formatDurationCompactVi(rerollLeftSec)}` : '↻ Đổi việc'}</button>`
           : '';
       return `
-        <div class="quest-card-mini" style="color:var(--ink);">
+        <div class="quest-card-mini" style="color:var(--ink);${gardenCapped ? 'opacity:0.78;' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <span class="hs-card-title" style="color:var(--ink);">${escapeHtml(q.giverEmoji)} ${escapeHtml(q.title)}</span>
             <span class="hs-glance-chip">${escapeHtml(tag)}</span>
@@ -2045,13 +2047,15 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
             </div>
           </div>
           ${
-            q.claimed
-              ? `<div style="margin-top:6px;font-size:12px;color:#15803d;font-weight:700;">✓ Đã nhận</div>`
-              : q.completed
-                ? `<button type="button" data-modal-claim="${escapeHtml(q.id)}" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">🎁 Nhận</button>`
-                : isStory
-                  ? `<button id="btnModalStarStory" type="button" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">${escapeHtml(autoAct.shortLabel)}</button>`
-                  : gardenRerollBtn
+            gardenCapped
+              ? `<div style="margin-top:6px;font-size:12px;color:var(--ink-soft);font-weight:700;">⏳ Đã đủ ${gardenSummary.dailyLimit}/${gardenSummary.dailyLimit} hôm nay · Hẹn 00:00</div>`
+              : q.claimed
+                ? `<div style="margin-top:6px;font-size:12px;color:#15803d;font-weight:700;">✓ Đã nhận</div>`
+                : q.completed
+                  ? `<button type="button" data-modal-claim="${escapeHtml(q.id)}" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">🎁 Nhận</button>`
+                  : isStory
+                    ? `<button id="btnModalStarStory" type="button" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">${escapeHtml(autoAct.shortLabel)}</button>`
+                    : gardenRerollBtn
           }
         </div>
       `;
@@ -2107,17 +2111,31 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;margin-bottom:6px;">
         <h3 class="hs-section-title" style="margin:0;">🌾 Làm Vườn Liên Hoàn</h3>
         <div class="hs-glance-strip">
-          <span class="hs-glance-chip is-ok">🌱 4 ô tự đổi mới</span>
+          <span class="hs-glance-chip ${gardenSummary.dailyLimitReached ? 'is-gold' : 'is-ok'}" title="Mỗi ngày hoàn thành tối đa ${gardenSummary.dailyLimit} Nhiệm Vụ Làm Vườn (làm mới lúc 00:00 giờ VN)">🌱 Hôm nay ${hud.sim.state.sandboxMode ? '∞' : `${gardenSummary.dailyClaimed}/${gardenSummary.dailyLimit}`}</span>
           <span class="hs-glance-chip is-gold" title="Cứ hoàn thành 5 Nhiệm Vụ Làm Vườn nhận ngay +2 Sao Phép Thuật, Sương Mai, Phân Ủ &amp; Cát Thời Gian">🎁 Rương ${gardenSummary.streakToChest}/${gardenSummary.milestoneEvery} · +2🌟</span>
           ${gardenSummary.completedTotal > 0 ? `<span class="hs-glance-chip">✓ ${gardenSummary.completedTotal}</span>` : ''}
         </div>
       </div>
+      ${
+        gardenSummary.dailyLimitReached
+          ? `<div class="quest-card-mini" style="margin-bottom:8px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--ink);">⏳ Đã hoàn thành đủ ${gardenSummary.dailyLimit}/${gardenSummary.dailyLimit} Nhiệm Vụ Làm Vườn hôm nay · Làm mới sau ${formatDurationCountdownVi(secondsToVietnamMidnight())}</div>`
+          : ''
+      }
       <div class="grid-2col" data-garden-quests-grid="1">
         ${gardenSummary.quests.map((q) => renderCard(q, 'Làm vườn', false, true)).join('')}
       </div>
 
       <h3 class="hs-section-title" style="margin-top:14px;">📖 Cốt Truyện</h3>
       ${story ? renderCard(story, storyChapterTag, true) : `<div class="quest-card-mini">🎉 Đã hoàn thành!</div>`}
+
+      ${
+        hud.sim.state.owlQuests.length > 0
+          ? `<h3 class="hs-section-title" style="margin-top:14px;">✉️ Thư Nhờ Cú (${hud.sim.state.owlQuests.length} việc)</h3>
+      <div class="grid-2col" data-owl-quests-grid="1">
+        ${hud.sim.state.owlQuests.map((q) => renderCard(q, 'Thư Cú')).join('')}
+      </div>`
+          : ''
+      }
 
       <h3 class="hs-section-title" style="margin-top:14px;">📰 Hàng Ngày (${hud.sim.state.dailyQuests.length} việc)</h3>
       <div class="grid-2col">
@@ -2179,19 +2197,119 @@ export function questsUiRenderQuestDialog(hud: GameHUD): void {
 
     box.querySelector('#btnModalStarStory')?.addEventListener('click', () => {
       const res = hud.sim.completeStoryStepWithStar();
-      if (res.ok) {
-        if (typeof res.placedGx === 'number' && typeof res.placedGy === 'number') {
-          centerCameraOnGrid(hud.cam, res.placedGx, res.placedGy);
-        }
-        questsUiRenderQuestDialog(hud);
-      } else {
-        hud.showToast(res.msg, res.reason === 'missing_gold' ? '🪙' : res.reason === 'locked_level' ? '🔒' : '🌟');
-        if (res.reason === 'open_match3') {
-          (hud.root.querySelector('#questDialog') as HTMLDialogElement).close();
-          hud.openTrialMinigame();
-        }
-      }
+      questsUiHandleStoryStepResult(hud, res, true);
     });
+}
+
+export function questsUiHandleStoryStepResult(
+  hud: GameHUD,
+  res: ReturnType<ParkSimulation['completeStoryStepWithStar']>,
+  closeQuestDialog = false
+): void {
+  const qDlg = hud.root.querySelector('#questDialog') as HTMLDialogElement | null;
+  if (res.ok) {
+    if (typeof res.placedGx === 'number' && typeof res.placedGy === 'number') {
+      centerCameraOnGrid(hud.cam, res.placedGx, res.placedGy);
+      hud.onCameraJump?.();
+    }
+    if (qDlg?.open) {
+      questsUiRenderQuestDialog(hud);
+    }
+    return;
+  }
+
+  const toastIcon =
+    res.reason === 'missing_gold'
+      ? '🪙'
+      : res.reason === 'locked_level'
+        ? '🔒'
+        : res.reason === 'go_workshop'
+          ? '🥧'
+          : res.reason === 'go_farm'
+            ? '🌾'
+            : res.reason === 'go_pasture'
+              ? '🐑'
+              : res.reason === 'open_orders'
+                ? '🦉'
+                : res.reason === 'open_cargo'
+                  ? '📦'
+                  : res.reason === 'open_stand'
+                    ? '🪙'
+                    : res.reason === 'open_fishing'
+                      ? '🐟'
+                      : res.reason === 'open_mine'
+                        ? '⛏️'
+                        : res.reason === 'go_upgrade'
+                          ? '⬆️'
+                          : '🌟';
+  hud.showToast(res.msg, toastIcon);
+
+  const panToTarget = () => {
+    if (typeof res.placedGx === 'number' && typeof res.placedGy === 'number') {
+      centerCameraOnGrid(hud.cam, res.placedGx, res.placedGy);
+      hud.onCameraJump?.();
+    }
+  };
+
+  switch (res.reason) {
+    case 'open_match3':
+      if (closeQuestDialog) qDlg?.close();
+      hud.openTrialMinigame();
+      break;
+    case 'go_workshop':
+      if (closeQuestDialog) qDlg?.close();
+      if (res.targetUid) {
+        panToTarget();
+        hud.inspectSelection = { kind: 'building', uid: res.targetUid };
+        hud.renderInspector();
+      } else {
+        hud.openWorkshopDialog('brew');
+      }
+      break;
+    case 'go_farm':
+      if (closeQuestDialog) qDlg?.close();
+      panToTarget();
+      hud.openSeedTray(undefined, res.targetUid);
+      break;
+    case 'go_pasture':
+      if (closeQuestDialog) qDlg?.close();
+      panToTarget();
+      hud.openPastureTray(undefined, res.targetUid);
+      break;
+    case 'open_orders':
+      hud.activeQuestTab = 'orders';
+      hud.renderQuestDialog();
+      if (qDlg && !qDlg.open) {
+        qDlg.showModal();
+      }
+      break;
+    case 'open_cargo':
+      if (closeQuestDialog) qDlg?.close();
+      hud.openWorkshopDialog('cargo');
+      break;
+    case 'open_stand':
+      if (closeQuestDialog) qDlg?.close();
+      hud.openWorkshopDialog('stand');
+      break;
+    case 'open_fishing':
+      if (closeQuestDialog) qDlg?.close();
+      hud.openRiverFishingDialog();
+      break;
+    case 'open_mine':
+      if (closeQuestDialog) qDlg?.close();
+      hud.openWorkshopDialog('mine');
+      break;
+    case 'go_upgrade':
+      if (closeQuestDialog) qDlg?.close();
+      panToTarget();
+      if (res.targetUid) {
+        hud.inspectSelection = { kind: 'building', uid: res.targetUid };
+        hud.renderInspector();
+      }
+      break;
+    default:
+      break;
+  }
 }
 
 let activeRoadmapTab: 'zones' | 'milestones' = 'zones';

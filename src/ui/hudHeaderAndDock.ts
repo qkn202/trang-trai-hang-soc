@@ -1486,6 +1486,7 @@ export function headerRefreshHeader(hud: GameHUD): void {
     const readyQuestCount =
       (story?.completed ? 1 : 0) +
       gardenSummary.readyCount +
+      st.owlQuests.filter((q) => q.completed && !q.claimed).length +
       st.dailyQuests.filter((q) => q.completed && !q.claimed).length;
     const totalReady = readyOwlCount + readyQuestCount;
     const shownQuestCount = totalReady > 0 ? totalReady : barn.owlOrders.length;
@@ -1683,7 +1684,8 @@ export function headerRefreshQuestTracker(hud: GameHUD): void {
     const trialDone = hud.sim.isCurrentLevelTrialPassed();
     const waitingTrial = hud.sim.isWaitingOnLevelTrial();
     const story = hud.sim.getActiveStoryQuest();
-    const gardenActive = [...hud.sim.ensureGardenQuests()]
+    const gardenSummary = hud.sim.getGardenQuestSummary();
+    const gardenActive = [...gardenSummary.quests]
       .sort((a, b) => Number(b.completed && !b.claimed) - Number(a.completed && !a.claimed))
       .slice(0, 2);
 
@@ -1721,22 +1723,30 @@ export function headerRefreshQuestTracker(hud: GameHUD): void {
       `;
     }
 
-    for (const q of gardenActive) {
-      const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.targetAmount)) * 100));
+    if (gardenSummary.dailyLimitReached) {
       html += `
-        <div class="quest-card-mini">
-          <div style="font-size:12px;font-weight:700;">${escapeHtml(q.giverEmoji)} ${escapeHtml(q.title)}</div>
-          <div class="quest-bar"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
-            <span>${Math.min(q.progress, q.targetAmount)}/${q.targetAmount}</span>
-            ${
-              q.completed
-                ? `<button type="button" data-claim="${escapeHtml(q.id)}" class="brass-btn gold-cta" style="padding:3px 8px;font-size:12px;">🎁 Nhận</button>`
-                : `<span>+${q.rewardSickle}🪙 +${q.rewardXp}⭐</span>`
-            }
-          </div>
+        <div class="quest-card-mini" style="font-size:12px;font-weight:700;color:var(--ink-soft);">
+          🌾 Làm Vườn: Đã xong ${gardenSummary.dailyClaimed}/${gardenSummary.dailyLimit} hôm nay · ⏳ 00:00
         </div>
       `;
+    } else {
+      for (const q of gardenActive) {
+        const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.targetAmount)) * 100));
+        html += `
+          <div class="quest-card-mini">
+            <div style="font-size:12px;font-weight:700;">${escapeHtml(q.giverEmoji)} ${escapeHtml(q.title)}</div>
+            <div class="quest-bar"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+              <span>${Math.min(q.progress, q.targetAmount)}/${q.targetAmount}</span>
+              ${
+                q.completed
+                  ? `<button type="button" data-claim="${escapeHtml(q.id)}" class="brass-btn gold-cta" style="padding:3px 8px;font-size:12px;">🎁 Nhận</button>`
+                  : `<span>+${q.rewardSickle}🪙 +${q.rewardXp}⭐</span>`
+              }
+            </div>
+          </div>
+        `;
+      }
     }
 
     body.innerHTML = html;
@@ -1753,20 +1763,7 @@ export function headerRefreshQuestTracker(hud: GameHUD): void {
     body.querySelectorAll<HTMLButtonElement>('[data-star-story]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const res = hud.sim.completeStoryStepWithStar();
-        if (res.ok) {
-          if (typeof res.placedGx === 'number' && typeof res.placedGy === 'number') {
-            centerCameraOnGrid(hud.cam, res.placedGx, res.placedGy);
-          }
-          return;
-        }
-        headerShowToast(
-          hud,
-          res.msg,
-          res.reason === 'missing_gold' ? '🪙' : res.reason === 'locked_level' ? '🔒' : '🌟'
-        );
-        if (res.reason === 'open_match3') {
-          hud.openTrialMinigame();
-        }
+        hud.handleStoryStepResult(res, false);
       });
     });
 }

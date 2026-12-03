@@ -16,6 +16,7 @@ import { HOUSES } from '../data/names';
 import { getJigsawValleyAuraMultiplier } from './minigameSynergy';
 import {
   advanceHayDayHarvestDropMeter,
+  MAX_WORKSHOP_READY_GOODS,
   recordWorkshopMasteryBatch,
 } from './hayDayFarming';
 import { CRAFT_RECIPES } from '../data/synergiesAndSupply';
@@ -179,6 +180,41 @@ export function economyGetBuildingMinFloorSec(sim: ParkSimulation, b: PlacedBuil
     return getMinRemainingBuildFloorSec(baseSec);
 }
 
+export function advanceWorkshopQueueByMs(
+  queue: NonNullable<PlacedBuilding['workshopQueue']>,
+  budgetMs: number,
+  now: number
+): boolean {
+  if (budgetMs <= 0 || queue.length === 0) return false;
+  let remaining = budgetMs;
+  let cursor = now;
+  let changed = false;
+  for (const slot of queue) {
+    if (slot.endsAt <= now) continue;
+    const dur = Math.max(1000, slot.endsAt - slot.startedAt);
+    const left = Math.max(0, slot.endsAt - Math.max(now, slot.startedAt));
+    const take = Math.min(remaining, left);
+    remaining -= take;
+    const newLeft = left - take;
+    if (newLeft <= 0) {
+      slot.startedAt = Math.min(now, slot.startedAt);
+      slot.endsAt = now;
+      changed = true;
+    } else if (cursor === now) {
+      slot.endsAt = now + newLeft;
+      slot.startedAt = Math.max(0, slot.endsAt - dur);
+      cursor = slot.endsAt;
+      changed = true;
+    } else {
+      slot.startedAt = cursor;
+      slot.endsAt = cursor + newLeft;
+      cursor = slot.endsAt;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulation, 
     rawReduceSec: number,
     sourceLabelVi = 'Giải Đố',
@@ -193,6 +229,7 @@ export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulatio
 
     // Rút ngắn thời gian các hoạt động đang chờ (cây trồng, chăn thả, lò chế biến, vạc phép)
     let anyEcoReduced = false;
+    let anyWorkshopReduced = false;
     if (budgetMs > 0) {
       for (const b of targetBuildings) {
         const item = getCatalogItem(b.itemId);
@@ -206,11 +243,10 @@ export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulatio
           anyEcoReduced = true;
         }
         if (b.workshopQueue && b.workshopQueue.length > 0) {
-          for (const slot of b.workshopQueue) {
-            slot.startedAt = Math.max(0, slot.startedAt - budgetMs);
-            slot.endsAt = Math.max(now, slot.endsAt - budgetMs);
+          if (advanceWorkshopQueueByMs(b.workshopQueue, budgetMs, now)) {
+            anyEcoReduced = true;
+            anyWorkshopReduced = true;
           }
-          anyEcoReduced = true;
         }
       }
       if (targetState.supply?.activeBrew && now < targetState.supply.activeBrew.endsAt) {
@@ -219,9 +255,10 @@ export function economyApplyConstructionReductionFromGameplay(sim: ParkSimulatio
           targetState.supply.activeBrew.endsAt - budgetMs
         );
         anyEcoReduced = true;
+        anyWorkshopReduced = true;
       }
       if (anyEcoReduced && !sim.isVisitingNeighbor) {
-        economyTickProductionToTimestamp(sim, now, true);
+        economyTickProductionToTimestamp(sim, now, !anyWorkshopReduced);
       }
     }
 
@@ -505,6 +542,7 @@ export function economyTickProductionToTimestamp(
         (sim.state.supply.goods[activeBrew.goodId] ?? 0) + 1;
       sim.state.supply.brewCompletedCount = (sim.state.supply.brewCompletedCount ?? 0) + 1;
       sim.state.supply.activeBrew = null;
+      sim.recordQuestProgress('craft_workshop', activeBrew.goodId, 1);
       if (rec && !silent) {
         sim.audio.playHarvestBubble();
         sim.onToast?.(`🧪 Vạc Chế Biến vừa ra lò 1 ${rec.emoji} ${rec.name}!`, rec.emoji);
@@ -590,7 +628,11 @@ export function economyTickProductionToTimestamp(
       // Process Workshop Oven / Craft Queue slots (Playrix Township / Hay Day Machine Mastery queue!)
       if (b.workshopQueue && b.workshopQueue.length > 0) {
         let finishedAnySlot = false;
-        while (b.workshopQueue.length > 0 && now >= b.workshopQueue[0].endsAt) {
+        while (
+          b.workshopQueue.length > 0 &&
+          now >= b.workshopQueue[0].endsAt &&
+          (b.readyFarmGoods?.length ?? 0) < MAX_WORKSHOP_READY_GOODS
+        ) {
           const doneSlot = b.workshopQueue.shift()!;
           const gMeta = FARM_GOODS[doneSlot.goodId];
           const chainTier = doneSlot.chainTier;
@@ -608,6 +650,7 @@ export function economyTickProductionToTimestamp(
           b.storedSickle += Math.max(8, Math.round(gMeta.sellValue * 0.45 * goldMult));
           b.storedXp += Math.max(1, Math.round(gMeta.xp * xpMult));
           advanceHayDayHarvestDropMeter(sim, 1, b.gx + item.width * 0.5, b.gy + item.height * 0.5);
+          sim.recordQuestProgress('craft_workshop', doneSlot.goodId, 1);
           sim.recordWeeklyDerbyProgress('workshop_batch', 1, now);
           sim.recordMultitaskProgress?.('workshop_craft', 1, now);
           if (chainTier) {

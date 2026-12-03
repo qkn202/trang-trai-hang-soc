@@ -27,6 +27,7 @@ import {
 import { getZoneAt, GRID_SIZE, ZONES } from '../data/zones';
 import { EXTRA_HP_VILLAGER_PROFILES } from '../data/villagerSpritesMeta';
 import { MagicalAudio } from '../engine/audio';
+import { MAX_WORKSHOP_READY_GOODS } from './hayDayFarming';
 const STRICT_SANDBOX_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /**
@@ -486,6 +487,7 @@ export function createInitialFarmBarnState(): FarmBarnState {
       ottery_wheat: 3,
       honey_carrot: 2,
       garden_pumpkin: 1,
+      burrow_apple: 1,
       meadow_daisy: 2,
       english_rose: 1,
     },
@@ -933,6 +935,11 @@ export function createInitialGameState(): GameState {
       cargoTrainsSent: 0,
       vipsHosted: 0,
       minigamesWon: 0,
+      cropsPlantedTotal: 0,
+      pasturesHarvestedTotal: 0,
+      workshopBatchesCompleted: 0,
+      farmTradesDone: 0,
+      cargoCratesLoadedTotal: 0,
     },
     staffHired: {
       caretaker: 1,
@@ -974,10 +981,10 @@ export function getItemPriceBounds(item: CatalogItem): { min: number; max: numbe
   };
 }
 
-export function sanitizeQuestList(raw: unknown, fallback: QuestDef[]): QuestDef[] {
+export function sanitizeQuestList(raw: unknown, fallback: QuestDef[], maxItems = 12): QuestDef[] {
   if (!Array.isArray(raw)) return fallback;
   const cleaned: QuestDef[] = [];
-  for (const q of raw.slice(0, 8)) {
+  for (const q of raw.slice(0, Math.max(maxItems, fallback.length))) {
     if (!q || typeof q !== 'object') continue;
     const rec = q as QuestDef;
     if (typeof rec.id !== 'string' || typeof rec.objectiveType !== 'string') continue;
@@ -1859,7 +1866,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
           : undefined,
       readyFarmGoods:
         Array.isArray(b.readyFarmGoods)
-          ? b.readyFarmGoods.filter((g): g is FarmGoodId => typeof g === 'string' && g in FARM_GOODS).slice(0, 12)
+          ? b.readyFarmGoods.filter((g): g is FarmGoodId => typeof g === 'string' && g in FARM_GOODS).slice(0, MAX_WORKSHOP_READY_GOODS)
           : undefined,
       readyFruitCrops:
         Array.isArray(b.readyFruitCrops)
@@ -2321,6 +2328,21 @@ export function migrateLoadedState(parsed: GameState): GameState {
     ),
     gardenQuestSeed: Math.round(clampFinite(parsed.gardenQuestSeed, 0, 9999999, 4)),
     gardenQuestsCompleted: Math.round(clampFinite(parsed.gardenQuestsCompleted, 0, 9999999, 0)),
+    gardenQuestDaily: (() => {
+      const rawGd = parsed.gardenQuestDaily;
+      if (
+        !rawGd ||
+        typeof rawGd !== 'object' ||
+        typeof rawGd.dayKey !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rawGd.dayKey)
+      ) {
+        return undefined;
+      }
+      return {
+        dayKey: rawGd.dayKey,
+        claimedCount: Math.round(clampFinite(rawGd.claimedCount, 0, 999, 0)),
+      };
+    })(),
     collectedCards: parsed.collectedCards ?? {},
     farmBarn: safeBarn,
     farmScore: sanitizeFarmScoreState(parsed.farmScore),
@@ -2442,6 +2464,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
         dayKey: rawMt.dayKey,
         seedOffset: Math.round(clampFinite(rawMt.seedOffset, 0, 999999, 4)),
         completedCount: Math.round(clampFinite(rawMt.completedCount, 0, 999999, 0)),
+        dailyCompletedCount: Math.round(clampFinite(rawMt.dailyCompletedCount, 0, 999, 0)),
         slots: validSlots,
       };
       return safeBoard;

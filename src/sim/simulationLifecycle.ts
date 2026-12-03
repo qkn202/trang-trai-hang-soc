@@ -86,6 +86,7 @@ export function lifecycleSyncPlayerPrimitivesToHomeState(sim: ParkSimulation): v
     h.gardenQuests = sim.state.gardenQuests;
     h.gardenQuestSeed = sim.state.gardenQuestSeed;
     h.gardenQuestsCompleted = sim.state.gardenQuestsCompleted;
+    h.gardenQuestDaily = sim.state.gardenQuestDaily;
     h.farmBarn = sim.state.farmBarn;
     h.languageQuiz = sim.state.languageQuiz;
     h.tutorial = sim.state.tutorial;

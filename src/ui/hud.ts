@@ -216,6 +216,7 @@ import {
   questsUiRenderFinanceDialog,
   questsUiRenderAlbumDialog,
   questsUiRenderQuestDialog,
+  questsUiHandleStoryStepResult,
   questsUiRenderRoadmapDialog,
   questsUiRenderSettingsDialog,
 } from './hudQuestsAndSettings';
@@ -1154,6 +1155,13 @@ export class GameHUD {
   public renderQuestDialog(): void {
     void ensureModalCss('quest');
     return questsUiRenderQuestDialog(this);
+  }
+
+  public handleStoryStepResult(
+    res: ReturnType<ParkSimulation['completeStoryStepWithStar']>,
+    closeQuestDialog = false
+  ): void {
+    return questsUiHandleStoryStepResult(this, res, closeQuestDialog);
   }
 
   public renderRoadmapDialog(): void { return questsUiRenderRoadmapDialog(this); }

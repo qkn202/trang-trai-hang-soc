@@ -26,6 +26,7 @@ import {
   getHayDayWheatingProgress,
   getNextWorkshopExtraSlotCost,
   getWorkshopMasteryInfo,
+  MAX_WORKSHOP_READY_GOODS,
   refreshDailyProphetNewspaperEarly,
   WorkshopMasteryInfo,
 } from './hayDayFarming';
@@ -493,6 +494,7 @@ import {
   questsCompleteStoryStepWithStar,
   questsClaimOwlPostDelivery,
   questsGetWorkshopRecipesForBuilding,
+  questsGetWorkshopRecipeDurationSec,
   questsEnqueueWorkshopRecipe,
   questsSpeedUpWorkshopSlot,
   questsGetOwlRequirementHelpState,
@@ -520,8 +522,18 @@ import {
   questsClaimAllHarvestFeastTiers,
   questsStartNextHarvestFeastCycle,
 } from './simulationQuests';
-import type { CargoCrateStockInfo, ClaimAllReadyQuestsResult } from './simulationQuests';
-export type { CargoCrateStockInfo, ClaimAllReadyQuestsResult } from './simulationQuests';
+import type {
+  CargoCrateStockInfo,
+  ClaimAllReadyQuestsResult,
+  StoryAutoActionKind,
+  StoryStepActionReason,
+} from './simulationQuests';
+export type {
+  CargoCrateStockInfo,
+  ClaimAllReadyQuestsResult,
+  StoryAutoActionKind,
+  StoryStepActionReason,
+} from './simulationQuests';
 
 import {
   socialEnsureNeighborSocial,
@@ -1157,14 +1169,14 @@ export class ParkSimulation {
 
   public recordQuestProgress(type: QuestObjectiveType, targetId: string | undefined, delta: number): void { return questsRecordQuestProgress(this, type, targetId, delta); }
 
-  public claimQuest(questId: string): boolean { return questsClaimQuest(this, questId); }
+  public claimQuest(questId: string, nowMs = Date.now()): boolean { return questsClaimQuest(this, questId, nowMs); }
 
-  public claimAllReadyQuests(): ClaimAllReadyQuestsResult { return questsClaimAllReadyQuests(this); }
+  public claimAllReadyQuests(nowMs = Date.now()): ClaimAllReadyQuestsResult { return questsClaimAllReadyQuests(this, nowMs); }
 
   public ensureGardenQuests(): QuestDef[] { return questsEnsureGardenQuests(this); }
 
-  public getGardenQuestSummary(): ReturnType<typeof questsGetGardenQuestSummary> {
-    return questsGetGardenQuestSummary(this);
+  public getGardenQuestSummary(nowMs = Date.now()): ReturnType<typeof questsGetGardenQuestSummary> {
+    return questsGetGardenQuestSummary(this, nowMs);
   }
 
   public rerollGardenQuest(questId: string, nowMs = Date.now()): { ok: boolean; msg: string } {
@@ -1486,7 +1498,7 @@ export class ParkSimulation {
   public tickMatch3Hearts(now = Date.now()): void { return trialsTickMatch3Hearts(this, now); }
 
   public getStoryAutoActionPreview(): {
-    kind: 'claim_free' | 'auto_paths' | 'auto_build' | 'auto_unlock_zone' | 'open_match3' | 'none';
+    kind: StoryAutoActionKind;
     shortLabel: string;
     longLabel: string;
     starCost: number;
@@ -1505,9 +1517,10 @@ export class ParkSimulation {
   public completeStoryStepWithStar(): {
     ok: boolean;
     msg: string;
-    reason?: 'missing_stars' | 'missing_gold' | 'locked_level' | 'no_space' | 'open_match3';
+    reason?: StoryStepActionReason;
     placedGx?: number;
     placedGy?: number;
+    targetUid?: string;
   } { return questsCompleteStoryStepWithStar(this); }
 
   public canStartMatch3Level(): { ok: boolean; msg?: string } { return trialsCanStartMatch3Level(this); }
@@ -1921,6 +1934,10 @@ export class ParkSimulation {
   }
 
   public getWorkshopRecipesForBuilding(item: CatalogItem): FarmWorkshopRecipe[] { return questsGetWorkshopRecipesForBuilding(this, item); }
+
+  public getWorkshopRecipeDurationSec(uid: string, recipeId: string, now = Date.now()): number {
+    return questsGetWorkshopRecipeDurationSec(this, uid, recipeId, now);
+  }
 
   public enqueueWorkshopRecipe(uid: string, recipeId: string): { ok: boolean; msg: string } { return questsEnqueueWorkshopRecipe(this, uid, recipeId); }
 
@@ -3138,6 +3155,13 @@ export class ParkSimulation {
       };
     }
     if (b.workshopQueue && b.workshopQueue.length > 0 && now < b.workshopQueue[0].endsAt) {
+      if ((b.readyFarmGoods?.length ?? 0) >= MAX_WORKSHOP_READY_GOODS) {
+        return {
+          ok: false,
+          msg: `Khay đặc sản đang đầy ${MAX_WORKSHOP_READY_GOODS}/${MAX_WORKSHOP_READY_GOODS} món — hãy thu hoạch bớt trước khi dùng Sương Mai nhé!`,
+          reducedSec: 0,
+        };
+      }
       const slot0 = b.workshopQueue[0];
       const remainingMs = slot0.endsAt - now;
       const cutMs = Math.min(remainingMs, MORNING_DEW_REDUCTION_SEC * 1000);

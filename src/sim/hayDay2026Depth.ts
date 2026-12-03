@@ -705,7 +705,29 @@ export function claimCountyFairStampMilestone(
 // ============================================================================
 
 export const MULTITASK_SLOT_COUNT = 4;
+export const MULTITASK_DAILY_LIMIT = 15;
 export const MULTITASK_TRASH_COOLDOWN_MS = 300_000; // 5 phút
+
+export function getMultitaskDailyStatus(
+  board: MultitaskEventBoardState,
+  sandboxMode = false
+): {
+  dailyClaimed: number;
+  dailyLimit: number;
+  dailyRemaining: number;
+  limitReached: boolean;
+} {
+  const dailyClaimed = Math.max(0, Math.floor(board.dailyCompletedCount ?? 0));
+  const dailyRemaining = sandboxMode
+    ? MULTITASK_DAILY_LIMIT
+    : Math.max(0, MULTITASK_DAILY_LIMIT - dailyClaimed);
+  return {
+    dailyClaimed,
+    dailyLimit: MULTITASK_DAILY_LIMIT,
+    dailyRemaining,
+    limitReached: !sandboxMode && dailyClaimed >= MULTITASK_DAILY_LIMIT,
+  };
+}
 
 interface MultitaskTemplateDef {
   kind: MultitaskTaskKind;
@@ -865,13 +887,19 @@ export function ensureMultitaskBoard(
       dayKey,
       seedOffset: MULTITASK_SLOT_COUNT,
       completedCount: 0,
+      dailyCompletedCount: 0,
       slots,
     };
     sim.state.multitaskBoard = fresh;
     return fresh;
   }
 
-  cur.dayKey = dayKey;
+  if (cur.dayKey !== dayKey) {
+    cur.dayKey = dayKey;
+    cur.dailyCompletedCount = 0;
+  } else if (typeof cur.dailyCompletedCount !== 'number' || !Number.isFinite(cur.dailyCompletedCount)) {
+    cur.dailyCompletedCount = 0;
+  }
   tickMultitaskBoard(sim, nowMs);
   return cur;
 }
@@ -913,6 +941,9 @@ export function recordMultitaskProgress(
     return { updatedSlots: [], newlyReadySlots: [] };
   }
   const board = ensureMultitaskBoard(sim, nowMs);
+  if (getMultitaskDailyStatus(board, Boolean(sim.state.sandboxMode)).limitReached) {
+    return { updatedSlots: [], newlyReadySlots: [] };
+  }
   const step = Math.max(1, Math.floor(delta));
   const updatedSlots: number[] = [];
   const newlyReadySlots: number[] = [];
@@ -948,6 +979,11 @@ export function claimMultitaskSlot(
     };
   }
   const board = ensureMultitaskBoard(sim, nowMs);
+  if (getMultitaskDailyStatus(board, Boolean(sim.state.sandboxMode)).limitReached) {
+    const msg = `⏳ Đã đạt giới hạn ${MULTITASK_DAILY_LIMIT}/${MULTITASK_DAILY_LIMIT} việc Đa Nhiệm hôm nay — làm mới lúc 00:00!`;
+    sim.onToast?.(msg, '⏳');
+    return { ok: false, msg, ribbonsEarned: 0, sickleEarned: 0, xpEarned: 0 };
+  }
   if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= board.slots.length) {
     return { ok: false, msg: 'Ô nhiệm vụ không hợp lệ!', ribbonsEarned: 0, sickleEarned: 0, xpEarned: 0 };
   }
@@ -986,6 +1022,7 @@ export function claimMultitaskSlot(
   sim.recordFarmScoreAction('multitask_claim', { nowMs });
 
   board.completedCount = (board.completedCount ?? 0) + 1;
+  board.dailyCompletedCount = Math.max(0, Math.floor(board.dailyCompletedCount ?? 0)) + 1;
   board.seedOffset = (board.seedOffset ?? 0) + 1;
   const otherKinds = new Set<MultitaskTaskKind>(
     board.slots.filter((_, idx) => idx !== slotIndex).map((x) => x.kind)
@@ -1016,6 +1053,12 @@ export function trashMultitaskSlot(
     return { ok: false, msg: 'Hãy về Trang Trại Hang Sóc để đổi ô nhiệm vụ!' };
   }
   const board = ensureMultitaskBoard(sim, nowMs);
+  if (getMultitaskDailyStatus(board, Boolean(sim.state.sandboxMode)).limitReached) {
+    return {
+      ok: false,
+      msg: `⏳ Đã đạt giới hạn ${MULTITASK_DAILY_LIMIT}/${MULTITASK_DAILY_LIMIT} việc Đa Nhiệm hôm nay — làm mới lúc 00:00!`,
+    };
+  }
   if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= board.slots.length) {
     return { ok: false, msg: 'Ô nhiệm vụ không hợp lệ!' };
   }

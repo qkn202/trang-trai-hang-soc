@@ -17,6 +17,7 @@ export function getMaxStageForDiscipline(kind: string): number {
   return kind === 'match3' ? MAX_MATCH3_STAGE : MAX_MINIGAME_STAGE;
 }
 export const HEART_REGEN_MS = 5 * 60 * 1000; // 5 minutes per heart
+export const MATCH3_STAGE_MOVES_MULTIPLIER = 1.5;
 export const EXTRA_MOVES_COUNT = 5;
 export const EXTRA_MOVES_GOLD_COST = 12_000;
 export const REFILL_HEARTS_GOLD_COST = 15_000;
@@ -985,7 +986,11 @@ export function getMatch3LevelDef(rawLevel: number): Match3LevelDef {
   const earlyCushion = level <= 2 ? 1 : 0;
   const maxMoves = difficulty === 'boss' ? 26 : difficulty === 'hard' ? 23 : 21;
   const minMoves = 13;
-  const moves = Math.max(minMoves, Math.min(maxMoves, workloadMoves + earlyCushion + lateTighten));
+  const baseMoves = Math.max(
+    minMoves,
+    Math.min(maxMoves, workloadMoves + earlyCushion + lateTighten)
+  );
+  const moves = Math.round(baseMoves * MATCH3_STAGE_MOVES_MULTIPLIER);
 
   const actTag = actIndex > 0 ? ` • Hồi ${ROMAN_ACTS[actIndex]}` : '';
   const diffTitle = isGrandFinale

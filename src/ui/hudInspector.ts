@@ -15,7 +15,6 @@ import {
   getFarmItemIconSrc,
   getFarmItemMeta,
   getSoilTierInfo,
-  getWorkshopStarSpeedMultiplier,
   GOURMET_FEED_QTY,
   PASTURE_ANIMALS,
 } from '../data/catalog';
@@ -67,6 +66,7 @@ import {
   unrotateGridPoint,
 } from '../engine/isometric';
 import { SpriteRegistry } from '../engine/spriteLoader';
+import { MAX_WORKSHOP_READY_GOODS } from '../sim/hayDayFarming';
 import {
   FARM_HARVEST_CHEST_XP,
   formatHarvestFeastRewardVi,
@@ -270,8 +270,13 @@ export function inspectorRenderInspector(hud: GameHUD): void {
             ? hud.sim.computeApiaryPollinationInfo(b.uid).reductionPct
             : 0;
         const seasonIdKey = hud.sim.getActiveSeasonFarmSynergy().seasonId;
+        const weatherKindKey = hud.sim.getCurrentWeather(now).kind;
+        const masteryCount = hud.sim.state.workshopMastery?.[item.workshopGroupId] ?? 0;
+        const feastWsMult = hud.sim.getHarvestFeastActivePerks().workshopSpeedMult;
+        const readyFullFlag = readyGoods.length >= MAX_WORKSHOP_READY_GOODS ? 1 : 0;
+        const slotDoneFlag = activeSlot && activeLeftSec <= 0 ? 1 : 0;
         wsLeftText = activeSlot ? formatDurationCountdownVi(activeLeftSec) : 'Trống';
-        wsSig = `${readyGoods.join(',')}|${queue.map((q) => `${q.goodId}:${q.recipeId ?? ''}`).join(',')}|${hud.sim.state.morningDewPhials ?? 0}|${apiaryRedPct}|${seasonIdKey}|${recSig}`;
+        wsSig = `${readyGoods.join(',')}|${queue.map((q) => `${q.goodId}:${q.recipeId ?? ''}`).join(',')}|${hud.sim.state.morningDewPhials ?? 0}|${apiaryRedPct}|${seasonIdKey}|${weatherKindKey}|${b.harvestCycleCount ?? 0}|${masteryCount}|${feastWsMult}|${readyFullFlag}:${slotDoneFlag}|${recSig}`;
       }
 
       let buildSig = 'done';
@@ -664,13 +669,6 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                   : null;
               const seasonSyn = hud.sim.getActiveSeasonFarmSynergy();
               const seasonWsMult = hud.sim.getSeasonWorkshopSpeedMult(item.workshopGroupId);
-              const feastPerks = hud.sim.getHarvestFeastActivePerks();
-              const starSpeedMult =
-                getWorkshopStarSpeedMultiplier(b.stars) *
-                masteryInfo.speedMult *
-                (apiaryInfo?.speedMult ?? 1.0) *
-                seasonWsMult *
-                feastPerks.workshopSpeedMult;
               const masteryPct = masteryInfo.nextTarget
                 ? Math.min(100, Math.round((masteryInfo.completedCount / masteryInfo.nextTarget) * 100))
                 : 100;
@@ -720,6 +718,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                             return `<img src="/game/trang-trai-hang-soc/sprites/${gMeta.iconKey}.webp" alt="${escapeHtml(gMeta.name)}" title="${escapeHtml(gMeta.name)}" class="ws-ready-good-img" />`;
                           })
                           .join('')}
+                        ${readyGoods.length > 5 ? `<span class="hs-glance-chip" style="font-size:11px;padding:1px 6px;">+${readyGoods.length - 5}</span>` : ''}
                       </div>
                       <button id="btnInspCollectGoods" type="button" class="owl-green-send-btn ws-collect-btn">
                         🧺 Thu (${readyGoods.length})
@@ -773,7 +772,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       <div class="ws-recipe-ings">
                         ${lockedRec ? `🔒 Lv.${rec.unlockLevel}` : reqFormula}
                       </div>
-                      <div class="ws-recipe-time">⏱️ ${formatDurationCompactVi(Math.max(5, Math.round(rec.craftSec * starSpeedMult)))}</div>
+                      <div class="ws-recipe-time">⏱️ ${formatDurationCompactVi(hud.sim.getWorkshopRecipeDurationSec(b.uid, rec.id, now))}</div>
                     </button>
                   `;
                 })
@@ -854,14 +853,20 @@ export function inspectorRenderInspector(hud: GameHUD): void {
                       </div>
                       ${
                         activeSlot
-                          ? `<div class="ws-hearth-actions">
-                              <button id="btnInspSpeedSlot" type="button" class="ws-speed-pill" title="Dùng 1 Cát">⚡ 1⏳</button>
-                              ${
-                                canUseDewWs
-                                  ? `<button type="button" class="ws-dew-pill" data-use-morning-dew="1" title="Dùng 1 Bình Sương Mai rút ngắn 15 phút mẻ đang chế biến">🧪 Sương Mai (−15p)</button>`
-                                  : ''
-                              }
-                            </div>`
+                          ? readyGoods.length >= MAX_WORKSHOP_READY_GOODS
+                            ? `<div class="ws-hearth-actions">
+                                <span class="hs-glance-chip" title="Thu hoạch bớt thành phẩm trên khay trước khi ra lò mẻ tiếp theo">🥧 Khay đầy ${MAX_WORKSHOP_READY_GOODS}/${MAX_WORKSHOP_READY_GOODS}</span>
+                              </div>`
+                            : activeLeftSec > 0
+                              ? `<div class="ws-hearth-actions">
+                                  <button id="btnInspSpeedSlot" type="button" class="ws-speed-pill" title="Dùng 1 Cát">⚡ 1⏳</button>
+                                  ${
+                                    canUseDewWs
+                                      ? `<button type="button" class="ws-dew-pill" data-use-morning-dew="1" title="Dùng 1 Bình Sương Mai rút ngắn 15 phút mẻ đang chế biến">🧪 Sương Mai (−15p)</button>`
+                                      : ''
+                                  }
+                                </div>`
+                              : ''
                           : ''
                       }
                     </div>
