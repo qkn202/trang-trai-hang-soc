@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  appendAssetVersion,
   decodeHitmasksBinary,
   getAtlasSpriteRegion,
   loadBakedAtlasPages,
@@ -52,6 +53,7 @@ describe('Baked GPU World Sprite Atlas — Disk & Manifest Verification', () => 
 
     expect(manifest.atlasSize).toBe(2048);
     expect(manifest.pad).toBeGreaterThanOrEqual(4);
+    expect(manifest.buildHash).toMatch(/^[a-f0-9]{12}$/);
     expect(manifest.layers).toBeGreaterThanOrEqual(1);
     // Must stay within mobile WebGL2 ATLAS_LAYERS_MOBILE (4) so GPU upload succeeds on iOS/Android
     expect(manifest.layers).toBeLessThanOrEqual(4);
@@ -317,5 +319,92 @@ describe('Baked Atlas Loader — Runtime Decode, Fallback & WebGL2 Upload', () =
     expect(createdBitmaps.length).toBe(1);
     expect(createdBitmaps[0].closed).toBe(true);
     expect(getAtlasSpriteRegion('burrow_house_canon')).toBeNull();
+  });
+
+  it('appends ?v=<buildHash> to every atlas strip fetch and uses no-cache on manifest to prevent UV skew', async () => {
+    class MockImageBitmap {
+      public readonly width = 2048;
+      public readonly height = 256;
+      public closed = false;
+      public close(): void {
+        this.closed = true;
+      }
+    }
+
+    vi.stubGlobal('ImageBitmap', MockImageBitmap);
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => new MockImageBitmap())
+    );
+
+    const requested: Array<{ url: string; cache?: RequestCache }> = [];
+    const hashedManifest: OfflineAtlasManifest = {
+      ...sampleManifest,
+      buildHash: 'deadbeef1234',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        requested.push({ url, cache: init?.cache });
+        if (url.includes('atlas-manifest.json')) {
+          return { ok: true, json: async () => hashedManifest };
+        }
+        return {
+          ok: true,
+          blob: async () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/webp' }),
+        };
+      })
+    );
+
+    const loaded = await loadBakedAtlasPages({ baseUrl: '/game/trang-trai-hang-soc/' });
+    expect(loaded).not.toBeNull();
+    expect(requested[0]?.url).toBe('/game/trang-trai-hang-soc/atlases/atlas-manifest.json');
+    expect(requested[0]?.cache).toBe('no-cache');
+    expect(requested.slice(1).map((r) => r.url).sort()).toEqual([
+      '/game/trang-trai-hang-soc/atlases/world_atlas_0.webp?v=deadbeef1234',
+      '/game/trang-trai-hang-soc/atlases/world_atlas_1.webp?v=deadbeef1234',
+    ]);
+    expect(appendAssetVersion('/a/b.webp', 'abc')).toBe('/a/b.webp?v=abc');
+    expect(appendAssetVersion('/a/b.webp?x=1', 'abc')).toBe('/a/b.webp?x=1&v=abc');
+    expect(appendAssetVersion('/a/b.webp?v=old', 'abc')).toBe('/a/b.webp?v=old');
+    loaded!.dispose();
+  });
+
+  it('rejects and disposes cleanly if a decoded atlas strip dimensions mismatch pageRects', async () => {
+    class MismatchedBitmap {
+      public readonly width = 2048;
+      public readonly height = 128; // mismatched vs expected 256
+      public closed = false;
+      public close(): void {
+        this.closed = true;
+      }
+    }
+
+    const created: MismatchedBitmap[] = [];
+    vi.stubGlobal('ImageBitmap', MismatchedBitmap);
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => {
+        const bm = new MismatchedBitmap();
+        created.push(bm);
+        return bm;
+      })
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob([new Uint8Array([1, 2])], { type: 'image/webp' }),
+      }))
+    );
+
+    const loaded = await loadBakedAtlasPages({
+      baseUrl: '/game/trang-trai-hang-soc/',
+      manifest: { ...sampleManifest, buildHash: 'abc123def456' },
+      concurrency: 1,
+    });
+    expect(loaded).toBeNull();
+    expect(created.length).toBe(1);
+    expect(created[0].closed).toBe(true);
   });
 });

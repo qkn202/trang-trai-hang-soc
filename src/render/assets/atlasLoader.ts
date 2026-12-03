@@ -37,6 +37,8 @@ export interface OfflineAtlasPageRect {
 
 export interface OfflineAtlasManifest {
   version: number;
+  /** Deterministic content hash of all baked atlas sheets + hitmasks + UV layout (prevents HTTP cache skew). */
+  buildHash?: string;
   atlasSize: number;
   layers: number;
   pad: number;
@@ -115,6 +117,32 @@ export interface DecodedHitmaskRecord {
 }
 
 const DEFAULT_ASSET_BASE = '/game/trang-trai-hang-soc/';
+
+/**
+ * Returns the compile-time atlas/sprite asset revision injected by Vite (`__ATLAS_BUILD_HASH__`),
+ * or an empty string in Node/Vitest environments where `define` is omitted.
+ */
+export function getRuntimeAtlasBuildHash(): string {
+  try {
+    if (typeof __ATLAS_BUILD_HASH__ === 'string' && __ATLAS_BUILD_HASH__.length > 0) {
+      return __ATLAS_BUILD_HASH__;
+    }
+  } catch {
+    // Undeclared global in non-Vite test runtimes
+  }
+  return '';
+}
+
+/**
+ * Appends a deterministic `?v=<version>` cache-key parameter when `version` is non-empty,
+ * ensuring browser/CDN caches never pair a freshly fetched manifest with stale atlas strips.
+ */
+export function appendAssetVersion(url: string, version?: string): string {
+  const v = version?.trim();
+  if (!v) return url;
+  if (/[?&]v=/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(v)}`;
+}
 
 let cachedLoadedManifest: OfflineAtlasManifest | null = null;
 let cachedRegionMap: Map<string, AtlasSpriteRegion> = new Map();
@@ -230,6 +258,20 @@ async function decodeAtlasImageUrl(
   });
 }
 
+function getDecodedImageDims(img: DecodedAtlasImage): { width: number; height: number } {
+  if (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) {
+    return {
+      width: img.naturalWidth || img.width || 0,
+      height: img.naturalHeight || img.height || 0,
+    };
+  }
+  const anyImg = img as { width?: number; height?: number };
+  return {
+    width: typeof anyImg.width === 'number' ? anyImg.width : 0,
+    height: typeof anyImg.height === 'number' ? anyImg.height : 0,
+  };
+}
+
 /**
  * Preloads & decodes all baked WebP world atlas pages listed in `atlas-manifest.json`.
  * Returns `null` cleanly (releasing any partial bitmaps) if manifest or any sheet fails to load,
@@ -241,12 +283,14 @@ export async function loadBakedAtlasPages(
   const base = resolveAtlasAssetBaseUrl(options.baseUrl);
   const preferImageBitmap = options.preferImageBitmap ?? true;
   const concurrency = Math.max(1, Math.min(12, options.concurrency ?? 6));
+  const runtimeHash = getRuntimeAtlasBuildHash();
 
   let manifest = options.manifest ?? null;
   if (!manifest) {
     if (typeof fetch !== 'function') return null;
     try {
-      const res = await fetch(`${base}atlases/atlas-manifest.json`, { cache: 'default' });
+      const manifestUrl = appendAssetVersion(`${base}atlases/atlas-manifest.json`, runtimeHash);
+      const res = await fetch(manifestUrl, { cache: 'no-cache' });
       if (!res.ok) return null;
       manifest = (await res.json()) as OfflineAtlasManifest;
     } catch {
@@ -265,6 +309,10 @@ export async function loadBakedAtlasPages(
     return null;
   }
 
+  // Always key every strip fetch to `manifest.buildHash` so HTTP/CDN caches can NEVER mix
+  // strips from an older bake with UV coordinates from this manifest.
+  const pageVersion = manifest.buildHash?.trim() || undefined;
+  const rects = manifest.pageRects;
   const decodedByIndex: Array<DecodedAtlasImage | null> = new Array(pagePaths.length).fill(null);
   let failed = false;
   let cursor = 0;
@@ -274,11 +322,24 @@ export async function loadBakedAtlasPages(
       const idx = cursor++;
       if (idx >= pagePaths.length) return;
       const rel = pagePaths[idx].replace(/^\/+/, '');
-      const url = `${base}${rel}`;
+      const url = appendAssetVersion(`${base}${rel}`, pageVersion);
       const decoded = await decodeAtlasImageUrl(url, preferImageBitmap);
       if (!decoded) {
         failed = true;
         return;
+      }
+      const expectedRect = rects?.[idx];
+      if (expectedRect) {
+        const dims = getDecodedImageDims(decoded);
+        if (
+          dims.width > 0 &&
+          dims.height > 0 &&
+          (dims.width !== expectedRect.w || dims.height !== expectedRect.h)
+        ) {
+          closeIfImageBitmap(decoded);
+          failed = true;
+          return;
+        }
       }
       decodedByIndex[idx] = decoded;
     }
@@ -295,13 +356,12 @@ export async function loadBakedAtlasPages(
   }
 
   const rawPages = decodedByIndex as DecodedAtlasImage[];
-  const rects = manifest.pageRects;
   const slices: BakedAtlasSheetSlice[] = rawPages.map((image, idx) => {
     const rect = rects?.[idx];
     const rel = pagePaths[idx].replace(/^\/+/, '');
     return {
       pageIndex: idx,
-      url: `${base}${rel}`,
+      url: appendAssetVersion(`${base}${rel}`, pageVersion),
       layer: rect ? rect.layer : idx,
       x: rect ? rect.x : 0,
       y: rect ? rect.y : 0,

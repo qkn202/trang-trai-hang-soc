@@ -1,6 +1,11 @@
 import { DEFAULT_TOON, isGlossyUntoonedSprite, shouldOutline, toonSprite } from './toon';
 import { applyGroundBlend, releaseGroundBlendScratch, shouldGroundBlend } from './groundBlend';
-import { decodeHitmasksBinary, type OfflineAtlasManifest } from '../render/assets/atlasLoader';
+import {
+  appendAssetVersion,
+  decodeHitmasksBinary,
+  getRuntimeAtlasBuildHash,
+  type OfflineAtlasManifest,
+} from '../render/assets/atlasLoader';
 import { getDevicePerfProfile } from './deviceProfile';
 
 const MAX_CONNECTED_FARMLAND_CACHE = 96;
@@ -947,15 +952,16 @@ export class SpriteRegistry {
     if (typeof fetch === 'undefined') return;
     try {
       const base = `${SPRITE_ASSET_BASE}atlases/`;
-      const [mRes, hRes] = await Promise.all([
-        fetch(`${base}atlas-manifest.json`, { cache: 'default' }),
-        fetch(`${base}hitmasks.bin`, { cache: 'default' }),
-      ]);
-      if (!mRes.ok || !hRes.ok) return;
-      const [manifest, bin] = await Promise.all([
-        mRes.json() as Promise<OfflineAtlasManifest>,
-        hRes.arrayBuffer(),
-      ]);
+      const runtimeHash = getRuntimeAtlasBuildHash();
+      const manifestUrl = appendAssetVersion(`${base}atlas-manifest.json`, runtimeHash);
+      const mRes = await fetch(manifestUrl, { cache: 'no-cache' });
+      if (!mRes.ok) return;
+      const manifest = (await mRes.json()) as OfflineAtlasManifest;
+      const hitmaskVer = manifest.buildHash?.trim() || runtimeHash;
+      const hitmaskUrl = appendAssetVersion(`${base}hitmasks.bin`, hitmaskVer);
+      const hRes = await fetch(hitmaskUrl, { cache: hitmaskVer ? 'default' : 'no-cache' });
+      if (!hRes.ok) return;
+      const bin = await hRes.arrayBuffer();
       this.applyOfflineHitmasks(manifest, bin);
     } catch {
       // Graceful fallback: per-sprite `buildAlphaMask()` builds masks on demand.
@@ -1002,7 +1008,9 @@ export class SpriteRegistry {
             resolve(null);
           }
         };
-        img.src = attempt > 0 ? `${assetUrl}?r=${attempt}` : assetUrl;
+        img.src = attempt > 0
+          ? `${assetUrl}${assetUrl.includes('?') ? '&' : '?'}r=${attempt}`
+          : assetUrl;
       });
 
     const perfProfile = getDevicePerfProfile();
@@ -1044,15 +1052,16 @@ export class SpriteRegistry {
       return results;
     };
 
+    const assetRev = getRuntimeAtlasBuildHash();
     const allSpecs: Array<{ key: string; url: string; critical: boolean }> = [
       ...SPRITE_KEYS.map((key) => ({
         key,
-        url: `${SPRITE_ASSET_BASE}sprites/${key}.webp`,
+        url: appendAssetVersion(`${SPRITE_ASSET_BASE}sprites/${key}.webp`, assetRev),
         critical: CRITICAL_BOOT_KEYS.has(key),
       })),
       ...Object.entries(CATALOG_PROP_SPRITE_PATHS).map(([key, url]) => ({
         key,
-        url,
+        url: appendAssetVersion(url, assetRev),
         critical: true,
       })),
     ];
@@ -1106,7 +1115,7 @@ export class SpriteRegistry {
     if (this.images.has(key) || this.lazyInFlight.has(key) || this.lazyFailed.has(key)) return;
     if (typeof Image === 'undefined') return;
     this.lazyInFlight.add(key);
-    const url = `${SPRITE_ASSET_BASE}sprites/${key}.webp`;
+    const url = appendAssetVersion(`${SPRITE_ASSET_BASE}sprites/${key}.webp`, getRuntimeAtlasBuildHash());
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {

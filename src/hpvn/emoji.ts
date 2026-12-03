@@ -7,6 +7,17 @@
 // Data (moodBubble === '☔', fallbackEmoji, opponentEmoji …) is untouched, so every comparison in the game still holds.
 
 const SPRITES = '/game/trang-trai-hang-soc/sprites/';
+const spriteUrl = (key: string): string => {
+  let v = '';
+  try {
+    if (typeof __ATLAS_BUILD_HASH__ === 'string' && __ATLAS_BUILD_HASH__.length > 0) {
+      v = `?v=${encodeURIComponent(__ATLAS_BUILD_HASH__)}`;
+    }
+  } catch {
+    // Non-Vite test runtime
+  }
+  return `${SPRITES}${key}.webp${v}`;
+};
 export const SPRITE: Record<string, string> = {
   '🌟': 'm3_icon_star', '⭐': 'm3_icon_star', '🪙': 'ui_icon_golden_sickle', '🦉': 'ui_icon_owl_orders', '✉': 'ui_icon_owl_orders',
   '🌱': 'ui_icon_seed_sack', '🐾': 'ui_icon_creature', '🪄': 'ui_icon_hammer_wand', '🔨': 'ui_icon_hammer_wand',
@@ -85,7 +96,7 @@ export const avatarGlyph = (emoji: string | undefined, name: string): string =>
 export function iconImg(doc: Document, key: string): HTMLImageElement {
   const img = doc.createElement('img');
   img.className = 'hs-ico';
-  img.src = `${SPRITES}${key}.webp`;
+  img.src = spriteUrl(key);
   img.alt = '';
   img.draggable = false;
   img.setAttribute('aria-hidden', 'true');
@@ -93,7 +104,7 @@ export function iconImg(doc: Document, key: string): HTMLImageElement {
 }
 
 export const iconHtml = (key: string): string =>
-  `<img class="hs-ico" src="${SPRITES}${key}.webp" alt="" aria-hidden="true" draggable="false">`;
+  `<img class="hs-ico" src="${spriteUrl(key)}" alt="" aria-hidden="true" draggable="false">`;
 
 // ---- DOM ----
 const MARK = '';
@@ -196,7 +207,7 @@ function canvasImg(key: string): HTMLImageElement | null {
   let img = canvasImgs.get(key);
   if (!img) {
     img = new Image();
-    img.src = `${SPRITES}${key}.webp`;
+    img.src = spriteUrl(key);
     canvasImgs.set(key, img);
   }
   return img.complete && img.naturalWidth ? img : null;

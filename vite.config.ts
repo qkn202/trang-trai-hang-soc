@@ -1,10 +1,36 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+function readAtlasBuildHash(): string {
+  try {
+    const manifestPath = path.resolve(ROOT_DIR, 'public/atlases/atlas-manifest.json');
+    if (fs.existsSync(manifestPath)) {
+      const raw = fs.readFileSync(manifestPath, 'utf8');
+      const parsed = JSON.parse(raw) as { buildHash?: string };
+      if (typeof parsed.buildHash === 'string' && parsed.buildHash.trim().length > 0) {
+        return parsed.buildHash.trim();
+      }
+      return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12);
+    }
+  } catch {
+    // Fallback below
+  }
+  return '';
+}
+
+const ATLAS_BUILD_HASH = readAtlasBuildHash();
 
 export default defineConfig({
   // HPVN Game Zone: served under /game/trang-trai-hang-soc/ (play page = /play)
   base: '/game/trang-trai-hang-soc/',
+  define: {
+    __ATLAS_BUILD_HASH__: JSON.stringify(ATLAS_BUILD_HASH),
+  },
   optimizeDeps: {
     exclude: ['input-switch-polyfill'],
   },

@@ -45,6 +45,8 @@ import {
   packAuthoredNormalAndMaskRgba,
 } from '../assets/materialMaps';
 import {
+  appendAssetVersion,
+  getRuntimeAtlasBuildHash,
   loadBakedAtlasPages,
   uploadBakedAtlasToWebGL2Array,
   type OfflineAtlasManifest,
@@ -1923,6 +1925,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private initialPackDone = false;
   private readonly spriteHandles = new Map<string, SpriteAtlasHandle>();
   private readonly overflowedSpriteKeys = new Set<string>();
+  private dynamicShelfExhausted = false;
   private readonly shelf: ShelfState = { layer: 0, curX: ATLAS_PAD, curY: ATLAS_PAD, rowH: 0 };
   private readonly uploadScratchCanvas: HTMLCanvasElement;
   private readonly uploadScratchCtx: CanvasRenderingContext2D;
@@ -2300,7 +2303,11 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         envBase && envBase !== '/'
           ? (envBase.endsWith('/') ? envBase : `${envBase}/`)
           : '/game/trang-trai-hang-soc/';
-      const res = await fetch(`${base}atlases/atlas-manifest.json`, { cache: 'default' });
+      const manifestUrl = appendAssetVersion(
+        `${base}atlases/atlas-manifest.json`,
+        getRuntimeAtlasBuildHash()
+      );
+      const res = await fetch(manifestUrl, { cache: 'no-cache' });
       if (!res.ok) return;
       const manifest = (await res.json()) as OfflineAtlasManifest;
       if (manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
@@ -2319,7 +2326,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       if (variant) {
         const buffers = await Promise.all(
           variant.urls.slice(0, manifest.layers).map(async (rel) => {
-            const r = await fetch(`${base}atlases/${rel}`, { cache: 'default' });
+            const r = await fetch(
+              appendAssetVersion(`${base}atlases/${rel}`, manifest.buildHash),
+              { cache: 'default' }
+            );
             return r.ok ? r.arrayBuffer() : null;
           })
         );
@@ -2374,10 +2384,20 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         );
         baked.dispose();
         if (uploadedLayers <= 0 || entries.length === 0) return;
-        this.shelf.layer = Math.min(uploadedLayers, this.atlasBudget.atlasLayers - 1);
-        this.shelf.curX = ATLAS_PAD;
-        this.shelf.curY = ATLAS_PAD;
-        this.shelf.rowH = 0;
+        if (uploadedLayers >= this.atlasBudget.atlasLayers) {
+          // Never allow dynamic shelf packing to overwrite baked GPU atlas layers
+          this.dynamicShelfExhausted = true;
+          this.shelf.layer = this.atlasBudget.atlasLayers - 1;
+          this.shelf.curX = ATLAS_SIZE;
+          this.shelf.curY = ATLAS_SIZE;
+          this.shelf.rowH = 0;
+        } else {
+          this.dynamicShelfExhausted = false;
+          this.shelf.layer = uploadedLayers;
+          this.shelf.curX = ATLAS_PAD;
+          this.shelf.curY = ATLAS_PAD;
+          this.shelf.rowH = 0;
+        }
         loadedEntries = entries;
       }
 
@@ -2385,6 +2405,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
 
       this.spriteHandles.clear();
       this.spriteAtlasRects.clear();
+      this.overflowedSpriteKeys.clear();
+      this.uvTableData.fill(0);
       this.nextSpriteId = 0;
 
       for (const entry of loadedEntries) {
@@ -2423,34 +2445,44 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       gl.useProgram(this.bakeNormalProg);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArrayTex);
+      if (!uploadedKtx2) {
+        // Sample freshly uploaded level-0 baked atlas pixels cleanly before mipmap generation
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
       gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uAlbedo'), 0);
       gl.uniform2f(this.uLoc(this.bakeNormalProg, 'uTexel'), 1 / ATLAS_SIZE, 1 / ATLAS_SIZE);
       gl.viewport(0, 0, nSize, nSize);
       gl.bindVertexArray(this.emptyVao);
-      for (const entry of loadedEntries) {
-        if (entry.layer >= this.atlasBudget.atlasLayers) continue;
-        const lightingProfile = getSpriteLightingProfile(entry.key);
-        const baseSpec = computeSurfaceSpecularWeight(entry.key, lightingProfile);
-        const nx = Math.max(0, Math.floor(entry.x * 0.5) - 1);
-        const ny = Math.max(0, Math.floor(entry.y * 0.5) - 1);
-        const nw = Math.min(nSize - nx, Math.ceil(entry.w * 0.5) + 2);
-        const nh = Math.min(nSize - ny, Math.ceil(entry.h * 0.5) + 2);
-        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.normalEmissiveArrayTex, 0, entry.layer);
-        gl.scissor(nx, ny, nw, nh);
-        gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uLayer'), entry.layer);
-        gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uLightingProfile'), lightingProfile);
-        gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uBaseSpecular'), baseSpec);
-        gl.uniform4f(
-          this.uLoc(this.bakeNormalProg, 'uSpriteBounds'),
-          entry.x / ATLAS_SIZE,
-          entry.y / ATLAS_SIZE,
-          entry.w / ATLAS_SIZE,
-          entry.h / ATLAS_SIZE
-        );
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      try {
+        for (const entry of loadedEntries) {
+          if (entry.layer >= this.atlasBudget.atlasLayers) continue;
+          const lightingProfile = getSpriteLightingProfile(entry.key);
+          const baseSpec = computeSurfaceSpecularWeight(entry.key, lightingProfile);
+          const nx = Math.max(0, Math.floor(entry.x * 0.5) - 1);
+          const ny = Math.max(0, Math.floor(entry.y * 0.5) - 1);
+          const nw = Math.min(nSize - nx, Math.ceil(entry.w * 0.5) + 2);
+          const nh = Math.min(nSize - ny, Math.ceil(entry.h * 0.5) + 2);
+          gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.normalEmissiveArrayTex, 0, entry.layer);
+          gl.scissor(nx, ny, nw, nh);
+          gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uLayer'), entry.layer);
+          gl.uniform1i(this.uLoc(this.bakeNormalProg, 'uLightingProfile'), lightingProfile);
+          gl.uniform1f(this.uLoc(this.bakeNormalProg, 'uBaseSpecular'), baseSpec);
+          gl.uniform4f(
+            this.uLoc(this.bakeNormalProg, 'uSpriteBounds'),
+            entry.x / ATLAS_SIZE,
+            entry.y / ATLAS_SIZE,
+            entry.w / ATLAS_SIZE,
+            entry.h / ATLAS_SIZE
+          );
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+      } finally {
+        if (!uploadedKtx2) {
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        }
+        gl.disable(gl.SCISSOR_TEST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
-      gl.disable(gl.SCISSOR_TEST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     } catch {
       // Seamless fallback to dynamic WebP atlas packing
     }
@@ -2505,6 +2537,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     this.spriteHandles.clear();
     this.spriteAtlasRects.clear();
     this.overflowedSpriteKeys.clear();
+    this.dynamicShelfExhausted = false;
     this.shelf.layer = 0;
     this.shelf.curX = ATLAS_PAD;
     this.shelf.curY = ATLAS_PAD;
@@ -2559,6 +2592,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private packSpriteIntoArray(key: string, src: SpriteSource): SpriteAtlasHandle | undefined {
     // Hardware-compressed KTX2 array textures cannot accept uncompressed texSubImage3D uploads
     if (this.ktx2ActiveFamily !== null) return undefined;
+    if (this.dynamicShelfExhausted) {
+      this.overflowedSpriteKeys.add(key);
+      return undefined;
+    }
     const rawW = src.width;
     const rawH = src.height;
     if (!rawW || !rawH) return undefined;

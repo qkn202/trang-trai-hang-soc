@@ -22,6 +22,7 @@ tools/bake-atlases.py — Read-only Offline World Sprite Atlas & 1-Bit Alpha Hit
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import math
@@ -472,6 +473,7 @@ def main() -> None:
     page_rects: list[dict[str, int]] = []
     page_sizes: list[int] = []
     page_qualities: list[int] = []
+    bundle_hasher = hashlib.sha256()
 
     for l_idx, layer_img in enumerate(layer_images):
         for sy in range(0, ATLAS_SIZE, strip_h):
@@ -483,6 +485,8 @@ def main() -> None:
             filename = f"world_atlas_{page_idx}.webp"
             webp_bytes, used_q = encode_webp_within_budget(crop, max_bytes)
             (out_dir / filename).write_bytes(webp_bytes)
+            bundle_hasher.update(filename.encode("utf-8"))
+            bundle_hasher.update(webp_bytes)
             pages.append(f"atlases/{filename}")
             page_rects.append({"layer": l_idx, "x": 0, "y": sy, "w": ATLAS_SIZE, "h": sh})
             page_sizes.append(len(webp_bytes))
@@ -497,6 +501,12 @@ def main() -> None:
             manifest["ktx2MipLevels"] = int(math.log2(ATLAS_SIZE)) + 1
             manifest["ktx2Layers"] = ktx2_variants
 
+    bundle_hasher.update(hitmask_bin)
+    bundle_hasher.update(
+        json.dumps({"pageRects": page_rects, "entries": entries}, separators=(",", ":")).encode("utf-8")
+    )
+    manifest["buildHash"] = bundle_hasher.hexdigest()[:12]
+
     (out_dir / "atlas-manifest.json").write_text(
         json.dumps(manifest, separators=(",", ":")), encoding="utf-8"
     )
@@ -507,7 +517,7 @@ def main() -> None:
     avg_q = (sum(page_qualities) / len(page_qualities)) if page_qualities else 0.0
     print(
         f"✓ [bake-atlases] Packed {len(entries)} world sprites into {total_layers}x{ATLAS_SIZE}x{ATLAS_SIZE} GPU layers "
-        f"({len(pages)} WebP sheets, total {total_kb:.1f} KB, max {max_kb:.1f} KB/sheet, avg q={avg_q:.1f}) + "
+        f"({len(pages)} WebP sheets, total {total_kb:.1f} KB, max {max_kb:.1f} KB/sheet, avg q={avg_q:.1f}, buildHash={manifest['buildHash']}) + "
         f"hitmasks.bin ({len(hitmask_bin) / 1024:.1f} KB) -> {out_dir}"
     )
 
