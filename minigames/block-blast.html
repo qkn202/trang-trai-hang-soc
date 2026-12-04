@@ -2662,6 +2662,7 @@
       }
       state.mode = 'stage';
       state.stage = Math.min(MAX_STAGE, Math.max(1, Math.floor(stageNum || 1)));
+      state.defeatReported = false;
       resetCommonRunState();
 
       const cfg = getAdventureStageConfig(state.stage);
@@ -3145,10 +3146,10 @@
       if (isAdventureStageCleared()) {
         state.status = 'won';
         const nextStage = Math.min(MAX_STAGE, state.stage + 1);
-        if (nextStage > state.unlockedStage) {
+        const unlockedAdvanced = nextStage > state.unlockedStage;
+        if (unlockedAdvanced) {
           state.unlockedStage = nextStage;
           safeSet(STORAGE_KEYS.unlockedStage, state.unlockedStage);
-          emitScoreSync();
         }
         postToParent('victory', {
           stage: state.stage,
@@ -3157,6 +3158,9 @@
           isBoss: state.stage % 5 === 0,
           runId: `bb_${state.stage}_${Date.now()}`,
         });
+        if (unlockedAdvanced) {
+          emitScoreSync();
+        }
         playWinFanfare();
         openResultDialog(true);
         return;
@@ -3925,6 +3929,14 @@
         state.curtainProgress += rawDt * (REDUCED_MOTION ? 6 : 1.75);
         if (state.curtainProgress >= 1.15) {
           state.status = 'lost';
+          if (state.revivesLeft <= 0 && !state.defeatReported) {
+            state.defeatReported = true;
+            postToParent('defeat', {
+              stage: state.stage,
+              score: state.score,
+              runId: `bb_loss_${state.stage}_${Date.now()}`,
+            });
+          }
           openResultDialog(false);
         }
       }
@@ -4152,6 +4164,14 @@
     }
 
     function handleResultDialogAction(action) {
+      if (action !== 'revive' && state.status === 'lost' && !state.defeatReported) {
+        state.defeatReported = true;
+        postToParent('defeat', {
+          stage: state.stage,
+          score: state.score,
+          runId: `bb_loss_${state.stage}_${Date.now()}`,
+        });
+      }
       if (action === 'revive' && state.revivesLeft > 0) {
         performRevive();
       } else if (action === 'retry') {

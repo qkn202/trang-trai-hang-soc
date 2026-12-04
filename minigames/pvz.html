@@ -7277,6 +7277,13 @@
           isBoss: Boolean(state.stageHadBoss),
           runId: `pvz_${currentStageNum}_${Date.now()}`,
         });
+      } else {
+        postToParent({
+          type: 'defeat',
+          stage: state.stage,
+          score: state.score,
+          runId: `pvz_loss_${state.stage}_${Date.now()}`,
+        });
       }
       syncScoreToParent(true);
 
