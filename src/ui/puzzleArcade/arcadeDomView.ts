@@ -24,6 +24,7 @@ import { ParkSimulation } from '../../sim/simulation';
 import {
   BonusArcadeGameId,
   BuildReductionResult,
+  LeaderboardGameId,
   LeaderboardRankChange,
   MinigameRescueContext,
   PuzzleArcadeMode,
@@ -179,8 +180,9 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
     : `Bùa Phượng Hoàng — Tối đa 1 lần/môn/ngày (Đã dùng ${talismanDaily.usedCount}/${talismanDaily.maxDaily} môn hôm nay)`;
   const reqTrial = host.sim.getRequiredLevelTrial();
   const curInfo = host.sim.getDisciplineStageInfo(host.mode);
-  const isScoredMode = isScoredLeaderboardGame(host.mode);
-  const activeModeRank = isScoredMode ? host.sim.getPlayerMinigameRank(host.mode, 'valley') : 0;
+  const activeLbGame: LeaderboardGameId = activeBonus ?? host.mode;
+  const isScoredMode = isScoredLeaderboardGame(activeLbGame);
+  const activeModeRank = isScoredMode ? host.sim.getPlayerMinigameRank(activeLbGame, 'valley') : 0;
 
   let stageSub = '';
   let stageStats = '';
@@ -773,7 +775,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
                 <span>Noel</span>
               </button>
             </div>
-            <button id="btnPaOpenLeaderboard" type="button" class="minigame-lb-chip" title="${isScoredMode ? 'Bảng Xếp Hạng môn này' : 'Bảng Xếp Hạng 7 Môn Tính Điểm (Bùa Gặt • Dò Mìn • Số Học • Bắn Cá • Sinh Vật • Tranh Ghép • Nông Trại)'}">
+            <button id="btnPaOpenLeaderboard" type="button" class="minigame-lb-chip" title="${isScoredMode ? 'Bảng Xếp Hạng môn này' : 'Bảng Xếp Hạng 9 Môn Tính Điểm (Bùa Gặt • Dò Mìn • Số Học • Bắn Cá • Sinh Vật • Tranh Ghép • Khảm Ngọc • Vườn Thủ • Nông Trại)'}">
               <img src="/game/trang-trai-hang-soc/sprites/ui_trophy_cup.webp" alt="" class="m3-res-icon" />
               <strong id="paRankText">${isScoredMode ? `#${compactSickle(activeModeRank)}` : host.unscoredDisciplineBadge}</strong>
             </button>
@@ -784,7 +786,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
 
           <div class="pa-mode-tabs-wrap">
             <div class="pa-mode-tabs" role="tablist"${globalThis.matchMedia?.('(min-width: 980px)').matches ? ' aria-orientation="vertical"' : ''} aria-label="Chọn môn khảo thí phép thuật Hogwarts" ${host.rescueContext ? 'style="opacity:0.65;pointer-events:none;"' : ''}>
-              ${buildBonusArcadeTabGroupLabelHtml('Cúp 4 Nhà (6)', false)}
+              ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà (6)', false)}
               <button type="button" role="tab" aria-selected="${!activeBonus && host.mode === 'caro'}" data-pa-mode="caro" class="pa-mode-tab ${!activeBonus && host.mode === 'caro' ? 'active' : ''}" title="Dò Mìn Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.caro.shortTagVi}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">Dò Mìn Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico"></span> Dò Mìn</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('caro')}</span>${trialBadgeFor('caro')}</span>
               </button>
@@ -803,7 +805,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
               <button id="btnPaGoMatch3" type="button" role="tab" aria-selected="false" class="pa-mode-tab" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
               </button>
-              ${buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (2)', true)}
+              ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (2)', true)}
               ${bonusTabsHtml}
             </div>
           </div>

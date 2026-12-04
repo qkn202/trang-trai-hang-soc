@@ -12,6 +12,8 @@ export type HouseCupDisciplineId =
   | 'chess'
   | 'blocks'
   | 'jigsaw'
+  | 'block_blast'
+  | 'pvz'
   | 'farm'
   | 'derby';
 
@@ -22,17 +24,19 @@ export const HOUSE_CUP_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   'chess',
   'blocks',
   'jigsaw',
+  'block_blast',
+  'pvz',
 ];
 
-/** 7 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 6 mini-game cổ điển + Môn #7 Nông Trại (`farm`). (3 game giải trí mới chỉ tính BXH Cá Nhân Tổng, không tính Cúp Nhà.) */
+/** 9 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 8 mini-game (6 cổ điển + Khảm Ngọc + Vườn Thủ) + Nông Trại (`farm`). */
 export const HOUSE_CUP_ALL_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   ...HOUSE_CUP_DISCIPLINE_ORDER,
   'farm',
 ];
 
-/** Giới hạn chống gian lận điểm Derby tuần của mỗi thành viên (Môn #7). */
+/** Giới hạn chống gian lận điểm Derby tuần của mỗi thành viên (môn Nông Trại / Derby). */
 export const HOUSE_CUP_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500;
-/** Thành viên cần hoàn thành tối thiểu 2 nhiệm vụ Derby trong tuần để ghi điểm Nhà cho Môn #7. */
+/** Thành viên cần hoàn thành tối thiểu 2 nhiệm vụ Derby trong tuần để ghi điểm Nhà cho nhánh Derby cũ. */
 export const HOUSE_CUP_DERBY_MIN_TASKS_FOR_POINTS = 2;
 
 export const HOUSE_CUP_DEFAULT_MEDAL_POINTS: readonly [number, number, number, number] = [
@@ -193,7 +197,7 @@ export function rankAndScoreDisciplineFromWeeklyPlayers<
 }
 
 /**
- * Môn #7 (Derby Nông Trại) — Hàm thuần đồng nhất với máy chủ HPVN để xếp hạng thành viên & tính điểm đóng góp Nhà:
+ * Nhánh Derby Nông Trại — Hàm thuần đồng nhất với máy chủ HPVN để xếp hạng thành viên & tính điểm đóng góp Nhà:
  * - Yêu cầu hoàn thành ít nhất `minTasks` (mặc định 2) nhiệm vụ Derby trong tuần và có điểm > 0.
  * - Kẹp điểm mỗi thành viên tối đa `maxMemberScore` (mặc định 2.500 đ) trước khi xếp hạng theo đúng luật `rankAndScoreDisciplineFromWeeklyPlayers`.
  */
@@ -344,7 +348,7 @@ export interface HouseCupAllianceBalanceEntry {
   activeAvg: number; // Trung bình số người hoạt động 3 tuần gần nhất của Liên Minh (tổng 2 Nhà)
   effectiveRoster: number; // Math.max(rosterFloor, activeAvg)
   multiplier: number; // Hệ số cân bằng quân số khóa đầu tuần (1.0 .. 2.5)
-  rawPoints?: number; // Tổng điểm gốc 6 môn trước khi nhân hệ số
+  rawPoints?: number; // Tổng điểm gốc các môn Cúp Nhà trước khi nhân hệ số
   scaledPoints?: number; // Math.round(rawPoints * multiplier)
 }
 
@@ -414,7 +418,7 @@ export interface HouseCupView {
   alliances?: readonly [HouseCupAllianceSpec, HouseCupAllianceSpec];
   allianceBalance?: HouseCupAllianceBalanceInfo;
   allianceReward?: HouseCupAllianceRewardInfo;
-  houses?: Record<HouseName, number>; // F2: tổng điểm đóng góp 6 môn mỗi Nhà; medals: tổng huy chương; legacy: tổng phẳng
+  houses?: Record<HouseName, number>; // F2: tổng điểm đóng góp các môn Cúp Nhà mỗi Nhà; medals: tổng huy chương; legacy: tổng phẳng
   disciplines?: Partial<Record<HouseCupDisciplineId, Record<HouseName, number>>>; // điểm đóng góp theo thứ hạng từng môn của 4 Nhà
   house?: string | null; // the member's HPVN house (null: none, no points)
   memberTodayPoints: number;
@@ -995,7 +999,7 @@ export function computeAllianceHeadcountMultipliers(
 }
 
 /**
- * F2 — Hàm thuần tính trọn bộ bảng tổng sắp 4 Nhà & 2 Liên Minh từ bảng điểm đóng góp 6 môn + hệ số quân số khóa đầu tuần.
+ * F2 — Hàm thuần tính trọn bộ bảng tổng sắp 4 Nhà & 2 Liên Minh từ bảng điểm đóng góp các môn Cúp Nhà + hệ số quân số khóa đầu tuần.
  */
 export function computeF2AllianceStandingsFromDisciplines(
   disciplines: Partial<Record<HouseCupDisciplineId, Record<HouseName, number>>>,
@@ -1215,7 +1219,7 @@ export function applyHouseCup(raw: unknown): void {
     let discCount = 0;
     for (const [k, v] of Object.entries(rawDisc)) {
       if (!VALID_DISCIPLINES.has(k) || !v || typeof v !== 'object') continue;
-      // Tương thích ngược: payload cũ chỉ gửi `derby` sẽ tự gộp thành Môn #7 `farm` (không tính đúp 2 môn nếu cả hai cùng có)
+      // Tương thích ngược: payload cũ chỉ gửi `derby` sẽ tự gộp thành môn `farm` (không tính đúp 2 môn nếu cả hai cùng có)
       const targetKey: HouseCupDisciplineId =
         k === 'derby' ? 'farm' : (k as HouseCupDisciplineId);
       if (k === 'derby' && rawDisc.farm && typeof rawDisc.farm === 'object') {

@@ -416,6 +416,17 @@ describe('Weekly Alliance #1 Galleons Reward (Start Fri 17:00 → End next Fri 1
         expect(snap.minigameLeaderboard.records[mode].bestStage, `${mode} leaderboard must be written before flush`).toBe(1);
         expect(snap.minigamePlays[mode], `${mode} plays must be written before flush`).toBe(1);
       }
+
+      for (const bonusMode of ['block_blast', 'pvz'] as const) {
+        flushedSnapshots.length = 0;
+        sim.completeBonusArcadeVictory(bonusMode, { stage: 1, score: 2500, combo: 3, runId: `flush_test_${bonusMode}_1` });
+        expect(flushedSnapshots.length, `${bonusMode} must call flushFarmSave on victory`).toBeGreaterThanOrEqual(1);
+        const snap = flushedSnapshots[flushedSnapshots.length - 1]!;
+        expect(snap.bonusArcade[bonusMode].clearedStages, `${bonusMode} cleared must be written before flush`).toBe(1);
+        expect(snap.minigameLeaderboard.records[bonusMode].bestStage, `${bonusMode} leaderboard must be written before flush`).toBe(1);
+        expect(snap.minigameLeaderboard.records[bonusMode].weekly.stagesCleared, `${bonusMode} weekly stage must be written before flush`).toBe(1);
+        expect(snap.minigamePlays[bonusMode], `${bonusMode} plays must be written before flush`).toBe(1);
+      }
     } finally {
       bridgeMocks.identity = null;
       setFarmStore({

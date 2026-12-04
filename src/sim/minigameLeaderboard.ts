@@ -25,7 +25,7 @@ import {
   houseWeekPoints,
 } from '../hpvn/houseCup';
 
-/** 7 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Môn #7 Nông Trại). */
+/** 9 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Khảm Ngọc & Vườn Thủ + Nông Trại). */
 export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'match3',
   'caro',
@@ -33,13 +33,13 @@ export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'chess',
   'blocks',
   'jigsaw',
+  'block_blast',
+  'pvz',
   'farm',
 ];
 
-/** 2 mini-game giải trí mới: KHÔNG tính điểm Cúp 4 Nhà, chỉ xếp BXH Cá Nhân Tổng mọi thời đại. */
-export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<
-  'block_blast' | 'pvz'
-> = ['block_blast', 'pvz'];
+/** Danh sách các mini-game chỉ xếp BXH Cá Nhân Tổng (hiện trống vì Khảm Ngọc & Vườn Thủ đã tính điểm Cúp 4 Nhà). */
+export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [];
 
 export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'match3',
@@ -55,15 +55,22 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
 
 export const ALL_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = SCORED_LEADERBOARD_GAMES;
 
-export function isOverallOnlyLeaderboardGame(
-  gameId: string
-): gameId is 'block_blast' | 'pvz' {
-  return gameId === 'block_blast' || gameId === 'pvz';
+export function isOverallOnlyLeaderboardGame(gameId: string): boolean {
+  return OVERALL_ONLY_LEADERBOARD_GAMES.includes(gameId as LeaderboardGameId);
 }
 
 export function isHouseCupLeaderboardGame(
   gameId: string
-): gameId is 'match3' | 'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw' | 'farm' {
+): gameId is
+  | 'match3'
+  | 'caro'
+  | 'sudoku'
+  | 'chess'
+  | 'blocks'
+  | 'jigsaw'
+  | 'block_blast'
+  | 'pvz'
+  | 'farm' {
   return (
     gameId === 'match3' ||
     gameId === 'caro' ||
@@ -71,6 +78,8 @@ export function isHouseCupLeaderboardGame(
     gameId === 'chess' ||
     gameId === 'blocks' ||
     gameId === 'jigsaw' ||
+    gameId === 'block_blast' ||
+    gameId === 'pvz' ||
     gameId === 'farm'
   );
 }
@@ -205,11 +214,11 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     shortVi: 'Khảm Ngọc Hang Sóc',
     tabVi: 'Khảm Ngọc',
     titleVi: 'Khảm Ngọc Hang Sóc',
-    cupTitleVi: 'BXH Cá Nhân Tổng Khảm Ngọc Hang Sóc (Không tính Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
-    primaryColVi: 'Tổng Màn',
-    secondaryColVi: 'Tổng Màn',
-    detailColVi: 'Tổng Thắng & Chuỗi',
+    cupTitleVi: 'BXH Tuần Khảm Ngọc Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
   pvz: {
@@ -219,11 +228,11 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     shortVi: 'Vườn Thủ Hang Sóc',
     tabVi: 'Vườn Thủ',
     titleVi: 'Vườn Thủ Hang Sóc',
-    cupTitleVi: 'BXH Cá Nhân Tổng Vườn Thủ Hang Sóc (Không tính Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân tổng mọi thời đại — xếp hạng theo tổng màn đã vượt (không tính điểm Cúp Nhà)',
-    primaryColVi: 'Tổng Màn',
-    secondaryColVi: 'Tổng Màn',
-    detailColVi: 'Tổng Thắng & Chuỗi',
+    cupTitleVi: 'BXH Tuần Vườn Thủ Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
   farm: {
@@ -579,13 +588,19 @@ function deriveBaseRecordFromState(
     const br = state.bonusArcade?.[gameId];
     const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
     const clearedRaw = Math.max(0, Math.floor(Number(br?.clearedStages) || 0));
-    const cleared = Math.min(
-      MAX_BONUS_ARCADE_STAGE,
-      unlocked >= MAX_BONUS_ARCADE_STAGE && clearedRaw >= MAX_BONUS_ARCADE_STAGE
-        ? MAX_BONUS_ARCADE_STAGE
-        : Math.max(0, unlocked - 1)
-    );
-    const wins = Math.max(cleared, Math.floor(Number(br?.winsCount) || 0));
+    const winsRaw = Math.max(0, Math.floor(Number(br?.winsCount) || 0));
+    const verifiedClears = Math.max(clearedRaw, winsRaw);
+    const cleared =
+      typeof br?.highestVerifiedStage === 'number' && Number.isFinite(br.highestVerifiedStage)
+        ? Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(br.highestVerifiedStage)))
+        : Math.min(
+            MAX_BONUS_ARCADE_STAGE,
+            verifiedClears,
+            unlocked >= MAX_BONUS_ARCADE_STAGE && clearedRaw >= MAX_BONUS_ARCADE_STAGE
+              ? MAX_BONUS_ARCADE_STAGE
+              : Math.max(0, unlocked - 1)
+          );
+    const wins = Math.max(cleared, winsRaw);
     const bestScore = Math.max(0, Math.floor(Number(br?.bestScore) || 0));
     const bestCombo = Math.max(0, Math.floor(Number(br?.bestCombo) || 0));
     const rating = cleared * 155 + wins * 22 + bestCombo * 35 + Math.round(bestScore * 0.12);
@@ -764,7 +779,7 @@ export function ensureMinigameLeaderboardState(
     }
   }
 
-  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 6 game mini (Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép) đều tính điểm
+  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 8 mini-game + Nông Trại đều tính điểm Cúp 4 Nhà
   state.minigameLeaderboard.records.seedquiz = {
     bestStage: 0,
     highScore: 0,
@@ -885,11 +900,11 @@ function formatDetailDisplayVi(
   }
   if (gameId === 'block_blast') {
     const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
-    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'pvz') {
     const eff = efficiency && efficiency > 0 ? ` • 🌊${efficiency} đợt` : '';
-    return `${totalWins} lần thắng • 🔥×${bestStreak}${eff}`;
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'farm') {
     const eff = efficiency && efficiency > 0 ? ` • 🌾${efficiency.toLocaleString('vi-VN')} XP` : '';
@@ -2082,6 +2097,7 @@ export function buildAllPersonalRecordsSummary(
 export interface MinigameSessionMetricInput {
   previousClearedStage?: number;
   clearedStage?: number;
+  playedStage?: number;
   sessionScore?: number;
   efficiency?: number;
   streak?: number;
@@ -2094,7 +2110,7 @@ export function recordMinigameSessionResult(
   gameId: LeaderboardGameId,
   input: MinigameSessionMetricInput = {}
 ): LeaderboardRankChange {
-  // Đủ 6 game mini (Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép) đều tính điểm BXH Tuần & Cúp 4 Nhà
+  // Đủ 8 game mini (Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép, Khảm Ngọc, Vườn Thủ) + Nông Trại đều tính điểm BXH Tuần & Cúp 4 Nhà
   if (!isScoredLeaderboardGame(gameId)) {
     const playerHouse = getPlayerHogwartsHouse(state);
     return {
@@ -2198,7 +2214,7 @@ export function recordMinigameSessionResult(
 
   const nowTs = input.nowMs ?? Date.now();
   if (overallOnly) {
-    // 3 minigame mới KHÔNG tính BXH Tuần / Cúp Nhà: giữ weekly trống, chỉ cập nhật BXH Cá Nhân Tổng mọi thời đại
+    // Môn chỉ tính BXH Cá Nhân Tổng: giữ weekly trống, chỉ cập nhật BXH Tổng mọi thời đại
     rec.weekly = createEmptyWeeklyProgress(activeWeekKey);
   } else {
     // Cập nhật điểm tuần Cách A khớp 100% Cúp Nhà (20 / 25 / 30 / 35 đ/màn theo khung độ khó màn vượt mới)
@@ -2208,8 +2224,11 @@ export function recordMinigameSessionResult(
       const progress = computeWeeklyStageProgressScore(prevBestStage, nextBestStage, 10, stageBands);
       weekly.stagesCleared += progress.deltaStages;
       weekly.weightedScore += progress.weightedScore;
-    } else if (prevBestStage >= maxStage) {
-      // Người chơi đã chạm đỉnh tháp (7777): chơi thắng lại màn đỉnh vẫn ghi 1 màn tuần theo khung cao nhất
+    } else if (
+      prevBestStage >= maxStage &&
+      (input.playedStage === undefined || Math.floor(input.playedStage) >= maxStage)
+    ) {
+      // Người chơi đã chạm đỉnh tháp (777 / 7777): chỉ chơi thắng lại đúng màn đỉnh mới ghi 1 màn tuần theo khung cao nhất
       weekly.stagesCleared += 1;
       weekly.weightedScore += computeStageDifficultyPoints(maxStage, stageBands);
     }

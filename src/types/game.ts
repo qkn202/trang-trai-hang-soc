@@ -1273,6 +1273,7 @@ export type BonusArcadeGameId = 'block_blast' | 'pvz';
 export interface BonusArcadeGameRecord {
   unlockedStage: number; // >= 1
   clearedStages: number; // >= 0
+  highestVerifiedStage?: number; // >= 0, only bumped by verified victory (never by 'score' sync)
   bestScore: number;     // >= 0
   bestCombo: number;     // max combo / max wave
   winsCount: number;     // total victories / milestones claimed
@@ -2016,6 +2017,8 @@ export interface GameState {
       | 'chess'
       | 'blocks'
       | 'jigsaw'
+      | 'block_blast'
+      | 'pvz'
       | 'farm',
       number
     >

@@ -126,7 +126,7 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(view.stageViewportHtml).toContain(`token=${encodeURIComponent(tokenA)}`);
     expect(view.controlsBarHtml).toContain('disabled');
 
-    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (2)', true);
+    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (2)', true);
     expect(groupLabel).toContain('role="presentation"');
     expect(groupLabel).toContain('aria-hidden="true"');
   });
@@ -324,7 +324,67 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(sim.getFarmItemCount('cinnamon_apple_pie')).toBe(0);
     expect(onParentRefresh).toHaveBeenCalledTimes(1);
 
-    // 7. Visibility auto-pause posts with exact targetOrigin (never '*')
+    // 7. Bridge 'score' before 'victory' must NOT swallow weekly House Cup progress, and 'defeat' increments minigamePlays once per runId
+    dispatchWindowMessage({
+      origin: 'https://hangsoc.example',
+      source: fakeContentWindow,
+      data: {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'score',
+        gameId: 'block_blast',
+        token,
+        bestScore: 2600,
+        bestCombo: 5,
+        unlockedStage: 2,
+      },
+    });
+    dispatchWindowMessage({
+      origin: 'https://hangsoc.example',
+      source: fakeContentWindow,
+      data: {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'victory',
+        gameId: 'block_blast',
+        token,
+        stage: 1,
+        score: 2600,
+        combo: 5,
+        runId: 'bridge_score_before_victory_1',
+      },
+    });
+    expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.stagesCleared).toBe(1);
+    expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.weightedScore).toBe(20);
+    expect(sim.state.minigamePlays?.block_blast).toBe(1);
+
+    dispatchWindowMessage({
+      origin: 'https://hangsoc.example',
+      source: fakeContentWindow,
+      data: {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'defeat',
+        gameId: 'block_blast',
+        token,
+        stage: 2,
+        score: 400,
+        runId: 'bridge_defeat_1',
+      },
+    });
+    dispatchWindowMessage({
+      origin: 'https://hangsoc.example',
+      source: fakeContentWindow,
+      data: {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'defeat',
+        gameId: 'block_blast',
+        token,
+        stage: 2,
+        score: 400,
+        runId: 'bridge_defeat_1',
+      },
+    });
+    expect(sim.state.minigamePlays?.block_blast).toBe(2);
+
+    // 8. Visibility auto-pause posts with exact targetOrigin (never '*')
     bridge.sendVisibilityPause(true);
     expect(framePostMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -383,7 +443,7 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(bridgeSrc).not.toMatch(/postMessage\s*\([\s\S]{0,300}?,\s*['"]\*['"]\s*\)/);
     expect(bridgeSrc).not.toContain('Math.random(');
 
-    // Match-3 surfaces bonus tabs; Puzzle Arcade updated to 7 Môn & presentation labels; Seed Quiz avoids sprite spoiler
+    // Match-3 surfaces bonus tabs; Puzzle Arcade updated to 9 Môn & presentation labels; Seed Quiz avoids sprite spoiler
     const match3Src = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'match3Modal.ts'), 'utf8');
     expect(match3Src).toContain('buildBonusArcadeTabsHtml');
     expect(match3Src).toContain('[data-pa-bonus]');
@@ -392,7 +452,8 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
       path.join(rootDir, 'src', 'ui', 'puzzleArcadeModal.ts'),
       'utf8'
     );
-    expect(puzzleSrc).toContain("'7 Môn'");
+    expect(puzzleSrc).toContain("'9 Môn'");
+    expect(puzzleSrc).not.toContain("'7 Môn'");
     expect(puzzleSrc).not.toContain("'6 Môn'");
     expect(puzzleSrc).toContain('sendVisibilityPause');
 

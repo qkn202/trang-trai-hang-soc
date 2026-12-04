@@ -48,7 +48,7 @@ export interface ArcadeDomBindingsHost {
   inspectingTurningPoint: boolean;
   onParentRefresh: () => void;
   onSwitchToMatch3: () => void;
-  onOpenLeaderboard?: (mode: PuzzleArcadeMode) => void;
+  onOpenLeaderboard?: (mode: PuzzleArcadeMode | BonusArcadeGameId) => void;
   showToast: (msg: string, icon?: string) => void;
   switchMode: (mode: PuzzleArcadeMode) => void;
   switchBonusGame: (gameId: BonusArcadeGameId) => void;
@@ -103,7 +103,7 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
 
   box.querySelector('#btnPaOpenLeaderboard')?.addEventListener('click', () => {
     host.sim.audio.playClick();
-    host.onOpenLeaderboard?.(host.mode);
+    host.onOpenLeaderboard?.(host.activeBonusGame ?? host.mode);
   });
 
   box.querySelector('#btnPaToggleYuleSkin')?.addEventListener('click', () => {

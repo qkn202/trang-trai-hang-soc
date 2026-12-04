@@ -1569,7 +1569,7 @@ export class Match3ModalController {
 
         <div class="pa-mode-tabs-wrap">
           <div class="pa-mode-tabs" role="tablist"${globalThis.matchMedia?.('(min-width: 980px)').matches ? ' aria-orientation="vertical"' : ''} aria-label="Chọn môn khảo thí phép thuật Hogwarts" ${this.rescueContext ? 'style="opacity:0.65;pointer-events:none;"' : ''}>
-            ${buildBonusArcadeTabGroupLabelHtml('Cúp 4 Nhà (6)', false)}
+            ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà (6)', false)}
             <button type="button" role="tab" aria-selected="false" data-m3-jump-arcade="caro" class="pa-mode-tab" title="Dò Mìn Phép Thuật • ${MINIGAME_FARM_SPECIALTIES.caro.shortTagVi}">
               <span class="pa-tab-name"><span class="pa-tab-name-full">🧨 Dò Mìn Phép Thuật</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🧨</span> Dò Mìn</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('caro')}</span>${trialBadgeFor('caro')}</span>
             </button>
@@ -1588,7 +1588,7 @@ export class Match3ModalController {
             <button type="button" role="tab" aria-selected="true" class="pa-mode-tab active" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
               <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
             </button>
-            ${buildBonusArcadeTabGroupLabelHtml('Giải Trí Mới (2)', true)}
+            ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (2)', true)}
             ${buildBonusArcadeTabsHtml(this.sim, null)}
           </div>
         </div>

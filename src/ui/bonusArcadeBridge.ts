@@ -259,6 +259,7 @@ export class BonusArcadeBridgeController {
   private iframeReady = false;
   private pendingMollyBoost = false;
   private pendingMollyTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly seenDefeatRunIds = new Set<string>();
 
   constructor(
     root: HTMLElement,
@@ -414,7 +415,7 @@ export class BonusArcadeBridgeController {
     );
   }
 
-  public refreshHeaderAndControls(gameId: BonusArcadeGameId): void {
+  public refreshHeaderAndControls(gameId: BonusArcadeGameId, refreshRank = false): void {
     const box = this.root.querySelector('#puzzleArcadeDialogContent') as HTMLElement | null;
     if (!box) return;
     const st = this.sim.state;
@@ -430,6 +431,12 @@ export class BonusArcadeBridgeController {
     if (goldEl) goldEl.textContent = st.sandboxMode ? '∞' : compactSickle(st.galleons);
     const talEl = box.querySelector('#paTalismanText');
     if (talEl) talEl.textContent = st.sandboxMode ? '∞' : String(this.sim.getPhoenixTalismanCount());
+    if (refreshRank) {
+      const rankEl = box.querySelector('#paRankText');
+      if (rankEl && typeof this.sim.getPlayerMinigameRank === 'function') {
+        rankEl.textContent = `#${compactSickle(this.sim.getPlayerMinigameRank(gameId, 'valley'))}`;
+      }
+    }
 
     const stageEl = box.querySelector('#paBonusStageText');
     if (stageEl) {
@@ -537,8 +544,32 @@ export class BonusArcadeBridgeController {
             void submitBonusArcadeOverallRecord(submission);
           }
         }
-        this.refreshHeaderAndControls(gameId);
+        this.refreshHeaderAndControls(gameId, true);
         this.callbacks.showToast(outcome.msg, meta.icon);
+        this.callbacks.onParentRefresh();
+      }
+      return;
+    }
+
+    if (type === 'defeat') {
+      const rawRunId = typeof data.runId === 'string' ? data.runId.trim().slice(0, 120) : '';
+      if (rawRunId) {
+        const dedupeKey = `${gameId}:${rawRunId}`;
+        if (this.seenDefeatRunIds.has(dedupeKey)) return;
+        this.seenDefeatRunIds.add(dedupeKey);
+        if (this.seenDefeatRunIds.size > 64) {
+          const oldest = this.seenDefeatRunIds.values().next().value;
+          if (oldest !== undefined) this.seenDefeatRunIds.delete(oldest);
+        }
+      }
+      if (
+        !this.sim.isVisitingNeighbor &&
+        !this.sim.isHeadmasterPreview &&
+        !this.sim.state.sandboxMode &&
+        !this.sim.state.sandboxTainted &&
+        typeof this.sim.recordMinigamePlay === 'function'
+      ) {
+        this.sim.recordMinigamePlay(gameId);
         this.callbacks.onParentRefresh();
       }
       return;

@@ -7,6 +7,7 @@ import {
   computeDisciplineBracketTotals,
   computeF2HouseTotals,
   HOUSE_CUP_ALL_DISCIPLINE_ORDER,
+  HOUSE_CUP_DISCIPLINE_ORDER,
   houseCupDisciplineSummaries,
   resetHouseCupViewForTest,
 } from '../../hpvn/houseCup';
@@ -21,6 +22,7 @@ import {
   LEADERBOARD_GAME_META,
   OVERALL_ONLY_LEADERBOARD_GAMES,
   SCORED_LEADERBOARD_GAMES,
+  setCachedCloudLeaderboardEntries,
   setCachedCloudOverallLeaderboardEntries,
 } from '../minigameLeaderboard';
 import {
@@ -827,21 +829,25 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(html).toContain('const MAX_STAGE = 777;');
     });
 
-    it('ranks block_blast & pvz ONLY on Overall Personal Leaderboard (BXH Cá Nhân Tổng) and strictly excludes them from House Cup scoring & Alliance eligibility', async () => {
+    it('scores block_blast & pvz on Weekly House Cup Leaderboard (9 disciplines), Alliance 200k eligibility, and House Cup UI cards', async () => {
       clearCachedCloudLeaderboards();
       resetHouseCupViewForTest();
       try {
         expect(SCORED_LEADERBOARD_GAMES).toHaveLength(9);
         expect(ALL_LEADERBOARD_GAMES).toEqual(SCORED_LEADERBOARD_GAMES);
-        expect(HOUSE_CUP_LEADERBOARD_GAMES).toHaveLength(7);
-        expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(7);
-        expect(OVERALL_ONLY_LEADERBOARD_GAMES).toEqual(['block_blast', 'pvz']);
+        expect(HOUSE_CUP_LEADERBOARD_GAMES).toHaveLength(9);
+        expect(HOUSE_CUP_DISCIPLINE_ORDER).toHaveLength(8);
+        expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(9);
+        expect(OVERALL_ONLY_LEADERBOARD_GAMES).toEqual([]);
         for (const gid of BONUS_ARCADE_ORDER) {
           expect(SCORED_LEADERBOARD_GAMES).toContain(gid);
+          expect(HOUSE_CUP_LEADERBOARD_GAMES).toContain(gid);
           expect(isScoredLeaderboardGame(gid)).toBe(true);
-          expect(isOverallOnlyLeaderboardGame(gid)).toBe(true);
-          expect(isHouseCupLeaderboardGame(gid)).toBe(false);
-          expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER as readonly string[]).not.toContain(gid);
+          expect(isOverallOnlyLeaderboardGame(gid)).toBe(false);
+          expect(isHouseCupLeaderboardGame(gid)).toBe(true);
+          expect(HOUSE_CUP_DISCIPLINE_ORDER as readonly string[]).toContain(gid);
+          expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER as readonly string[]).toContain(gid);
+          expect(LEADERBOARD_GAME_META[gid].cupTitleVi).toContain('Khớp Cúp Nhà');
         }
         expect(LEADERBOARD_GAME_META.block_blast.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/res_brick.webp');
         expect(LEADERBOARD_GAME_META.pvz.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
@@ -860,7 +866,32 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           perTier: 300,
         });
 
-        // Seed a real cloud rival in Khảm Ngọc overall leaderboard with 3 all-time cleared stages
+        // Seed a real weekly cloud rival in Khảm Ngọc with 3 weekly stages (60 pts) and 3 all-time stages
+        setCachedCloudLeaderboardEntries(
+          'block_blast',
+          [
+            {
+              userId: 'bb_cloud_rival',
+              name: 'Cho Chang',
+              parkName: 'Tháp Lam Ngọc',
+              friendCode: 'HS-CHOC-09',
+              avatarEmoji: '🦅',
+              house: 'Ravenclaw',
+              weekKey: '2026-W48',
+              weeklyCleared: 3,
+              weeklyScore: 60,
+              weeklyWins: 3,
+              bestStage: 3,
+              primaryValue: 3,
+              ratingScore: 60,
+              totalWins: 3,
+              bestStreak: 3,
+              detailLabelVi: '3 thắng tuần • 🔥×3',
+              updatedAt: Date.now(),
+            },
+          ],
+          '2026-W48'
+        );
         setCachedCloudOverallLeaderboardEntries('block_blast', [
           {
             userId: 'bb_cloud_rival',
@@ -879,11 +910,26 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           },
         ]);
 
-        // Win 5 consecutive stages in block_blast (1..5):
-        // - Climbs to #1 on BXH Cá Nhân Tổng (overall) with 5 total stages
-        // - Earns ZERO House Cup points (cupContributionPoints === 0), ZERO weekly House Cup stages, and does NOT qualify for 200k House Cup Alliance reward!
-        let lastOutcome = null;
-        for (let s = 1; s <= 5; s++) {
+        // Race-condition resilience (1): even if a 'score' sync raises unlockedStage AND getPlayerMinigameRank()
+        // runs BEFORE 'victory' arrives, stage 1 victory must still award 1 weekly stage & 20 weekly weighted points!
+        sim.recordBonusArcadeScore('block_blast', { bestScore: 2300, bestCombo: 4, unlockedStage: 2 });
+        expect(sim.getPlayerMinigameRank('block_blast', 'valley')).toBeGreaterThanOrEqual(1);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.bestStage).toBe(0);
+        const stage1Outcome = sim.completeBonusArcadeVictory('block_blast', {
+          stage: 1,
+          score: 2300,
+          combo: 4,
+          runId: 'lb_bb_stage_1',
+        });
+        expect(stage1Outcome.ok).toBe(true);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.stagesCleared).toBe(1);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.weightedScore).toBe(20);
+        // Below 5-stage House Cup threshold -> 0 contribution points yet
+        expect(sim.getMinigameLeaderboard('block_blast', 'valley').playerEntry.cupContributionPoints).toBe(0);
+
+        // Win stages 2..5 in block_blast (total 5 weekly stages -> 100 weighted pts, +100 House Cup pts at #1, qualifies for 200k Alliance pool!)
+        let lastOutcome = stage1Outcome;
+        for (let s = 2; s <= 5; s++) {
           lastOutcome = sim.completeBonusArcadeVictory('block_blast', {
             stage: s,
             score: 2000 + s * 300,
@@ -894,26 +940,35 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           expect(lastOutcome.leaderboardRankUp).toBeDefined();
           expect(lastOutcome.leaderboardRankUp!.gameId).toBe('block_blast');
         }
-        expect((sim.state.minigamePlays as Record<string, unknown> | undefined)?.block_blast).toBeUndefined();
-        expect(evaluateAllianceWeeklyRewardEligibility(sim.state.minigamePlays).qualified).toBe(false);
-        expect(evaluateAllianceWeeklyRewardEligibility(sim.state.minigamePlays).bestPlays).toBe(0);
+        expect(sim.state.minigamePlays?.block_blast).toBe(5);
+        const allianceElig = evaluateAllianceWeeklyRewardEligibility(sim.state.minigamePlays);
+        expect(allianceElig.qualified).toBe(true);
+        expect(allianceElig.bestDiscipline).toBe('block_blast');
+        expect(allianceElig.bestPlays).toBe(5);
 
-        // Both 'overall' and fallback 'valley' queries return overall-only standings with 0 House Cup contribution
-        const standingAfter5 = sim.getMinigameLeaderboard('block_blast', 'overall');
-        expect(standingAfter5.scope).toBe('overall');
-        expect(standingAfter5.weekKey).toBe('all_time');
-        expect(standingAfter5.playerRank).toBe(1);
-        expect(standingAfter5.playerEntry.primaryValue).toBe(5);
-        expect(standingAfter5.playerEntry.primaryDisplayVi).toBe('5 màn');
-        expect(standingAfter5.playerEntry.cupContributionPoints).toBe(0);
-        expect(standingAfter5.playerEntry.allTimeStageDisplayVi).toBe('Màn 5/777');
-        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.stagesCleared ?? 0).toBe(0);
+        // Weekly 'valley' query returns House Cup weekly standings with +100 contribution points at Rank #1
+        const weeklyStanding = sim.getMinigameLeaderboard('block_blast', 'valley');
+        expect(weeklyStanding.scope).toBe('valley');
+        expect(weeklyStanding.weekKey).toBe('2026-W48');
+        expect(weeklyStanding.playerRank).toBe(1);
+        expect(weeklyStanding.playerEntry.primaryValue).toBe(5);
+        expect(weeklyStanding.playerEntry.primaryDisplayVi).toBe('5 màn tuần');
+        expect(weeklyStanding.playerEntry.ratingScore).toBe(100);
+        expect(weeklyStanding.playerEntry.cupContributionPoints).toBe(100);
+        expect(weeklyStanding.playerEntry.allTimeStageDisplayVi).toBe('Màn 5/777');
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.stagesCleared).toBe(5);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.weightedScore).toBe(100);
 
-        const fallbackValley = sim.getMinigameLeaderboard('block_blast', 'valley');
-        expect(fallbackValley.scope).toBe('overall');
-        expect(fallbackValley.playerEntry.cupContributionPoints).toBe(0);
+        // Overall scope still ranks all-time cleared stages cleanly (with 0 cupContributionPoints on all-time view)
+        const overallStanding = sim.getMinigameLeaderboard('block_blast', 'overall');
+        expect(overallStanding.scope).toBe('overall');
+        expect(overallStanding.weekKey).toBe('all_time');
+        expect(overallStanding.playerRank).toBe(1);
+        expect(overallStanding.playerEntry.primaryValue).toBe(5);
+        expect(overallStanding.playerEntry.primaryDisplayVi).toBe('5 màn');
+        expect(overallStanding.playerEntry.cupContributionPoints).toBe(0);
 
-        // Anti-farming check: replaying already-cleared Stage 1 must NOT inflate bestStage
+        // Anti-farming check: replaying already-cleared Stage 1 must NOT inflate weekly stages, weekly score, or bestStage
         const replayWin = sim.completeBonusArcadeVictory('block_blast', {
           stage: 1,
           score: 1800,
@@ -921,16 +976,68 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           runId: 'lb_bb_replay_stage_1',
         });
         expect(replayWin.ok).toBe(true);
-        expect(sim.getMinigameLeaderboard('block_blast', 'overall').playerEntry.primaryValue).toBe(5);
+        expect(sim.getMinigameLeaderboard('block_blast', 'valley').playerEntry.primaryValue).toBe(5);
+        expect(sim.getMinigameLeaderboard('block_blast', 'valley').playerEntry.ratingScore).toBe(100);
         expect(sim.getMinigameLeaderboard('block_blast', 'overall').playerEntry.allTimeBestStage).toBe(5);
 
-        // Win stage 1 in pvz -> records independent personal overall entry with 0 House Cup points
-        const pvzWin = sim.completeBonusArcadeVictory('pvz', { stage: 1, score: 2900, combo: 2, runId: 'lb_pvz_1' });
-        expect(pvzWin.leaderboardRankUp?.gameId).toBe('pvz');
-        expect(sim.state.minigameLeaderboard?.records.pvz.bestStage).toBe(1);
-        expect(sim.getMinigameLeaderboard('pvz', 'overall').playerEntry.cupContributionPoints).toBe(0);
+        // Race-condition resilience (2): even AFTER prior replays (winsCount > bestStage), if 'score' bumps
+        // unlockedStage ahead AND getPlayerMinigameRank() runs before 'victory' on Stage 6, Stage 6 still awards +20 weekly pts!
+        sim.recordBonusArcadeScore('block_blast', { bestScore: 4200, bestCombo: 9, unlockedStage: 7 });
+        expect(sim.getPlayerMinigameRank('block_blast', 'valley')).toBeGreaterThanOrEqual(1);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.bestStage).toBe(5);
+        const stage6Outcome = sim.completeBonusArcadeVictory('block_blast', {
+          stage: 6,
+          score: 4200,
+          combo: 9,
+          runId: 'lb_bb_stage_6_after_replay_score_race',
+        });
+        expect(stage6Outcome.ok).toBe(true);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.stagesCleared).toBe(6);
+        expect(sim.state.minigameLeaderboard?.records.block_blast.weekly?.weightedScore).toBe(120);
 
-        // House Cup totals & bracket scoring strictly ignore block_blast & pvz (and any legacy suika key) even if present in a raw payload (7 disciplines only)
+        // Peak-stage (777) anti-farming: at bestStage = 777, replaying Stage 1 via stage-picker awards 0 weekly points,
+        // while replaying Stage 777 awards +1 weekly stage & +35 weighted points!
+        const peakSim = createFreshSim();
+        peakSim.lockPlayerHouse('Ravenclaw');
+        const peakRec = ensureBonusArcadeState(peakSim.state).pvz;
+        peakRec.unlockedStage = 777;
+        peakRec.clearedStages = 777;
+        peakRec.highestVerifiedStage = 777;
+        peakRec.winsCount = 777;
+        ensureMinigameLeaderboardState(peakSim.state);
+        expect(peakSim.state.minigameLeaderboard?.records.pvz.bestStage).toBe(777);
+        peakSim.completeBonusArcadeVictory('pvz', { stage: 1, score: 2100, combo: 2, runId: 'peak_replay_s1' });
+        expect(peakSim.state.minigameLeaderboard?.records.pvz.weekly?.stagesCleared ?? 0).toBe(0);
+        expect(peakSim.state.minigameLeaderboard?.records.pvz.weekly?.weightedScore ?? 0).toBe(0);
+        peakSim.completeBonusArcadeVictory('pvz', { stage: 777, score: 9500, combo: 8, runId: 'peak_replay_s777' });
+        expect(peakSim.state.minigameLeaderboard?.records.pvz.weekly?.stagesCleared).toBe(1);
+        expect(peakSim.state.minigameLeaderboard?.records.pvz.weekly?.weightedScore).toBe(35);
+
+        // Win 5 stages in pvz -> records weekly House Cup progress (+100 pts at #1) and minigamePlays.pvz = 5
+        for (let s = 1; s <= 5; s++) {
+          const pvzWin = sim.completeBonusArcadeVictory('pvz', {
+            stage: s,
+            score: 2900 + s * 200,
+            combo: 2 + s,
+            runId: `lb_pvz_${s}`,
+          });
+          expect(pvzWin.leaderboardRankUp?.gameId).toBe('pvz');
+        }
+        expect(sim.state.minigameLeaderboard?.records.pvz.bestStage).toBe(5);
+        expect(sim.state.minigameLeaderboard?.records.pvz.weekly?.stagesCleared).toBe(5);
+        expect(sim.state.minigameLeaderboard?.records.pvz.weekly?.weightedScore).toBe(100);
+        expect(sim.state.minigamePlays?.pvz).toBe(5);
+        expect(sim.getMinigameLeaderboard('pvz', 'valley').playerEntry.cupContributionPoints).toBe(100);
+
+        // Verify block-blast.html emits 'victory' BEFORE emitScoreSync() (matching pvz.html)
+        const { fs, path, rootDir } = await loadNodeFsAndPath();
+        const bbHtml = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
+        const winBlockIdx = bbHtml.indexOf('if (isAdventureStageCleared())');
+        const winBlock = bbHtml.slice(winBlockIdx, winBlockIdx + 700);
+        expect(winBlock.indexOf("postToParent('victory'")).toBeGreaterThan(-1);
+        expect(winBlock.indexOf('emitScoreSync()')).toBeGreaterThan(winBlock.indexOf("postToParent('victory'"));
+
+        // House Cup totals & bracket scoring include all 9 disciplines (6 classic + block_blast + pvz + farm) while still ignoring removed legacy 'suika'
         const payloadWithBonus = {
           match3: { Gryffindor: 100, Slytherin: 80, Ravenclaw: 60, Hufflepuff: 40 },
           caro: { Gryffindor: 80, Slytherin: 100, Ravenclaw: 60, Hufflepuff: 40 },
@@ -938,9 +1045,9 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           chess: { Gryffindor: 40, Slytherin: 60, Ravenclaw: 80, Hufflepuff: 100 },
           blocks: { Gryffindor: 100, Slytherin: 60, Ravenclaw: 80, Hufflepuff: 40 },
           jigsaw: { Gryffindor: 60, Slytherin: 100, Ravenclaw: 40, Hufflepuff: 80 },
-          block_blast: { Gryffindor: 999, Slytherin: 999, Ravenclaw: 999, Hufflepuff: 999 },
+          block_blast: { Gryffindor: 90, Slytherin: 70, Ravenclaw: 130, Hufflepuff: 50 },
           suika: { Gryffindor: 999, Slytherin: 999, Ravenclaw: 999, Hufflepuff: 999 },
-          pvz: { Gryffindor: 999, Slytherin: 999, Ravenclaw: 999, Hufflepuff: 999 },
+          pvz: { Gryffindor: 50, Slytherin: 120, Ravenclaw: 95, Hufflepuff: 75 },
           farm: { Gryffindor: 90, Slytherin: 80, Ravenclaw: 70, Hufflepuff: 110 },
         };
         applyHouseCup({
@@ -954,11 +1061,45 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           memberTier: 1,
           perTier: 300,
         });
-        expect(houseCupDisciplineSummaries()).toHaveLength(7);
-        expect(computeF2HouseTotals(payloadWithBonus as never).summaries).toHaveLength(7);
-        expect(computeDisciplineBracketTotals(payloadWithBonus as never).summaries).toHaveLength(7);
+        const cupSummaries = houseCupDisciplineSummaries();
+        expect(cupSummaries).toHaveLength(9);
+        expect(cupSummaries.map((s) => s.id)).toEqual([
+          'match3',
+          'caro',
+          'sudoku',
+          'chess',
+          'blocks',
+          'jigsaw',
+          'block_blast',
+          'pvz',
+          'farm',
+        ]);
+        expect(cupSummaries.find((s) => s.id === 'block_blast')?.leaderHouse).toBe('Ravenclaw');
+        expect(cupSummaries.find((s) => s.id === 'pvz')?.leaderHouse).toBe('Slytherin');
+        const f2Totals = computeF2HouseTotals(payloadWithBonus as never);
+        expect(f2Totals.summaries).toHaveLength(9);
+        // Gryffindor = 100+80+60+40+100+60+90+50+90 = 670 (suika's 999 strictly ignored!)
+        expect(f2Totals.houses.Gryffindor).toBe(670);
+        // Ravenclaw = 60+60+100+80+80+40+130+95+70 = 715
+        expect(f2Totals.houses.Ravenclaw).toBe(715);
+        expect(computeDisciplineBracketTotals(payloadWithBonus as never).summaries).toHaveLength(9);
 
-        // LeaderboardModalController renders all 9 tabs; selecting pvz forces Overall Personal Leaderboard (no Thung Lũng / Cúp Nhà) and omits Hợp Quả
+        // House Cup intro dialog renders all 9 discipline cards including Khảm Ngọc & Vườn Thủ
+        const { questsUiRenderHouseCupIntroDialog } = await import('../../ui/hudQuestsAndSettings');
+        const cupBox = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+        questsUiRenderHouseCupIntroDialog({
+          sim,
+          root: {
+            querySelector: (sel: string) => (sel === '#houseCupIntroDialogContent' ? cupBox : null),
+          },
+        } as never);
+        expect(cupBox.innerHTML).toContain('9 môn Cúp Nhà');
+        expect(cupBox.innerHTML).toContain('data-cup-play="block_blast"');
+        expect(cupBox.innerHTML).toContain('Khảm Ngọc');
+        expect(cupBox.innerHTML).toContain('data-cup-play="pvz"');
+        expect(cupBox.innerHTML).toContain('Vườn Thủ');
+
+        // LeaderboardModalController renders all 9 tabs; selecting pvz keeps weekly House Cup scope ('valley') with +100 đ Nhà
         const { LeaderboardModalController } = await import('../../ui/leaderboardModal');
         const mount = {
           innerHTML: '',
@@ -970,31 +1111,31 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         };
         const modal = new LeaderboardModalController(fakeRoot as never, sim);
         modal.configure('pvz', 'valley');
-        expect(modal.activeScope).toBe('overall');
+        expect(modal.activeScope).toBe('valley');
         modal.render(mount as never);
         expect(mount.innerHTML).toContain('Khảm Ngọc');
         expect(mount.innerHTML).not.toContain('Hợp Quả');
         expect(mount.innerHTML).toContain('Vườn Thủ');
-        expect(mount.innerHTML).toContain('BXH Cá Nhân Tổng');
-        expect(mount.innerHTML).toContain('Không tính Cúp Nhà');
-        expect(mount.innerHTML).not.toContain('data-lb-scope="valley"');
-        expect(mount.innerHTML).not.toContain('0/5 Cúp Nhà');
-        expect(mount.innerHTML).not.toContain('BXH Tuần');
+        expect(mount.innerHTML).toContain('BXH Tuần 2026-W48');
+        expect(mount.innerHTML).toContain('data-lb-scope="valley"');
+        expect(mount.innerHTML).toContain('+100 đ Nhà');
+        expect(mount.innerHTML).not.toContain('Không tính Cúp Nhà');
 
-        // Legacy save migration: backfills personal overall records for block_blast & pvz WITHOUT populating House Cup minigamePlays, and strips removed suika records safely
+        // Legacy save migration: backfills leaderboard & House Cup minigamePlays for block_blast & pvz, and strips removed suika records safely
         const legacyRaw = JSON.parse(JSON.stringify(sim.state));
         delete legacyRaw.minigameLeaderboard.records.block_blast;
         legacyRaw.minigameLeaderboard.records.suika = { bestStage: 3, highScore: 1000, bestSessionScore: 500, totalWins: 3, bestStreak: 2, updatedAt: 1 };
         delete legacyRaw.minigameLeaderboard.records.pvz;
+        delete legacyRaw.minigamePlays;
         legacyRaw.bonusArcade = {
           block_blast: { unlockedStage: 9, clearedStages: 8, bestScore: 18_200, bestCombo: 7, winsCount: 10 },
           suika: { unlockedStage: 4, clearedStages: 3, bestScore: 6_400, bestCombo: 8, winsCount: 4 },
           pvz: { unlockedStage: 12, clearedStages: 11, bestScore: 22_000, bestCombo: 4, winsCount: 11 },
         };
         const migrated = migrateLoadedState(legacyRaw);
-        expect((migrated.minigamePlays as Record<string, unknown> | undefined)?.block_blast).toBeUndefined();
+        expect(migrated.minigamePlays?.block_blast).toBe(10);
         expect((migrated.minigamePlays as Record<string, unknown> | undefined)?.suika).toBeUndefined();
-        expect((migrated.minigamePlays as Record<string, unknown> | undefined)?.pvz).toBeUndefined();
+        expect(migrated.minigamePlays?.pvz).toBe(11);
         const lbAfterMigrate = ensureMinigameLeaderboardState(migrated);
         expect(lbAfterMigrate.records.block_blast.bestStage).toBe(8);
         expect((lbAfterMigrate.records as unknown as Record<string, unknown>).suika).toBeUndefined();
@@ -1297,7 +1438,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(mainSrc).toContain('quickStashBrushActive');
     });
 
-    it('verifies anti-cheat verifyBonusArcadeRunProof & submitBonusArcadeOverallRecord (all reject reasons + strict houseCupEligible: false)', async () => {
+    it('verifies anti-cheat verifyBonusArcadeRunProof & submitBonusArcadeOverallRecord (all reject reasons + houseCupEligible: true)', async () => {
       resetBonusArcadeSubmissionReplayCacheForTest();
       const sim = createFreshSim();
       const outcome = sim.completeBonusArcadeVictory('pvz', {
@@ -1312,7 +1453,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         elapsedMs: 42_000,
       });
       expect(submission).not.toBeNull();
-      expect(submission!.houseCupEligible).toBe(false);
+      expect(submission!.houseCupEligible).toBe(true);
 
       // Valid proof passes
       expect(
@@ -1337,18 +1478,18 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: submission!.stage, score: submission!.score, combo: submission!.combo, runId: submission!.runId, proofDigest: submission!.proofDigest, seenRunIds: [`pvz:${submission!.runId}`] }).reason).toBe('replayed-run');
       expect(verifyBonusArcadeRunProof({ gameId: 'pvz', stage: submission!.stage, score: submission!.score + 1, combo: submission!.combo, runId: submission!.runId, proofDigest: submission!.proofDigest }).reason).toBe('digest-mismatch');
 
-      // Bridge submission rejects houseCupEligible: true and replays, accepts valid standalone run cleanly
-      const hcForbidden = await submitBonusArcadeOverallRecord({
+      // Bridge submission accepts verified House Cup run cleanly and rejects tampered digest / replays
+      const tamperedSubmit = await submitBonusArcadeOverallRecord({
         ...submission!,
-        houseCupEligible: true as unknown as false,
+        score: submission!.score + 1,
       });
-      expect(hcForbidden.ok).toBe(false);
-      expect(hcForbidden.reason).toBe('house-cup-forbidden');
-      expect(hcForbidden.houseCupEligible).toBe(false);
+      expect(tamperedSubmit.ok).toBe(false);
+      expect(tamperedSubmit.reason).toBe('digest-mismatch');
+      expect(tamperedSubmit.houseCupEligible).toBe(false);
 
       const accepted = await submitBonusArcadeOverallRecord(submission!);
       expect(accepted.ok).toBe(true);
-      expect(accepted.houseCupEligible).toBe(false);
+      expect(accepted.houseCupEligible).toBe(true);
 
       const replayed = await submitBonusArcadeOverallRecord(submission!);
       expect(replayed.ok).toBe(false);

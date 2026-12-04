@@ -129,7 +129,7 @@ export interface BonusArcadeOverallSubmission {
   runId: string;
   proofDigest: string;
   elapsedMs?: number;
-  houseCupEligible: false;
+  houseCupEligible: boolean;
 }
 
 export interface ResolvedBonusMollySupply {
@@ -185,7 +185,7 @@ function fnv1a32Ascii(seed: number, text: string): number {
 
 /**
  * Deterministic dual-lane FNV-1a proof digest (`ba1:<hex8>-<hex8>`) over a sanitized Bonus Arcade run.
- * Used for anti-cheat verification on Personal Overall Leaderboard sync (strictly excluded from House Cup).
+ * Used for anti-cheat verification on leaderboard & House Cup sync.
  */
 export function buildBonusArcadeRunProof(
   gameId: BonusArcadeGameId,
@@ -299,6 +299,10 @@ function sanitizeRecord(raw: unknown): BonusArcadeGameRecord {
     return createDefaultRecord();
   }
   const r = raw as Record<string, unknown>;
+  const highestVerifiedStage =
+    typeof r.highestVerifiedStage === 'number' && Number.isFinite(r.highestVerifiedStage)
+      ? clampInt(r.highestVerifiedStage, 0, MAX_BONUS_ARCADE_STAGE, 0)
+      : undefined;
   const lastPlayedAt =
     typeof r.lastPlayedAt === 'number' && Number.isFinite(r.lastPlayedAt) && r.lastPlayedAt > 0
       ? Math.floor(r.lastPlayedAt)
@@ -306,6 +310,7 @@ function sanitizeRecord(raw: unknown): BonusArcadeGameRecord {
   return {
     unlockedStage: clampInt(r.unlockedStage, 1, BONUS_ARCADE_MAX_STAGE, 1),
     clearedStages: clampInt(r.clearedStages, 0, 99999, 0),
+    ...(highestVerifiedStage !== undefined ? { highestVerifiedStage } : {}),
     bestScore: clampInt(r.bestScore, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0),
     bestCombo: clampInt(r.bestCombo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO, 0),
     winsCount: clampInt(r.winsCount, 0, 99999, 0),
@@ -524,11 +529,29 @@ export function completeBonusArcadeVictory(
     sim.state.sandboxMode || sim.state.sandboxTainted || sim.isHeadmasterPreview
   );
   const prevUnlocked = rec.unlockedStage;
-  const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'overall') : 0;
-  const prevBestStage = Math.max(
-    sim.state.minigameLeaderboard?.records?.[gameId]?.bestStage ?? 0,
-    Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, prevUnlocked - 1))
-  );
+  // Read prevBestStage BEFORE calling getPlayerMinigameRank (which calls ensureMinigameLeaderboardState):
+  // highestVerifiedStage (only ever bumped on verified victories) + verifiedClears floor guarantee that a
+  // preceding 'score' message raising rec.unlockedStage can never swallow weekly House Cup progress.
+  const existingLbRec = sim.state.minigameLeaderboard?.records?.[gameId];
+  const prevVerifiedStage =
+    rec.highestVerifiedStage !== undefined
+      ? Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(rec.highestVerifiedStage)))
+      : Math.max(
+          0,
+          Math.min(
+            MAX_BONUS_ARCADE_STAGE,
+            Math.max(rec.clearedStages, rec.winsCount),
+            Math.max(0, prevUnlocked - 1)
+          )
+        );
+  const prevBestStage =
+    existingLbRec !== undefined
+      ? Math.max(
+          prevVerifiedStage,
+          Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(existingLbRec.bestStage || 0))
+        )
+      : prevVerifiedStage;
+  const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'valley') : 0;
   const maxStageAllowed = Math.min(
     BONUS_ARCADE_MAX_STAGE,
     prevUnlocked + BONUS_ARCADE_MAX_STAGE_JUMP
@@ -603,16 +626,25 @@ export function completeBonusArcadeVictory(
   let leaderboardRankUp: LeaderboardRankChange | undefined;
   if (!suppressCompetitive) {
     const nextClearedStage = Math.min(MAX_BONUS_ARCADE_STAGE, Math.max(prevBestStage, stage));
+    rec.highestVerifiedStage = nextClearedStage;
     const sessionPts = Math.max(950 + stage * 80, score);
     leaderboardRankUp = recordMinigameSessionResult(sim.state, gameId, {
       previousClearedStage: prevBestStage,
       clearedStage: nextClearedStage,
+      playedStage: stage,
       sessionScore: sessionPts,
       efficiency: combo > 0 ? combo : undefined,
       streak: Math.max(1, combo),
       previousRankOverride: prevLbRank,
       nowMs: now,
     });
+    // Ghi nhận lượt chơi cho điều kiện >= 5 ván quỹ 200k Liên Minh #1 & đồng bộ Cúp 4 Nhà trước khi lưu
+    const plays = (sim.state.minigamePlays ??= {});
+    const prevPlays =
+      typeof plays[gameId] === 'number' && Number.isFinite(plays[gameId])
+        ? Math.max(0, Math.floor(plays[gameId]!))
+        : Math.max(0, rec.winsCount - 1);
+    plays[gameId] = prevPlays + 1;
   }
 
   sim.audio.playLevelUp?.();
@@ -650,8 +682,8 @@ export function completeBonusArcadeVictory(
 }
 
 /**
- * Packages a compact, proof-signed Personal Overall Leaderboard submission payload for a verified Bonus Arcade victory.
- * Strictly excludes Bonus Arcade games from House Cup (`houseCupEligible: false`) and returns `null` for
+ * Packages a compact, proof-signed leaderboard & House Cup submission payload for a verified Bonus Arcade victory.
+ * Marks `houseCupEligible: true` for verified normal runs and returns `null` for
  * failed, tampered, sandbox/tainted, headmaster preview, or neighbor-visit runs.
  */
 export function createBonusArcadeOverallSubmission(
@@ -738,7 +770,7 @@ export function createBonusArcadeOverallSubmission(
     runId,
     proofDigest,
     ...(elapsedMs !== undefined ? { elapsedMs: Math.floor(elapsedMs) } : {}),
-    houseCupEligible: false,
+    houseCupEligible: true,
   };
 }
 

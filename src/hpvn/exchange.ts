@@ -30,6 +30,8 @@ const DISCIPLINE_LABEL_VI: Record<HouseCupDisciplineId, string> = {
   chess: 'Bắn Cá',
   blocks: 'Sinh Vật',
   jigsaw: 'Tranh Ghép',
+  block_blast: 'Khảm Ngọc',
+  pvz: 'Vườn Thủ',
   farm: 'Nông Trại',
   derby: 'Nông Trại',
 };
@@ -523,7 +525,7 @@ export function buildAllianceWeeklyRewardRuleHtml(cup: HouseCupView | null): str
   const endHour = info.payoutHourVn ?? ALLIANCE_WEEKLY_PAYOUT_HOUR_VN;
   const startLabel = `${String(startHour).padStart(2, '0')}:00 ${WEEKDAY_LABEL_VI[startDay] ?? 'Thứ Sáu'}`;
   const endLabel = `${String(endHour).padStart(2, '0')}:00 ${WEEKDAY_LABEL_VI[endDay] ?? 'Thứ Sáu'}`;
-  return `<li><strong>Thưởng ${vn(pool)} Galleons (${startLabel} → ${endLabel} tuần sau):</strong> Tính điểm từ <strong>${startLabel}</strong> đến <strong>${endLabel} tuần kế tiếp</strong>; quỹ <strong>${vn(pool)} Galleons</strong> chia đều vào ví HPVN cho thành viên <strong>Liên Minh đứng Hạng 1</strong> chơi ít nhất <strong>${minGames} ván</strong> của <strong>1 mini game bất kỳ</strong> hoặc vượt ít nhất <strong>${minGames} mốc</strong> ở <strong>Môn #7 Nông Trại</strong>.</li>`;
+  return `<li><strong>Thưởng ${vn(pool)} Galleons (${startLabel} → ${endLabel} tuần sau):</strong> Tính điểm từ <strong>${startLabel}</strong> đến <strong>${endLabel} tuần kế tiếp</strong>; quỹ <strong>${vn(pool)} Galleons</strong> chia đều vào ví HPVN cho thành viên <strong>Liên Minh đứng Hạng 1</strong> chơi ít nhất <strong>${minGames} ván</strong> của <strong>1 mini game bất kỳ</strong> hoặc vượt ít nhất <strong>${minGames} mốc</strong> ở <strong>Nông Trại</strong>.</li>`;
 }
 
 export function renderFarmExchange(box: HTMLElement, hud: GameHUD): void {

@@ -453,7 +453,7 @@ export function renderWeeklyDerbyTabHtml(hud: GameHUD, nowMs = Date.now()): stri
           <div class="hs-derby-hero-copy">
             <h2 class="hs-derby-hero-title">🏆 Derby Nông Trại 4 Nhà · Tuần ${escapeHtml(summary.weekKey)}</h2>
             <div class="hs-derby-hero-note">
-              Nộp việc mở 5 Rương Móng Ngựa &amp; thưởng lớn XP cho Môn #7 Nông Trại (Mốc #${farmSummary.currentMilestone} · ${farmSummary.weeklyMilestonesCleared}/${farmSummary.minMilestonesForHouseCup} mốc tuần)
+              Nộp việc mở 5 Rương Móng Ngựa &amp; thưởng lớn XP cho môn Nông Trại (Mốc #${farmSummary.currentMilestone} · ${farmSummary.weeklyMilestonesCleared}/${farmSummary.minMilestonesForHouseCup} mốc tuần)
             </div>
           </div>
         </div>

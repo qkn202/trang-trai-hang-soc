@@ -105,6 +105,8 @@ function buildLocalCupStub() {
     chess: { Gryffindor: 160, Ravenclaw: 125, Hufflepuff: 95, Slytherin: 145 },
     blocks: { Gryffindor: 120, Ravenclaw: 135, Hufflepuff: 110, Slytherin: 155 },
     jigsaw: { Gryffindor: 135, Ravenclaw: 115, Hufflepuff: 100, Slytherin: 110 },
+    block_blast: { Gryffindor: 140, Ravenclaw: 155, Hufflepuff: 115, Slytherin: 130 },
+    pvz: { Gryffindor: 125, Ravenclaw: 130, Hufflepuff: 150, Slytherin: 140 },
     farm: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
   };
   return {
@@ -282,7 +284,7 @@ export type BonusArcadeOverallSubmissionInput = Omit<
   BonusArcadeOverallSubmission,
   'houseCupEligible'
 > & {
-  houseCupEligible?: false;
+  houseCupEligible?: boolean;
 };
 
 export interface BonusArcadeOverallSubmitResult {
@@ -291,9 +293,8 @@ export interface BonusArcadeOverallSubmitResult {
   reason?:
     | BonusArcadeRunProofRejectReason
     | 'standalone'
-    | 'house-cup-forbidden'
     | 'host-unsupported';
-  houseCupEligible: false;
+  houseCupEligible: boolean;
 }
 
 const MAX_SUBMITTED_BONUS_ARCADE_RUN_IDS = 128;
@@ -314,11 +315,11 @@ export function resetBonusArcadeSubmissionReplayCacheForTest(): void {
 }
 
 /**
- * Verifies a Bonus Arcade (`block_blast` | `pvz`) personal overall leaderboard record
+ * Verifies a Bonus Arcade (`block_blast` | `pvz`) leaderboard & House Cup record
  * locally via `verifyBonusArcadeRunProof` (rejecting tampered, out-of-bounds, impossible-duration,
  * or replayed runs before ever hitting the host bridge), then non-blockingly syncs it to the HPVN
- * host via the `bonus-arcade-overall` RPC with `houseCupEligible: false` (strictly excluded from
- * House Cup scoring). Safe against older HPVN hosts that do not handle this action yet.
+ * host via the `bonus-arcade-overall` RPC with `houseCupEligible: true`.
+ * Safe against older HPVN hosts that do not handle this action yet.
  */
 export async function submitBonusArcadeOverallRecord(
   payload: BonusArcadeOverallSubmissionInput
@@ -326,9 +327,7 @@ export async function submitBonusArcadeOverallRecord(
   if (!payload || typeof payload !== 'object') {
     return { ok: false, synced: false, reason: 'invalid-format', houseCupEligible: false };
   }
-  if ((payload as { houseCupEligible?: unknown }).houseCupEligible === true) {
-    return { ok: false, synced: false, reason: 'house-cup-forbidden', houseCupEligible: false };
-  }
+  const houseCupEligible = payload.houseCupEligible !== false;
 
   // Lazy import keeps bridge.ts -> bonusArcadeGames.ts -> minigameLeaderboard.ts -> houseCup.ts -> bridge.ts free of circular init TDZ
   const {
@@ -365,7 +364,7 @@ export async function submitBonusArcadeOverallRecord(
       ok: true,
       synced: false,
       reason: 'standalone',
-      houseCupEligible: false,
+      houseCupEligible,
     };
   }
 
@@ -399,16 +398,16 @@ export async function submitBonusArcadeOverallRecord(
     runId: cleanRunId,
     proofDigest: payload.proofDigest,
     ...(payload.elapsedMs !== undefined ? { elapsedMs: Math.floor(payload.elapsedMs) } : {}),
-    houseCupEligible: false as const,
+    houseCupEligible,
     ts: Date.now(),
   };
 
   try {
     await request('bonus-arcade-overall', wirePayload);
-    return { ok: true, synced: true, houseCupEligible: false };
+    return { ok: true, synced: true, houseCupEligible };
   } catch {
     // Older HPVN hosts may not handle 'bonus-arcade-overall' yet — swallow cleanly without disrupting gameplay
-    return { ok: true, synced: false, reason: 'host-unsupported', houseCupEligible: false };
+    return { ok: true, synced: false, reason: 'host-unsupported', houseCupEligible };
   }
 }
 

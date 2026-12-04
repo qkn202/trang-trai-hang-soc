@@ -143,7 +143,7 @@ import {
 
 export { getSudokuDigitFillColor, type SudokuDisplayMode };
 
-const PUZZLE_ARCADE_UNSCORED_BADGE = '7 Môn';
+const PUZZLE_ARCADE_UNSCORED_BADGE = '9 Môn';
 
 export class PuzzleArcadeModalController {
   private root: HTMLElement;
@@ -151,7 +151,7 @@ export class PuzzleArcadeModalController {
   private onParentRefresh: () => void;
   private showToast: (msg: string, icon?: string) => void;
   private onSwitchToMatch3: () => void;
-  public onOpenLeaderboard?: (mode: PuzzleArcadeMode) => void;
+  public onOpenLeaderboard?: (mode: PuzzleArcadeMode | BonusArcadeGameId) => void;
   private sprites?: SpriteRegistry;
   private readonly assets: ArcadeAssetCache;
 

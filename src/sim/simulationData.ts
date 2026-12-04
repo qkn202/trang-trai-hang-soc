@@ -3144,9 +3144,15 @@ export function migrateLoadedState(parsed: GameState): GameState {
           | 'chess'
           | 'blocks'
           | 'jigsaw'
+          | 'block_blast'
+          | 'pvz'
           | 'farm',
         floor: number
       ) => Math.max(floor, Math.round(clampFinite(rec[k], 0, 9_999_999, 0)));
+      const rawBonus =
+        parsed.bonusArcade && typeof parsed.bonusArcade === 'object'
+          ? (parsed.bonusArcade as Record<string, { winsCount?: unknown; clearedStages?: unknown } | null | undefined>)
+          : undefined;
       return {
         match3: clean('match3', Math.round(clampFinite(parsed.match3?.levelsWon ?? parsed.match3?.maxClearedLevel, 0, 999_999, 0))),
         caro: paRev >= CURRENT_ARCADE_DISCIPLINE_REV ? clean('caro', Math.round(clampFinite(parsed.puzzleArcade?.caroCleared, 0, 999_999, 0))) : 0,
@@ -3154,6 +3160,8 @@ export function migrateLoadedState(parsed: GameState): GameState {
         chess: paRev >= CURRENT_ARCADE_DISCIPLINE_REV ? clean('chess', Math.round(clampFinite(parsed.puzzleArcade?.chessCleared, 0, 999_999, 0))) : 0,
         blocks: clean('blocks', Math.round(clampFinite(parsed.puzzleArcade?.blockCleared, 0, 999_999, 0))),
         jigsaw: clean('jigsaw', Math.round(clampFinite(parsed.puzzleArcade?.jigsawCleared, 0, 999_999, 0))),
+        block_blast: clean('block_blast', Math.round(clampFinite(rawBonus?.block_blast?.winsCount ?? rawBonus?.block_blast?.clearedStages, 0, 99_999, 0))),
+        pvz: clean('pvz', Math.round(clampFinite(rawBonus?.pvz?.winsCount ?? rawBonus?.pvz?.clearedStages, 0, 99_999, 0))),
         farm: clean('farm', Math.round(clampFinite(parsed.farmScore?.clearedMilestones, 0, 999_999, 0))),
       };
     })(),
