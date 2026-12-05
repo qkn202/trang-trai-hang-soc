@@ -126,9 +126,13 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(view.stageViewportHtml).toContain(`token=${encodeURIComponent(tokenA)}`);
     expect(view.controlsBarHtml).toContain('disabled');
 
-    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (2)', true);
+    const groupLabel = buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (3)', true);
     expect(groupLabel).toContain('role="presentation"');
     expect(groupLabel).toContain('aria-hidden="true"');
+
+    const bsView = buildBonusArcadeViewMarkup(sim, 'bubble_shooter', tokenB, false);
+    expect(bsView.stageViewportHtml).toContain('minigames/bubble-shooter.html?embed=1');
+    expect(bsView.stageViewportHtml).toContain('sandbox="allow-scripts allow-same-origin"');
   });
 
   it('validates same-origin strictly and rejects cross-origin, opaque null, and malformed origins', () => {
@@ -400,9 +404,9 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     bridge.deactivate();
   });
 
-  it('verifies static security and lifecycle invariants across both embedded HTML games and modal sources', async () => {
+  it('verifies static security and lifecycle invariants across all 3 embedded HTML games and modal sources', async () => {
     const { fs, path, rootDir } = await loadNodeFsAndPath();
-    const htmlFiles = ['block-blast.html', 'pvz.html'];
+    const htmlFiles = ['block-blast.html', 'pvz.html', 'bubble-shooter.html'];
 
     for (const file of htmlFiles) {
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', file), 'utf8');
@@ -443,7 +447,7 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
     expect(bridgeSrc).not.toMatch(/postMessage\s*\([\s\S]{0,300}?,\s*['"]\*['"]\s*\)/);
     expect(bridgeSrc).not.toContain('Math.random(');
 
-    // Match-3 surfaces bonus tabs; Puzzle Arcade updated to 9 Môn & presentation labels; Seed Quiz avoids sprite spoiler
+    // Match-3 surfaces bonus tabs; Puzzle Arcade updated to 10 Môn & presentation labels; Seed Quiz avoids sprite spoiler
     const match3Src = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'match3Modal.ts'), 'utf8');
     expect(match3Src).toContain('buildBonusArcadeTabsHtml');
     expect(match3Src).toContain('[data-pa-bonus]');
@@ -452,7 +456,8 @@ describe('Bonus Arcade Bridge Security, Two-Phase Molly Supply & Embed Guards', 
       path.join(rootDir, 'src', 'ui', 'puzzleArcadeModal.ts'),
       'utf8'
     );
-    expect(puzzleSrc).toContain("'9 Môn'");
+    expect(puzzleSrc).toContain("'10 Môn'");
+    expect(puzzleSrc).not.toContain("'9 Môn'");
     expect(puzzleSrc).not.toContain("'7 Môn'");
     expect(puzzleSrc).not.toContain("'6 Môn'");
     expect(puzzleSrc).toContain('sendVisibilityPause');

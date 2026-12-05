@@ -668,6 +668,7 @@ const CUP_DISCIPLINE_META: Record<HouseCupDisciplineId, { nameVi: string; sprite
   jigsaw: { nameVi: 'Tranh Ghép', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_jigsaw.webp' },
   block_blast: { nameVi: 'Khảm Ngọc', spriteIcon: '/game/trang-trai-hang-soc/sprites/res_brick.webp' },
   pvz: { nameVi: 'Vườn Thủ', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp' },
+  bubble_shooter: { nameVi: 'Bắn Bóng', spriteIcon: '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp' },
   farm: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
   derby: { nameVi: 'Nông Trại', spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_ottery_wheat.webp' },
 };
@@ -870,6 +871,7 @@ function extractLocalWeeklyClearedByDiscipline(
       'jigsaw',
       'block_blast',
       'pvz',
+      'bubble_shooter',
       'farm',
     ] as const;
     for (const id of ids) {
@@ -1056,7 +1058,8 @@ export function questsUiRenderHouseCupIntroDialog(hud: GameHUD): void {
       last === 'blocks' ||
       last === 'jigsaw' ||
       last === 'block_blast' ||
-      last === 'pvz'
+      last === 'pvz' ||
+      last === 'bubble_shooter'
     ) {
       hud.openPuzzleArcadeDialog(last);
     } else {

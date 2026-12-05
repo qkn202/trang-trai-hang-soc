@@ -606,9 +606,17 @@ async function bootstrap(): Promise<void> {
     dlgParam === 'pikachu' ||
     dlgParam === 'onet' ||
     dlgParam === 'block_blast' ||
-    dlgParam === 'pvz'
+    dlgParam === 'pvz' ||
+    dlgParam === 'bubble_shooter' ||
+    dlgParam === 'bubble-shooter' ||
+    dlgParam === 'banbong' ||
+    dlgParam === 'bubble'
   ) {
-    const rawPmode = dlgParam === 'puzzle' ? params.get('pmode') : dlgParam;
+    const rawPmodeInput = dlgParam === 'puzzle' ? params.get('pmode') : dlgParam;
+    const rawPmode =
+      rawPmodeInput === 'bubble-shooter' || rawPmodeInput === 'banbong' || rawPmodeInput === 'bubble'
+        ? 'bubble_shooter'
+        : rawPmodeInput;
     if (isBonusArcadeGameId(rawPmode)) {
       hud.openPuzzleArcadeDialog(rawPmode);
     } else {
@@ -684,7 +692,9 @@ async function bootstrap(): Promise<void> {
                     ? 'block_blast'
                     : rawGame === 'vuonthu'
                       ? 'pvz'
-                      : rawGame;
+                      : rawGame === 'bubble-shooter' || rawGame === 'banbong' || rawGame === 'bubble'
+                        ? 'bubble_shooter'
+                        : rawGame;
     const validGame: LeaderboardGameId | undefined =
       mappedGame === 'match3' ||
       mappedGame === 'caro' ||
@@ -694,6 +704,7 @@ async function bootstrap(): Promise<void> {
       mappedGame === 'jigsaw' ||
       mappedGame === 'block_blast' ||
       mappedGame === 'pvz' ||
+      mappedGame === 'bubble_shooter' ||
       mappedGame === 'farm' ||
       mappedGame === 'seedquiz'
         ? mappedGame

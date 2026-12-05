@@ -147,6 +147,12 @@ test.describe('Trang Trại Hang Sóc — E2E Smoke Suite', () => {
       layoutCheck.innerWidth + 1
     );
 
+    // Dismiss auto-opened House Cup intro modal on first visit if present
+    const cupIntroClose = page.locator('#houseCupIntroDialog[open] #btnCupIntroClose');
+    if (await cupIntroClose.isVisible().catch(() => false)) {
+      await cupIntroClose.click();
+    }
+
     await cupBtn.click();
     const albumDlg = page.locator('#albumDialog[open]');
     await expect(albumDlg).toBeVisible();
@@ -162,7 +168,11 @@ test.describe('Trang Trại Hang Sóc — E2E Smoke Suite', () => {
 
   const BONUS_ARCADES = [
     { name: 'PvZ Vườn Thủ', path: './minigames/pvz.html', canvasSelector: '#gardenCanvas' },
-    { name: 'Suika Hợp Quả', path: './minigames/suika.html', canvasSelector: '#gameCanvas' },
+    {
+      name: 'Bắn Bóng Độc Dược',
+      path: './minigames/bubble-shooter.html',
+      canvasSelector: '#bubbleCanvas',
+    },
     {
       name: 'Block Blast Khảm Ngọc',
       path: './minigames/block-blast.html',
@@ -224,6 +234,11 @@ test.describe('Trang Trại Hang Sóc — E2E Smoke Suite', () => {
       expectFishCanvas: true,
     },
     { name: 'Học Viện Thần Chú (Seed Quiz)', query: './?dialog=seedquiz', dialogSelector: '#seedQuizDialog' },
+    {
+      name: 'Bắn Bóng Độc Dược (Embedded in Đại Sảnh)',
+      query: './?dialog=bubble_shooter',
+      dialogSelector: '#puzzleArcadeDialog',
+    },
   ] as const;
 
   for (const dlg of CLASSIC_DIALOGS) {

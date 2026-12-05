@@ -87,6 +87,13 @@ export const MINIGAME_FARM_SPECIALTIES: Record<LeaderboardGameId, MinigameFarmSp
     fullDescVi:
       'Thắng Vườn Thủ tự tưới Aguamenti (−30% giờ chín) cho toàn bộ ruộng đang trồng & kết tinh +1 🧪 Bình Sương Mai.',
   },
+  bubble_shooter: {
+    id: 'bubble_shooter',
+    icon: '🫧',
+    shortTagVi: '+1 🌿 Phân Ủ · Chuồng −25%',
+    fullDescVi:
+      'Thắng Bắn Bóng chưng cất +1 🌿 Phân Ủ Thảo Dược & đẩy nhanh −25% một Đồng Cỏ đang nuôi; mỗi 3 chiến thắng nhận thêm +1 🧪 Bình Sương Mai.',
+  },
   farm: {
     id: 'farm',
     icon: '🌾',

@@ -55,8 +55,8 @@ export const PROGRESSIVE_MILESTONES: readonly ProgressiveMilestoneDef[] = [
   {
     id: 'derby_and_bonus',
     unlockLevel: 4,
-    titleVi: 'Derby Tuần, Khảm Ngọc & Vườn Thủ',
-    shortHintVi: 'Derby Nông Trại Tuần cùng 2 môn Cúp Nhà Khảm Ngọc & Vườn Thủ',
+    titleVi: 'Derby Tuần, Khảm Ngọc, Vườn Thủ & Bắn Bóng',
+    shortHintVi: 'Derby Nông Trại Tuần cùng 3 môn Cúp Nhà Khảm Ngọc, Vườn Thủ & Bắn Bóng',
     iconKey: 'm3_farm_pinwheel',
   },
   {

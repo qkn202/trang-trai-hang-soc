@@ -107,6 +107,7 @@ function buildLocalCupStub() {
     jigsaw: { Gryffindor: 135, Ravenclaw: 115, Hufflepuff: 100, Slytherin: 110 },
     block_blast: { Gryffindor: 140, Ravenclaw: 155, Hufflepuff: 115, Slytherin: 130 },
     pvz: { Gryffindor: 125, Ravenclaw: 130, Hufflepuff: 150, Slytherin: 140 },
+    bubble_shooter: { Gryffindor: 135, Ravenclaw: 145, Hufflepuff: 120, Slytherin: 150 },
     farm: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
   };
   return {
@@ -315,7 +316,7 @@ export function resetBonusArcadeSubmissionReplayCacheForTest(): void {
 }
 
 /**
- * Verifies a Bonus Arcade (`block_blast` | `pvz`) leaderboard & House Cup record
+ * Verifies a Bonus Arcade (`block_blast` | `pvz` | `bubble_shooter`) leaderboard & House Cup record
  * locally via `verifyBonusArcadeRunProof` (rejecting tampered, out-of-bounds, impossible-duration,
  * or replayed runs before ever hitting the host bridge), then non-blockingly syncs it to the HPVN
  * host via the `bonus-arcade-overall` RPC with `houseCupEligible: true`.

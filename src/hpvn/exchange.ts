@@ -32,6 +32,7 @@ const DISCIPLINE_LABEL_VI: Record<HouseCupDisciplineId, string> = {
   jigsaw: 'Tranh Ghép',
   block_blast: 'Khảm Ngọc',
   pvz: 'Vườn Thủ',
+  bubble_shooter: 'Bắn Bóng',
   farm: 'Nông Trại',
   derby: 'Nông Trại',
 };

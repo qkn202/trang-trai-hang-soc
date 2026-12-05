@@ -1376,6 +1376,12 @@ export function headerRefreshHeader(hud: GameHUD): void {
       playTag = '🌱 Vườn Thủ';
       playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp';
       playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
+    } else if (lastGame === 'bubble_shooter') {
+      const rec = hud.sim.getBonusArcadeRecord('bubble_shooter');
+      const curStage = Math.max(1, Math.min(MAX_BONUS_ARCADE_STAGE, rec.unlockedStage));
+      playTag = '🫧 Bắn Bóng';
+      playIcon = '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp';
+      playStageText = curStage >= MAX_BONUS_ARCADE_STAGE ? `👑 ${MAX_BONUS_ARCADE_STAGE}` : `Màn ${curStage}`;
     } else if (lastGame === 'seedquiz') {
       playTag = '🪄 Thần Chú';
       playIcon = '/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp';

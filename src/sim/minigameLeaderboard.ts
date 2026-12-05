@@ -25,7 +25,7 @@ import {
   houseWeekPoints,
 } from '../hpvn/houseCup';
 
-/** 9 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Khảm Ngọc & Vườn Thủ + Nông Trại). */
+/** 10 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Khảm Ngọc, Vườn Thủ & Bắn Bóng + Nông Trại). */
 export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'match3',
   'caro',
@@ -35,10 +35,11 @@ export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'jigsaw',
   'block_blast',
   'pvz',
+  'bubble_shooter',
   'farm',
 ];
 
-/** Danh sách các mini-game chỉ xếp BXH Cá Nhân Tổng (hiện trống vì Khảm Ngọc & Vườn Thủ đã tính điểm Cúp 4 Nhà). */
+/** Danh sách các mini-game chỉ xếp BXH Cá Nhân Tổng (hiện trống vì Khảm Ngọc, Vườn Thủ & Bắn Bóng đã tính điểm Cúp 4 Nhà). */
 export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [];
 
 export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
@@ -50,6 +51,7 @@ export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
   'jigsaw',
   'block_blast',
   'pvz',
+  'bubble_shooter',
   'farm',
 ];
 
@@ -70,6 +72,7 @@ export function isHouseCupLeaderboardGame(
   | 'jigsaw'
   | 'block_blast'
   | 'pvz'
+  | 'bubble_shooter'
   | 'farm' {
   return (
     gameId === 'match3' ||
@@ -80,6 +83,7 @@ export function isHouseCupLeaderboardGame(
     gameId === 'jigsaw' ||
     gameId === 'block_blast' ||
     gameId === 'pvz' ||
+    gameId === 'bubble_shooter' ||
     gameId === 'farm'
   );
 }
@@ -95,6 +99,7 @@ export function isScoredLeaderboardGame(
   | 'jigsaw'
   | 'block_blast'
   | 'pvz'
+  | 'bubble_shooter'
   | 'farm' {
   return isHouseCupLeaderboardGame(gameId) || isOverallOnlyLeaderboardGame(gameId);
 }
@@ -229,6 +234,20 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     tabVi: 'Vườn Thủ',
     titleVi: 'Vườn Thủ Hang Sóc',
     cupTitleVi: 'BXH Tuần Vườn Thủ Hang Sóc (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  bubble_shooter: {
+    id: 'bubble_shooter',
+    icon: '🫧',
+    spriteIcon: '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp',
+    shortVi: 'Bắn Bóng Độc Dược',
+    tabVi: 'Bắn Bóng',
+    titleVi: 'Bắn Bóng Độc Dược',
+    cupTitleVi: 'BXH Tuần Bắn Bóng Độc Dược (Khớp Cúp Nhà)',
     subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
@@ -584,7 +603,7 @@ function deriveBaseRecordFromState(
     };
   }
 
-  if (gameId === 'block_blast' || gameId === 'pvz') {
+  if (gameId === 'block_blast' || gameId === 'pvz' || gameId === 'bubble_shooter') {
     const br = state.bonusArcade?.[gameId];
     const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
     const clearedRaw = Math.max(0, Math.floor(Number(br?.clearedStages) || 0));
@@ -733,6 +752,7 @@ export function ensureMinigameLeaderboardState(
         jigsaw: deriveBaseRecordFromState(state, 'jigsaw'),
         block_blast: deriveBaseRecordFromState(state, 'block_blast'),
         pvz: deriveBaseRecordFromState(state, 'pvz'),
+        bubble_shooter: deriveBaseRecordFromState(state, 'bubble_shooter'),
         farm: deriveBaseRecordFromState(state, 'farm'),
         seedquiz: deriveBaseRecordFromState(state, 'seedquiz'),
       },
@@ -779,7 +799,7 @@ export function ensureMinigameLeaderboardState(
     }
   }
 
-  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 8 mini-game + Nông Trại đều tính điểm Cúp 4 Nhà
+  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 9 mini-game + Nông Trại đều tính điểm Cúp 4 Nhà
   state.minigameLeaderboard.records.seedquiz = {
     bestStage: 0,
     highScore: 0,
@@ -820,7 +840,7 @@ export function rollSortingHatHouse(state: GameState, randomFn = Math.random): H
 
 function getMaxLeaderboardStageForGame(gameId: LeaderboardGameId): number {
   if (gameId === 'match3') return MAX_MATCH3_STAGE;
-  if (gameId === 'block_blast' || gameId === 'pvz') {
+  if (gameId === 'block_blast' || gameId === 'pvz' || gameId === 'bubble_shooter') {
     return MAX_BONUS_ARCADE_STAGE;
   }
   return MAX_PUZZLE_TOWER_STAGE;
@@ -904,6 +924,10 @@ function formatDetailDisplayVi(
   }
   if (gameId === 'pvz') {
     const eff = efficiency && efficiency > 0 ? ` • 🌊${efficiency} đợt` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'bubble_shooter') {
+    const eff = efficiency && efficiency > 0 ? ` • 🫧Combo ×${efficiency}` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'farm') {

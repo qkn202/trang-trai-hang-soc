@@ -775,7 +775,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
                 <span>Noel</span>
               </button>
             </div>
-            <button id="btnPaOpenLeaderboard" type="button" class="minigame-lb-chip" title="${isScoredMode ? 'Bảng Xếp Hạng môn này' : 'Bảng Xếp Hạng 9 Môn Tính Điểm (Bùa Gặt • Dò Mìn • Số Học • Bắn Cá • Sinh Vật • Tranh Ghép • Khảm Ngọc • Vườn Thủ • Nông Trại)'}">
+            <button id="btnPaOpenLeaderboard" type="button" class="minigame-lb-chip" title="${isScoredMode ? 'Bảng Xếp Hạng môn này' : 'Bảng Xếp Hạng 10 Môn Tính Điểm (Bùa Gặt • Dò Mìn • Số Học • Bắn Cá • Sinh Vật • Tranh Ghép • Khảm Ngọc • Vườn Thủ • Bắn Bóng • Nông Trại)'}">
               <img src="/game/trang-trai-hang-soc/sprites/ui_trophy_cup.webp" alt="" class="m3-res-icon" />
               <strong id="paRankText">${isScoredMode ? `#${compactSickle(activeModeRank)}` : host.unscoredDisciplineBadge}</strong>
             </button>
@@ -805,7 +805,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
               <button id="btnPaGoMatch3" type="button" role="tab" aria-selected="false" class="pa-mode-tab" title="Bùa Gặt Honeydukes • ${MINIGAME_FARM_SPECIALTIES.match3.shortTagVi}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">🍬 Bùa Gặt Honeydukes</span><span class="pa-tab-name-short"><span class="pa-tab-ico">🍬</span> Bùa Gặt</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv">${fmtTabLv('match3')}</span>${trialBadgeFor('match3')}</span>
               </button>
-              ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (2)', true)}
+              ${buildBonusArcadeTabGroupLabelHtml('Cúp Nhà Mới (3)', true)}
               ${bonusTabsHtml}
             </div>
           </div>

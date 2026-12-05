@@ -3030,6 +3030,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
         'jigsaw',
         'block_blast',
         'pvz',
+        'bubble_shooter',
         'farm',
         'seedquiz',
       ] as const
@@ -3146,6 +3147,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
           | 'jigsaw'
           | 'block_blast'
           | 'pvz'
+          | 'bubble_shooter'
           | 'farm',
         floor: number
       ) => Math.max(floor, Math.round(clampFinite(rec[k], 0, 9_999_999, 0)));
@@ -3162,6 +3164,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
         jigsaw: clean('jigsaw', Math.round(clampFinite(parsed.puzzleArcade?.jigsawCleared, 0, 999_999, 0))),
         block_blast: clean('block_blast', Math.round(clampFinite(rawBonus?.block_blast?.winsCount ?? rawBonus?.block_blast?.clearedStages, 0, 99_999, 0))),
         pvz: clean('pvz', Math.round(clampFinite(rawBonus?.pvz?.winsCount ?? rawBonus?.pvz?.clearedStages, 0, 99_999, 0))),
+        bubble_shooter: clean('bubble_shooter', Math.round(clampFinite(rawBonus?.bubble_shooter?.winsCount ?? rawBonus?.bubble_shooter?.clearedStages, 0, 99_999, 0))),
         farm: clean('farm', Math.round(clampFinite(parsed.farmScore?.clearedMilestones, 0, 999_999, 0))),
       };
     })(),

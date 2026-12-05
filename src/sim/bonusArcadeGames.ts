@@ -15,9 +15,13 @@ import {
 import type { ParkSimulation } from './simulation';
 import { recordWeeklyDerbyProgress } from './weeklyDerbyEngine';
 
-export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'sun_surge';
+export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'sun_surge' | 'orb_arsenal';
 
-export const BONUS_ARCADE_ORDER: readonly BonusArcadeGameId[] = ['block_blast', 'pvz'];
+export const BONUS_ARCADE_ORDER: readonly BonusArcadeGameId[] = [
+  'block_blast',
+  'pvz',
+  'bubble_shooter',
+];
 
 export interface BonusArcadeGameMeta {
   id: BonusArcadeGameId;
@@ -68,6 +72,23 @@ export const BONUS_ARCADE_META: Record<BonusArcadeGameId, BonusArcadeGameMeta> =
     mollyBoostTitleVi: 'Súp Ánh Dương (+250)',
     mollyBoostDescVi: 'Cộng ngay +250 Ánh Dương & hồi mọi hạt giống cây!',
     primarySupplyItemId: 'cream_mushroom_soup',
+    fallbackSupplyItemId: 'ottery_wheat',
+    fallbackQty: 3,
+  },
+  bubble_shooter: {
+    id: 'bubble_shooter',
+    titleVi: 'Bắn Bóng Độc Dược',
+    shortTabVi: 'Bắn Bóng',
+    icon: '🫧',
+    spriteIcon: '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp',
+    embedFile: 'bubble-shooter.html',
+    specialtyTagVi: '+1 🌿 Phân Ủ · Chuồng −25%',
+    specialtyDescVi:
+      'Thắng Bắn Bóng chưng cất +1 🌿 Phân Ủ Thảo Dược & đẩy nhanh −25% một Đồng Cỏ đang nuôi; mỗi 3 chiến thắng nhận thêm +1 🧪 Bình Sương Mai.',
+    mollyBoostKind: 'orb_arsenal',
+    mollyBoostTitleVi: 'Bánh Táo Độc Dược',
+    mollyBoostDescVi: 'Cộng +5 viên bóng, +1 Cầu Vồng & +1 Cầu Lửa Phượng Hoàng!',
+    primarySupplyItemId: 'cinnamon_apple_pie',
     fallbackSupplyItemId: 'ottery_wheat',
     fallbackQty: 3,
   },
@@ -206,7 +227,7 @@ export function buildBonusArcadeRunProof(
 }
 
 export function isBonusArcadeGameId(val: unknown): val is BonusArcadeGameId {
-  return val === 'block_blast' || val === 'pvz';
+  return val === 'block_blast' || val === 'pvz' || val === 'bubble_shooter';
 }
 
 /**
@@ -322,6 +343,7 @@ export function createDefaultBonusArcadeState(): BonusArcadeState {
   return {
     block_blast: createDefaultRecord(),
     pvz: createDefaultRecord(),
+    bubble_shooter: createDefaultRecord(),
   };
 }
 
@@ -333,6 +355,7 @@ export function sanitizeBonusArcadeState(raw: unknown): BonusArcadeState | undef
   return {
     block_blast: sanitizeRecord(src.block_blast),
     pvz: sanitizeRecord(src.pvz),
+    bubble_shooter: sanitizeRecord(src.bubble_shooter),
   };
 }
 
@@ -446,6 +469,38 @@ function applyBonusArcadeFarmSpecialty(
       const barn = sim.ensureFarmBarn();
       barn.goods.muggle_plug_kit = Math.max(0, Math.floor(barn.goods.muggle_plug_kit ?? 0)) + 1;
       parts.push('🔌 +1 Phích Cắm');
+    }
+    return parts.join(' · ');
+  }
+
+  if (gameId === 'bubble_shooter') {
+    sim.state.herbalCompost = Math.min(
+      99999,
+      Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
+    );
+    parts.push('🌿 +1 Phân Ủ');
+    const growingPasture = sim.state.buildings.find((b) => {
+      if (now < b.constructEndsAt) return false;
+      const it = getCatalogItem(b.itemId);
+      return Boolean(
+        it?.isAnimalPasturePlot &&
+          b.pastureAnimalId &&
+          b.pastureReadyAt &&
+          now < b.pastureReadyAt
+      );
+    });
+    if (growingPasture && growingPasture.pastureReadyAt) {
+      const leftMs = growingPasture.pastureReadyAt - now;
+      const shaveMs = Math.min(leftMs, Math.max(2 * 60 * 1000, Math.round(leftMs * 0.25)));
+      growingPasture.pastureReadyAt = Math.max(now + 1000, growingPasture.pastureReadyAt - shaveMs);
+      parts.push(`🐾 Chuồng −${formatDurationCompactVi(Math.max(1, Math.round(shaveMs / 1000)))}`);
+    }
+    if (winsCount > 0 && winsCount % 3 === 0) {
+      sim.state.morningDewPhials = Math.min(
+        99,
+        Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1
+      );
+      parts.push('🧪 +1 Sương Mai');
     }
     return parts.join(' · ');
   }

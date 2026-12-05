@@ -143,7 +143,7 @@ import {
 
 export { getSudokuDigitFillColor, type SudokuDisplayMode };
 
-const PUZZLE_ARCADE_UNSCORED_BADGE = '9 Môn';
+const PUZZLE_ARCADE_UNSCORED_BADGE = '10 Môn';
 
 export class PuzzleArcadeModalController {
   private root: HTMLElement;

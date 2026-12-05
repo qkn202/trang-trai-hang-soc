@@ -417,7 +417,7 @@ describe('Weekly Alliance #1 Galleons Reward (Start Fri 17:00 → End next Fri 1
         expect(snap.minigamePlays[mode], `${mode} plays must be written before flush`).toBe(1);
       }
 
-      for (const bonusMode of ['block_blast', 'pvz'] as const) {
+      for (const bonusMode of ['block_blast', 'pvz', 'bubble_shooter'] as const) {
         flushedSnapshots.length = 0;
         sim.completeBonusArcadeVictory(bonusMode, { stage: 1, score: 2500, combo: 3, runId: `flush_test_${bonusMode}_1` });
         expect(flushedSnapshots.length, `${bonusMode} must call flushFarmSave on victory`).toBeGreaterThanOrEqual(1);

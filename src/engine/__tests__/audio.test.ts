@@ -426,11 +426,12 @@ describe('Adaptive BGM Mood Engine (pickBgmMood)', () => {
       }
     });
 
-    it('keeps public/minigames/hs-foley.js cue table in 1:1 sync with SFX_ATLAS_CUES, handles mute/offline fallback, and wires block-blast.html & pvz.html', async () => {
+    it('keeps public/minigames/hs-foley.js cue table in 1:1 sync with SFX_ATLAS_CUES, handles mute/offline fallback, and wires block-blast.html, pvz.html & bubble-shooter.html', async () => {
       const { fs, path, rootDir } = await loadNodeFsAndPath();
       const foleySrc = fs.readFileSync(path.resolve(rootDir, 'public/minigames/hs-foley.js'), 'utf8');
       const bbHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/block-blast.html'), 'utf8');
       const pvzHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/pvz.html'), 'utf8');
+      const bsHtml = fs.readFileSync(path.resolve(rootDir, 'public/minigames/bubble-shooter.html'), 'utf8');
 
       expect(bbHtml).toContain('<script src="./hs-foley.js"></script>');
       expect(bbHtml).toContain("'gem_place'");
@@ -439,6 +440,8 @@ describe('Adaptive BGM Mood Engine (pickBgmMood)', () => {
       expect(pvzHtml).toContain('<script src="./hs-foley.js"></script>');
       expect(pvzHtml).toContain("'plant_pop'");
       expect(pvzHtml).toContain("'arcade_win_chime'");
+      expect(bsHtml).toContain('<script src="./hs-foley.js"></script>');
+      expect(bsHtml).toContain("'arcade_win_chime'");
 
       // Execute hs-foley.js in an isolated fake window with mock WebAudio & fetch
       const startedCalls: Array<{ offset: number; duration: number; rate: number; gain: number }> = [];

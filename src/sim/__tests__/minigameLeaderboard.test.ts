@@ -59,7 +59,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     resetHouseCupViewForTest();
   });
 
-  it('contains zero NPCs by default across all 9 scored disciplines (6 classic + 2 bonus arcade + farm)', () => {
+  it('contains zero NPCs by default across all 10 scored disciplines (6 classic + 3 bonus arcade + farm)', () => {
     const sim = new ParkSimulation(new MagicalAudio());
     expect(SCORED_LEADERBOARD_GAMES).toEqual([
       'match3',
@@ -70,6 +70,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'jigsaw',
       'block_blast',
       'pvz',
+      'bubble_shooter',
       'farm',
     ]);
     expect(ALL_LEADERBOARD_GAMES).toEqual([
@@ -81,6 +82,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'jigsaw',
       'block_blast',
       'pvz',
+      'bubble_shooter',
       'farm',
     ]);
     expect(isScoredLeaderboardGame('match3')).toBe(true);
@@ -272,7 +274,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(valleySynced.entries.filter((e) => e.friendCode === 'HS-VKRM-88').length).toBe(1);
 
     const summaries = sim.getAllPersonalLeaderboardSummaries();
-    expect(summaries).toHaveLength(9);
+    expect(summaries).toHaveLength(10);
     const ids = summaries.map((s) => s.gameId);
     expect(ids).toEqual([
       'match3',
@@ -283,6 +285,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
       'jigsaw',
       'block_blast',
       'pvz',
+      'bubble_shooter',
       'farm',
     ]);
 

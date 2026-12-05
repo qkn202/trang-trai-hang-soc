@@ -100,9 +100,9 @@ describe('Cross-Platform Performance Optimization Guards', () => {
     expect(mainTs).toContain('if (cachedFullscreenModalOpen)');
   });
 
-  it('ensures both embedded minigames cap DPR <= 2.0 (no 2.5x mobile overdraw), cancel rAF when hidden, and have valid JS syntax', async () => {
+  it('ensures all 3 embedded minigames cap DPR <= 2.0 (no 2.5x mobile overdraw), cancel rAF when hidden, and have valid JS syntax', async () => {
     const { fs, path, rootDir } = await loadFs();
-    for (const file of ['pvz.html', 'block-blast.html']) {
+    for (const file of ['pvz.html', 'block-blast.html', 'bubble-shooter.html']) {
       const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', file), 'utf8');
       expect(html).not.toContain('Math.min(window.devicePixelRatio || 1, 2.5)');
       expect(html).toContain('cancelAnimationFrame(');

@@ -490,47 +490,48 @@ describe('Quests & Baking Loop Audit Fixes', () => {
   });
 
   it('enforces 15/day cap on Garden Quests (VN midnight reset) while preserving unclaimed slots for next day', () => {
-    const sim = new ParkSimulation(createMockAudio());
     const day1 = Date.UTC(2026, 11, 3, 5, 0, 0); // 12:00 VN on 2026-12-03
     const day2 = Date.UTC(2026, 11, 4, 5, 0, 0); // 12:00 VN on 2026-12-04
 
-    // Claim 14 quests sequentially -> all succeed
-    for (let i = 0; i < GARDEN_QUEST_DAILY_LIMIT - 1; i++) {
-      const q = sim.ensureGardenQuests()[0];
-      q.progress = q.targetAmount;
-      q.completed = true;
-      expect(sim.claimQuest(q.id, day1)).toBe(true);
-    }
-
-    // At 14/15 with 2 completed quests: readyCount is capped to 1 remaining, claimAllReadyQuests claims ONLY 1
-    const gList = sim.ensureGardenQuests();
-    gList[0].progress = gList[0].targetAmount;
-    gList[0].completed = true;
-    gList[1].progress = gList[1].targetAmount;
-    gList[1].completed = true;
-    const savedSecondId = gList[1].id;
-
-    const sumBeforeCap = sim.getGardenQuestSummary(day1);
-    expect(sumBeforeCap.dailyClaimed).toBe(GARDEN_QUEST_DAILY_LIMIT - 1);
-    expect(sumBeforeCap.dailyRemaining).toBe(1);
-    expect(sumBeforeCap.readyCount).toBe(1);
-
-    const bulk = sim.claimAllReadyQuests(day1);
-    expect(bulk.claimedCount).toBe(1);
-
-    // Now at 15/15: blocked from claiming, rerolling, and advancing garden quest progress
-    const sumCapped = sim.getGardenQuestSummary(day1);
-    expect(sumCapped.dailyClaimed).toBe(GARDEN_QUEST_DAILY_LIMIT);
-    expect(sumCapped.dailyRemaining).toBe(0);
-    expect(sumCapped.dailyLimitReached).toBe(true);
-    expect(sumCapped.readyCount).toBe(0);
-    expect(sim.claimQuest(savedSecondId, day1)).toBe(false);
-    expect(sim.rerollGardenQuest(sim.ensureGardenQuests()[0].id, day1).ok).toBe(false);
-
-    // While capped today, recordQuestProgress pauses garden slots but still credits dailyQuests
     vi.useFakeTimers();
     vi.setSystemTime(day1);
     try {
+      const sim = new ParkSimulation(createMockAudio());
+
+      // Claim 14 quests sequentially -> all succeed
+      for (let i = 0; i < GARDEN_QUEST_DAILY_LIMIT - 1; i++) {
+        const q = sim.ensureGardenQuests()[0];
+        q.progress = q.targetAmount;
+        q.completed = true;
+        expect(sim.claimQuest(q.id, day1)).toBe(true);
+      }
+
+      // At 14/15 with 2 completed quests: readyCount is capped to 1 remaining, claimAllReadyQuests claims ONLY 1
+      const gList = sim.ensureGardenQuests();
+      gList[0].progress = gList[0].targetAmount;
+      gList[0].completed = true;
+      gList[1].progress = gList[1].targetAmount;
+      gList[1].completed = true;
+      const savedSecondId = gList[1].id;
+
+      const sumBeforeCap = sim.getGardenQuestSummary(day1);
+      expect(sumBeforeCap.dailyClaimed).toBe(GARDEN_QUEST_DAILY_LIMIT - 1);
+      expect(sumBeforeCap.dailyRemaining).toBe(1);
+      expect(sumBeforeCap.readyCount).toBe(1);
+
+      const bulk = sim.claimAllReadyQuests(day1);
+      expect(bulk.claimedCount).toBe(1);
+
+      // Now at 15/15: blocked from claiming, rerolling, and advancing garden quest progress
+      const sumCapped = sim.getGardenQuestSummary(day1);
+      expect(sumCapped.dailyClaimed).toBe(GARDEN_QUEST_DAILY_LIMIT);
+      expect(sumCapped.dailyRemaining).toBe(0);
+      expect(sumCapped.dailyLimitReached).toBe(true);
+      expect(sumCapped.readyCount).toBe(0);
+      expect(sim.claimQuest(savedSecondId, day1)).toBe(false);
+      expect(sim.rerollGardenQuest(sim.ensureGardenQuests()[0].id, day1).ok).toBe(false);
+
+      // While capped today, recordQuestProgress pauses garden slots but still credits dailyQuests
       const slot0 = sim.ensureGardenQuests()[0];
       slot0.objectiveType = 'craft_workshop';
       slot0.progress = 0;
@@ -539,20 +540,21 @@ describe('Quests & Baking Loop Audit Fixes', () => {
       sim.recordQuestProgress('craft_workshop', undefined, 1);
       expect(slot0.progress).toBe(0);
       expect(sim.state.dailyQuests[2].progress).toBe(dailyCraftBefore + 1);
+
+      // Save/reload preserves gardenQuestDaily counter
+      const reloaded = migrateLoadedState(JSON.parse(JSON.stringify(sim.state)));
+      expect(reloaded.gardenQuestDaily?.claimedCount).toBe(GARDEN_QUEST_DAILY_LIMIT);
+
+      // Next VN day resets daily counter and immediately allows claiming preserved quest from yesterday
+      vi.setSystemTime(day2);
+      const sumDay2 = sim.getGardenQuestSummary(day2);
+      expect(sumDay2.dailyClaimed).toBe(0);
+      expect(sumDay2.dailyLimitReached).toBe(false);
+      expect(sumDay2.readyCount).toBeGreaterThanOrEqual(1);
+      expect(sim.claimQuest(savedSecondId, day2)).toBe(true);
     } finally {
       vi.useRealTimers();
     }
-
-    // Save/reload preserves gardenQuestDaily counter
-    const reloaded = migrateLoadedState(JSON.parse(JSON.stringify(sim.state)));
-    expect(reloaded.gardenQuestDaily?.claimedCount).toBe(GARDEN_QUEST_DAILY_LIMIT);
-
-    // Next VN day resets daily counter and immediately allows claiming preserved quest from yesterday
-    const sumDay2 = sim.getGardenQuestSummary(day2);
-    expect(sumDay2.dailyClaimed).toBe(0);
-    expect(sumDay2.dailyLimitReached).toBe(false);
-    expect(sumDay2.readyCount).toBeGreaterThanOrEqual(1);
-    expect(sim.claimQuest(savedSecondId, day2)).toBe(true);
   });
 
   it('enforces 15/day cap on Multitask Event Board (VN midnight reset) while keeping lifetime completedCount', () => {

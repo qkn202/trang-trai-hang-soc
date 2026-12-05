@@ -166,6 +166,7 @@ const VALID_LAST_PLAYED_MINIGAMES: ReadonlySet<LeaderboardGameId> = new Set([
   'jigsaw',
   'block_blast',
   'pvz',
+  'bubble_shooter',
   'farm',
   'seedquiz',
 ]);
@@ -475,6 +476,7 @@ export type MinigamePlayDisciplineId =
   | 'jigsaw'
   | 'block_blast'
   | 'pvz'
+  | 'bubble_shooter'
   | 'farm';
 
 /** Ghi nhận 1 ván minigame hoàn tất (thắng hoặc thua tự nhiên) hoặc 1 mốc Nông Trại để máy chủ HPVN xét mốc tối thiểu 5 ván/mốc thưởng Liên Minh. */
@@ -505,7 +507,7 @@ export function trialsRecordMinigamePlay(
               ? Math.max(0, Math.floor(pa?.chessCleared ?? 0))
               : kind === 'blocks'
                 ? Math.max(0, Math.floor(pa?.blockCleared ?? 0))
-                : kind === 'block_blast' || kind === 'pvz'
+                : kind === 'block_blast' || kind === 'pvz' || kind === 'bubble_shooter'
                   ? Math.max(
                       0,
                       Math.floor(

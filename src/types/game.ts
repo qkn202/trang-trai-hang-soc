@@ -1268,7 +1268,7 @@ export interface PuzzleArcadeState {
   jigsawSession?: SavedJigsawSession | null;
 }
 
-export type BonusArcadeGameId = 'block_blast' | 'pvz';
+export type BonusArcadeGameId = 'block_blast' | 'pvz' | 'bubble_shooter';
 
 export interface BonusArcadeGameRecord {
   unlockedStage: number; // >= 1
@@ -1304,6 +1304,7 @@ export type LeaderboardGameId =
   | 'jigsaw'
   | 'block_blast'
   | 'pvz'
+  | 'bubble_shooter'
   | 'farm'
   | 'seedquiz';
 
@@ -2019,6 +2020,7 @@ export interface GameState {
       | 'jigsaw'
       | 'block_blast'
       | 'pvz'
+      | 'bubble_shooter'
       | 'farm',
       number
     >

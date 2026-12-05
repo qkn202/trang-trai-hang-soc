@@ -382,6 +382,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       const expectedPrimary: Record<BonusArcadeGameId, FarmItemId> = {
         block_blast: 'cinnamon_apple_pie',
         pvz: 'cream_mushroom_soup',
+        bubble_shooter: 'cinnamon_apple_pie',
       };
 
       let expectedDerbyProgress = 0;
@@ -500,6 +501,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(isBonusArcadeGameId('block_blast')).toBe(true);
       expect(isBonusArcadeGameId('suika')).toBe(false);
       expect(isBonusArcadeGameId('pvz')).toBe(true);
+      expect(isBonusArcadeGameId('bubble_shooter')).toBe(true);
       expect(isBonusArcadeGameId('caro')).toBe(false);
     });
   });
@@ -508,6 +510,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
     const expectedFiles: Array<{ id: BonusArcadeGameId; file: string }> = [
       { id: 'block_blast', file: 'block-blast.html' },
       { id: 'pvz', file: 'pvz.html' },
+      { id: 'bubble_shooter', file: 'bubble-shooter.html' },
     ];
 
     it('confirms removed Hợp Quả (suika.html and public/paintings/suika) assets are absent', async () => {
@@ -829,15 +832,15 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(html).toContain('const MAX_STAGE = 777;');
     });
 
-    it('scores block_blast & pvz on Weekly House Cup Leaderboard (9 disciplines), Alliance 200k eligibility, and House Cup UI cards', async () => {
+    it('scores block_blast, pvz & bubble_shooter on Weekly House Cup Leaderboard (10 disciplines), Alliance 200k eligibility, and House Cup UI cards', async () => {
       clearCachedCloudLeaderboards();
       resetHouseCupViewForTest();
       try {
-        expect(SCORED_LEADERBOARD_GAMES).toHaveLength(9);
+        expect(SCORED_LEADERBOARD_GAMES).toHaveLength(10);
         expect(ALL_LEADERBOARD_GAMES).toEqual(SCORED_LEADERBOARD_GAMES);
-        expect(HOUSE_CUP_LEADERBOARD_GAMES).toHaveLength(9);
-        expect(HOUSE_CUP_DISCIPLINE_ORDER).toHaveLength(8);
-        expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(9);
+        expect(HOUSE_CUP_LEADERBOARD_GAMES).toHaveLength(10);
+        expect(HOUSE_CUP_DISCIPLINE_ORDER).toHaveLength(9);
+        expect(HOUSE_CUP_ALL_DISCIPLINE_ORDER).toHaveLength(10);
         expect(OVERALL_ONLY_LEADERBOARD_GAMES).toEqual([]);
         for (const gid of BONUS_ARCADE_ORDER) {
           expect(SCORED_LEADERBOARD_GAMES).toContain(gid);
@@ -851,6 +854,9 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         }
         expect(LEADERBOARD_GAME_META.block_blast.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/res_brick.webp');
         expect(LEADERBOARD_GAME_META.pvz.spriteIcon).toBe('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
+        expect(LEADERBOARD_GAME_META.bubble_shooter.spriteIcon).toBe(
+          '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp'
+        );
 
         const sim = createFreshSim();
         sim.lockPlayerHouse('Ravenclaw');
@@ -1029,6 +1035,54 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         expect(sim.state.minigamePlays?.pvz).toBe(5);
         expect(sim.getMinigameLeaderboard('pvz', 'valley').playerEntry.cupContributionPoints).toBe(100);
 
+        // Win 5 stages in bubble_shooter -> records weekly House Cup progress (+100 pts at #1), compost/pasture -25%/dew specialty, and minigamePlays.bubble_shooter = 5
+        const nowBs = Date.now();
+        const pastureReadyBefore = nowBs + 20 * 60 * 1000;
+        sim.state.buildings.push({
+          uid: 'bs_test_pasture_1',
+          itemId: 'burrow_animal_pasture',
+          gx: 18,
+          gy: 18,
+          rotation: 0,
+          stars: 1,
+          placedAt: nowBs - 10_000,
+          constructEndsAt: 0,
+          lastTickAt: nowBs,
+          storedSickle: 0,
+          storedXp: 0,
+          readyBubbles: 0,
+          durability: 100,
+          visitorsServed: 0,
+          pastureAnimalId: 'daisy_cow',
+          pastureReadyAt: pastureReadyBefore,
+        });
+        const compostBeforeBs = sim.state.herbalCompost ?? 0;
+        const dewBeforeBs = sim.state.morningDewPhials ?? 0;
+        for (let s = 1; s <= 5; s++) {
+          const bsWin = sim.completeBonusArcadeVictory('bubble_shooter', {
+            stage: s,
+            score: 3100 + s * 250,
+            combo: 2 + s,
+            isBoss: s % 5 === 0,
+            runId: `lb_bs_${s}`,
+          });
+          expect(bsWin.ok).toBe(true);
+          expect(bsWin.leaderboardRankUp?.gameId).toBe('bubble_shooter');
+          expect(bsWin.specialtySummaryVi).toContain('Phân Ủ');
+          if (s === 1) {
+            expect(bsWin.specialtySummaryVi).toContain('Chuồng −');
+          }
+        }
+        const bsPasture = sim.state.buildings.find((b) => b.uid === 'bs_test_pasture_1')!;
+        expect(bsPasture.pastureReadyAt!).toBeLessThan(pastureReadyBefore - 4 * 60 * 1000);
+        expect(sim.state.herbalCompost).toBe(compostBeforeBs + 5);
+        expect(sim.state.morningDewPhials).toBe(dewBeforeBs + 1); // +1 Morning Dew at 3rd win
+        expect(sim.state.minigameLeaderboard?.records.bubble_shooter.bestStage).toBe(5);
+        expect(sim.state.minigameLeaderboard?.records.bubble_shooter.weekly?.stagesCleared).toBe(5);
+        expect(sim.state.minigameLeaderboard?.records.bubble_shooter.weekly?.weightedScore).toBe(100);
+        expect(sim.state.minigamePlays?.bubble_shooter).toBe(5);
+        expect(sim.getMinigameLeaderboard('bubble_shooter', 'valley').playerEntry.cupContributionPoints).toBe(100);
+
         // Verify block-blast.html emits 'victory' BEFORE emitScoreSync() (matching pvz.html)
         const { fs, path, rootDir } = await loadNodeFsAndPath();
         const bbHtml = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
@@ -1037,7 +1091,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         expect(winBlock.indexOf("postToParent('victory'")).toBeGreaterThan(-1);
         expect(winBlock.indexOf('emitScoreSync()')).toBeGreaterThan(winBlock.indexOf("postToParent('victory'"));
 
-        // House Cup totals & bracket scoring include all 9 disciplines (6 classic + block_blast + pvz + farm) while still ignoring removed legacy 'suika'
+        // House Cup totals & bracket scoring include all 10 disciplines (6 classic + block_blast + pvz + bubble_shooter + farm) while still ignoring removed legacy 'suika'
         const payloadWithBonus = {
           match3: { Gryffindor: 100, Slytherin: 80, Ravenclaw: 60, Hufflepuff: 40 },
           caro: { Gryffindor: 80, Slytherin: 100, Ravenclaw: 60, Hufflepuff: 40 },
@@ -1048,6 +1102,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           block_blast: { Gryffindor: 90, Slytherin: 70, Ravenclaw: 130, Hufflepuff: 50 },
           suika: { Gryffindor: 999, Slytherin: 999, Ravenclaw: 999, Hufflepuff: 999 },
           pvz: { Gryffindor: 50, Slytherin: 120, Ravenclaw: 95, Hufflepuff: 75 },
+          bubble_shooter: { Gryffindor: 70, Slytherin: 85, Ravenclaw: 110, Hufflepuff: 140 },
           farm: { Gryffindor: 90, Slytherin: 80, Ravenclaw: 70, Hufflepuff: 110 },
         };
         applyHouseCup({
@@ -1062,7 +1117,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           perTier: 300,
         });
         const cupSummaries = houseCupDisciplineSummaries();
-        expect(cupSummaries).toHaveLength(9);
+        expect(cupSummaries).toHaveLength(10);
         expect(cupSummaries.map((s) => s.id)).toEqual([
           'match3',
           'caro',
@@ -1072,19 +1127,21 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
           'jigsaw',
           'block_blast',
           'pvz',
+          'bubble_shooter',
           'farm',
         ]);
         expect(cupSummaries.find((s) => s.id === 'block_blast')?.leaderHouse).toBe('Ravenclaw');
         expect(cupSummaries.find((s) => s.id === 'pvz')?.leaderHouse).toBe('Slytherin');
+        expect(cupSummaries.find((s) => s.id === 'bubble_shooter')?.leaderHouse).toBe('Hufflepuff');
         const f2Totals = computeF2HouseTotals(payloadWithBonus as never);
-        expect(f2Totals.summaries).toHaveLength(9);
-        // Gryffindor = 100+80+60+40+100+60+90+50+90 = 670 (suika's 999 strictly ignored!)
-        expect(f2Totals.houses.Gryffindor).toBe(670);
-        // Ravenclaw = 60+60+100+80+80+40+130+95+70 = 715
-        expect(f2Totals.houses.Ravenclaw).toBe(715);
-        expect(computeDisciplineBracketTotals(payloadWithBonus as never).summaries).toHaveLength(9);
+        expect(f2Totals.summaries).toHaveLength(10);
+        // Gryffindor = 100+80+60+40+100+60+90+50+70+90 = 740 (suika's 999 strictly ignored!)
+        expect(f2Totals.houses.Gryffindor).toBe(740);
+        // Ravenclaw = 60+60+100+80+80+40+130+95+110+70 = 825
+        expect(f2Totals.houses.Ravenclaw).toBe(825);
+        expect(computeDisciplineBracketTotals(payloadWithBonus as never).summaries).toHaveLength(10);
 
-        // House Cup intro dialog renders all 9 discipline cards including Khảm Ngọc & Vườn Thủ
+        // House Cup intro dialog renders all 10 discipline cards including Khảm Ngọc, Vườn Thủ & Bắn Bóng
         const { questsUiRenderHouseCupIntroDialog } = await import('../../ui/hudQuestsAndSettings');
         const cupBox = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
         questsUiRenderHouseCupIntroDialog({
@@ -1093,13 +1150,15 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
             querySelector: (sel: string) => (sel === '#houseCupIntroDialogContent' ? cupBox : null),
           },
         } as never);
-        expect(cupBox.innerHTML).toContain('9 môn Cúp Nhà');
+        expect(cupBox.innerHTML).toContain('10 môn Cúp Nhà');
         expect(cupBox.innerHTML).toContain('data-cup-play="block_blast"');
         expect(cupBox.innerHTML).toContain('Khảm Ngọc');
         expect(cupBox.innerHTML).toContain('data-cup-play="pvz"');
         expect(cupBox.innerHTML).toContain('Vườn Thủ');
+        expect(cupBox.innerHTML).toContain('data-cup-play="bubble_shooter"');
+        expect(cupBox.innerHTML).toContain('Bắn Bóng');
 
-        // LeaderboardModalController renders all 9 tabs; selecting pvz keeps weekly House Cup scope ('valley') with +100 đ Nhà
+        // LeaderboardModalController renders all 10 tabs; selecting pvz keeps weekly House Cup scope ('valley') with +100 đ Nhà
         const { LeaderboardModalController } = await import('../../ui/leaderboardModal');
         const mount = {
           innerHTML: '',
@@ -1116,6 +1175,7 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
         expect(mount.innerHTML).toContain('Khảm Ngọc');
         expect(mount.innerHTML).not.toContain('Hợp Quả');
         expect(mount.innerHTML).toContain('Vườn Thủ');
+        expect(mount.innerHTML).toContain('Bắn Bóng');
         expect(mount.innerHTML).toContain('BXH Tuần 2026-W48');
         expect(mount.innerHTML).toContain('data-lb-scope="valley"');
         expect(mount.innerHTML).toContain('+100 đ Nhà');
@@ -1402,6 +1462,112 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(bb.getAdventureStageConfig(1)).toMatchObject({ isGemStage: true, isScoreStage: false });
       expect(bb.getAdventureStageConfig(2)).toMatchObject({ isGemStage: false, isScoreStage: true });
       expect(bb.getAdventureStageConfig(5)).toMatchObject({ isMilestone: true, isGemStage: true, isScoreStage: true });
+    });
+
+    it('verifies Khảm Ngọc (block-blast.html) smooth monotonic 1→777 difficulty curve across score, gems, hazards & piece weights', async () => {
+      const { fs, path, rootDir } = await loadNodeFsAndPath();
+      const html = fs.readFileSync(path.join(rootDir, 'public', 'minigames', 'block-blast.html'), 'utf8');
+      const shapesStart = html.indexOf('const BB_SHAPES = [');
+      const audioStart = html.indexOf('    // =========================================================================\n    // 4. AUDIO:');
+      const coreSnippet = html.slice(shapesStart, audioStart);
+      const bb = new Function(
+        `const GRID = 8; const MAX_STAGE = 777; const ALL_CLEAR_BONUS = 300;
+         const GEM_TYPES = [
+           { id: 'ruby', name: 'Hồng Ngọc', sprite: '../sprites/m3_gem_ruby.webp', colorIdx: 0 },
+           { id: 'emerald', name: 'Lục Bảo', sprite: '../sprites/m3_gem_emerald.webp', colorIdx: 3 },
+           { id: 'sapphire', name: 'Lam Ngọc', sprite: '../sprites/m3_gem_sapphire.webp', colorIdx: 5 },
+           { id: 'topaz', name: 'Hoàng Ngọc', sprite: '../sprites/m3_gem_topaz.webp', colorIdx: 2 },
+           { id: 'amethyst', name: 'Thạch Anh', sprite: '../sprites/m3_gem_amethyst.webp', colorIdx: 6 },
+         ];
+         ${coreSnippet};
+         return { getStageDifficultyProfile, getStageHazardConfig, getAdventureStageConfig };`
+      )() as {
+        getStageDifficultyProfile: (s: number) => {
+          smallWeightMult: number;
+          bigWeightMult: number;
+          diagWeightMult: number;
+          comboHelpRate: number;
+          crowdThreshold: number;
+          extraBoardBlocks: number;
+          bombCadenceMoves: number;
+        };
+        getStageHazardConfig: (s: number) => {
+          iceCount: number;
+          vineCount: number;
+          bombTileCount: number;
+        };
+        getAdventureStageConfig: (s: number) => {
+          isMilestone: boolean;
+          isGemStage: boolean;
+          isScoreStage: boolean;
+          goalScore: number;
+          gemGoals: Array<{ target: number }>;
+          hazards: { iceCount: number; vineCount: number; bombTileCount: number };
+        };
+      };
+
+      let prevScore = 0;
+      let prevGems = 0;
+      let prevIce = 0;
+      let prevVine = 0;
+      let prevBomb = 0;
+      let prevSmall = 10;
+      let prevBig = 0;
+      let prevDiag = 0;
+      let prevHelp = 1;
+      let prevCrowd = 0;
+      let prevExtra = 0;
+      let prevBombCadence = 0;
+
+      for (let s = 1; s <= 777; s++) {
+        const cfg = bb.getAdventureStageConfig(s);
+        const diff = bb.getStageDifficultyProfile(s);
+        const hz = cfg.hazards;
+
+        if (cfg.isScoreStage) {
+          expect(cfg.goalScore).toBeGreaterThanOrEqual(prevScore);
+          prevScore = cfg.goalScore;
+        }
+        if (cfg.isGemStage) {
+          const totalGems = cfg.gemGoals.reduce((sum, g) => sum + g.target, 0);
+          expect(totalGems).toBeGreaterThanOrEqual(prevGems);
+          prevGems = totalGems;
+        }
+        expect(hz.iceCount).toBeGreaterThanOrEqual(prevIce);
+        expect(hz.vineCount).toBeGreaterThanOrEqual(prevVine);
+        expect(hz.bombTileCount).toBeGreaterThanOrEqual(prevBomb);
+        expect(diff.smallWeightMult).toBeLessThanOrEqual(prevSmall);
+        expect(diff.bigWeightMult).toBeGreaterThanOrEqual(prevBig);
+        expect(diff.diagWeightMult).toBeGreaterThanOrEqual(prevDiag);
+        expect(diff.comboHelpRate).toBeLessThanOrEqual(prevHelp);
+        expect(diff.crowdThreshold).toBeGreaterThanOrEqual(prevCrowd);
+        expect(diff.extraBoardBlocks).toBeGreaterThanOrEqual(prevExtra);
+        expect(diff.bombCadenceMoves).toBeGreaterThanOrEqual(prevBombCadence);
+
+        prevIce = hz.iceCount;
+        prevVine = hz.vineCount;
+        prevBomb = hz.bombTileCount;
+        prevSmall = diff.smallWeightMult;
+        prevBig = diff.bigWeightMult;
+        prevDiag = diff.diagWeightMult;
+        prevHelp = diff.comboHelpRate;
+        prevCrowd = diff.crowdThreshold;
+        prevExtra = diff.extraBoardBlocks;
+        prevBombCadence = diff.bombCadenceMoves;
+      }
+
+      // Key anchor sanity checks (easy opening -> fair & challenging Stage 777 finale)
+      expect(bb.getAdventureStageConfig(2).goalScore).toBe(400);
+      expect(bb.getAdventureStageConfig(100).goalScore).toBe(1650);
+      expect(bb.getAdventureStageConfig(777)).toMatchObject({
+        isMilestone: true,
+        isGemStage: true,
+        isScoreStage: true,
+        goalScore: 6000,
+      });
+      expect(bb.getAdventureStageConfig(777).gemGoals).toHaveLength(5);
+      expect(bb.getAdventureStageConfig(777).gemGoals.reduce((sum, g) => sum + g.target, 0)).toBe(36);
+      expect(bb.getStageHazardConfig(777)).toMatchObject({ iceCount: 7, vineCount: 6, bombTileCount: 2 });
     });
 
     it('verifies 5 Puzzle Arcade renderers are lazy-loaded via lazyRenderers.ts with zero static renderer imports in puzzleArcadeModal.ts', async () => {

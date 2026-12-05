@@ -100,7 +100,7 @@ describe('All Minigames 777 → 7777 Stage Cap Upgrade & Legacy Progress Preserv
 
       for (const gid of SCORED_LEADERBOARD_GAMES) {
         const expectedCap =
-          gid === 'block_blast' || gid === 'pvz' ? 777 : 7777;
+          gid === 'block_blast' || gid === 'pvz' || gid === 'bubble_shooter' ? 777 : 7777;
         expect(getMaxStageForDiscipline(gid)).toBe(expectedCap);
       }
 

@@ -823,6 +823,9 @@ html[data-yule-theme='true'] #seedQuizDialog .modal-header .modal-title {
 :is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='pvz'] {
   --hs-tab-sprite: url('/game/trang-trai-hang-soc/sprites/ui_icon_seed_sack.webp');
 }
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-mode-tab[data-pa-bonus='bubble_shooter'] {
+  --hs-tab-sprite: url('/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp');
+}
 
 /* Tab wrapper with right-edge scroll hint on narrow/portrait mobile */
 .pa-mode-tabs-wrap {
