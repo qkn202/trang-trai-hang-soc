@@ -67,11 +67,11 @@ describe('Master Upgrade 10/10 Suite (Đợt 1, Đợt 2 & Đợt 3)', () => {
     mockLocalStorage.clear();
   });
 
-  describe('Đợt 1 — 568 Sprite Plinth-Free & Thung Lũng Sống Động (10 Dân Làng Đi Dạo 4-Frame + 8 Đại Công Trình Hogwarts + 20 Sprite Hồ/Biển + 20 Sprite Nông Trại Thường Ngày + 70 Sprite Đại Mở Rộng Đợt 1)', () => {
-    it('đăng ký đúng 568 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 10 cư dân 4-frame, 8 đại công trình Hogwarts, 20 sprite biển/hồ, 20 sprite nông trại thường ngày & 70 sprite Đại Mở Rộng Đợt 1', () => {
-      expect(SPRITE_KEYS.length).toBe(568);
+  describe('Đợt 1 — 598 Sprite Plinth-Free & Thung Lũng Sống Động (10 Dân Làng Đi Dạo 4-Frame + 8 Đại Công Trình Hogwarts + 20 Sprite Hồ/Biển + 20 Sprite Nông Trại Thường Ngày + 70 Sprite Đại Mở Rộng Đợt 1 + 30 Sprite Đại Mở Rộng Đợt 2)', () => {
+    it('đăng ký đúng 598 sprite duy nhất bao gồm rotor động, công trường, khánh thành, 10 cư dân 4-frame, 8 đại công trình Hogwarts, 20 sprite biển/hồ, 20 sprite nông trại thường ngày, 70 sprite Đại Mở Rộng Đợt 1 & 30 sprite Đại Mở Rộng Đợt 2', () => {
+      expect(SPRITE_KEYS.length).toBe(598);
       const unique = new Set(SPRITE_KEYS);
-      expect(unique.size).toBe(568);
+      expect(unique.size).toBe(598);
 
       for (const requiredKey of [
         'prop_windmill_sails',

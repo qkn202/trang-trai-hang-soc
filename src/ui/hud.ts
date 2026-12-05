@@ -264,6 +264,7 @@ export class GameHUD {
     | 'all'
     | 'recent'
     | 'stashed'
+    | 'houses'
     | 'nature'
     | 'fences'
     | 'lights'

@@ -1606,6 +1606,7 @@ export function shellBindEvents(hud: GameHUD): void {
               'all',
               'recent',
               'stashed',
+              'houses',
               'nature',
               'fences',
               'lights',

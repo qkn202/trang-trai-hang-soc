@@ -2038,6 +2038,37 @@ function megaTreeDecor(
   };
 }
 
+function megaHouseDecor(
+  slug: string,
+  name: string,
+  unlockLevel: number,
+  baseCost: number,
+  description: string,
+  loreTip: string
+): CatalogItem {
+  return {
+    id: `house_${slug}`,
+    name,
+    category: 'decor',
+    description,
+    loreTip,
+    width: 2,
+    height: 2,
+    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    unlockLevel,
+    spriteKey: `house_${slug}`,
+    isPrivacyShield: true,
+    buildDurationSec: 0,
+    baseIncome: 0,
+    xpPerCollect: Math.max(12, Math.round(baseCost / 8)),
+    cycleSec: 0,
+    maxStorageCycles: 0,
+    wonder: Number(Math.min(5.2, Math.max(3.0, 3.0 + (baseCost - 85) * 0.0232)).toFixed(1)),
+    thrill: 0,
+    comfort: Number(Math.min(5.5, Math.max(3.2, 3.2 + (baseCost - 85) * 0.0242)).toFixed(1)),
+  };
+}
+
 export const CATALOG: CatalogItem[] = [
   // ==================== ĐƯỜNG ĐI THÔN QUÊ (PATHS) ====================
   {
@@ -2685,6 +2716,46 @@ export const CATALOG: CatalogItem[] = [
     75,
     'Thửa đất ươm cây phép thuật viền tinh thể băng pha lê trong suốt phản chiếu ánh sao lung linh mà không làm lạnh rễ cây.',
     'Hoạt động gieo trồng 4 giai đoạn trọn vẹn quanh năm và ghép liền rào theo mask12.'
+  ),
+  megaFarmlandPlot(
+    'red_lacquer',
+    'Thửa Ruộng Sơn Son Đình Cổ',
+    5,
+    62,
+    'Thửa đất canh tác viền khung gỗ sơn son thếp vàng cổ kính chuẩn đình làng — gieo trồng đủ 22 giống cây & hoa và ghép liền rào mask12!',
+    'Phối hài hoà cạnh Lan Can Sơn Son Đình Cổ, Cây Đa Đèn Lồng và Nhà Gỗ Phố Cổ Machiya.'
+  ),
+  megaFarmlandPlot(
+    'pebble_river',
+    'Thửa Ruộng Bo Sỏi Cuội Ven Suối',
+    1,
+    44,
+    'Thửa đất phù sa màu mỡ bo viền đá sỏi cuội suối tròn nhẵn mát lành — mở khoá ngay Cấp 1 và ghép liền luống với mọi thửa ruộng!',
+    'Đặt cạnh Lối Sỏi Cuội Suối Mát và dòng sông Ottery để tạo góc đồng quê thanh bình.'
+  ),
+  megaFarmlandPlot(
+    'candy_wafer',
+    'Thửa Ruộng Viền Bánh Xốp Kẹo Ngọt',
+    4,
+    58,
+    'Thửa đất trồng hoa & nông sản viền thanh bánh xốp giòn phủ kem hồng pastel ngọt ngào đậm chất Tiệm Kẹo Honeydukes.',
+    'Kết hợp rực rỡ cùng Nhà Bánh Gừng Kem Đường, Hàng Rào Bánh Xốp và Lối Kẹo Ngọt Pastel.'
+  ),
+  megaFarmlandPlot(
+    'volcanic',
+    'Thửa Ruộng Đá Bazan Than Hồng',
+    6,
+    72,
+    'Thửa đất giàu khoáng chất núi lửa bo viền đá bazan xám đậm ẩn hiện mạch than hồng ấm áp giúp hoa quả lớn khoẻ quanh năm.',
+    'Ghép liền mạch theo mask12 bên Đường Đá Bazan Mạch Than Hồng và khu bảo tồn rồng phượng.'
+  ),
+  megaFarmlandPlot(
+    'clover_hedge',
+    'Thửa Ruộng Viền Cỏ Ba Lá Xanh',
+    1,
+    42,
+    'Thửa đất tơi xốp viền bờ cỏ ba lá xanh mướt điểm hoa trắng nhỏ xinh — mở khoá ngay Cấp 1 cho vườn quê thêm tươi mát!',
+    'Rất hợp xếp cạnh Nhà Đồi Cỏ Cửa Tròn Cổ Tích và Đồng Cỏ Chăn Thả.'
   ),
   {
     id: 'burrow_animal_pasture',
@@ -4725,6 +4796,168 @@ export const CATALOG: CatalogItem[] = [
     78,
     'Cây đa cổ thụ tán rộng rễ buông mềm mại treo dãy đèn lồng lụa đỏ vàng ấm áp lung linh suốt đêm hội.',
     'Thắp sáng dịu ấm về đêm bên Lan Can Sơn Son Đình Cổ và khu vườn lễ hội.'
+  ),
+
+  // ==================== 20 KIẾN TRÚC NHÀ ĐẸP ĐA PHONG CÁCH (2×2 PLINTH-FREE) ====================
+  megaHouseDecor(
+    'english_thatch',
+    'Nhà Tranh Mái Rơm Anh Quốc',
+    1,
+    85,
+    'Ngôi nhà đồng quê Anh Quốc tường đá kem ấm áp, mái rơm vàng dày uốn cong dịu dàng và bậu cửa sổ rực rỡ hoa hồng leo.',
+    'Mở khoá ngay Cấp 1 — đặt cạnh Thửa Ruộng Rào Gỗ Trắng để dựng nên xóm quê Cotswolds thơ mộng!'
+  ),
+  megaHouseDecor(
+    'half_timber_tudor',
+    'Nhà Gỗ Khung Xương Tudor',
+    1,
+    92,
+    'Ngôi nhà kiến trúc Tudor cổ điển với dầm gỗ sồi lộ khung sẫm màu, tường vữa kem và mái ngói đỏ ấm áp chuẩn làng quê nước Anh.',
+    'Hài hoà tuyệt đối khi xếp dọc đường đá cuội gần Quán Ba Cây Chổi và Lò Bánh Bà Molly.'
+  ),
+  megaHouseDecor(
+    'japanese_machiya',
+    'Nhà Gỗ Phố Cổ Machiya',
+    2,
+    110,
+    'Ngôi nhà gỗ truyền thống mái ngói xám uốn nhẹ, cửa trượt giấy shoji và đôi đèn lồng giấy ấm áp toả sáng dịu dàng mỗi khi đêm về.',
+    'Phối đẹp tuyệt mỹ bên Lối Đá Phiến Hoa Anh Đào, Cây Tùng Bonsai và Hàng Rào Tre Xanh!'
+  ),
+  megaHouseDecor(
+    'mediterranean_villa',
+    'Biệt Thự Địa Trung Hải Mái Xanh',
+    3,
+    125,
+    'Căn biệt thự tường vôi trắng tinh khôi, mái vòm xanh coban rực nắng và ban công điểm chậu hoa giấy đỏ rực đầy sức sống.',
+    'Kết hợp ấn tượng cùng Cây Ô-Liu Cổ Thụ, Cây Bách Tuscany và Đường Khảm Đá Cát Nắng Ấm.'
+  ),
+  megaHouseDecor(
+    'fairy_mushroom',
+    'Nhà Nấm Đỏ Chấm Trắng Cổ Tích',
+    2,
+    105,
+    'Ngôi nhà cổ tích nằm gọn dưới tán nấm đỏ chấm kem rực rỡ với khung cửa gỗ cong và ánh đèn mật ong ấm áp hắt ra từ ô cửa nhỏ.',
+    'Xếp cùng Hàng Rào Khúc Gỗ Nấm Rừng và Lối Đá Bước Dạo Rêu Xanh để dựng làng cổ tích!'
+  ),
+  megaHouseDecor(
+    'hobbit_hill',
+    'Nhà Đồi Cỏ Cửa Tròn Cổ Tích',
+    1,
+    95,
+    'Ngôi nhà nhỏ ấm cúng nép dưới vòm đồi cỏ xanh mượt với cánh cửa gỗ tròn sơn xanh lá, ống khói gạch và khóm hoa dại trước hiên.',
+    'Mở khoá ngay Cấp 1 — cặp đôi hoàn hảo với Thửa Ruộng Viền Cỏ Ba Lá Xanh!'
+  ),
+  megaHouseDecor(
+    'alpine_chalet',
+    'Nhà Gỗ Mái Chữ A Alpine',
+    3,
+    120,
+    'Căn nhà gỗ thông vùng núi cao mái chữ A dốc rộng, ban công gỗ chạm hoa văn treo bồn hoa phong lữ đỏ rực chuẩn thung lũng Alpine.',
+    'Trồng thêm Cây Vân Sam Xanh Lam và Hàng Rào Gỗ Thông Bắc Âu quanh nhà để trọn cảnh vùng núi.'
+  ),
+  megaHouseDecor(
+    'coastal_boathouse',
+    'Nhà Thuyền Ven Bờ Gỗ Xanh',
+    3,
+    118,
+    'Ngôi nhà thuyền dựng trên cọc gỗ chắc chắn sơn sắc xanh biển dịu mát, treo phao cứu sinh, lưới chài và đèn bão ven mặt nước.',
+    'Rất hợp đặt bên hồ nước, Lối Cát Biển Điểm Vỏ Sò và Hàng Rào Cọc Gỗ Lũa Dây Thừng.'
+  ),
+  megaHouseDecor(
+    'wizard_spire',
+    'Tháp Nhỏ Phù Thủy Mái Chóp Tím',
+    5,
+    155,
+    'Ngọn tháp đá cổ duyên dáng đội chóp ngói tím ngân hà, gắn cửa sổ vòm tỏa sáng phép thuật ấm áp và lá cờ sao vàng trên đỉnh.',
+    'Phối huyền ảo cạnh Đại Lộ Cổ Ngữ Thạch Anh Tím và Hàng Rào Pha Lê Khắc Cổ Ngữ.'
+  ),
+  megaHouseDecor(
+    'victorian_conservatory',
+    'Nhà Kính Biệt Thự Victoria',
+    5,
+    160,
+    'Công trình nhà kính mái vòm sắt rèn sơn trắng thanh lịch với những ô kính bắt nắng lấp lánh bao bọc khu vườn hoa quý bên trong.',
+    'Tỏa sáng sang trọng bên Quảng Trường Cẩm Thạch Ca-rô, Cây Mộc Lan và Hàng Rào Sắt Rèn Victoria!'
+  ),
+  megaHouseDecor(
+    'windmill_cottage',
+    'Nhà Cối Xay Gió Đồng Quê',
+    4,
+    140,
+    'Ngôi nhà đá nông trại duyên dáng gắn bốn cánh buồm cối xay gió bằng gỗ sồi và vải bố đón làn gió mát thổi qua cánh đồng lúa mì.',
+    'Đặt giữa những thửa lúa mì vàng và Đường Gạch Nung Đất Đỏ để khung cảnh thêm sinh động!'
+  ),
+  megaHouseDecor(
+    'gingerbread_bakery',
+    'Nhà Bánh Gừng Kem Đường Honeydukes',
+    4,
+    138,
+    'Ngôi nhà bánh gừng thơm lừng viền kem đường trắng mịn, mái ngói kẹo màu pastel và ống khói bánh xốp đầy ngọt ngào.',
+    'Kết hợp hoàn hảo với Lối Kẹo Ngọt Pastel, Cây Kẹo Bông Gòn và Thửa Ruộng Viền Bánh Xốp!'
+  ),
+  megaHouseDecor(
+    'treehouse_oak',
+    'Nhà Trên Cây Sồi Cổ Thụ',
+    3,
+    128,
+    'Căn chòi gỗ ấm áp dựng khéo léo trên chạc cành cây sồi cổ thụ rợp bóng lá xanh kèm thang dây gỗ và đèn bão treo cành.',
+    'Đặt dọc Lối Lát Khoanh Gỗ Sồi Mộc để tạo khu rừng phiêu lưu đầy tiếng cười trẻ thơ.'
+  ),
+  megaHouseDecor(
+    'adobe_pueblo',
+    'Nhà Đất Nung Nắng Vàng Sa Mạc',
+    4,
+    130,
+    'Ngôi nhà đất nung bo góc mềm mại phủ sắc cát vàng ấm nắng với dầm gỗ tròn nhô mái, thang gỗ và chậu gốm hoa văn thủ công.',
+    'Phối đồng bộ cùng Tường Đất Nung Xương Rồng Nắng, Thửa Ruộng Đá Cát và Đại Thụ Bao Báp!'
+  ),
+  megaHouseDecor(
+    'nordic_red_cabin',
+    'Nhà Gỗ Đỏ Thẫm Bắc Âu',
+    2,
+    108,
+    'Ngôi nhà gỗ ván dọc sơn đỏ thẫm Falun nổi bật viền khung cửa trắng tinh khôi cùng bó củi sưởi xếp gọn bên hiên ấm áp.',
+    'Đặt cạnh Hàng Rào Gỗ Thông Bắc Âu và Cây Vân Sam Xanh Lam tạo góc làng Bắc Âu thanh bình.'
+  ),
+  megaHouseDecor(
+    'french_provence',
+    'Nhà Đá Vôi Oải Hương Provence',
+    4,
+    135,
+    'Ngôi nhà xây đá vôi vàng nắng miền Nam nước Pháp có cửa chớp xanh pastel, mái ngói cong đất nung và giàn oải hương tím thơm dịu.',
+    'Cặp bài trùng với Ngõ Đá Cuội Oải Hương Tím, Khóm Oải Hương và Cây Bách Xứ Tuscany!'
+  ),
+  megaHouseDecor(
+    'bamboo_stilt_viet',
+    'Nhà Sàn Tre Mái Lá Đồng Quê',
+    1,
+    88,
+    'Ngôi nhà sàn dựng bằng tre nứa mộc mạc trên trụ cao thoáng mát, lợp mái lá nâu vàng ấm áp có thang tre và giàn bầu xanh trước hiên.',
+    'Mở khoá ngay Cấp 1 — phối chuẩn quê hương cùng Khóm Tre Xanh, Cây Phượng Vĩ và Cây Hoa Mai Vàng!'
+  ),
+  megaHouseDecor(
+    'pumpkin_harvest',
+    'Nhà Bí Ngô Khổng Lồ Mùa Gặt',
+    3,
+    122,
+    'Ngôi nhà điêu khắc từ quả bí ngô cam khổng lồ tròn trĩu với cửa gỗ vòm, ống khói đá nhỏ và ánh đèn vàng rực ấm cúng buổi tối.',
+    'Đặt giữa Thửa Ruộng Bờ Rơm Vàng, Hàng Rào Bí Ngô và Đường Mòn Lá Phong Mùa Thu!'
+  ),
+  megaHouseDecor(
+    'clockwork_workshop',
+    'Xưởng Nhà Đồng Hồ Bánh Răng Đồng',
+    7,
+    170,
+    'Xưởng sáng chế tường gạch gắn mặt đồng hồ đồng thau lớn, bánh răng cơ khí lấp lánh và ống khói đồng bóng kiểu cổ điển tinh xảo.',
+    'Phối hoàn mỹ cùng Hàng Rào Đồng Thau Bánh Răng Cổ và Thửa Ruộng Khung Đồng Bánh Răng!'
+  ),
+  megaHouseDecor(
+    'crystal_observatory',
+    'Đài Thiên Văn Pha Lê Ánh Sao',
+    8,
+    180,
+    'Đài thiên văn mái vòm pha lê lam tím trong suốt nâng chiếc kính viễn vọng đồng vàng, khẽ phát sáng ánh sao huyền ảo giữa trời đêm.',
+    'Tuyệt tác kiến trúc 2×2 phối ăn ý bên Cây Pha Lê Ánh Sao và Thửa Ruộng Viền Băng Pha Lê!'
   ),
 
   // ==================== BỘ SƯU TẬP GIÁNG SINH × HARRY POTTER (104 MÓN • 11 BỘ) ====================

@@ -191,10 +191,10 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     });
   });
 
-  it('registers all 70 new world sprites cleanly in SPRITE_KEYS (568 total), groundBlend, toon, lighting, snow caps & mobile atlas caps', () => {
+  it('registers all 70 new world sprites cleanly in SPRITE_KEYS (598 total incl. Phase 2), groundBlend, toon, lighting, snow caps & mobile atlas caps', () => {
     const keySet = new Set<string>(SPRITE_KEYS);
-    expect(SPRITE_KEYS.length).toBe(568);
-    expect(keySet.size).toBe(568);
+    expect(SPRITE_KEYS.length).toBe(598);
+    expect(keySet.size).toBe(598);
 
     for (const key of NEW_70_WORLD_SPRITE_KEYS) {
       expect(keySet.has(key), `SPRITE_KEYS missing ${key}`).toBe(true);

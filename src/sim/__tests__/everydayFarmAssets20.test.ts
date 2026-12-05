@@ -145,8 +145,8 @@ const ALL_17_NEW_CATALOG_IDS = [
 describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Catalog Items)', () => {
   it('registers all 20 new sprites in SPRITE_KEYS, groundBlend, toon exclusion, lighting profiles, snow caps & mobile atlas dims', () => {
     const keySet = new Set<string>(SPRITE_KEYS);
-    expect(SPRITE_KEYS.length).toBe(568);
-    expect(keySet.size).toBe(568);
+    expect(SPRITE_KEYS.length).toBe(598);
+    expect(keySet.size).toBe(598);
 
     for (const key of NEW_20_SPRITE_KEYS) {
       expect(keySet.has(key), `SPRITE_KEYS missing ${key}`).toBe(true);

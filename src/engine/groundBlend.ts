@@ -163,6 +163,37 @@ const GROUND_BLEND_KEYS = new Set([
   'crop_plot_autumn_hay_sprouts',
   'crop_plot_crystal_ice_tilled',
   'crop_plot_crystal_ice_sprouts',
+  // Mega Expansion Phase 2: 5 Remaining Farmland Plots (10) + 20 Architectural Houses (20)
+  'crop_plot_red_lacquer_tilled',
+  'crop_plot_red_lacquer_sprouts',
+  'crop_plot_pebble_river_tilled',
+  'crop_plot_pebble_river_sprouts',
+  'crop_plot_candy_wafer_tilled',
+  'crop_plot_candy_wafer_sprouts',
+  'crop_plot_volcanic_tilled',
+  'crop_plot_volcanic_sprouts',
+  'crop_plot_clover_hedge_tilled',
+  'crop_plot_clover_hedge_sprouts',
+  'house_english_thatch',
+  'house_half_timber_tudor',
+  'house_japanese_machiya',
+  'house_mediterranean_villa',
+  'house_fairy_mushroom',
+  'house_hobbit_hill',
+  'house_alpine_chalet',
+  'house_coastal_boathouse',
+  'house_wizard_spire',
+  'house_victorian_conservatory',
+  'house_windmill_cottage',
+  'house_gingerbread_bakery',
+  'house_treehouse_oak',
+  'house_adobe_pueblo',
+  'house_nordic_red_cabin',
+  'house_french_provence',
+  'house_bamboo_stilt_viet',
+  'house_pumpkin_harvest',
+  'house_clockwork_workshop',
+  'house_crystal_observatory',
 ]);
 
 /**
@@ -194,7 +225,12 @@ export function isPlinthSpriteKey(key: string): boolean {
 }
 
 export function shouldGroundBlend(key: string): boolean {
-  return GROUND_BLEND_KEYS.has(key) || key.startsWith('yule_');
+  return (
+    GROUND_BLEND_KEYS.has(key) ||
+    key.startsWith('yule_') ||
+    key.startsWith('house_') ||
+    key.startsWith('crop_plot_')
+  );
 }
 
 let sharedBlendReadCanvas: HTMLCanvasElement | null = null;

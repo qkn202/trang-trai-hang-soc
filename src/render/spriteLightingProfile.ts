@@ -45,6 +45,14 @@ const ORGANIC_EXACT_KEYS = new Set([
 const MAGICAL_GLOW_RE =
   /lantern|candle|lamp|hearth|floo|fire|star_arch|fir_tree|snitch_sweater_tree|grotto|hourglasses|ice_arch|patronus|fountain/;
 
+const EMISSIVE_HOUSE_KEYS: ReadonlySet<string> = new Set([
+  'house_japanese_machiya',
+  'house_fairy_mushroom',
+  'house_wizard_spire',
+  'house_pumpkin_harvest',
+  'house_crystal_observatory',
+]);
+
 /** Classify a sprite key for smart normal-map baking and nocturnal emissive gating. */
 export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
   if (
@@ -63,6 +71,7 @@ export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
     key === 'fence_crystal_rune' ||
     key === 'unicorn_glade' ||
     key === 'prop_ribbon_unveil' ||
+    EMISSIVE_HOUSE_KEYS.has(key) ||
     MAGICAL_GLOW_RE.test(key)
   ) {
     return 2;

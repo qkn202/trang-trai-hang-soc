@@ -162,6 +162,7 @@ export function resolveWebGL2SpriteMaxDim(key: string, baseMaxDim: number): numb
     key.startsWith('catalog_') ||
     key.startsWith('env_') ||
     key.startsWith('fence_') ||
+    key.startsWith('npc_') ||
     (key.startsWith('prop_') &&
       key !== 'prop_construction_site' &&
       key !== 'prop_hay_cart_decor') ||

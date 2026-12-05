@@ -28,7 +28,7 @@ export interface LoadedAuthoredMaterial {
 }
 
 const HIGH_GLOSS_RE =
-  /greenhouse|glass|conservatory|observatory|ice|crystal|fountain|pond|lake|boat|lantern|candle|lamp|brazier|goblet|candelabra|mirror|jar|elixir|potion|cauldron|honeydukes|clock|star_arch|patronus|snitch/;
+  /greenhouse|glass|conservatory|observatory|ice|crystal|fountain|pond|lake|boat|lantern|candle|lamp|brazier|goblet|candelabra|mirror|jar|elixir|potion|cauldron|honeydukes|clock|star_arch|patronus|snitch|red_lacquer/;
 
 const MEDIUM_GLOSS_RE =
   /bakery|burrow_house|house_|broomsticks|windmill|waterwheel|bridge|shed|shop|emporium|marquee|castle|arch|bell|coop|apiary|loom|oven|hearth|floo|owl_post|hut|brass|wrought_iron|pagoda_red_rail|red_brick_pillar/;
@@ -49,6 +49,9 @@ export function computeSurfaceSpecularWeight(
 ): number {
   if (lightingProfile === 2) {
     return HIGH_GLOSS_RE.test(key) ? 0.84 : 0.66;
+  }
+  if (key.includes('red_lacquer')) {
+    return 0.72;
   }
   if (MATTE_ORGANIC_RE.test(key)) {
     return 0.08;

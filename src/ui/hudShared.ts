@@ -141,6 +141,7 @@ export type ClassicDecorSubFilter =
   | 'all'
   | 'recent'
   | 'stashed'
+  | 'houses'
   | 'nature'
   | 'fences'
   | 'lights'
@@ -148,7 +149,10 @@ export type ClassicDecorSubFilter =
 
 export function classifyClassicDecorSubFilter(
   item: CatalogItem
-): 'nature' | 'fences' | 'lights' | 'landmarks' {
+): 'houses' | 'nature' | 'fences' | 'lights' | 'landmarks' {
+  if (item.id.startsWith('house_')) {
+    return 'houses';
+  }
   if (
     item.isZooFence ||
     item.id.startsWith('fence_') ||

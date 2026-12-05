@@ -2021,6 +2021,7 @@ export function headerRefreshDock(hud: GameHUD): void {
           'all',
           'recent',
           'stashed',
+          'houses',
           'nature',
           'fences',
           'lights',
@@ -2041,6 +2042,7 @@ export function headerRefreshDock(hud: GameHUD): void {
             id: 'stashed',
             label: stashedClassicCount > 0 ? `📦 Trong kho (${stashedClassicCount})` : '📦 Trong kho',
           },
+          { id: 'houses', label: '🏠 Nhà cửa' },
           { id: 'nature', label: '🌿 Cây & Hoa' },
           { id: 'fences', label: '🚧 Rào & Cổng' },
           { id: 'lights', label: '🕯️ Đèn & Ghế' },
@@ -2095,6 +2097,11 @@ export function headerRefreshDock(hud: GameHUD): void {
       'farmland_plot_copper_patina',
       'farmland_plot_autumn_hay',
       'farmland_plot_crystal_ice',
+      'farmland_plot_red_lacquer',
+      'farmland_plot_pebble_river',
+      'farmland_plot_candy_wafer',
+      'farmland_plot_volcanic',
+      'farmland_plot_clover_hedge',
       'burrow_animal_pasture',
       'burrow_flower_garden',
       'burrow_chicken_coop',
@@ -2108,6 +2115,9 @@ export function headerRefreshDock(hud: GameHUD): void {
       }
       if (hud.activeCategory === 'creature') {
         return c.category === 'creature' || Boolean(c.isFarmlandPlot) || PROD_PLOT_PRIORITY.includes(c.id);
+      }
+      if (hud.activeCategory === 'shop') {
+        return c.category === 'shop' || c.id.startsWith('house_');
       }
       if (c.category !== hud.activeCategory) {
         return false;
@@ -2130,6 +2140,7 @@ export function headerRefreshDock(hud: GameHUD): void {
         if (df === 'recent') return recentOrder.has(c.id);
         if (df === 'stashed') return worldGetStashedDecorCount(hud.sim, c) > 0;
         if (
+          df === 'houses' ||
           df === 'nature' ||
           df === 'fences' ||
           df === 'lights' ||
