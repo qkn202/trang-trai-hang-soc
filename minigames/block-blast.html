@@ -1938,12 +1938,28 @@
       ],
     ];
 
+    function getStageDifficultyProfile(stageNum) {
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(stageNum || 1)));
+      const progress = (s - 1) / (MAX_STAGE - 1);
+      const smooth = Math.pow(progress, 0.78);
+      return {
+        progress,
+        smallWeightMult: +(1.35 - 0.63 * smooth).toFixed(3),
+        bigWeightMult: +(0.45 + 1.00 * smooth).toFixed(3),
+        diagWeightMult: s <= 3 ? 0.15 : +(0.30 + 1.05 * Math.pow((s - 3) / (MAX_STAGE - 3), 0.78)).toFixed(3),
+        comboHelpRate: +(0.78 - 0.56 * smooth).toFixed(3),
+        crowdThreshold: Math.round(30 + 14 * smooth),
+        extraBoardBlocks: s < 100 ? 0 : Math.min(6, Math.floor(2 + 4 * ((s - 100) / (MAX_STAGE - 100)))),
+        bombCadenceMoves: Math.round(8 + 6 * smooth),
+      };
+    }
+
     function getStageHazardConfig(stageNum) {
       const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(stageNum || 1)));
-      // Stages 1–3 are 100% pure clean Block Blast! Stage 4/8/12 gently introduce Ice / Vine / Bomb Tile
-      const iceCount = s >= 4 ? Math.min(4, s <= 6 ? 2 : s <= 11 ? 3 : 4) : 0;
-      const vineCount = s >= 8 ? Math.min(3, s <= 11 ? 1 : s <= 18 ? 2 : 3) : 0;
-      const bombTileCount = s >= 12 ? (s >= 24 ? 2 : 1) : 0;
+      // Stages 1–3 stay 100% pure clean Block Blast! Stage 4/8/12 introduce Ice / Vine / Bomb Tile, scaling evenly to 777
+      const iceCount = s >= 4 ? Math.min(7, 2 + Math.floor(5.4 * Math.pow((s - 4) / (MAX_STAGE - 4), 0.85))) : 0;
+      const vineCount = s >= 8 ? Math.min(6, 1 + Math.floor(5.4 * Math.pow((s - 8) / (MAX_STAGE - 8), 0.88))) : 0;
+      const bombTileCount = s >= 12 ? (s >= 250 ? 2 : 1) : 0;
       return {
         iceCount,
         vineCount,
@@ -1956,14 +1972,18 @@
 
     function getAdventureStageConfig(stageNum) {
       const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(stageNum || 1)));
-      const isMilestone = s % 5 === 0;
+      const progress = (s - 1) / (MAX_STAGE - 1);
+      const curve = Math.pow(progress, 0.72);
+      const isMilestone = s % 5 === 0 || s === MAX_STAGE;
       const isGemStage = isMilestone || s % 2 === 1;
       const isScoreStage = isMilestone || s % 2 === 0;
+      // Smooth monotonic curve across all 777 stages: 400 pts (St 2) -> 1,650 (St 100) -> 3,850 (St 400) -> 6,000 (St 777)
       const goalScore = isScoreStage
-        ? Math.round((500 + (s - 1) * 145 + Math.floor(s / 10) * 180) / 50) * 50
+        ? Math.round((350 + 5650 * curve) / 50) * 50
         : 0;
-      const gemTypeCount = s <= 2 ? 2 : s <= 7 ? 3 : 4;
-      const totalGemGoal = isGemStage ? Math.min(20, 4 + Math.floor(s / 2)) : 0;
+      const gemTypeCount = s <= 5 ? 2 : s <= 49 ? 3 : s <= 249 ? 4 : 5;
+      // Smooth monotonic gem goal: 4 gems (St 1) -> 11 (St 100) -> 24 (St 400) -> 36 (St 777)
+      const totalGemGoal = isGemStage ? Math.round(4 + 32 * curve) : 0;
       const gemGoals = [];
       if (isGemStage) {
         const startOffset = (s - 1) % GEM_TYPES.length;
@@ -1985,6 +2005,7 @@
         gemGoals,
         patternIdx: (s - 1) % ADVENTURE_PATTERNS.length,
         hazards: getStageHazardConfig(s),
+        difficulty: getStageDifficultyProfile(s),
       };
     }
 
@@ -2462,15 +2483,22 @@
       return { solvable, bestLines };
     }
 
-    function pickWeightedTemplate(filledCount, allowSpicy) {
-      const crowded = filledCount >= 38;
+    function pickWeightedTemplate(filledCount, allowSpicy, diffProfile = null) {
+      const diff = diffProfile || getStageDifficultyProfile(state.stage);
+      const crowded = filledCount >= diff.crowdThreshold;
       let totalW = 0;
       const weights = BB_SHAPES.map((s) => {
         let w = s.weight;
-        if (!allowSpicy && (s.tier === 'diag' || s.id === 'sq3')) w *= 0.2;
+        if (s.cells.length <= 3) w *= diff.smallWeightMult;
+        else if (s.cells.length >= 5 || s.id === 'sq3') w *= diff.bigWeightMult;
+        if (s.tier === 'diag') {
+          w *= allowSpicy ? diff.diagWeightMult : Math.min(0.2, diff.diagWeightMult);
+        } else if (!allowSpicy && s.id === 'sq3') {
+          w *= 0.25;
+        }
         if (crowded) {
-          if (s.cells.length <= 3) w *= 2.2;
-          else if (s.cells.length >= 6) w *= 0.35;
+          if (s.cells.length <= 3) w *= 2.0;
+          else if (s.cells.length >= 6) w *= 0.38;
         }
         totalW += w;
         return w;
@@ -2502,13 +2530,15 @@
         }
       }
       const needed = [];
-      for (const goal of state.gemGoals) {
+      for (let i = 0; i < state.gemGoals.length; i++) {
+        const goal = state.gemGoals[i];
         const rem = goal.target - goal.cleared;
         const avail = onBoard.get(goal.id) || 0;
         if (rem > avail) {
-          needed.push({ id: goal.id, colorIdx: goal.colorIdx, deficit: rem - avail });
+          needed.push({ id: goal.id, colorIdx: goal.colorIdx, deficit: rem - avail, order: (i + state.movesCount) % state.gemGoals.length });
         }
       }
+      needed.sort((a, b) => (b.deficit - a.deficit) || (a.order - b.order));
       return needed;
     }
 
@@ -2529,8 +2559,9 @@
     function refillTray(guaranteedPlayable = true) {
       const baseMask = gridToRowMasks(state.grid);
       const filledCount = countFilledMask(baseMask);
+      const diff = state.stageConfig?.difficulty || getStageDifficultyProfile(state.stage);
       const allowSpicy = state.stage >= 4 || state.movesCount >= 6;
-      const wantComboHelp = (state.combo >= 1 || filledCount >= 22) && Math.random() < 0.62;
+      const wantComboHelp = (state.combo >= 1 || filledCount >= 22) && Math.random() < diff.comboHelpRate;
 
       let chosenTemplates = null;
       let bestFallback = null;
@@ -2541,9 +2572,9 @@
         const picks = [];
         const usedIds = new Set();
         for (let i = 0; i < 3; i++) {
-          let tpl = pickWeightedTemplate(filledCount, allowSpicy);
+          let tpl = pickWeightedTemplate(filledCount, allowSpicy, diff);
           for (let tries = 0; tries < 6 && usedIds.has(tpl.id); tries++) {
-            tpl = pickWeightedTemplate(filledCount, allowSpicy);
+            tpl = pickWeightedTemplate(filledCount, allowSpicy, diff);
           }
           usedIds.add(tpl.id);
           picks.push(tpl);
@@ -2573,7 +2604,7 @@
           let picked = null;
           // Prefer a clearing piece first, then any fitting piece from small->medium pool
           for (let tries = 0; tries < 18; tries++) {
-            const cand = pickWeightedTemplate(48, false);
+            const cand = pickWeightedTemplate(48, false, diff);
             const fits = listSmartPlacements(simMask, cand, 2);
             if (fits.totalFits > 0) {
               picked = cand;
@@ -2598,15 +2629,15 @@
 
       if (!chosenTemplates) {
         chosenTemplates = [
-          pickWeightedTemplate(filledCount, allowSpicy),
-          pickWeightedTemplate(filledCount, allowSpicy),
-          pickWeightedTemplate(filledCount, allowSpicy),
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
         ];
       }
 
       const colors = pickDistinctColors(3);
       const neededGems = getNeededAdventureGems();
-      const wantBombTile = state.stage >= 12 && state.movesCount > 0 && state.movesCount % 9 === 0;
+      const wantBombTile = state.stage >= 12 && state.movesCount > 0 && state.movesCount % diff.bombCadenceMoves === 0;
 
       for (let i = 0; i < 3; i++) {
         let gemId = null;
@@ -2694,6 +2725,47 @@
         }
       }
 
+      // Gradual starting board density on Stage 100+ (capped at 28 cells, never completing any row/column)
+      const diff = cfg.difficulty || getStageDifficultyProfile(state.stage);
+      const targetExtra = diff.extraBoardBlocks || 0;
+      if (targetExtra > 0 && populatedCells.length < 28) {
+        const rowCounts = new Array(GRID).fill(0);
+        const colCounts = new Array(GRID).fill(0);
+        for (const [r, c] of populatedCells) {
+          rowCounts[r]++;
+          colCounts[c]++;
+        }
+        const emptyCandidates = [];
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (!state.grid[r][c]) emptyCandidates.push([r, c]);
+          }
+        }
+        emptyCandidates.sort((a, b) => {
+          const ha = ((a[0] * 41 + a[1] * 29 + state.stage * 73) * 2654435761) >>> 0;
+          const hb = ((b[0] * 41 + b[1] * 29 + state.stage * 73) * 2654435761) >>> 0;
+          return ha - hb;
+        });
+        let added = 0;
+        for (const [r, c] of emptyCandidates) {
+          if (added >= targetExtra || populatedCells.length >= 28) break;
+          if (rowCounts[r] >= 6 || colCounts[c] >= 6) continue;
+          const colorIdx = (baseColorOffset + Math.floor((r + Math.min(c, GRID - 1 - c)) / 2)) % BLOCK_COLORS.length;
+          state.grid[r][c] = {
+            colorIdx,
+            gemId: null,
+            special: null,
+            vine: false,
+            hp: 1,
+            scale: 1,
+          };
+          populatedCells.push([r, c]);
+          rowCounts[r]++;
+          colCounts[c]++;
+          added++;
+        }
+      }
+
       // Deterministic shuffle of populated cells for gem & hazard seeding
       populatedCells.sort((a, b) => {
         const ha = ((a[0] * 37 + a[1] * 19 + state.stage * 59) * 2654435761) >>> 0;
@@ -2713,22 +2785,32 @@
         return null;
       };
 
-      // Embed initial Adventure Collectible Gems inside patterned blocks!
-      if (cfg.isGemStage) {
-        for (const goal of state.gemGoals) {
-          const seedCount = Math.min(goal.target, Math.max(1, Math.ceil(goal.target * 0.6)));
-          for (let i = 0; i < seedCount; i++) {
+      // Embed initial Adventure Collectible Gems inside patterned blocks while leaving room for hazards
+      const hz = cfg.hazards;
+      const reservedForHazards = hz.iceCount + hz.vineCount + hz.bombTileCount;
+      if (cfg.isGemStage && state.gemGoals.length > 0) {
+        const gemBudget = Math.max(state.gemGoals.length, populatedCells.length - reservedForHazards);
+        const perGoalSeeds = state.gemGoals.map((goal) => Math.min(goal.target, Math.max(1, Math.ceil(goal.target * 0.55))));
+        let seeded = 0;
+        let round = 0;
+        while (seeded < gemBudget) {
+          let progressed = false;
+          for (let i = 0; i < state.gemGoals.length && seeded < gemBudget; i++) {
+            if (round >= perGoalSeeds[i]) continue;
             const spot = pickSpot();
             if (!spot) break;
             const [r, c] = spot;
-            state.grid[r][c].gemId = goal.id;
-            state.grid[r][c].colorIdx = goal.colorIdx;
+            state.grid[r][c].gemId = state.gemGoals[i].id;
+            state.grid[r][c].colorIdx = state.gemGoals[i].colorIdx;
+            seeded++;
+            progressed = true;
           }
+          if (!progressed) break;
+          round++;
         }
       }
 
       // Stage 4+ Gradual Adventure Special Tiles (Stages 1–3 stay 100% pure!)
-      const hz = cfg.hazards;
       for (let i = 0; i < hz.iceCount; i++) {
         const spot = pickSpot();
         if (!spot) break;

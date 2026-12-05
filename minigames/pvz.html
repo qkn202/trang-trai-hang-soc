@@ -364,6 +364,32 @@
       flex: none;
     }
 
+    .hs-pvz-btn-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 18px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1.5px solid var(--farm-brass-bright);
+      background: linear-gradient(180deg, var(--farm-wood-dark) 0%, var(--farm-wood-darkest) 100%);
+      color: var(--hs-gold-bright);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      box-shadow: 0 1.5px 0 var(--farm-wood-darkest);
+      pointer-events: none;
+    }
+
+    .hs-pvz-btn-key.is-on-gold {
+      border-color: var(--farm-wood-darkest);
+      background: linear-gradient(180deg, var(--farm-wood-mid) 0%, var(--farm-wood-darkest) 100%);
+      color: var(--hs-gold-bright);
+      box-shadow: 0 1.5px 0 rgba(20, 9, 3, 0.45);
+    }
+
     /* =====================================================================
        ILLUMINATED WEASLEY PARCHMENT RIBBON (SUN + WAX SEAL STAGE + WAVE FLAGS)
        ===================================================================== */
@@ -785,12 +811,32 @@
     .hs-pvz-seed-key {
       position: absolute;
       top: 5px;
-      left: 5px;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: var(--hs-ink-soft);
+      left: 4px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 19px;
+      block-size: 18px;
+      padding: 0 4px;
+      border-radius: 5px;
+      border: 1.5px solid var(--farm-brass-bright);
+      background: linear-gradient(180deg, var(--farm-wood-dark) 0%, var(--farm-wood-darkest) 100%);
+      color: var(--hs-gold-bright);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 1.5px 0 var(--pvz-shadow-hard), inset 0 1px 0 rgba(255, 246, 220, 0.22);
       pointer-events: none;
+    }
+
+    .hs-pvz-seed.is-selected .hs-pvz-seed-key {
+      background: linear-gradient(180deg, var(--farm-crimson-top) 0%, var(--farm-crimson-bot) 100%);
+      border-color: var(--farm-fire-core);
+      color: var(--farm-fire-core);
+      box-shadow: 0 1.5px 0 var(--farm-wood-darkest), 0 0 0 1.5px var(--pvz-selected-ring);
     }
 
     .hs-pvz-seed-fuse-dot {
@@ -850,12 +896,13 @@
     .hs-pvz-seed-cd {
       position: absolute;
       inset: 0 0 auto 0;
+      z-index: 2;
       height: 0%;
       background: var(--pvz-cd-curtain);
       pointer-events: none;
     }
 
-    /* Tools Cluster (2x2 Grid: Glove + Hammer + Plant Food + Shovel) */
+    /* Tools Cluster (Compact 2x2 Grid: Big Keycap + Icon + Dynamic Status) */
     .hs-pvz-tools {
       flex: none;
       display: grid;
@@ -864,7 +911,7 @@
       gap: 4px;
       padding-left: 7px;
       border-left: 2px dashed var(--farm-sheet-border);
-      inline-size: 214px;
+      inline-size: 176px;
     }
 
     .hs-pvz-tool {
@@ -873,10 +920,10 @@
       flex-direction: row;
       align-items: center;
       justify-content: flex-start;
-      gap: 5px;
+      gap: 4px;
       min-inline-size: 0;
       min-block-size: 32px;
-      padding: 2px 18px 2px 6px;
+      padding: 2px 5px 2px 4px;
       border-radius: 9px;
       border: 1.5px solid var(--farm-brass-bright);
       background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-dark) 100%);
@@ -895,49 +942,77 @@
     }
 
     .hs-pvz-tool img {
-      width: 18px;
-      height: 18px;
+      position: relative;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
       object-fit: contain;
       flex: none;
       filter: drop-shadow(0 1px 2px var(--pvz-shadow-soft));
     }
 
     .hs-pvz-tool-copy {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      min-inline-size: 0;
-      line-height: 1.1;
+      display: contents;
+    }
+
+    .hs-pvz-tool-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
 
     .hs-pvz-tool .tool-sub {
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--farm-brass-bright);
+      position: relative;
+      z-index: 3;
+      flex: none;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1px 1px var(--farm-wood-darkest);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      line-height: 1;
+    }
+
+    .hs-pvz-tool .tool-sub:empty {
+      display: none;
     }
 
     .hs-pvz-tool-cd {
       position: absolute;
       inset: 0 0 auto 0;
+      z-index: 1;
       height: 0%;
       background: var(--pvz-cd-curtain);
       pointer-events: none;
     }
 
     .hs-pvz-tool-key {
-      position: absolute;
-      top: 2px;
-      right: 3px;
-      padding: 1px 3px;
-      border-radius: 3px;
-      background: rgba(0, 0, 0, 0.28);
-      font-size: 8px;
-      font-weight: 800;
+      position: relative;
+      z-index: 3;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 26px;
+      block-size: 26px;
+      padding: 0 5px;
+      border-radius: 6px;
+      border: 1.5px solid var(--farm-wood-darkest);
+      background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--hs-gold-bright) 100%);
+      color: var(--farm-wood-darkest);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
       line-height: 1;
-      color: var(--farm-brass-bright);
-      opacity: 0.9;
+      letter-spacing: 0.01em;
+      box-shadow: 0 2px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.85);
       pointer-events: none;
     }
 
@@ -953,9 +1028,9 @@
       box-shadow: 0 0 0 2.5px rgba(98, 242, 255, 0.55), 0 2px 0 var(--hs-wood);
     }
 
-    .hs-pvz-tool.is-glove-ready.is-armed .tool-sub,
-    .hs-pvz-tool.is-glove-ready.is-armed .hs-pvz-tool-key {
+    .hs-pvz-tool.is-glove-ready.is-armed .tool-sub {
       color: #102830;
+      text-shadow: none;
     }
 
     .hs-pvz-tool.is-hammer-ready {
@@ -981,18 +1056,32 @@
       box-shadow: 0 0 0 2.5px var(--pvz-overdrive-ring), 0 2px 0 var(--hs-wood);
     }
 
-    .hs-pvz-tool.is-overdrive-ready.is-armed .tool-sub,
-    .hs-pvz-tool.is-overdrive-ready.is-armed .hs-pvz-tool-key {
+    .hs-pvz-tool.is-overdrive-ready.is-armed .tool-sub {
       color: var(--farm-ink-title);
+      text-shadow: none;
+    }
+
+    .hs-pvz-tool.is-armed .hs-pvz-tool-key {
+      background: linear-gradient(180deg, var(--farm-wood-dark) 0%, var(--farm-wood-darkest) 100%);
+      border-color: var(--farm-sheet-top);
+      color: var(--farm-fire-core);
+      box-shadow: 0 2px 0 var(--farm-wood-darkest), 0 0 0 1.5px var(--farm-fire-core);
     }
 
     .hs-pvz-tool:disabled {
       background: var(--hp-disabled-bg);
       border-color: var(--hp-disabled-border);
       color: var(--hp-disabled-ink);
-      opacity: 0.84;
+      opacity: 0.88;
       cursor: not-allowed;
       box-shadow: none;
+    }
+
+    .hs-pvz-tool:disabled .hs-pvz-tool-key {
+      background: linear-gradient(180deg, var(--hs-paper-2) 0%, var(--farm-sheet-well) 100%);
+      border-color: var(--farm-wood-darkest);
+      color: var(--farm-wood-darkest);
+      box-shadow: 0 1px 0 var(--farm-wood-darkest);
     }
 
     .hs-pvz-biome-pill {
@@ -1326,13 +1415,42 @@
         border: 2px solid ButtonText;
         box-shadow: none;
       }
+      .hs-pvz-seed-key, .hs-pvz-tool-key, .hs-pvz-btn-key {
+        border: 1.5px solid ButtonText;
+        background: Canvas;
+        color: CanvasText;
+        box-shadow: none;
+      }
       .hs-pvz-mode-btn[aria-selected="true"], .hs-pvz-seed.is-selected {
         border: 2px solid Highlight;
       }
     }
 
     @media (pointer: coarse) {
-      .hs-pvz-seed-key, .hs-pvz-tool-key { display: none; }
+      .hs-pvz-seed-key, .hs-pvz-tool-key, .hs-pvz-btn-key { display: none; }
+      .hs-pvz-tools { inline-size: 214px; }
+      .hs-pvz-tool { justify-content: center; }
+      .hs-pvz-tool-copy {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-inline-size: 0;
+        line-height: 1.12;
+      }
+      .hs-pvz-tool-name {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip-path: none;
+        white-space: nowrap;
+      }
+      .hs-pvz-tool .tool-sub {
+        text-shadow: none;
+      }
     }
 
     /* =====================================================================
@@ -1685,6 +1803,14 @@
         min-block-size: 48px;
       }
       .hs-pvz-seed img { width: 22px; height: 22px; }
+      .hs-pvz-seed-key {
+        top: 4px;
+        left: 3px;
+        min-inline-size: 16px;
+        block-size: 15px;
+        padding: 0 3px;
+        font-size: 9.5px;
+      }
       .hs-pvz-seed-name { font-size: 9px; }
       .hs-pvz-seed-cost { font-size: 9px; }
       .hs-pvz-tools {
@@ -1701,12 +1827,19 @@
       .hs-pvz-tool {
         flex-direction: row;
         justify-content: center;
-        gap: 3px;
+        gap: 4px;
         min-inline-size: 0;
         min-block-size: 38px;
         padding: 3px 4px;
         font-size: 9.5px;
       }
+      .hs-pvz-tool-key {
+        min-inline-size: 22px;
+        block-size: 22px;
+        padding: 0 3px;
+        font-size: 13px;
+      }
+      .hs-pvz-btn-key { display: none; }
       .hs-pvz-tool img { width: 16px; height: 16px; }
       .hs-pvz-tool .tool-sub { font-size: 8.5px; }
       .hs-pvz-odyssey-grid {
@@ -1850,7 +1983,7 @@
       /* Landscape 2-column playfield: huge 5x9 lawn on left + 2x3 seed dock on right */
       .hs-pvz-stage {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(204px, 27vw, 240px);
+        grid-template-columns: minmax(0, 1fr) clamp(196px, 25vw, 232px);
         grid-template-rows: minmax(0, 1fr);
         gap: 6px;
       }
@@ -1880,7 +2013,15 @@
         justify-content: flex-start;
         gap: 4px;
       }
-      .hs-pvz-seed img { width: 24px; height: 24px; flex: none; }
+      .hs-pvz-seed-key {
+        position: static;
+        flex: none;
+        min-inline-size: 17px;
+        block-size: 17px;
+        padding: 0 3px;
+        font-size: 10px;
+      }
+      .hs-pvz-seed img { width: 22px; height: 22px; flex: none; }
       .hs-pvz-seed-meta {
         display: flex;
         flex-direction: column;
@@ -1894,6 +2035,7 @@
         border-top: 1.5px dashed var(--farm-sheet-border);
         padding-left: 0;
         padding-top: 4px;
+        inline-size: auto;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 4px;
@@ -1901,11 +2043,17 @@
       .hs-pvz-tool {
         min-inline-size: 0;
         min-block-size: 40px;
-        padding: 3px 5px;
-        font-size: 10.5px;
-        gap: 2px;
+        padding: 3px 4px;
+        font-size: 10px;
+        gap: 4px;
       }
-      .hs-pvz-tool img { width: 18px; height: 18px; }
+      .hs-pvz-tool-key {
+        min-inline-size: 24px;
+        block-size: 24px;
+        padding: 0 4px;
+        font-size: 14px;
+      }
+      .hs-pvz-tool img { width: 19px; height: 19px; }
       .hs-pvz-tool .tool-sub { font-size: 9.5px; }
       .hs-pvz-almanac-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1938,15 +2086,30 @@
       .hs-pvz-board-frame { padding: 3px; border-width: 1.5px; border-radius: 10px; }
       .hs-pvz-dock {
         flex-direction: row;
-        height: 62px;
+        height: 66px;
         padding: 4px 6px;
         gap: 6px;
         border-radius: 11px;
       }
-      .hs-pvz-seed { min-block-size: 0; padding: 2px 3px; }
+      .hs-pvz-seed { min-block-size: 0; padding: 3px 3px 2px; }
       .hs-pvz-seed img { width: 24px; height: 24px; }
+      .hs-pvz-seed-key {
+        top: 4px;
+        left: 3px;
+        min-inline-size: 17px;
+        block-size: 16px;
+        padding: 0 3px;
+        font-size: 10px;
+      }
       .hs-pvz-seed-name, .hs-pvz-seed-cost { font-size: 9.5px; }
-      .hs-pvz-tool { min-block-size: 0; padding: 2px 6px; font-size: 10px; }
+      .hs-pvz-tools { inline-size: 158px; }
+      .hs-pvz-tool { min-block-size: 0; padding: 2px 4px; font-size: 10px; gap: 4px; }
+      .hs-pvz-tool-key {
+        min-inline-size: 23px;
+        block-size: 23px;
+        padding: 0 4px;
+        font-size: 13.5px;
+      }
       .hs-pvz-tool img { width: 18px; height: 18px; }
     }
 
@@ -2055,7 +2218,7 @@
     @media (min-width: 560px) and (min-height: 360px) {
       body.is-embed .hs-pvz-dock {
         flex-direction: row;
-        height: 60px;
+        height: 66px;
         padding: 3px 5px;
         border-radius: 10px;
         border-width: 1.5px;
@@ -2069,11 +2232,28 @@
         flex-direction: column;
         justify-content: center;
         min-block-size: 0;
-        padding: 3px 2px 1px;
+        padding: 4px 2px 1px;
+      }
+      body.is-embed .hs-pvz-seed-key {
+        position: absolute;
+        top: 4px;
+        left: 3px;
+        min-inline-size: 16px;
+        block-size: 15px;
+        padding: 0 3px;
+        font-size: 9.5px;
       }
       body.is-embed .hs-pvz-seed img {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
+        margin-left: 12px;
+      }
+      @media (pointer: coarse) {
+        body.is-embed .hs-pvz-seed img {
+          width: 22px;
+          height: 22px;
+          margin-left: 0;
+        }
       }
       body.is-embed .hs-pvz-seed-name,
       body.is-embed .hs-pvz-seed-cost {
@@ -2082,9 +2262,9 @@
       body.is-embed .hs-pvz-tools {
         border-left: 1.5px dashed var(--farm-sheet-border);
         border-top: 0;
-        padding-left: 5px;
+        padding-left: 6px;
         padding-top: 0;
-        inline-size: 162px;
+        inline-size: 154px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -2093,15 +2273,22 @@
       body.is-embed .hs-pvz-tool {
         min-block-size: 0;
         padding: 1px 4px;
-        font-size: 9.5px;
-        gap: 3px;
+        font-size: 10px;
+        gap: 4px;
+      }
+      body.is-embed .hs-pvz-tool-key {
+        min-inline-size: 22px;
+        block-size: 22px;
+        padding: 0 3px;
+        border-radius: 5px;
+        font-size: 13.5px;
       }
       body.is-embed .hs-pvz-tool img {
-        width: 14px;
-        height: 14px;
+        width: 17px;
+        height: 17px;
       }
       body.is-embed .hs-pvz-tool .tool-sub {
-        font-size: 8px;
+        font-size: 9px;
       }
     }
 
@@ -2118,14 +2305,33 @@
         flex-direction: row;
         justify-content: flex-start;
         gap: 3px;
-        padding: 2px 3px;
+        padding: 2px 4px;
+      }
+      body.is-embed .hs-pvz-seed-key {
+        position: static;
+        flex: none;
+        min-inline-size: 17px;
+        block-size: 17px;
+        padding: 0 3px;
+        font-size: 10px;
       }
       body.is-embed .hs-pvz-seed img {
         width: 18px;
         height: 18px;
+        margin-left: 0;
       }
       body.is-embed .hs-pvz-tools {
-        inline-size: 144px;
+        inline-size: 148px;
+      }
+      body.is-embed .hs-pvz-tool {
+        font-size: 9.5px;
+        gap: 4px;
+        padding: 1px 4px;
+      }
+      body.is-embed .hs-pvz-tool-key {
+        min-inline-size: 22px;
+        block-size: 22px;
+        font-size: 13.5px;
       }
     }
 
@@ -2236,6 +2442,7 @@
       body.is-embed .hs-pvz-seed img {
         width: 18px;
         height: 18px;
+        margin-left: 0;
       }
       body.is-embed .hs-pvz-seed-name,
       body.is-embed .hs-pvz-seed-cost {
@@ -2252,6 +2459,15 @@
         padding: 2px 3px;
         font-size: 8.5px;
         gap: 2px;
+      }
+      body.is-embed .hs-pvz-tool-key {
+        min-inline-size: 16px;
+        block-size: 16px;
+        padding: 0 2px;
+        font-size: 9.5px;
+      }
+      body.is-embed .hs-pvz-btn-key {
+        display: none;
       }
       body.is-embed .hs-pvz-tool img {
         width: 14px;
@@ -2338,7 +2554,7 @@
           <span>Sổ Lai Tạo</span>
         </button>
         <button id="btnSpeed" type="button" class="hs-pvz-btn" aria-pressed="false" title="Đổi tốc độ 1× / 2×">1×</button>
-        <button id="btnPause" type="button" class="hs-pvz-btn" aria-pressed="false" title="Tạm dừng (Phím Space)">Tạm dừng</button>
+        <button id="btnPause" type="button" class="hs-pvz-btn" aria-pressed="false" aria-keyshortcuts="Space" title="Tạm dừng (Phím Space)"><span id="uiPauseLbl">Tạm dừng</span><kbd class="hs-pvz-btn-key" aria-hidden="true">Space</kbd></button>
         <button id="btnMute" type="button" class="hs-pvz-btn" aria-pressed="false" aria-label="Bật tắt âm thanh">Âm: Bật</button>
         <button id="btnRestart" type="button" class="hs-pvz-btn is-gold">Chơi lại</button>
       </div>
@@ -2392,7 +2608,7 @@
           <div id="uiPrepEnemies" class="hs-pvz-prep-enemies" aria-label="Danh sách địch của màn"></div>
           <div class="hs-pvz-prep-actions">
             <button id="btnPrepResume" type="button" class="hs-pvz-btn is-active" hidden>▶ Tiếp tục trận dở</button>
-            <button id="btnPrepStart" type="button" class="hs-pvz-btn is-gold">⚔️ Bắt Đầu Ngay</button>
+            <button id="btnPrepStart" type="button" class="hs-pvz-btn is-gold" aria-keyshortcuts="Enter">⚔️ Bắt Đầu Ngay<kbd class="hs-pvz-btn-key is-on-gold" aria-hidden="true">Enter</kbd></button>
           </div>
         </div>
       </div>
@@ -2402,38 +2618,37 @@
           <!-- Populated dynamically with 10 PvZ Fusion Hogwarts seeds -->
         </div>
         <div class="hs-pvz-tools">
-          <button id="btnGlove" type="button" class="hs-pvz-tool is-glove-ready" title="Găng Tay Phép (G): Nhấc cây dời ô hoặc kéo 2 cây trên sân lai trực tiếp!">
-            <span class="hs-pvz-tool-key">G</span>
+          <button id="btnGlove" type="button" class="hs-pvz-tool is-glove-ready" aria-keyshortcuts="G" title="Găng Tay Phép (Phím G): Nhấc cây dời ô hoặc kéo 2 cây trên sân lai trực tiếp!">
+            <kbd class="hs-pvz-tool-key" aria-hidden="true">G</kbd>
             <img src="../sprites/ui_icon_accio.webp" alt="" />
             <span class="hs-pvz-tool-copy">
-              <span>Găng Tay</span>
-              <span id="uiGloveSub" class="tool-sub">Sẵn sàng</span>
+              <span class="hs-pvz-tool-name">Găng Tay</span>
+              <span id="uiGloveSub" class="tool-sub"></span>
             </span>
             <span id="uiGloveCd" class="hs-pvz-tool-cd" aria-hidden="true"></span>
           </button>
-          <button id="btnHammer" type="button" class="hs-pvz-tool is-hammer-ready" title="Búa Thần (H): Đập Bia Mộ, phá Khiên/Địch hoặc kích Hoàng Kim trên cây Bậc 3–4!">
-            <span class="hs-pvz-tool-key">H</span>
+          <button id="btnHammer" type="button" class="hs-pvz-tool is-hammer-ready" aria-keyshortcuts="H" title="Búa Thần (Phím H): Đập Bia Mộ, phá Khiên/Địch hoặc kích Hoàng Kim trên cây Bậc 3–4!">
+            <kbd class="hs-pvz-tool-key" aria-hidden="true">H</kbd>
             <img src="../sprites/m3_boost_hammer.webp" alt="" />
             <span class="hs-pvz-tool-copy">
-              <span>Búa Thần</span>
-              <span id="uiHammerSub" class="tool-sub">Sẵn sàng</span>
+              <span class="hs-pvz-tool-name">Búa Thần</span>
+              <span id="uiHammerSub" class="tool-sub"></span>
             </span>
             <span id="uiHammerCd" class="hs-pvz-tool-cd" aria-hidden="true"></span>
           </button>
-          <button id="btnPlantFood" type="button" class="hs-pvz-tool is-overdrive-ready" title="Kích hoạt Tinh Hoa Siêu Nạp lên bất kỳ cây nào (Phím F)">
-            <span class="hs-pvz-tool-key">F</span>
+          <button id="btnPlantFood" type="button" class="hs-pvz-tool is-overdrive-ready" aria-keyshortcuts="F" title="Kích hoạt Tinh Hoa Siêu Nạp lên bất kỳ cây nào (Phím F)">
+            <kbd class="hs-pvz-tool-key" aria-hidden="true">F</kbd>
             <img src="../sprites/res_clover_luck.webp" alt="" />
             <span class="hs-pvz-tool-copy">
-              <span>Tinh Hoa</span>
-              <span id="uiPfQty" class="tool-sub">1 / 3</span>
+              <span class="hs-pvz-tool-name">Tinh Hoa</span>
+              <span id="uiPfQty" class="tool-sub">1/3</span>
             </span>
           </button>
-          <button id="btnShovel" type="button" class="hs-pvz-tool" title="Nhổ bỏ cây bằng Liềm Bạc, hoàn trả 50% Ánh Dương (Phím Q)">
-            <span class="hs-pvz-tool-key">Q</span>
+          <button id="btnShovel" type="button" class="hs-pvz-tool" aria-keyshortcuts="Q" title="Nhổ bỏ cây bằng Liềm Bạc, hoàn trả 50% Ánh Dương (Phím Q)">
+            <kbd class="hs-pvz-tool-key" aria-hidden="true">Q</kbd>
             <img src="../sprites/ui_icon_golden_sickle.webp" alt="" />
             <span class="hs-pvz-tool-copy">
-              <span>Liềm Bạc</span>
-              <span class="tool-sub">Hoàn 50%</span>
+              <span class="hs-pvz-tool-name">Liềm Bạc</span>
             </span>
           </button>
         </div>
@@ -3725,6 +3940,7 @@
     const btnAlmanac = document.getElementById('btnAlmanac');
     const btnSpeed = document.getElementById('btnSpeed');
     const btnPause = document.getElementById('btnPause');
+    const uiPauseLbl = document.getElementById('uiPauseLbl');
     const btnMute = document.getElementById('btnMute');
     const btnRestart = document.getElementById('btnRestart');
     const btnGlove = document.getElementById('btnGlove');
@@ -9453,9 +9669,10 @@
         btn.type = 'button';
         btn.className = 'hs-pvz-seed';
         btn.dataset.seed = seed.id;
+        btn.setAttribute('aria-keyshortcuts', keyLabel);
         btn.title = `${seed.name} (${seed.cost} Nắng) — ${seed.desc} [Phím ${keyLabel}]`;
         btn.innerHTML = `
-          <span class="hs-pvz-seed-key">${keyLabel}</span>
+          <kbd class="hs-pvz-seed-key" aria-hidden="true">${keyLabel}</kbd>
           <span class="hs-pvz-seed-fuse-dot" aria-hidden="true">✦</span>
           <img src="${SPRITE_PATHS[seed.sprite]}" alt="" />
           <div class="hs-pvz-seed-meta">
@@ -9520,10 +9737,10 @@
         btnGlove.classList.toggle('is-armed', state.tool === 'glove');
         if (uiGloveSub) {
           uiGloveSub.textContent = state.gloveCarry
-            ? 'Đang nhấc!'
+            ? 'Nhấc'
             : gCooling
               ? `${Math.ceil(state.gloveCd)}s`
-              : 'Sẵn sàng';
+              : '';
         }
       }
 
@@ -9538,11 +9755,11 @@
         btnHammer.classList.toggle('is-hammer-ready', !hCooling);
         btnHammer.classList.toggle('is-armed', state.tool === 'hammer');
         if (uiHammerSub) {
-          uiHammerSub.textContent = hCooling ? `${Math.ceil(state.hammerCd)}s` : 'Sẵn sàng';
+          uiHammerSub.textContent = hCooling ? `${Math.ceil(state.hammerCd)}s` : '';
         }
       }
 
-      uiPfQty.textContent = `${state.plantFood} / ${state.maxPlantFood}`;
+      uiPfQty.textContent = `${state.plantFood}/${state.maxPlantFood}`;
       btnPlantFood.disabled = state.plantFood <= 0;
       btnPlantFood.classList.toggle('is-overdrive-ready', state.plantFood > 0);
       btnPlantFood.classList.toggle('is-armed', state.tool === 'plantfood');
@@ -9569,9 +9786,9 @@
       } else if (state.tool === 'hammer') {
         uiContextTip.innerHTML = '<strong>Búa Thần (H):</strong> Đập Bia Mộ, đánh choáng địch/phá Khiên hoặc kích Hoàng Kim lên cây Bậc 3–4 (-50 ☀)!';
       } else if (state.tool === 'shovel') {
-        uiContextTip.innerHTML = '<strong>Liềm Bạc:</strong> Chạm vào cây cần nhổ để hoàn 50% Ánh Dương.';
+        uiContextTip.innerHTML = '<strong>Liềm Bạc (Q):</strong> Chạm vào cây cần nhổ để hoàn 50% Ánh Dương.';
       } else if (state.tool === 'plantfood') {
-        uiContextTip.innerHTML = '<strong>Tinh Hoa:</strong> Chạm bất kỳ cây nào để Siêu Nạp cực mạnh!';
+        uiContextTip.innerHTML = '<strong>Tinh Hoa (F):</strong> Chạm bất kỳ cây nào để Siêu Nạp cực mạnh!';
       } else if (state.selectedSeed) {
         const s = BASE_SEEDS.find((x) => x.id === state.selectedSeed);
         uiContextTip.innerHTML = `<strong>${s.name}:</strong> ${s.desc}`;
@@ -9631,7 +9848,11 @@
       btnSpeed.setAttribute('aria-pressed', String(state.speedMult === 2));
       btnSpeed.classList.toggle('is-active', state.speedMult === 2);
 
-      btnPause.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+      if (uiPauseLbl) {
+        uiPauseLbl.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+      } else {
+        btnPause.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+      }
       btnPause.setAttribute('aria-pressed', String(state.paused));
       btnPause.classList.toggle('is-active', state.paused);
 
