@@ -152,6 +152,7 @@ import {
   ZoneId,
 } from '../types/game';
 import { LeaderboardModalController } from './leaderboardModal';
+import { ensureModalCss } from './lazyModalCss';
 import {
   lookupRealPlayerByFriendCode,
   registerRealPlayerProfileOnline,
@@ -1670,6 +1671,7 @@ export function questsUiRenderAlbumDialog(hud: GameHUD): void {
 }
 
 export function questsUiRenderQuestDialog(hud: GameHUD): void {
+    void ensureModalCss('quest');
     const box = hud.root.querySelector('#questDialogContent') as HTMLElement | null;
     if (!box) return;
     const barn = hud.sim.ensureFarmBarn();

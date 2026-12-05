@@ -24,7 +24,6 @@ export function ensureModalCss(group: LazyModalCssGroup): Promise<unknown> {
       loader = Promise.all([
         import('../styles/harvestFeastModal.css'),
         import('../styles/farmModalsExtended.css'),
-        import('../styles/weeklyDerby.css'),
       ]);
       break;
     case 'workshop':
@@ -46,7 +45,10 @@ export function ensureModalCss(group: LazyModalCssGroup): Promise<unknown> {
       ]);
       break;
     case 'quest':
-      loader = import('../styles/questModal.css');
+      loader = Promise.all([
+        import('../styles/questModal.css'),
+        import('../styles/weeklyDerby.css'),
+      ]);
       break;
     case 'settings':
       loader = import('../styles/settingsModal.css');

@@ -5,11 +5,14 @@
    ========================================================================== */
 
 .hs-derby-panel {
+  container: derby-panel / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--hs-space-3);
   inline-size: 100%;
   min-inline-size: 0;
+  padding-inline-end: 6px;
+  padding-block-end: 4px;
   box-sizing: border-box;
   font-family: 'Be Vietnam Pro', sans-serif;
   color: var(--hs-ink);
@@ -402,8 +405,14 @@
 
 .hs-derby-ms-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--hs-space-2);
+}
+
+@container derby-panel (inline-size >= 620px) {
+  .hs-derby-ms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .hs-derby-ms-card {
@@ -467,12 +476,11 @@
 
 .hs-derby-ms-title {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--hs-ink);
   font-size: var(--hs-text-12);
   font-weight: var(--hs-weight-title);
+  line-height: var(--hs-leading-label);
+  overflow-wrap: break-word;
 }
 
 .hs-derby-ms-pts {
@@ -485,6 +493,7 @@
 
 .hs-derby-ms-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -533,6 +542,7 @@
 
 .hs-derby-ms-cta {
   flex: none;
+  margin-inline-start: auto;
 }
 
 .hs-derby-ms-claim {
@@ -919,10 +929,47 @@
 }
 
 /* --------------------------------------------------------------------------
-   Mobile Responsive (<= 560px, covers 390px-430px phones cleanly)
+   Narrow Container & Mobile Responsive (<= 440px container / <= 560px viewport)
    -------------------------------------------------------------------------- */
 
+@container derby-panel (inline-size <= 440px) {
+  .hs-derby-hero {
+    padding: 10px;
+  }
+
+  .hs-derby-hero-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hs-derby-quota-pill {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 10px;
+  }
+
+  .hs-derby-hero-actions {
+    flex-direction: column;
+  }
+
+  .hs-derby-hero-actions > .hs-derby-btn {
+    flex: 1 1 auto;
+    inline-size: 100%;
+  }
+
+  .hs-derby-active-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hs-derby-board-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 560px) {
+  .hs-derby-panel {
+    padding-inline-end: 2px;
+  }
+
   .hs-derby-hero {
     padding: 10px;
   }

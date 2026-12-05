@@ -523,4 +523,37 @@ describe('Weekly House Derby & 7-Discipline House Cup Integration', () => {
       });
     });
   });
+
+  describe('Weekly Derby stylesheet lazy-loading & container layout guards', () => {
+    it('loads weeklyDerby.css via ensureModalCss("quest") and triggers it from questsUiRenderQuestDialog', async () => {
+      const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
+        readFileSync: (p: string, enc: string) => string;
+      };
+      const path = (await import(/* @vite-ignore */ 'node:' + 'path')) as unknown as {
+        join: (...parts: string[]) => string;
+      };
+      const rootDir = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
+
+      const lazyCssSrc = fs.readFileSync(path.join(rootDir, 'src', 'ui', 'lazyModalCss.ts'), 'utf8');
+      const questCaseMatch = lazyCssSrc.match(/case\s+'quest':([\s\S]*?)break;/);
+      expect(questCaseMatch).not.toBeNull();
+      expect(questCaseMatch![1]).toContain("import('../styles/questModal.css')");
+      expect(questCaseMatch![1]).toContain("import('../styles/weeklyDerby.css')");
+
+      const questsUiSrc = fs.readFileSync(
+        path.join(rootDir, 'src', 'ui', 'hudQuestsAndSettings.ts'),
+        'utf8'
+      );
+      const renderFnMatch = questsUiSrc.match(
+        /export function questsUiRenderQuestDialog\(hud: GameHUD\): void \{([\s\S]*?)const box =/
+      );
+      expect(renderFnMatch).not.toBeNull();
+      expect(renderFnMatch![1]).toContain("ensureModalCss('quest')");
+
+      const derbyCss = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'weeklyDerby.css'), 'utf8');
+      expect(derbyCss).toContain('container: derby-panel / inline-size;');
+      expect(derbyCss).toMatch(/\.hs-derby-ms-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+      expect(derbyCss).toMatch(/\.hs-derby-ms-body\s*\{[^}]*flex-wrap:\s*wrap;/);
+    });
+  });
 });
