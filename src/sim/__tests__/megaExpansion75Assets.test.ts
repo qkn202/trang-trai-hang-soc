@@ -3,6 +3,7 @@ import {
   CATALOG,
   FARM_CROPS,
   getCatalogItem,
+  NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
 } from '../../data/catalog';
 import { getItemPuzzleStarCost } from '../../data/match3Levels';
 import { GRID_SIZE } from '../../data/zones';
@@ -247,7 +248,13 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
-    sim.state.galleons = 2_000_000;
+    sim.state.galleons = 500_000_000;
+
+    expect(NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER).toBe(100);
+    // Classic pre-existing path prices must stay untouched
+    expect(getCatalogItem('path_cobble')!.cost).toBe(500);
+    expect(getCatalogItem('path_snow_brick')!.cost).toBe(1_200);
+    expect(getCatalogItem('path_wood_pier')!.cost).toBe(1_500);
 
     const seenKinds = new Set<number>();
     const placedCoords: Array<{ slug: PathType; gx: number; gy: number }> = [];
@@ -265,8 +272,12 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
       expect(getItemPuzzleStarCost(item!)).toBe(0);
       expect(item!.unlockLevel).toBeGreaterThanOrEqual(1);
       expect(item!.unlockLevel).toBeLessThanOrEqual(6);
-      expect(item!.cost).toBeGreaterThanOrEqual(800);
-      expect(item!.cost).toBeLessThanOrEqual(2200);
+      expect(item!.cost).toBeGreaterThanOrEqual(80_000);
+      expect(item!.cost).toBeLessThanOrEqual(220_000);
+      expect(item!.cost % 10_000).toBe(0);
+      expect(item!.xpPerCollect).toBeLessThanOrEqual(10);
+      expect(item!.wonder).toBeLessThanOrEqual(5);
+      expect(item!.comfort).toBeLessThanOrEqual(5);
       expect(isDragPaintableCatalogItem(item!)).toBe(true);
       expect(isWinterChristmasBuildItem(item!)).toBe(false);
 
@@ -315,7 +326,7 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
-    sim.state.galleons = 5_000_000;
+    sim.state.galleons = 500_000_000;
 
     for (const slug of NEW_20_FENCE_SLUGS) {
       const id = `fence_${slug}`;
@@ -330,8 +341,12 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
       expect(getItemPuzzleStarCost(item)).toBe(0);
       expect(item.unlockLevel).toBeGreaterThanOrEqual(1);
       expect(item.unlockLevel).toBeLessThanOrEqual(6);
-      expect(item.cost).toBeGreaterThanOrEqual(1600);
-      expect(item.cost).toBeLessThanOrEqual(4500);
+      expect(item.cost).toBeGreaterThanOrEqual(160_000);
+      expect(item.cost).toBeLessThanOrEqual(450_000);
+      expect(item.cost % 10_000).toBe(0);
+      expect(item.xpPerCollect).toBeLessThanOrEqual(10);
+      expect(item.wonder).toBeLessThanOrEqual(5);
+      expect(item.comfort).toBeLessThanOrEqual(5);
       expect(isWinterChristmasBuildItem(item)).toBe(false);
       expect(isDragPaintableCatalogItem(item)).toBe(true);
       expect(isRepeatableCatalogItem(item)).toBe(true);
@@ -358,8 +373,12 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
       expect(getItemPuzzleStarCost(item)).toBe(0);
       expect(item.unlockLevel).toBeGreaterThanOrEqual(1);
       expect(item.unlockLevel).toBeLessThanOrEqual(7);
-      expect(item.cost).toBeGreaterThanOrEqual(3500);
-      expect(item.cost).toBeLessThanOrEqual(9500);
+      expect(item.cost).toBeGreaterThanOrEqual(350_000);
+      expect(item.cost).toBeLessThanOrEqual(950_000);
+      expect(item.cost % 10_000).toBe(0);
+      expect(item.xpPerCollect).toBeLessThanOrEqual(20);
+      expect(item.wonder).toBeLessThanOrEqual(10);
+      expect(item.comfort).toBeLessThanOrEqual(10);
       expect(isWinterChristmasBuildItem(item)).toBe(false);
       expect(classifyClassicDecorSubFilter(item)).toBe('nature');
       expect(getHarmonizedSpriteScale(item)).toBeGreaterThanOrEqual(1.05);
@@ -382,7 +401,7 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
-    sim.state.galleons = 5_000_000;
+    sim.state.galleons = 500_000_000;
 
     const placedPlots: Array<{ id: string; uid: string }> = [];
 
@@ -401,8 +420,12 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
       expect(getItemPuzzleStarCost(item)).toBe(0);
       expect(item.unlockLevel).toBeGreaterThanOrEqual(1);
       expect(item.unlockLevel).toBeLessThanOrEqual(6);
-      expect(item.cost).toBeGreaterThanOrEqual(4000);
-      expect(item.cost).toBeLessThanOrEqual(7500);
+      expect(item.cost).toBeGreaterThanOrEqual(400_000);
+      expect(item.cost).toBeLessThanOrEqual(750_000);
+      expect(item.cost % 10_000).toBe(0);
+      expect(item.xpPerCollect).toBe(8);
+      expect(item.wonder).toBeLessThanOrEqual(10);
+      expect(item.comfort).toBeLessThanOrEqual(10);
       expect(item.spriteKey).toBe(`crop_plot_${slug}_tilled`);
       expect(getHarmonizedSpriteScale(item)).toBe(1.0);
       expect(classifyClassicDecorSubFilter(item)).toBe('nature');

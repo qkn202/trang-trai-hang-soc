@@ -3,6 +3,7 @@ import {
   CATALOG,
   FARM_CROPS,
   getCatalogItem,
+  NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
 } from '../../data/catalog';
 import { getItemPuzzleStarCost } from '../../data/match3Levels';
 import { GRID_SIZE } from '../../data/zones';
@@ -213,11 +214,32 @@ describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Ca
     expect(isFarmlandSproutsSpriteKey('crop_plot_stone_tilled')).toBe(false);
   });
 
-  it('ships all 17 new everyday non-winter buildable catalog items unlocked early (Lv.1-4), 0 stars, 0s build time, and placeable', () => {
+  it('ships all 17 new everyday non-winter buildable catalog items unlocked early (Lv.1-4), 100x price scale, 0 stars, 0s build time, and placeable', () => {
+    expect(NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER).toBe(100);
+    const expectedCosts: Record<(typeof ALL_17_NEW_CATALOG_IDS)[number], number> = {
+      farmland_plot_stone: 400_000,
+      farmland_plot_brick: 450_000,
+      farmland_plot_herb: 600_000,
+      burrow_oak_picket_fence: 180_000,
+      burrow_boxwood_hedge_fence: 220_000,
+      burrow_cobble_wall_fence: 250_000,
+      burrow_flower_arch_gate: 650_000,
+      burrow_sakura_tree: 550_000,
+      burrow_autumn_maple_tree: 500_000,
+      burrow_weeping_willow_tree: 950_000,
+      burrow_golden_birch_tree: 450_000,
+      burrow_lemon_citrus_tree: 600_000,
+      burrow_lavender_stone_bush: 300_000,
+      burrow_wooden_well: 750_000,
+      burrow_scarecrow_pumpkin: 450_000,
+      burrow_stone_bench_lantern: 550_000,
+      burrow_hay_cart_decor: 800_000,
+    };
+
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 5;
-    sim.state.galleons = 2_000_000;
+    sim.state.galleons = 500_000_000;
     const spriteSet = new Set<string>(SPRITE_KEYS);
 
     for (const id of ALL_17_NEW_CATALOG_IDS) {
@@ -226,6 +248,10 @@ describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Ca
       expect(CATALOG.filter((c) => c.id === id).length).toBe(1);
       expect(isWinterChristmasBuildItem(item!)).toBe(false);
       expect(item!.category).toBe('decor');
+      expect(item!.cost).toBe(expectedCosts[id]);
+      expect(item!.xpPerCollect).toBeLessThanOrEqual(20);
+      expect(item!.wonder).toBeLessThanOrEqual(10);
+      expect(item!.comfort).toBeLessThanOrEqual(10);
       expect(item!.buildDurationSec).toBe(0);
       expect(item!.unlockLevel).toBeGreaterThanOrEqual(1);
       expect(item!.unlockLevel).toBeLessThanOrEqual(4);
@@ -236,10 +262,13 @@ describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Ca
       );
       expect(item!.isZooFence).toBeFalsy();
 
+      const beforeGold = sim.state.galleons;
       const spot = findFreeSpot(sim, id);
       expect(sim.placeItem(item!, spot.gx, spot.gy, 0), `failed placing ${id}`).toBe(true);
+      expect(sim.state.galleons).toBe(beforeGold - expectedCosts[id]);
       const placed = sim.state.buildings.find((b) => b.itemId === id);
       expect(placed).toBeDefined();
+      expect(placed!.paidSickle).toBe(expectedCosts[id]);
     }
   });
 
@@ -253,7 +282,7 @@ describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Ca
     });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 6;
-    sim.state.galleons = 1_000_000;
+    sim.state.galleons = 500_000_000;
 
     // Place all 3 new farmland plot types adjacent to existing/each other and test full crop lifecycle
     const placedUids: Array<{ id: string; uid: string; tilled: string; sprouts: string }> = [];
@@ -384,7 +413,7 @@ describe('Everyday Hang Sóc Farm Assets Expansion (20 Sprites & 17 Buildable Ca
     setFarmStore({ read: () => null, write: () => {} });
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 5;
-    sim.state.galleons = 1_000_000;
+    sim.state.galleons = 500_000_000;
 
     for (const fenceId of [
       'burrow_oak_picket_fence',
