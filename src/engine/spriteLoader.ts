@@ -547,131 +547,6 @@ export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {
   catalog_patronus_ward_lantern: `${SPRITE_ASSET_BASE}paintings/catalog/patronus_ward_lantern.webp`,
 };
 
-/**
- * 34 công trình chính có bộ hình riêng theo từng cấp sao nâng cấp (2★, 3★, 4★, 5★ — tổng 136 sprite WebP).
- * Được nạp lười (on-demand lazy load) khi trên vườn có công trình đạt cấp sao tương ứng để giữ thời gian mở game nhẹ trên mobile.
- */
-export const UPGRADE_TIER_BUILDING_KEYS = [
-  // Wave 1 — Hang Sóc & Xưởng Chế Biến (11)
-  'burrow_house_canon',
-  'molly_apple_bakery',
-  'burrow_self_knitting_loom',
-  'arthur_ford_shed',
-  'burrow_cider_apiary',
-  'burrow_windmill_canon',
-  'burrow_reed_pond_mill',
-  'burrow_owl_post',
-  'burrow_greenhouse_canon',
-  'burrow_honeydukes_canon',
-  'burrow_broomsticks_canon',
-  // Wave 2 — Cửa Tiệm Hẻm Xéo, Hogwarts, Biển & Mỏ (11)
-  'butterbeer_cart',
-  'eeylops_owl_emporium',
-  'owlery_elf_hut',
-  'hp_ollivanders_wand_shop',
-  'hp_weasleys_wizard_wheezes',
-  'hp_gringotts_vault_hall',
-  'hp_potions_apothecary_tower',
-  'hp_shipping_bin_stall',
-  'hp_mineral_mine_entrance',
-  'hp_beach_tiki_smoothie_bar',
-  'hp_cornish_lighthouse',
-  // Wave 3 — Khu Bảo Tồn Sinh Vật Huyền Bí & Chăn Thả (12)
-  'burrow_chicken_coop',
-  'burrow_animal_pasture',
-  'burrow_puffskein_pasture',
-  'hagrid_pumpkin_hut',
-  'creature_feeder_toy',
-  'niffler_den',
-  'hagrid_bowtruckle',
-  'hippogriff_glade',
-  'thestral_grove',
-  'unicorn_glade',
-  'phoenix_perch',
-  'dragon_lair',
-] as const;
-
-const UPGRADE_TIER_BUILDING_KEY_SET: ReadonlySet<string> = new Set(UPGRADE_TIER_BUILDING_KEYS);
-
-/** 4 bậc Đất Phép Thuật nâng cấp (Bậc II → V; Bậc I dùng `crop_plot_tilled`). */
-export const SOIL_TIER_SPRITE_KEYS = [
-  'crop_plot_tier_2',
-  'crop_plot_tier_3',
-  'crop_plot_tier_4',
-  'crop_plot_tier_5',
-] as const;
-
-/** 4 Nông Cụ Phù Thủy Harvest Moon × 7 bậc hình riêng (Gỗ → Đồng → Bạc → Vàng → Mithril → Bị Nguyền → Thần Khí). */
-export const TOOL_TIER_SPRITE_KEYS = [
-  'ui_tool_watering_can_t0', 'ui_tool_watering_can_t1', 'ui_tool_watering_can_t2', 'ui_tool_watering_can_t3',
-  'ui_tool_watering_can_t4', 'ui_tool_watering_can_t5', 'ui_tool_watering_can_t6',
-  'ui_tool_sickle_t0', 'ui_tool_sickle_t1', 'ui_tool_sickle_t2', 'ui_tool_sickle_t3',
-  'ui_tool_sickle_t4', 'ui_tool_sickle_t5', 'ui_tool_sickle_t6',
-  'ui_tool_hoe_t0', 'ui_tool_hoe_t1', 'ui_tool_hoe_t2', 'ui_tool_hoe_t3',
-  'ui_tool_hoe_t4', 'ui_tool_hoe_t5', 'ui_tool_hoe_t6',
-  'ui_tool_fishing_rod_t0', 'ui_tool_fishing_rod_t1', 'ui_tool_fishing_rod_t2', 'ui_tool_fishing_rod_t3',
-  'ui_tool_fishing_rod_t4', 'ui_tool_fishing_rod_t5', 'ui_tool_fishing_rod_t6',
-] as const;
-
-export const LAZY_UPGRADE_SPRITE_KEYS: readonly string[] = [
-  ...UPGRADE_TIER_BUILDING_KEYS.flatMap((base) => [
-    `${base}_s2`,
-    `${base}_s3`,
-    `${base}_s4`,
-    `${base}_s5`,
-  ]),
-  ...SOIL_TIER_SPRITE_KEYS,
-  ...TOOL_TIER_SPRITE_KEYS,
-];
-
-const LAZY_UPGRADE_SPRITE_KEY_SET: ReadonlySet<string> = new Set(LAZY_UPGRADE_SPRITE_KEYS);
-
-export function resolveBuildingUpgradeSpriteKey(
-  baseKey: string | undefined,
-  stars: number | undefined
-): string | undefined {
-  if (!baseKey) return undefined;
-  const clamped = Math.max(1, Math.min(5, Math.floor(Number(stars) || 1)));
-  if (clamped >= 2 && UPGRADE_TIER_BUILDING_KEY_SET.has(baseKey)) {
-    return `${baseKey}_s${clamped}`;
-  }
-  return baseKey;
-}
-
-export function resolveFarmlandSoilSpriteKey(
-  soilTier: number | undefined,
-  isSprouts: boolean
-): string {
-  if (isSprouts) return 'crop_plot_sprouts';
-  const t = Math.max(1, Math.min(5, Math.floor(Number(soilTier) || 1)));
-  return t >= 2 ? `crop_plot_tier_${t}` : 'crop_plot_tilled';
-}
-
-export function resolveHarvestMoonToolSpriteKey(
-  toolKind: 'watering_can' | 'sickle' | 'hoe' | 'fishing_rod',
-  tier: number | undefined
-): string {
-  const t = Math.max(0, Math.min(6, Math.floor(Number(tier) || 0)));
-  return `ui_tool_${toolKind}_t${t}`;
-}
-
-export function resolveLazySpriteFallbackKey(key: string): string | undefined {
-  const starMatch = /^(.+)_s([2-5])$/.exec(key);
-  if (starMatch) {
-    const [, base, rawTier] = starMatch;
-    const tier = Number(rawTier);
-    return tier > 2 ? `${base}_s${tier - 1}` : base;
-  }
-  if (/^crop_plot_tier_[2-5]$/.test(key)) {
-    return 'crop_plot_tilled';
-  }
-  if (key.startsWith('ui_tool_watering_can_')) return 'ui_icon_watering_can';
-  if (key.startsWith('ui_tool_sickle_')) return 'ui_icon_golden_sickle';
-  if (key.startsWith('ui_tool_hoe_')) return 'ui_icon_mineral_ore';
-  if (key.startsWith('ui_tool_fishing_rod_')) return 'ui_icon_seafood_lobster';
-  return undefined;
-}
-
 /** Phase-1 startup sprites required immediately on the opening Hang Sóc farmstead viewport. */
 const CRITICAL_BOOT_KEYS: ReadonlySet<string> = new Set([
   // Core Hang Sóc starter buildings & landmarks
@@ -748,8 +623,6 @@ export class SpriteRegistry {
   private connectedFarmlandCache = new Map<string, SpriteSource>();
   private connectedFarmlandMips = new Map<string, HTMLCanvasElement>();
   private farmlandRawPixels = new Map<string, { w: number; h: number; data: Uint8ClampedArray }>();
-  private lazyInFlight = new Set<string>();
-  private lazyFailed = new Set<string>();
   private readScratchCanvas: HTMLCanvasElement | null = null;
   private readScratchCtx: CanvasRenderingContext2D | null = null;
   private toonEnabled = false;
@@ -1101,64 +974,9 @@ export class SpriteRegistry {
     })();
   }
 
-  isLoaded(key?: string): boolean {
-    if (!key) return false;
-    return this.images.has(key);
-  }
-
-  /**
-   * Triggers non-blocking on-demand load for an upgrade-tier / soil-tier / tool-tier sprite
-   * without inflating initial mobile boot time. Calls `batchListeners` once decoded.
-   */
-  requestLazy(key?: string): void {
-    if (!key || !LAZY_UPGRADE_SPRITE_KEY_SET.has(key)) return;
-    if (this.images.has(key) || this.lazyInFlight.has(key) || this.lazyFailed.has(key)) return;
-    if (typeof Image === 'undefined') return;
-    this.lazyInFlight.add(key);
-    const url = appendAssetVersion(`${SPRITE_ASSET_BASE}sprites/${key}.webp`, getRuntimeAtlasBuildHash());
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => {
-      this.lazyInFlight.delete(key);
-      this.raw.set(key, img);
-      const built = this.buildSprite(key, img);
-      this.images.set(key, built);
-      this.buildAlphaMask(key, img);
-      this.releaseReadScratch();
-      for (const cb of this.batchListeners) {
-        try {
-          cb();
-        } catch {
-          // Ignore listener errors
-        }
-      }
-    };
-    img.onerror = () => {
-      this.lazyInFlight.delete(key);
-      this.lazyFailed.add(key);
-    };
-    img.src = url;
-  }
-
-  private resolveLoadedOrFallbackKey(key: string): string | undefined {
-    if (this.images.has(key)) return key;
-    if (LAZY_UPGRADE_SPRITE_KEY_SET.has(key)) {
-      this.requestLazy(key);
-      let cursor = resolveLazySpriteFallbackKey(key);
-      while (cursor) {
-        if (this.images.has(cursor)) return cursor;
-        cursor = resolveLazySpriteFallbackKey(cursor);
-      }
-    }
-    return undefined;
-  }
-
   get(key?: string): SpriteSource | undefined {
     if (!key) return undefined;
-    const direct = this.images.get(key);
-    if (direct) return direct;
-    const fb = this.resolveLoadedOrFallbackKey(key);
-    return fb ? this.images.get(fb) : undefined;
+    return this.images.get(key);
   }
 
   /**
@@ -1168,28 +986,25 @@ export class SpriteRegistry {
    */
   getMip(key?: string, targetWidthPx?: number): SpriteSource | undefined {
     if (!key) return undefined;
-    const resolvedKey = this.resolveLoadedOrFallbackKey(key);
-    if (!resolvedKey) return undefined;
-    const base = this.images.get(resolvedKey);
+    const base = this.images.get(key);
     if (!base) return undefined;
     if (
       typeof targetWidthPx === 'number' &&
-      !resolvedKey.startsWith('m3_') &&
-      !resolvedKey.startsWith('ui_icon_') &&
-      !resolvedKey.startsWith('ui_tool_') &&
+      !key.startsWith('m3_') &&
+      !key.startsWith('ui_icon_') &&
       base.width >= 200 &&
       base.height >= 200
     ) {
       const mipTargetW = Math.max(64, Math.round(base.width * 0.5));
       if (targetWidthPx <= mipTargetW * 1.15) {
-        let mip = this.mips.get(resolvedKey);
+        let mip = this.mips.get(key);
         if (!mip) {
-          this.rebuildMip(resolvedKey, base);
-          mip = this.mips.get(resolvedKey);
+          this.rebuildMip(key, base);
+          mip = this.mips.get(key);
         } else {
           // Refresh LRU recency on hit so actively visible buildings stay cached on low-RAM mobile
-          this.mips.delete(resolvedKey);
-          this.mips.set(resolvedKey, mip);
+          this.mips.delete(key);
+          this.mips.set(key, mip);
         }
         if (mip) return mip;
       }
@@ -1204,8 +1019,7 @@ export class SpriteRegistry {
   hitTestAlpha(key: string | undefined, u: number, v: number, flipX = false): boolean {
     if (!key) return true;
     if (u < 0 || u > 1 || v < 0 || v > 1) return false;
-    const resolvedKey = this.resolveLoadedOrFallbackKey(key) ?? key;
-    const mask = this.alphaMasks.get(resolvedKey);
+    const mask = this.alphaMasks.get(key);
     if (!mask) return true;
     const nu = flipX ? 1 - u : u;
     const cx = Math.min(mask.mw - 1, Math.max(0, Math.floor(nu * mask.mw)));

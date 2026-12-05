@@ -24,9 +24,7 @@ import {
   ScreenHotspot,
 } from '../../engine/rendererShared';
 import {
-  resolveBuildingUpgradeSpriteKey,
   resolveCatalogPropSpriteKey,
-  resolveFarmlandSoilSpriteKey,
   SpriteRegistry,
   SpriteSource,
 } from '../../engine/spriteLoader';
@@ -2580,10 +2578,6 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       return undefined;
     }
 
-    if (!this.sprites.isLoaded(key)) {
-      this.sprites.requestLazy(key);
-      return undefined;
-    }
     const src = this.sprites.get(key);
     if (!src) return undefined;
     return this.packSpriteIntoArray(key, src);
@@ -2904,11 +2898,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         nowMs < b.constructEndsAt
           ? 'prop_construction_site'
           : item.isFarmlandPlot
-            ? resolveFarmlandSoilSpriteKey(sim.getPlotEffectiveSoilTier(b), false)
-            : resolveBuildingUpgradeSpriteKey(
-                resolveCatalogPropSpriteKey(item.id, item.spriteKey),
-                b.stars
-              );
+            ? 'crop_plot_tilled'
+            : resolveCatalogPropSpriteKey(item.id, item.spriteKey);
       const rawSp = activeKey ? this.sprites.get(activeKey) : undefined;
       const boxW = Math.max(28, footprintPx * scaleMult);
       const boxH = rawSp

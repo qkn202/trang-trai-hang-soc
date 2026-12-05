@@ -19,32 +19,17 @@ const SPRITES_DIR = join(ROOT, 'public', 'sprites');
 const LOADER_PATH = join(ROOT, 'src', 'engine', 'spriteLoader.ts');
 const MAX_WEBP_BYTES = 150 * 1024;
 
-/** Read SPRITE_KEYS and lazy upgrade tier keys directly from src/engine/spriteLoader.ts so they stay 100% synced. */
-function parseConstArray(src, name) {
-  const re = new RegExp(`export const ${name} = \\[([\\s\\S]*?)\\] as const;`);
-  const m = src.match(re);
+/** Read SPRITE_KEYS directly from src/engine/spriteLoader.ts so they stay 100% synced. */
+function loadRequiredKeys() {
+  const src = readFileSync(LOADER_PATH, 'utf8');
+  const m = src.match(/export const SPRITE_KEYS = \[([\s\S]*?)\] as const;/);
   if (!m) {
-    throw new Error(`Could not parse ${name} from src/engine/spriteLoader.ts`);
+    throw new Error('Could not parse SPRITE_KEYS from src/engine/spriteLoader.ts');
   }
   return [...m[1].matchAll(/'([^']+)'/g)].map((hit) => hit[1]);
 }
 
-function loadAllLoaderKeys() {
-  const src = readFileSync(LOADER_PATH, 'utf8');
-  const eager = parseConstArray(src, 'SPRITE_KEYS');
-  const upgradeBuildings = parseConstArray(src, 'UPGRADE_TIER_BUILDING_KEYS');
-  const soilTiers = parseConstArray(src, 'SOIL_TIER_SPRITE_KEYS');
-  const toolTiers = parseConstArray(src, 'TOOL_TIER_SPRITE_KEYS');
-  const lazy = [
-    ...upgradeBuildings.flatMap((base) => [`${base}_s2`, `${base}_s3`, `${base}_s4`, `${base}_s5`]),
-    ...soilTiers,
-    ...toolTiers,
-  ];
-  return { eager, lazy };
-}
-
-const { eager: REQUIRED, lazy: LAZY_REQUIRED } = loadAllLoaderKeys();
-const ALL_REQUIRED = [...REQUIRED, ...LAZY_REQUIRED];
+const REQUIRED = loadRequiredKeys();
 const DOM_ONLY_PREFIXES = ['crest-', 'res_', 'ui_', 'item_'];
 
 /**
@@ -59,7 +44,6 @@ const RULES = {
   char: { maxH: 260, minRatio: 0.35, maxRatio: 1.25 },
   beast: { maxH: 280, minRatio: 0.5, maxRatio: 1.6 },
   vehicle: { maxH: 280, maxRatio: 2.3 },
-  tower: { maxW: 512, maxH: 512, minRatio: 0.3, maxRatio: 1.6 },
   building: { maxW: 512, maxH: 512, minRatio: 0.5, maxRatio: 2.1 },
 };
 
@@ -75,13 +59,6 @@ function ruleFor(key) {
   if (key.startsWith('beast_')) return RULES.beast;
   if (key.startsWith('guest_') || key.startsWith('staff_') || key.startsWith('villager_')) return RULES.char;
   if (key.startsWith('vehicle_')) return RULES.vehicle;
-  if (
-    key.startsWith('hp_cornish_lighthouse')
-    || key.startsWith('owlery_elf_hut')
-    || key.startsWith('phoenix_perch')
-  ) {
-    return RULES.tower;
-  }
   return RULES.building;
 }
 
@@ -140,7 +117,7 @@ const present = new Set(
     .map((f) => f.replace(/\.webp$/i, ''))
 );
 
-for (const key of ALL_REQUIRED) {
+for (const key of REQUIRED) {
   if (!present.has(key)) {
     errors.push(`${key}: thiếu file (public/sprites/${key}.webp)`);
   }
@@ -174,7 +151,7 @@ for (const key of present) {
   info.push(`${key}: ${size.width}×${size.height} (${ratio.toFixed(2)}), ${(bytes / 1024).toFixed(1)}KB`);
 }
 
-const requiredSet = new Set(ALL_REQUIRED);
+const requiredSet = new Set(REQUIRED);
 const extra = [...present].filter(
   (k) => !requiredSet.has(k) && !DOM_ONLY_PREFIXES.some((p) => k.startsWith(p))
 );
@@ -182,7 +159,7 @@ for (const k of extra) {
   warnings.push(`${k}: có trong thư mục nhưng không nằm trong danh sách loader — sẽ không được tải`);
 }
 
-console.log(`\n🖼  Kiểm tra ${present.size} sprite .webp trong public/sprites (${REQUIRED.length} eager + ${LAZY_REQUIRED.length} lazy upgrade + ${Math.max(0, present.size - ALL_REQUIRED.length)} HUD/DOM)\n`);
+console.log(`\n🖼  Kiểm tra ${present.size} sprite .webp trong public/sprites (${REQUIRED.length} loader + ${present.size - REQUIRED.length} HUD/DOM)\n`);
 console.log(info.slice(0, 12).join('\n') + `\n... (${info.length} tệp tổng cộng)`);
 
 if (warnings.length) {

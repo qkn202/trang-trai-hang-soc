@@ -102,13 +102,7 @@ export function isPlinthSpriteKey(key: string): boolean {
 }
 
 export function shouldGroundBlend(key: string): boolean {
-  const base = key.replace(/_s[2-5]$/, '');
-  return (
-    GROUND_BLEND_KEYS.has(base) ||
-    base.startsWith('yule_') ||
-    base.startsWith('hp_') ||
-    base.startsWith('crop_plot_tier_')
-  );
+  return GROUND_BLEND_KEYS.has(key) || key.startsWith('yule_');
 }
 
 let sharedBlendReadCanvas: HTMLCanvasElement | null = null;

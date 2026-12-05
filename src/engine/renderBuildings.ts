@@ -40,12 +40,7 @@ import {
   TILE_H,
   TILE_W,
 } from './isometric';
-import {
-  resolveBuildingUpgradeSpriteKey,
-  resolveCatalogPropSpriteKey,
-  resolveFarmlandSoilSpriteKey,
-  SpriteRegistry,
-} from './spriteLoader';
+import { resolveCatalogPropSpriteKey, SpriteRegistry } from './spriteLoader';
 import {
   createBeastLocomotionPose,
   evaluateBeastLocomotion,
@@ -468,33 +463,24 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       return;
     }
 
-    // Unified 4-Stage Farmland Plot + 5-Tier Magical Soil + 5-Star Building Upgrade Visual Evolution!
-    const baseCatalogKey = resolveCatalogPropSpriteKey(item.id, item.spriteKey);
-    let activeSpriteKey = resolveBuildingUpgradeSpriteKey(baseCatalogKey, b.stars);
+    // Unified 4-Stage Farmland Plot resolution on the single `crop_plot_tilled` / `crop_plot_sprouts` frame!
+    let activeSpriteKey = resolveCatalogPropSpriteKey(item.id, item.spriteKey);
     let plotGrowRatio = 0;
     if (item.isFarmlandPlot) {
-      const soilTier = sim.getPlotEffectiveSoilTier(b);
       if (!b.cropId) {
-        activeSpriteKey = resolveFarmlandSoilSpriteKey(soilTier, false);
+        activeSpriteKey = 'crop_plot_tilled';
       } else {
         const plantedAt = b.cropPlantedAt ?? now - 10_000;
         const readyAt = b.cropReadyAt ?? now;
         const totalGrowMs = Math.max(1000, readyAt - plantedAt);
         plotGrowRatio = now >= readyAt ? 1 : Math.max(0, Math.min(0.99, (now - plantedAt) / totalGrowMs));
-        activeSpriteKey = resolveFarmlandSoilSpriteKey(
-          soilTier,
-          plotGrowRatio >= 0.25 && plotGrowRatio < 0.66
-        );
+        if (plotGrowRatio >= 0.25 && plotGrowRatio < 0.66) {
+          activeSpriteKey = 'crop_plot_sprouts';
+        } else {
+          activeSpriteKey = 'crop_plot_tilled';
+        }
       }
     }
-    const useConnectedPlotSprite =
-      isConnectablePlot &&
-      (activeSpriteKey === 'crop_plot_tilled' ||
-        activeSpriteKey === 'crop_plot_sprouts' ||
-        activeSpriteKey === 'burrow_pumpkin_gnomes' ||
-        activeSpriteKey === 'burrow_chicken_coop' ||
-        activeSpriteKey === 'burrow_flower_garden' ||
-        activeSpriteKey === 'burrow_animal_pasture');
 
     const rawSprite = self.sprites.get(activeSpriteKey);
     if (!rawSprite) {
@@ -516,7 +502,7 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       const scaleMult = getHarmonizedSpriteScale(item);
       const drawW = footprintW * scaleMult;
       const drawH = drawW * (rawSprite.height / rawSprite.width);
-      const sprite = useConnectedPlotSprite
+      const sprite = isConnectablePlot
         ? (self.sprites.getConnectedFarmlandSprite(
             activeSpriteKey as
               | 'crop_plot_tilled'

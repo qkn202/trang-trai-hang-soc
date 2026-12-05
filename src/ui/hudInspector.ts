@@ -1015,8 +1015,7 @@ export function inspectorRenderInspector(hud: GameHUD): void {
         )
       );
       hud.syncHudFocusVisibility();
-      const inspSoilTier = item.isFarmlandPlot ? hud.sim.getPlotEffectiveSoilTier(b) : undefined;
-      const inspThumbSrc = getCatalogCardImageSrc(item, b.stars, inspSoilTier);
+      const inspThumbSrc = getCatalogCardImageSrc(item);
       const prevPanelScrollTop = sameTarget ? panel.scrollTop : 0;
       panel.innerHTML = `
         <div class="inspector-header-bar">

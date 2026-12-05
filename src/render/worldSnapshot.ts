@@ -25,12 +25,7 @@ import {
   ScreenHotspot,
   WINTER_VALLEY_CHRISTMAS_SPOTS,
 } from '../engine/rendererShared';
-import {
-  resolveBuildingUpgradeSpriteKey,
-  resolveCatalogPropSpriteKey,
-  resolveFarmlandSoilSpriteKey,
-  resolveLazySpriteFallbackKey,
-} from '../engine/spriteLoader';
+import { resolveCatalogPropSpriteKey } from '../engine/spriteLoader';
 import {
   getVillagerBaseHeightPx,
   resolveVillagerLocomotionSprite,
@@ -1244,52 +1239,32 @@ export class WorldRenderSnapshotCollector {
       }
 
       const underConstruction = nowMs < b.constructEndsAt;
-      const baseCatalogKey = resolveCatalogPropSpriteKey(item.id, item.spriteKey);
       let activeKey = underConstruction
         ? 'prop_construction_site'
-        : resolveBuildingUpgradeSpriteKey(baseCatalogKey, b.stars);
+        : resolveCatalogPropSpriteKey(item.id, item.spriteKey);
       let plotGrowRatio = 0;
 
       if (!underConstruction && item.isFarmlandPlot) {
-        const soilTier = sim.getPlotEffectiveSoilTier(b);
         if (!b.cropId) {
-          activeKey = resolveFarmlandSoilSpriteKey(soilTier, false);
+          activeKey = 'crop_plot_tilled';
         } else {
           const plantedAt = b.cropPlantedAt ?? nowMs - 10_000;
           const readyAt = b.cropReadyAt ?? nowMs;
           const totalMs = Math.max(1000, readyAt - plantedAt);
           plotGrowRatio = nowMs >= readyAt ? 1 : Math.max(0, Math.min(0.99, (nowMs - plantedAt) / totalMs));
-          activeKey = resolveFarmlandSoilSpriteKey(
-            soilTier,
-            plotGrowRatio >= 0.25 && plotGrowRatio < 0.66
-          );
+          activeKey = plotGrowRatio >= 0.25 && plotGrowRatio < 0.66 ? 'crop_plot_sprouts' : 'crop_plot_tilled';
         }
       }
 
       if (!activeKey) continue;
       const isConnectable = Boolean(item.connectableGroup);
-      const isUpgradedTierArt = Boolean(
-        !underConstruction &&
-          (activeKey !== baseCatalogKey && !activeKey.startsWith('crop_plot_'))
-      );
       const plotConnMask =
-        !underConstruction && item.connectableGroup && !isUpgradedTierArt
+        !underConstruction && item.connectableGroup
           ? computeConnMask(b.gx, b.gy, bw, bh, elev, item.connectableGroup)
           : 0;
-      const resolveWithLazyFallback = (key: string) => {
-        const direct = sprites.resolve(key);
-        if (direct) return direct;
-        let cur = resolveLazySpriteFallbackKey(key);
-        while (cur) {
-          const fb = sprites.resolve(cur);
-          if (fb) return fb;
-          cur = resolveLazySpriteFallbackKey(cur);
-        }
-        return undefined;
-      };
       const spHandle =
         (plotConnMask > 0 ? sprites.resolve(`conn:${activeKey}:${plotConnMask}`) : undefined) ??
-        resolveWithLazyFallback(activeKey);
+        sprites.resolve(activeKey);
       if (!spHandle) continue;
 
       const isNonSquare = item.width !== item.height;

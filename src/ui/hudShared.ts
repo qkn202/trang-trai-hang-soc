@@ -195,22 +195,11 @@ export function isWinterChristmasBuildItem(
   return Boolean(item.yuleCollection) || item.id.startsWith('yule_') || item.id === 'snowy_pines';
 }
 
-import {
-  resolveBuildingUpgradeSpriteKey,
-  resolveFarmlandSoilSpriteKey,
-} from '../engine/spriteLoader';
-
 export function getCatalogCardImageSrc(
-  item: Pick<CatalogItem, 'id' | 'spriteKey' | 'isFarmlandPlot'>,
-  stars?: number,
-  soilTier?: number
+  item: Pick<CatalogItem, 'id' | 'spriteKey'>
 ): string | null {
-  if (item.isFarmlandPlot && soilTier && soilTier >= 2) {
-    return `/game/trang-trai-hang-soc/sprites/${resolveFarmlandSoilSpriteKey(soilTier, false)}.webp`;
-  }
   if (item.spriteKey) {
-    const key = resolveBuildingUpgradeSpriteKey(item.spriteKey, stars) ?? item.spriteKey;
-    return `/game/trang-trai-hang-soc/sprites/${key}.webp`;
+    return `/game/trang-trai-hang-soc/sprites/${item.spriteKey}.webp`;
   }
   if (CUSTOM_CATALOG_PREVIEW_IDS.has(item.id)) {
     return `/game/trang-trai-hang-soc/paintings/catalog/${item.id}.webp`;
