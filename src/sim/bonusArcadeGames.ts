@@ -644,13 +644,13 @@ export function completeBonusArcadeVictory(
     )
   );
   const xpEarned = Math.max(
-    18,
+    3,
     Math.min(
-      42,
-      18 +
-        Math.min(12, Math.floor((stage - 1) * 1.5)) +
-        Math.min(6, Math.floor(score / 1200)) +
-        (isBoss ? 6 : 0)
+      8,
+      3 +
+        Math.min(2, Math.floor((stage - 1) / 5)) +
+        Math.min(1, Math.floor(score / 2500)) +
+        (isBoss ? 2 : 0)
     )
   );
 

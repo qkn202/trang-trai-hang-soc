@@ -2,30 +2,57 @@ import { LevelRewardInfo, LevelTrialRequirement, MinigameTrialKind, ZoneId } fro
 import { CATALOG } from './catalog';
 import { ZONES } from './zones';
 
-export const MAX_LEVEL = 7777;
+export const MAX_LEVEL = 777_777;
+
+export const LEVEL_WIN_BANDS: ReadonlyArray<{ maxLevel: number; wins: number }> = [
+  { maxLevel: 1, wins: 2 },
+  { maxLevel: 2, wins: 3 },
+  { maxLevel: 3, wins: 4 },
+  { maxLevel: 7, wins: 6 },
+  { maxLevel: 15, wins: 12 },
+  { maxLevel: 30, wins: 22 },
+  { maxLevel: 50, wins: 38 },
+  { maxLevel: 75, wins: 56 },
+  { maxLevel: 100, wins: 72 },
+  { maxLevel: 250, wins: 85 },
+  { maxLevel: 500, wins: 100 },
+  { maxLevel: 1000, wins: 120 },
+  { maxLevel: 2776, wins: 145 },
+  { maxLevel: 7776, wins: 175 },
+  { maxLevel: 27_776, wins: 210 },
+  { maxLevel: 77_776, wins: 250 },
+  { maxLevel: 277_776, wins: 300 },
+  { maxLevel: MAX_LEVEL, wins: 360 },
+];
 
 /**
  * Số màn mini-game mới (hoặc Rương Mùa Gặt Nông Trại) cần vượt qua ở Cấp `level` để thăng lên `level + 1`.
- * - Cấp 1 -> 100: giữ nguyên đường cong kinh điển 3.435 màn.
- * - Cấp 101 -> 7.777 (Cấp Huyền Thoại Điền Trang): nhịp thăng cấp 5–6 màn/cấp (tổng ~46.869 tiến độ,
- *   khớp 1:1 với 46.662 màn của 6 Tháp Khảo Thí × 7.777 màn cộng thêm Rương Mùa Gặt thuần làm vườn).
+ * Đường cong tăng đơn điệu không giảm từ Cấp 1 -> 777.777 (càng lên cao càng cần nhiều tiến độ hơn):
+ * - Cấp 1 -> 100: tổng 4.347 tiến độ (tăng dần từ 2 -> 72 tiến độ/cấp).
+ * - Cấp 101 -> 777.777 (Kỷ Nguyên Huyền Thoại Điền Trang): tiếp tục tăng 85 -> 100 -> 120 -> 145 -> 175 -> 210 -> 250 -> 300 -> 360.
  */
 export function getWinsRequiredForNextLevel(level: number): number {
-  const lv = Math.max(1, Math.floor(level));
-  if (lv <= 3) return 1; // Lv 1->4: 1 màn/cấp (3 màn đầu làm quen cực nhanh)
-  if (lv <= 7) return 3; // Lv 4->8: 3 màn/cấp
-  if (lv <= 15) return 8; // Lv 8->16: 8 màn/cấp
-  if (lv <= 30) return 18; // Lv 16->31: 18 màn/cấp
-  if (lv <= 50) return 32; // Lv 31->51: 32 màn/cấp
-  if (lv <= 75) return 46; // Lv 51->76: 46 màn/cấp
-  if (lv <= 100) return 54; // Lv 76->101: 54 màn/cấp
-  if (lv <= 2776) return 5; // Lv 101->2.777: 5 tiến độ/cấp
-  return 6; // Lv 2.777->7.777: 6 tiến độ/cấp
+  const lv = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  for (const band of LEVEL_WIN_BANDS) {
+    if (lv <= band.maxLevel) return band.wins;
+  }
+  return LEVEL_WIN_BANDS[LEVEL_WIN_BANDS.length - 1].wins;
 }
 
-export const TOTAL_WINS_FOR_MAX_LEVEL = Array.from({ length: MAX_LEVEL - 1 }, (_, i) =>
-  getWinsRequiredForNextLevel(i + 1)
-).reduce((acc, n) => acc + n, 0);
+/** Tính tổng tiến độ từ Cấp 1 -> MAX_LEVEL ở O(1), không cấp phát mảng 777.777 phần tử lúc khởi động. */
+export const TOTAL_WINS_FOR_MAX_LEVEL = (() => {
+  let total = 0;
+  let prevMax = 0;
+  for (const band of LEVEL_WIN_BANDS) {
+    const upper = Math.min(band.maxLevel, MAX_LEVEL - 1);
+    if (upper > prevMax) {
+      total += (upper - prevMax) * band.wins;
+      prevMax = upper;
+    }
+    if (prevMax >= MAX_LEVEL - 1) break;
+  }
+  return total;
+})();
 
 const FEATURED_DISCIPLINE_ROTATION: ReadonlyArray<{
   kind: MinigameTrialKind;
@@ -80,7 +107,9 @@ export function getLevelTrialRequirement(
   level: number,
   maxedKinds?: ReadonlySet<MinigameTrialKind>
 ): LevelTrialRequirement {
-  const safeLv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+  const safeLv = Number.isFinite(level)
+    ? Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)))
+    : 1;
   const startIdx = (safeLv - 1) % FEATURED_DISCIPLINE_ROTATION.length;
   let entry = FEATURED_DISCIPLINE_ROTATION[startIdx];
   if (maxedKinds && maxedKinds.size > 0 && maxedKinds.size < FEATURED_DISCIPLINE_ROTATION.length) {
@@ -124,6 +153,11 @@ const TITLES_BY_MILESTONE: Record<number, string> = {
   4777: 'Bậc Thầy Thiên Văn & Tinh Tú Cổ Đại',
   6000: 'Hội Trưởng Hội Đồng Phù Thủy Thung Lũng',
   7777: 'Chí Tôn Huyền Thoại Điền Trang Hogwarts (Cấp 7.777)',
+  17_777: 'Hộ Vệ Thánh Tích Bảo Bối Tử Thần (Cấp 17.777)',
+  77_777: 'Đại Pháp Sư Thất Tinh Vô Cực (Cấp 77.777)',
+  177_777: 'Kiến Trúc Sư Tinh Vân Hogsmeade (Cấp 177.777)',
+  377_777: 'Chưởng Môn Tứ Đại Sáng Lập Hogwarts (Cấp 377.777)',
+  777_777: 'Đấng Huyền Thoại Bất Diệt Hang Sóc (Cấp 777.777)',
 };
 
 const MILESTONE_NOTES: Record<number, string> = {
@@ -156,7 +190,7 @@ const MILESTONE_NOTES: Record<number, string> = {
   82: 'Mở khóa Suối Nguồn Kỳ Lân Trắng Ánh Trăng!',
   89: 'Mở khóa Đài Phượng Hoàng Lửa Fawkes!',
   96: 'Mở khóa Hang Rồng Đuôi Gai Hungary Huyền Thoại (960 🌟)!',
-  100: 'Đạt Cấp 100 — Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) & Khai Mở Kỷ Nguyên 7.777 Cấp!',
+  100: 'Đạt Cấp 100 — Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) & Khai Mở Kỷ Nguyên 777.777 Cấp!',
   150: 'Mở khóa Tiệm Đũa Phép Ollivanders lịch sử giữa ngõ cổ Hogsmeade – Hẻm Xéo!',
   300: 'Mở khóa Tiệm Trò Đùa Pháp Thuật Nhà Weasley rực rỡ pháo hoa Fred & George!',
   500: 'Mở khóa Nhà Ga Hogsmeade & Đầu Máy Hơi Nước Đỏ Thẫm Hogwarts Express!',
@@ -166,7 +200,12 @@ const MILESTONE_NOTES: Record<number, string> = {
   2777: 'Mở khóa Khán Đài Quidditch Tứ Đại Nhà & Vòng Ghi Điểm Vàng — Hào Quang Bội Thu +80%!',
   4777: 'Mở khóa Tháp Thiên Văn & Kính Viễn Vọng Hoàng Kim soi bầu trời tinh tú Hogwarts!',
   6000: 'Danh hiệu Hội Trưởng Hội Đồng Phù Thủy Thung Lũng (Cấp 6.000)!',
-  7777: 'Chạm Đỉnh Tối Thượng Cấp 7.777 — Mở khóa Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại (+100% Sản Lượng Toàn Điền Trang)!',
+  7777: 'Chạm Cột Mốc Cấp 7.777 — Mở khóa Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại (+100% Sản Lượng Toàn Điền Trang)!',
+  17_777: 'Kỳ Tích Bảo Bối Cấp 17.777 — Ghi danh Sổ Vàng Hộ Vệ Thánh Tích Thung Lũng!',
+  77_777: 'Đại Pháp Sư Thất Tinh Vô Cực Cấp 77.777 — Ánh Sao Cổ Ngữ chiếu rọi toàn Hang Sóc!',
+  177_777: 'Kiến Trúc Sư Tinh Vân Cấp 177.777 — Danh hiệu Truyền Kỳ Hogsmeade!',
+  377_777: 'Chưởng Môn Tứ Đại Sáng Lập Cấp 377.777 — Biểu tượng trường tồn của Bốn Nhà Hogwarts!',
+  777_777: 'Chạm Đỉnh Vô Cực Cấp 777.777 — Đấng Huyền Thoại Bất Diệt của Trang Trại Hang Sóc & Hogwarts!',
 };
 
 const UNLOCKED_ITEMS_BY_LEVEL = new Map<number, string[]>();
@@ -185,10 +224,17 @@ for (const z of ZONES) {
 }
 
 const BASE_LV100_SICKLE = Math.round(40 + 100 * 25 + Math.pow(100, 1.45) * 6);
+const LEVEL_INFO_CACHE = new Map<number, LevelRewardInfo>();
+const LEVEL_INFO_CACHE_MAX = 512;
 
-export const LEVELS: LevelRewardInfo[] = Array.from({ length: MAX_LEVEL }, (_, idx) => {
-  const level = idx + 1;
-  // Smooth monotonic XP curve from Lv 1 -> 7,777
+function buildLevelRewardInfo(rawLevel: number): LevelRewardInfo {
+  const level = Number.isFinite(rawLevel)
+    ? Math.max(1, Math.min(MAX_LEVEL, Math.floor(rawLevel)))
+    : 1;
+  const cached = LEVEL_INFO_CACHE.get(level);
+  if (cached) return cached;
+
+  // Smooth monotonic XP curve from Lv 1 -> 777,777
   const xpRequired =
     level === 1
       ? 0
@@ -218,7 +264,7 @@ export const LEVELS: LevelRewardInfo[] = Array.from({ length: MAX_LEVEL }, (_, i
                 ? 1
                 : 0;
 
-  return {
+  const info: LevelRewardInfo = {
     level,
     xpRequired,
     rewardSickle,
@@ -229,58 +275,96 @@ export const LEVELS: LevelRewardInfo[] = Array.from({ length: MAX_LEVEL }, (_, i
     milestoneNote: MILESTONE_NOTES[level],
     trialRequirement: level < MAX_LEVEL ? getLevelTrialRequirement(level) : undefined,
   };
+
+  if (LEVEL_INFO_CACHE.size >= LEVEL_INFO_CACHE_MAX) {
+    const oldestKey = LEVEL_INFO_CACHE.keys().next().value;
+    if (typeof oldestKey === 'number') LEVEL_INFO_CACHE.delete(oldestKey);
+  }
+  LEVEL_INFO_CACHE.set(level, info);
+  return info;
+}
+
+/**
+ * Mảng ảo lazy-evaluated cho 777.777 cấp (O(1) bộ nhớ & khởi động tức thì, tương thích ngược `LEVELS.length` & `LEVELS[idx]`).
+ */
+export const LEVELS: LevelRewardInfo[] = new Proxy([] as LevelRewardInfo[], {
+  get(target, prop, receiver) {
+    if (prop === 'length') return MAX_LEVEL;
+    if (prop === Symbol.iterator) {
+      return function* levelIterator(): Generator<LevelRewardInfo> {
+        for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+          yield buildLevelRewardInfo(lv);
+        }
+      };
+    }
+    if (typeof prop === 'string' && /^\d+$/.test(prop)) {
+      const idx = Number(prop);
+      if (String(idx) === prop && idx >= 0 && idx < MAX_LEVEL) {
+        return buildLevelRewardInfo(idx + 1);
+      }
+      return undefined;
+    }
+    return Reflect.get(target, prop, receiver);
+  },
+  has(target, prop) {
+    if (typeof prop === 'string' && /^\d+$/.test(prop)) {
+      const idx = Number(prop);
+      return String(idx) === prop && idx >= 0 && idx < MAX_LEVEL;
+    }
+    return Reflect.has(target, prop);
+  },
 });
 
 export type RoadmapEraFilter = 'all' | 'classic' | 'prestige' | 'legend';
 
+const STATIC_ROADMAP_MILESTONE_NUMS: ReadonlyArray<number> = (() => {
+  const nums = new Set<number>([
+    1, 777, 1500, 1777, 2000, 2777, 3777, 4777, 5777, 6000, 6777, 7777,
+    10_000, 17_777, 27_777, 50_000, 77_777, 100_000, 177_777, 277_777, 377_777, 500_000, MAX_LEVEL,
+  ]);
+  for (const lv of UNLOCKED_ITEMS_BY_LEVEL.keys()) nums.add(lv);
+  for (const lv of UNLOCKED_ZONE_BY_LEVEL.keys()) nums.add(lv);
+  for (const lvStr of Object.keys(TITLES_BY_MILESTONE)) nums.add(Number(lvStr));
+  for (const lvStr of Object.keys(MILESTONE_NOTES)) nums.add(Number(lvStr));
+  for (let n = 10; n <= 100; n += 10) nums.add(n);
+  for (let n = 200; n <= 1000; n += 100) nums.add(n);
+  return Array.from(nums)
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
+    .sort((a, b) => a - b);
+})();
+
 /**
- * Trả về danh sách cột mốc gọn (~35–60 mốc thay vì render 7.777 thẻ DOM) để hộp thoại Lộ Trình mượt tức thì.
+ * Trả về danh sách cột mốc gọn (~55–85 mốc thay vì quét hay render 777.777 thẻ DOM) để hộp thoại Lộ Trình mở tức thì O(1).
  */
 export function getRoadmapMilestoneLevels(
   currentLevel: number,
   era: RoadmapEraFilter = 'all'
 ): LevelRewardInfo[] {
-  const safeCur = Math.max(1, Math.min(MAX_LEVEL, Math.floor(currentLevel || 1)));
-  const specialSet = new Set([777, 1777, 2777, 3777, 4777, 5777, 6777, MAX_LEVEL, safeCur]);
-  const out: LevelRewardInfo[] = [];
+  const safeCur = Number.isFinite(currentLevel)
+    ? Math.max(1, Math.min(MAX_LEVEL, Math.floor(currentLevel)))
+    : 1;
+  const candidateNums = new Set<number>(STATIC_ROADMAP_MILESTONE_NUMS);
+  candidateNums.add(safeCur);
 
-  for (const lv of LEVELS) {
-    const n = lv.level;
+  const sorted = Array.from(candidateNums).sort((a, b) => a - b);
+  const out: LevelRewardInfo[] = [];
+  for (const n of sorted) {
     if (era === 'classic' && n > 100) continue;
     if (era === 'prestige' && (n <= 100 || n > 1000)) continue;
     if (era === 'legend' && n <= 1000) continue;
-
-    const isMajor =
-      lv.unlockedItemIds.length > 0 ||
-      Boolean(lv.unlockedZoneId) ||
-      Boolean(lv.milestoneNote) ||
-      Boolean(lv.titleUnlock) ||
-      specialSet.has(n);
-
-    const isInterval =
-      n <= 100
-        ? n % 10 === 0
-        : n <= 1000
-          ? n % 100 === 0
-          : n <= 3000
-            ? n % 250 === 0
-            : n % 500 === 0;
-
-    if (isMajor || isInterval) {
-      out.push(lv);
-    }
+    out.push(buildLevelRewardInfo(n));
   }
   return out;
 }
 
 export function getLevelInfo(level: number): LevelRewardInfo {
-  const clamped = Math.max(1, Math.min(MAX_LEVEL, level));
-  return LEVELS[clamped - 1];
+  return buildLevelRewardInfo(level);
 }
 
 export function getNextLevelXp(level: number): number {
-  if (level >= MAX_LEVEL) return LEVELS[MAX_LEVEL - 1].xpRequired;
-  return LEVELS[level].xpRequired;
+  const safe = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  if (safe >= MAX_LEVEL) return buildLevelRewardInfo(MAX_LEVEL).xpRequired;
+  return buildLevelRewardInfo(safe + 1).xpRequired;
 }
 
 export function getPlayerTitle(level: number): string {

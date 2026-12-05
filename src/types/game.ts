@@ -1892,6 +1892,10 @@ export interface GameState {
   lastPlayedMinigame?: LeaderboardGameId;
   levelUpTrialCompletedLevel?: number;
   puzzleLevelWinsProgress?: number;
+  /** XP tích luỹ hiện tại hướng tới Rương Mùa Gặt kế tiếp (mốc tăng dần theo cấp qua getFarmHarvestChestXp) */
+  farmChestXp?: number;
+  /** Tổng số Rương Mùa Gặt XP đã mở (dùng cho chu kỳ thưởng Bùa Trợ Lực mỗi 3 rương) */
+  farmHarvestChestsTotal?: number;
   featuredStarClaimedLevel?: number;
   phoenixTalismans?: number; // 🔥 Bùa Hộ Mệnh Phượng Hoàng (earned via Owl Orders & Language Quiz, never via losing!)
   phoenixTalismanDaily?: PhoenixTalismanDailyUsageState; // Khóa cứng 1 lần/môn/ngày (tối đa 5 lần/ngày trên 5 môn khảo thí)

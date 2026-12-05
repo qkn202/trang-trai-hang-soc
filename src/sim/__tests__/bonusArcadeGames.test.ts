@@ -214,7 +214,8 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(sim.state.match3.stars).toBe(starsBefore + 1);
       expect(w1.sickleEarned).toBeGreaterThanOrEqual(24);
       expect(sim.state.galleons).toBe(sickleBefore + w1.sickleEarned);
-      expect(w1.xpEarned).toBeGreaterThanOrEqual(18);
+      expect(w1.xpEarned).toBeGreaterThanOrEqual(3);
+      expect(w1.xpEarned).toBeLessThanOrEqual(8);
       expect(sim.state.xp).toBeGreaterThan(xpBefore);
       expect(sim.state.harvestFeast?.points).toBe(feastBefore + 8);
       expect(w1.buildReducedSec).toBeGreaterThanOrEqual(600);
@@ -302,7 +303,8 @@ describe('Bonus Arcade Games (Khảm Ngọc / Vườn Thủ)', () => {
       expect(pvzWin.ok).toBe(true);
       expect(pvzWin.starsEarned).toBe(1);
       expect(pvzWin.sickleEarned).toBeGreaterThanOrEqual(24);
-      expect(pvzWin.xpEarned).toBeGreaterThanOrEqual(18);
+      expect(pvzWin.xpEarned).toBeGreaterThanOrEqual(3);
+      expect(pvzWin.xpEarned).toBeLessThanOrEqual(8);
       expect(sim.state.harvestFeast?.points).toBe(feastBefore + 8);
       expect(pvzWin.buildReducedSec).toBeGreaterThanOrEqual(600);
       expect(sim.state.morningDewPhials).toBe(dewBefore + 1);

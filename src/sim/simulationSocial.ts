@@ -706,11 +706,11 @@ export function socialCompleteNeighborMinigameRescue(sim: ParkSimulation, ctx: M
 
     const tokensEarned = 3;
     const goldEarned = 95;
-    const xpEarned = 45;
+    const xpEarned = 6;
     social.friendshipTokens += tokensEarned;
     sim.state.galleons += goldEarned;
     sim.state.finance.harvestRevenue += goldEarned;
-    sim.addXp(xpEarned);
+    sim.addXp(xpEarned, { countTowardLevel: false });
     const buildReduction = sim.applyConstructionReductionFromGameplay(
       MINIGAME_CLEAR_REDUCTION_SEC,
       'Giải Cứu Bạn Bè'
@@ -1064,7 +1064,7 @@ export function socialClaimPlayerMinigameSosRescue(sim: ParkSimulation): {
         nextStage = res.nextLevel;
       } else {
         sim.state.galleons += 35;
-        sim.addXp(15);
+        sim.addXp(3, { countTowardLevel: false });
         nextStage = sim.state.match3.currentLevel;
       }
     } else {
@@ -1075,7 +1075,7 @@ export function socialClaimPlayerMinigameSosRescue(sim: ParkSimulation): {
           {
             stars: 1,
             gold: 48,
-            xp: 24,
+            xp: 5,
             sand: 0,
           },
           { skipCompetitiveScore: true, skipPlayCount: true }
@@ -1083,7 +1083,7 @@ export function socialClaimPlayerMinigameSosRescue(sim: ParkSimulation): {
         nextStage = res.nextStage;
       } else {
         sim.state.galleons += 35;
-        sim.addXp(15);
+        sim.addXp(3, { countTowardLevel: false });
         nextStage = info.currentStage;
       }
     }

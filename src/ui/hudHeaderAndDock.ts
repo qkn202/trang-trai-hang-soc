@@ -63,8 +63,8 @@ import {
 } from '../engine/isometric';
 import { SpriteRegistry } from '../engine/spriteLoader';
 import {
-  FARM_HARVEST_CHEST_XP,
   formatHarvestFeastRewardVi,
+  getFarmHarvestChestXp,
   getItemPriceBounds,
   getUpgradeCost,
   IS_SANDBOX_BUILD_ENABLED,
@@ -1253,10 +1253,17 @@ export function headerRefreshHeaderClock(hud: GameHUD): void {
 export function headerRefreshHeader(hud: GameHUD): void {
     const st = hud.sim.state;
     const reqTrial = hud.sim.getRequiredLevelTrial();
-    const chestXp = Math.max(0, st.xp) % FARM_HARVEST_CHEST_XP;
-    const pct = Math.max(6, Math.min(100, (chestXp / FARM_HARVEST_CHEST_XP) * 100));
+    const chestThreshold = getFarmHarvestChestXp(st.level);
+    const chestXp =
+      typeof st.farmChestXp === 'number' && Number.isFinite(st.farmChestXp)
+        ? Math.max(0, Math.min(chestThreshold, Math.floor(st.farmChestXp)))
+        : Math.max(0, Math.floor(st.xp)) % chestThreshold;
+    const pct = Math.max(6, Math.min(100, (chestXp / chestThreshold) * 100));
 
-    (hud.root.querySelector('#lblLevelNum') as HTMLElement).textContent = String(st.level);
+    const lblLevelEl = hud.root.querySelector('#lblLevelNum') as HTMLElement;
+    lblLevelEl.textContent =
+      st.level >= 10_000 ? `${Math.floor(st.level / 1000)}k` : String(st.level);
+    lblLevelEl.dataset.compact = st.level >= 1000 ? '1' : '0';
     (hud.root.querySelector('#lblTitle') as HTMLElement).textContent =
       (hud.sim.isHeadmasterPreview ? '🔮 [Xem Thử] ' : '') + getPlayerTitle(st.level);
     (hud.root.querySelector('#barXpFill') as HTMLElement).style.width = `${pct}%`;
@@ -1285,8 +1292,8 @@ export function headerRefreshHeader(hud: GameHUD): void {
       btnRoadmap.style.setProperty('--hg-lvl-pct', String(lvPct));
       btnRoadmap.title =
         st.level >= MAX_LEVEL
-          ? `👑 Cấp Tối Đa ${MAX_LEVEL} • Rương XP: ${chestXp}/${FARM_HARVEST_CHEST_XP} • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`
-          : `Cấp ${st.level} → ${st.level + 1}: Đã thắng ${winsProg.current}/${winsProg.required} màn • Rương XP: ${chestXp}/${FARM_HARVEST_CHEST_XP}`;
+          ? `👑 Cấp Tối Đa ${MAX_LEVEL.toLocaleString('vi-VN')} • Rương XP: ${chestXp.toLocaleString('vi-VN')}/${chestThreshold.toLocaleString('vi-VN')} • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`
+          : `Cấp ${st.level.toLocaleString('vi-VN')} → ${(st.level + 1).toLocaleString('vi-VN')}: Tiến độ ${winsProg.current}/${winsProg.required} • Rương XP: ${chestXp.toLocaleString('vi-VN')}/${chestThreshold.toLocaleString('vi-VN')}`;
     }
     const barLvlTop = hud.root.querySelector('#barLevelTopFill') as HTMLElement | null;
     if (barLvlTop) {
@@ -1294,13 +1301,13 @@ export function headerRefreshHeader(hud: GameHUD): void {
       if (barLvlTop.parentElement) {
         barLvlTop.parentElement.title =
           st.level >= MAX_LEVEL
-            ? `👑 Đã đạt Cấp Tối Đa ${MAX_LEVEL} • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`
-            : `Cấp Giải Đố ${st.level} → ${st.level + 1}: Đã thắng ${winsProg.current}/${winsProg.required} màn mới • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`;
+            ? `👑 Đã đạt Cấp Tối Đa ${MAX_LEVEL.toLocaleString('vi-VN')} • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`
+            : `Cấp Điền Trang ${st.level.toLocaleString('vi-VN')} → ${(st.level + 1).toLocaleString('vi-VN')}: Tiến độ ${winsProg.current}/${winsProg.required} • Tháp 6 Môn: ${towerProg.cleared.toLocaleString('vi-VN')}/${towerProg.total.toLocaleString('vi-VN')} Màn`;
       }
     }
     const lblXpFrac = hud.root.querySelector('#lblXpFraction') as HTMLElement | null;
     if (lblXpFrac) {
-      lblXpFrac.textContent = `🎁 ${chestXp}/${FARM_HARVEST_CHEST_XP}`;
+      lblXpFrac.textContent = `🎁 ${chestXp.toLocaleString('vi-VN')}/${chestThreshold.toLocaleString('vi-VN')}`;
     }
     const barn = hud.sim.ensureFarmBarn();
     const barnUsed = hud.sim.getBarnTotalUsed();
@@ -1419,15 +1426,15 @@ export function headerRefreshHeader(hud: GameHUD): void {
     }
     // the level itself is on the HUD ring: the card counts wins toward the next level + optional urgent star goal
     const playSubLine = st.level >= MAX_LEVEL
-      ? `Cấp ${MAX_LEVEL}`
+      ? `Cấp ${MAX_LEVEL.toLocaleString('vi-VN')}`
       : bestNeedStars > 0
         ? `Cần +${bestNeedStars} Sao`
         : `${winsProg.current}/${winsProg.required} màn`;
     const playSubSpoken = st.level >= MAX_LEVEL
-      ? `Cấp ${MAX_LEVEL}`
+      ? `Cấp ${MAX_LEVEL.toLocaleString('vi-VN')}`
       : bestNeedStars > 0
-        ? `Cần thêm ${bestNeedStars} Sao · Lên cấp ${st.level + 1}: ${winsProg.current}/${winsProg.required} màn`
-        : `Lên cấp ${st.level + 1}: ${winsProg.current}/${winsProg.required} màn`;
+        ? `Cần thêm ${bestNeedStars} Sao · Lên cấp ${(st.level + 1).toLocaleString('vi-VN')}: ${winsProg.current}/${winsProg.required} màn`
+        : `Lên cấp ${(st.level + 1).toLocaleString('vi-VN')}: ${winsProg.current}/${winsProg.required} màn`;
     const badgeCornerBonus = hud.root.querySelector('#badgeCornerPlayBonus') as HTMLElement | null;
     if (badgeCornerBonus) {
       badgeCornerBonus.textContent = playTagText;

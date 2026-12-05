@@ -292,7 +292,13 @@ const CARGO_GOOD_TIERS: ReadonlyArray<{ id: FarmGoodId; minLevel: number }> = [
 ];
 
 export function createCargoCrates(level: number, trainIndex: number): ExpressCargoCrate[] {
-  const safeLevel = Math.max(1, Math.floor(level || 1));
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  const effLevel =
+    safeLevel <= 100
+      ? safeLevel
+      : safeLevel <= 7777
+        ? 100 + Math.round(Math.sqrt(safeLevel - 100) * 3.2)
+        : 100 + Math.round(Math.sqrt(7777 - 100) * 3.2) + Math.round(Math.log10(1 + (safeLevel - 7777) / 1000) * 95);
   const goodsOrder: CraftedGoodId[] = [
     'aged_butterbeer',
     'felix_potion',
@@ -327,9 +333,9 @@ export function createCargoCrates(level: number, trainIndex: number): ExpressCar
     }
     const baseG = Math.max(
       1,
-      Math.round(((130 + safeLevel * 26 + Math.pow(safeLevel, 1.35) * 4.5) * (slot === 0 ? 1 : qty)) / 5)
+      Math.round(((130 + effLevel * 26 + Math.pow(effLevel, 1.35) * 4.5) * (slot === 0 ? 1 : qty)) / 5)
     );
-    const baseXp = Math.round((85 + safeLevel * 19 + Math.pow(safeLevel, 1.36) * 3.8) * (slot === 0 ? 1 : qty));
+    const baseXp = Math.round((85 + effLevel * 19 + Math.pow(effLevel, 1.36) * 3.8) * (slot === 0 ? 1 : qty));
     return {
       id: `crate_${trainIndex}_${slot}`,
       goodId,

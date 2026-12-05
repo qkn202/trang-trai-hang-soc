@@ -384,7 +384,8 @@ async function bootstrap(): Promise<void> {
     sim.state.settings.rendererMode = 'canvas';
   }
   const previewParam = params.get('preview');
-  const isPreviewModeParam = previewParam === '100' || previewParam === '7777';
+  const isPreviewModeParam =
+    previewParam === '100' || previewParam === '7777' || previewParam === '777777';
   const hasExplicitCamParam = Boolean(
     isPreviewModeParam ||
       params.get('visit') ||
@@ -440,7 +441,9 @@ async function bootstrap(): Promise<void> {
     import.meta.env.DEV;
 
   if (isPreviewModeParam && isDevHostAllowed) {
-    sim.toggleHeadmasterPreview(previewParam === '7777' ? 7777 : 100);
+    sim.toggleHeadmasterPreview(
+      previewParam === '777777' ? 777_777 : previewParam === '7777' ? 7777 : 100
+    );
     if (!params.get('tutorial') && sim.isTutorialActive()) {
       sim.skipTutorial();
     }
@@ -1034,7 +1037,10 @@ async function bootstrap(): Promise<void> {
       : info.milestoneNote
         ? ` · ${info.milestoneNote}`
         : '';
-    hud.showToast(`Cấp Giải Đố ${lv} · +${info.rewardSickle} Sickle${unlockTag}`, '🌟');
+    hud.showToast(
+      `Cấp Điền Trang ${lv.toLocaleString('vi-VN')} · +${info.rewardSickle.toLocaleString('vi-VN')} Sickle${unlockTag}`,
+      '🌟'
+    );
     hud.refreshAll();
   };
 

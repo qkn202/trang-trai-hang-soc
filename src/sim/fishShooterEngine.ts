@@ -849,7 +849,7 @@ export class FishShooterEngine {
       stars: getStageStarReward(this.stage),
       sand: this.stage === MAX_MINIGAME_STAGE && MAX_MINIGAME_STAGE > 777 ? 5 : isBoss ? 2 : 1,
       gold: Math.round(54 + tier.tierIndex * 15 + (isBoss ? 48 : 0)),
-      xp: Math.round(38 + tier.tierIndex * 10 + (isBoss ? 32 : 0)),
+      xp: Math.min(10, 4 + Math.min(3, Math.floor(tier.tierIndex / 2)) + (isBoss ? 3 : 0)),
     };
 
     this.rng = mulberry32((this.stage * 0x9e3779b1 + 0x7f4a7c15) >>> 0);

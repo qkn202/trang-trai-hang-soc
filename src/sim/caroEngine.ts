@@ -179,7 +179,12 @@ export class CaroGameEngine {
       stars,
       sand: isFinaleOr777 ? 5 : this.milestoneBoss || this.stage % 10 === 0 ? 2 : 1,
       gold: Math.round(95 + effectiveCap * 4.2 + stars * 20),
-      xp: Math.round(62 + effectiveCap * 3.0 + stars * 14),
+      xp: Math.min(
+        10,
+        4 +
+          Math.min(3, Math.floor(effectiveCap / 80)) +
+          (Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777 ? 3 : 0)
+      ),
       isMasterpiece: Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777,
     };
 

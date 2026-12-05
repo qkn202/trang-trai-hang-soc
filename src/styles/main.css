@@ -4322,6 +4322,7 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack { bottom: calc(108px + m
 .hg-supplies-pill, .hg-round-btn, .hg-level-ring { background: var(--hs-forest-2); }
 .hg-level-ring { border: var(--hs-line) solid var(--hs-brass-bright); }
 .hg-level-num { font-size: var(--hs-text-16); font-weight: var(--hs-weight-label); font-variant-numeric: tabular-nums; text-shadow: none; }
+.hg-level-num[data-compact='1'] { font-size: var(--hs-text-11); letter-spacing: -0.02em; }
 .hg-supplies-pill .hg-res-item { min-height: 40px; }
 .hg-res-val { font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); line-height: var(--hs-leading-label); text-shadow: none; }
 .hg-res-glyph { font-size: var(--hs-text-11); }
@@ -4724,7 +4725,7 @@ b {
 
 /* 16px / 700 hero numbers & stage stems */
 :is(
-  .hg-level-num,
+  .hg-level-num:not([data-compact='1']),
   .tutorial-coach-title,
   .feast-hero-points,
   .lb-player-rank-num,
@@ -4738,6 +4739,13 @@ b {
   font-size: var(--hs-text-16);
   font-weight: var(--hs-weight-label);
   line-height: 1.25;
+}
+
+#lblLevelNum.hg-level-num[data-compact='1'] {
+  font-size: var(--hs-text-11);
+  font-weight: var(--hs-weight-label);
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 /* 14px / 400 body & instructional copy */

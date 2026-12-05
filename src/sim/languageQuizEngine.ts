@@ -1678,7 +1678,7 @@ export function recordQuizAttempt(
       prof.streak >= 2 ||
       wasReviewCleared;
     const seedsAwarded = bonusSeed ? 2 : 1;
-    const xpAwarded = challenge.tier === 'advanced' ? 18 : challenge.tier === 'intermediate' ? 14 : 10;
+    const xpAwarded = challenge.tier === 'advanced' ? 5 : challenge.tier === 'intermediate' ? 4 : 3;
     if (rewarded) prof.seedsEarned += seedsAwarded;
 
     return {

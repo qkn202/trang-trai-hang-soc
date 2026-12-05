@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MagicalAudio } from '../../engine/audio';
-import { FARM_HARVEST_CHEST_XP, ParkSimulation, setFarmStore } from '../simulation';
+import { getWinsRequiredForNextLevel } from '../../data/levels';
+import { getFarmHarvestChestXp, ParkSimulation, setFarmStore } from '../simulation';
 import {
   formatProgressiveUnlockToastVi,
   getNewlyUnlockedFeatures,
@@ -178,10 +179,10 @@ describe('AAA Lever 1 — Progressive Disclosure (Mở khóa tính năng theo c�
         toasts.push(msg);
       };
 
-      // At Lv.2, 1 win advances to Lv.3 via completeMatch3LevelVictory (or addXp harvest chest)
-      sim.addXp(FARM_HARVEST_CHEST_XP);
+      // At Lv.2, earning the required level-scaled Farm Harvest Chests advances smoothly to Lv.3
+      sim.addXp(getFarmHarvestChestXp(2) * getWinsRequiredForNextLevel(2));
       if (sim.state.level < 3) {
-        // Complete a Match-3 win if Lv.2 requires >1 progress point
+        // Complete a Match-3 win if Lv.2 still needs additional progress
         sim.completeMatch3LevelVictory(0);
       }
 

@@ -82,7 +82,7 @@ export class JigsawPuzzleEngine {
     const stars = this.gridSize === 3 ? 1 : this.gridSize === 4 ? 2 : 3;
     const sand = this.gridSize === 3 ? 1 : this.gridSize === 4 ? 2 : 3;
     const gold = (this.gridSize === 3 ? 70 : this.gridSize === 4 ? 120 : 185) + Math.min(80, this.stage * 4);
-    const xp = (this.gridSize === 3 ? 60 : this.gridSize === 4 ? 105 : 160) + Math.min(60, this.stage * 3);
+    const xp = Math.min(10, (this.gridSize === 3 ? 4 : this.gridSize === 4 ? 6 : 8) + Math.min(2, Math.floor(this.stage / 30)));
 
     this.reward = {
       stars,
@@ -486,7 +486,12 @@ export class RunicBlockPuzzleEngine {
       stars,
       sand: isFinaleOr777 ? 5 : this.milestoneBoss || this.stage % 10 === 0 ? 2 : 1,
       gold: Math.round(75 + effectiveCap * 3.8 + stars * 18),
-      xp: Math.round(55 + effectiveCap * 2.8 + stars * 12),
+      xp: Math.min(
+        10,
+        4 +
+          Math.min(3, Math.floor(effectiveCap / 80)) +
+          (Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777 ? 3 : 0)
+      ),
       isMasterpiece: Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777,
     };
 
@@ -1131,7 +1136,7 @@ export class TileMatchZenEngine {
       stars: diffTier === 3 ? 3 : diffTier === 2 ? 2 : 1,
       sand: diffTier >= 2 ? 2 : 1,
       gold: 75 + diffTier * 30 + Math.min(85, this.stage * 4),
-      xp: 60 + diffTier * 25 + Math.min(70, this.stage * 3),
+      xp: Math.min(10, 4 + diffTier + Math.min(3, Math.floor(this.stage / 40))),
     };
 
     this.buildLayeredPyramid();

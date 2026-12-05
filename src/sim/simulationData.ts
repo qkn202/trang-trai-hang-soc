@@ -129,6 +129,23 @@ import { createInitialLanguageQuizState, sanitizeLanguageQuizState } from './lan
 export const SAVE_KEY = 'burrow_hogsmeade_777_v3';
 export const FARM_HARVEST_CHEST_XP = 200;
 
+const FARM_HARVEST_CHEST_XP_LV100_BASE =
+  Math.round((FARM_HARVEST_CHEST_XP + 99 * 14 + Math.pow(99, 1.38) * 9.5) / 10) * 10;
+
+/**
+ * Mốc XP để mở 1 Rương Mùa Gặt Điền Trang (+1 tiến độ lên cấp cho nhánh làm vườn/nhiệm vụ).
+ * Tăng đơn điệu nghiêm ngặt theo cấp độ (Lv 1: 200 -> Lv 10: 520 -> Lv 30: 1.600 -> Lv 100: 6.980 -> Lv 777.777: 17.184.120)
+ * để càng lên cấp cao càng cần nhiều XP hơn, tránh tình trạng nhiệm vụ cấp cao nổ hàng chục rương cùng lúc.
+ */
+export function getFarmHarvestChestXp(level: number): number {
+  const safe = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level || 1)));
+  if (safe === 1) return FARM_HARVEST_CHEST_XP;
+  if (safe <= 100) {
+    return Math.round((FARM_HARVEST_CHEST_XP + (safe - 1) * 14 + Math.pow(safe - 1, 1.38) * 9.5) / 10) * 10;
+  }
+  return Math.round((FARM_HARVEST_CHEST_XP_LV100_BASE + Math.pow(safe - 100, 0.96) * 38) / 10) * 10;
+}
+
 export const PLAYFUL_BREAKDOWNS = [
   'Chổi thần lộn ngược vòng!',
   'Phanh bùa chú quá nhiệt!',
@@ -898,6 +915,8 @@ export function createInitialGameState(): GameState {
     lastPlayedMinigame: 'match3',
     levelUpTrialCompletedLevel: 0,
     puzzleLevelWinsProgress: 0,
+    farmChestXp: 0,
+    farmHarvestChestsTotal: 0,
     featuredStarClaimedLevel: 0,
     phoenixTalismans: 1,
     quizTalismanProgress: 0,
@@ -2310,7 +2329,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
     tileOverrides: safeTileOverrides,
     parkName: sanitizePlainText(parsed.parkName, 80) || def.parkName,
     level: safeLevel,
-    xp: Math.round(clampFinite(parsed.xp, 0, 99999999, 0)),
+    xp: Math.round(clampFinite(parsed.xp, 0, 9_000_000_000_000_000, 0)),
     galleons: Math.round(clampFinite(parsed.galleons, 0, 999999999, 280)),
     timeSand: Math.round(clampFinite(parsed.timeSand, 0, 999999, 4)),
     parkEntryFee: 0,
@@ -3045,6 +3064,24 @@ export function migrateLoadedState(parsed: GameState): GameState {
     puzzleLevelWinsProgress: Math.round(
       clampFinite(parsed.puzzleLevelWinsProgress, 0, getWinsRequiredForNextLevel(safeLevel), 0)
     ),
+    farmChestXp: (() => {
+      const cap = getFarmHarvestChestXp(safeLevel);
+      if (typeof parsed.farmChestXp === 'number' && Number.isFinite(parsed.farmChestXp)) {
+        return Math.max(0, Math.min(cap - 1, Math.floor(parsed.farmChestXp)));
+      }
+      const migratedXp = Math.round(clampFinite(parsed.xp, 0, 9_000_000_000_000_000, 0));
+      return Math.max(0, migratedXp) % cap;
+    })(),
+    farmHarvestChestsTotal: (() => {
+      if (
+        typeof parsed.farmHarvestChestsTotal === 'number' &&
+        Number.isFinite(parsed.farmHarvestChestsTotal)
+      ) {
+        return Math.max(0, Math.floor(parsed.farmHarvestChestsTotal));
+      }
+      const migratedXp = Math.round(clampFinite(parsed.xp, 0, 9_000_000_000_000_000, 0));
+      return Math.floor(Math.max(0, migratedXp) / FARM_HARVEST_CHEST_XP);
+    })(),
     featuredStarClaimedLevel: Math.round(
       clampFinite(parsed.featuredStarClaimedLevel, 0, MAX_LEVEL, 0)
     ),

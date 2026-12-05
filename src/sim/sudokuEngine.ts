@@ -194,7 +194,12 @@ export class SudokuPuzzleEngine {
       stars,
       sand: isFinaleOr777 ? 5 : isAscensionBoss || this.stage % 10 === 0 ? 2 : 1,
       gold: Math.round(90 + effectiveCap * 4.2 + stars * 20),
-      xp: Math.round(60 + effectiveCap * 3.0 + stars * 14),
+      xp: Math.min(
+        10,
+        4 +
+          Math.min(3, Math.floor(effectiveCap / 80)) +
+          (isFinaleOr777 || isAscensionBoss || this.stage % 10 === 0 ? 3 : 0)
+      ),
       isMasterpiece: isFinaleOr777 || isAscensionBoss || this.stage % 10 === 0,
     };
 

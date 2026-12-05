@@ -2,6 +2,7 @@
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
 import { FARM_CROPS, getCatalogItem } from '../data/catalog';
+import { MAX_LEVEL } from '../data/levels';
 import { HOUSES } from '../data/names';
 import { createDailyQuests, createOwlOrderQuest, STORY_QUESTS } from '../data/quests';
 import { createInitialSupplyState } from '../data/synergiesAndSupply';
@@ -76,6 +77,8 @@ export function lifecycleSyncPlayerPrimitivesToHomeState(sim: ParkSimulation): v
     h.quizTalismanProgress = sim.state.quizTalismanProgress;
     h.levelUpTrialCompletedLevel = sim.state.levelUpTrialCompletedLevel;
     h.puzzleLevelWinsProgress = sim.state.puzzleLevelWinsProgress;
+    h.farmChestXp = sim.state.farmChestXp;
+    h.farmHarvestChestsTotal = sim.state.farmHarvestChestsTotal;
     h.featuredStarClaimedLevel = sim.state.featuredStarClaimedLevel;
     h.lastDailyResetKey = sim.state.lastDailyResetKey;
     h.storyQuestIndex = sim.state.storyQuestIndex;
@@ -258,6 +261,7 @@ export function lifecycleResetNewGame(sim: ParkSimulation): void {
 }
 
 export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLevel = 100): void {
+    const safeTargetLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number.isFinite(targetLevel) ? targetLevel : 100)));
     if (!sim.isHeadmasterPreview && !isSandboxRuntimeAllowed() && !import.meta.env.VITEST) {
       return;
     }
@@ -270,12 +274,12 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
       sim.state = createInitialGameState();
       sim.state.settings = prevSettings;
       sim.isHeadmasterPreview = true;
-      sim.state.level = targetLevel;
+      sim.state.level = safeTargetLevel;
       sim.state.galleons = 999999;
       sim.state.timeSand = 99;
       sim.state.sandboxMode = true;
       sim.state.sandboxTainted = true;
-      sim.state.unlockedZones = ZONES.filter((z) => z.unlockLevel <= targetLevel).map((z) => z.id);
+      sim.state.unlockedZones = ZONES.filter((z) => z.unlockLevel <= safeTargetLevel).map((z) => z.id);
       sim.state.collectedCards = {};
       sim.state.finance = {
         harvestRevenue: 48200,
@@ -288,14 +292,15 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
       sim.state.storyClaimedIds = STORY_QUESTS.map((q) => q.id);
       sim.state.storyQuestIndex = STORY_QUESTS.length;
       sim.state.owlQuests = [
-        createOwlOrderQuest(targetLevel, 0),
-        createOwlOrderQuest(targetLevel, 2),
-        createOwlOrderQuest(targetLevel, 4),
+        createOwlOrderQuest(safeTargetLevel, 0),
+        createOwlOrderQuest(safeTargetLevel, 2),
+        createOwlOrderQuest(safeTargetLevel, 4),
       ];
-      sim.state.dailyQuests = createDailyQuests(targetLevel, sim.state.lastDailyResetKey);
-      sim.state.levelUpTrialCompletedLevel = targetLevel;
+      sim.state.dailyQuests = createDailyQuests(safeTargetLevel, sim.state.lastDailyResetKey);
+      sim.state.levelUpTrialCompletedLevel = safeTargetLevel;
       sim.state.puzzleLevelWinsProgress = 0;
-      sim.state.featuredStarClaimedLevel = targetLevel;
+      sim.state.farmChestXp = 0;
+      sim.state.featuredStarClaimedLevel = safeTargetLevel;
       sim.state.phoenixTalismans = MAX_PHOENIX_TALISMANS;
       sim.state.quizTalismanProgress = 0;
       sim.state.puzzleArcade = {
@@ -377,7 +382,7 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
         { id: 'hp_seaside_harbor_pier', gx: 38, gy: 75, stars: 5, gold: 1580 },
         { id: 'hp_beach_tiki_smoothie_bar', gx: 26, gy: 73, stars: 5, gold: 1820 },
         { id: 'hp_cornish_lighthouse', gx: 67, gy: 73, stars: 5, gold: 2600 },
-        ...(targetLevel >= 150
+        ...(safeTargetLevel >= 150
           ? [
               { id: 'hp_ollivanders_wand_shop', gx: 29, gy: 14, stars: 5, gold: 1400 },
               { id: 'hp_weasleys_wizard_wheezes', gx: 33, gy: 14, stars: 5, gold: 1650 },
@@ -401,7 +406,7 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
       };
 
       sim.state.supply = {
-        ...createInitialSupplyState(targetLevel),
+        ...createInitialSupplyState(safeTargetLevel),
         ingredients: {
           mandrake_leaf: 18,
           sweet_pumpkin: 16,
@@ -547,7 +552,7 @@ export function lifecycleToggleHeadmasterPreview(sim: ParkSimulation, targetLeve
       sim.economyBaseline = captureEconomyBaseline(sim.state);
 
       sim.onToast?.(
-        `🌾 Đã bật Chế độ Xem Thử Đại Điền Trang Hang Sóc & Thung Lũng Hogsmeade (Cấp ${targetLevel})!`,
+        `🌾 Đã bật Chế độ Xem Thử Đại Điền Trang Hang Sóc & Thung Lũng Hogsmeade (Cấp ${safeTargetLevel.toLocaleString('vi-VN')})!`,
         '🌻'
       );
     } else if (sim.backupMainStateJson) {

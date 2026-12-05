@@ -684,6 +684,11 @@ body:has(.hud-shell-root) .legal-trigger-btn {
   text-shadow: 0 1.5px 2px var(--ts-ink-contour);
 }
 
+.hg-level-num[data-compact='1'] {
+  font-size: var(--hs-text-11);
+  letter-spacing: -0.02em;
+}
+
 .hg-supplies-pill {
   display: inline-flex;
   flex-direction: row;

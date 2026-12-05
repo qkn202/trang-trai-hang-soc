@@ -15,10 +15,11 @@ import {
   PASTURE_ANIMALS,
   SICKLE_PURCHASE_PRICE_MULTIPLIER,
 } from '../../data/catalog';
-import { getItemPuzzleStarCost } from '../../data/match3Levels';
+import { getItemPuzzleStarCost, getMatch3LevelDef } from '../../data/match3Levels';
 import { GRID_SIZE, ZONES } from '../../data/zones';
 import {
   getLevelTrialRequirement,
+  getRoadmapMilestoneLevels,
   getWinsRequiredForNextLevel,
   LEVELS,
   MAX_LEVEL,
@@ -39,10 +40,25 @@ import {
   syncNeighborSocialDailyReset,
 } from '../neighborSocial';
 import {
+  FARM_HARVEST_CHEST_XP,
+  getFarmHarvestChestXp,
   ParkSimulation,
 } from '../simulation';
 import { YULE_EVENT_DAYS, YULE_SCHEDULE, yuleAssetPrice, yuleDayIndex } from '../yuleEvent';
-import { createCanonFarmOwlOrder } from '../simulationData';
+import { createCanonFarmOwlOrder, migrateLoadedState } from '../simulationData';
+import { CreatureOnetEngine } from '../onetEngine';
+import { MinesweeperEngine } from '../minesweeperEngine';
+import { SudokuPuzzleEngine } from '../sudokuEngine';
+import { FishShooterEngine } from '../fishShooterEngine';
+import { MasterJigsawEngine } from '../jigsawEngine';
+import { CaroGameEngine } from '../caroEngine';
+import { JigsawPuzzleEngine, RunicBlockPuzzleEngine, TileMatchZenEngine } from '../blocksEngine';
+import { WizardChessEngine } from '../chessEngine';
+import {
+  createInitialLanguageQuizState,
+  generateNextQuizChallenge,
+  recordQuizAttempt,
+} from '../languageQuizEngine';
 
 const SAVE_KEY = 'burrow_hogsmeade_777_v3';
 
@@ -86,37 +102,63 @@ describe('ParkSimulation & Progression Tests', () => {
   });
 
   describe('(a) Thăng cấp, Môn Đề Cử & XP Curve (levels.ts)', () => {
-    it('TOTAL_WINS_FOR_MAX_LEVEL giữ nguyên 3.435 màn từ Lv 1 -> 100 và lũy kế 46.869 tới Lv 7.777', () => {
+    it('TOTAL_WINS_FOR_MAX_LEVEL tăng đơn điệu từ Lv 1 -> 100 (4.347) và lũy kế 257.934.689 tới Lv 777.777', () => {
       let sumTo100 = 0;
       for (let lv = 1; lv < 100; lv++) {
         sumTo100 += getWinsRequiredForNextLevel(lv);
       }
-      expect(sumTo100).toBe(3435);
+      expect(sumTo100).toBe(4347);
 
       let sumAll = 0;
+      let winsViolations = 0;
+      let chestViolations = 0;
+      let totalViolations = 0;
       for (let lv = 1; lv < MAX_LEVEL; lv++) {
-        sumAll += getWinsRequiredForNextLevel(lv);
+        const wCur = getWinsRequiredForNextLevel(lv);
+        const wNext = getWinsRequiredForNextLevel(lv + 1);
+        const cCur = getFarmHarvestChestXp(lv);
+        const cNext = getFarmHarvestChestXp(lv + 1);
+        sumAll += wCur;
+        if (wNext < wCur) winsViolations++;
+        if (cNext <= cCur) chestViolations++;
+        if (wNext * cNext <= wCur * cCur) totalViolations++;
       }
-      expect(MAX_LEVEL).toBe(7777);
+      expect(winsViolations).toBe(0);
+      expect(chestViolations).toBe(0);
+      expect(totalViolations).toBe(0);
+      expect(MAX_LEVEL).toBe(777_777);
       expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(sumAll);
-      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(46869);
+      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(257_934_689);
     });
 
-    it('getWinsRequiredForNextLevel phản ánh đúng các mốc độ khó bậc thang', () => {
-      expect(getWinsRequiredForNextLevel(1)).toBe(1);
-      expect(getWinsRequiredForNextLevel(3)).toBe(1);
-      expect(getWinsRequiredForNextLevel(4)).toBe(3);
-      expect(getWinsRequiredForNextLevel(7)).toBe(3);
-      expect(getWinsRequiredForNextLevel(8)).toBe(8);
-      expect(getWinsRequiredForNextLevel(15)).toBe(8);
-      expect(getWinsRequiredForNextLevel(16)).toBe(18);
-      expect(getWinsRequiredForNextLevel(30)).toBe(18);
-      expect(getWinsRequiredForNextLevel(31)).toBe(32);
-      expect(getWinsRequiredForNextLevel(50)).toBe(32);
-      expect(getWinsRequiredForNextLevel(51)).toBe(46);
-      expect(getWinsRequiredForNextLevel(75)).toBe(46);
-      expect(getWinsRequiredForNextLevel(76)).toBe(54);
-      expect(getWinsRequiredForNextLevel(100)).toBe(54);
+    it('getWinsRequiredForNextLevel phản ánh đúng các mốc độ khó bậc thang tăng dần tới Lv 777.777', () => {
+      expect(getWinsRequiredForNextLevel(1)).toBe(2);
+      expect(getWinsRequiredForNextLevel(2)).toBe(3);
+      expect(getWinsRequiredForNextLevel(3)).toBe(4);
+      expect(getWinsRequiredForNextLevel(4)).toBe(6);
+      expect(getWinsRequiredForNextLevel(7)).toBe(6);
+      expect(getWinsRequiredForNextLevel(8)).toBe(12);
+      expect(getWinsRequiredForNextLevel(15)).toBe(12);
+      expect(getWinsRequiredForNextLevel(16)).toBe(22);
+      expect(getWinsRequiredForNextLevel(30)).toBe(22);
+      expect(getWinsRequiredForNextLevel(31)).toBe(38);
+      expect(getWinsRequiredForNextLevel(50)).toBe(38);
+      expect(getWinsRequiredForNextLevel(51)).toBe(56);
+      expect(getWinsRequiredForNextLevel(75)).toBe(56);
+      expect(getWinsRequiredForNextLevel(76)).toBe(72);
+      expect(getWinsRequiredForNextLevel(100)).toBe(72);
+      expect(getWinsRequiredForNextLevel(101)).toBe(85);
+      expect(getWinsRequiredForNextLevel(250)).toBe(85);
+      expect(getWinsRequiredForNextLevel(251)).toBe(100);
+      expect(getWinsRequiredForNextLevel(501)).toBe(120);
+      expect(getWinsRequiredForNextLevel(1001)).toBe(145);
+      expect(getWinsRequiredForNextLevel(2777)).toBe(175);
+      expect(getWinsRequiredForNextLevel(7776)).toBe(175);
+      expect(getWinsRequiredForNextLevel(7777)).toBe(210);
+      expect(getWinsRequiredForNextLevel(27_777)).toBe(250);
+      expect(getWinsRequiredForNextLevel(77_777)).toBe(300);
+      expect(getWinsRequiredForNextLevel(277_777)).toBe(360);
+      expect(getWinsRequiredForNextLevel(777_776)).toBe(360);
     });
 
     it('getLevelTrialRequirement xoay tua 6 môn giải đố mượt mà', () => {
@@ -151,19 +193,24 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(t6.shortVi).toBe('Tranh Ghép Phép Thuật');
     });
 
-    it('LEVELS có đủ 7.777 cấp độ với XP curve tăng đơn điệu sau cấp 1', () => {
-      expect(LEVELS.length).toBe(7777);
+    it('LEVELS có đủ 777.777 cấp độ (lazy O(1)) với XP curve tăng đơn điệu sau cấp 1', () => {
+      expect(LEVELS.length).toBe(777_777);
       expect(LEVELS[0].level).toBe(1);
       expect(LEVELS[0].xpRequired).toBe(0);
       expect(LEVELS[99].level).toBe(100);
       expect(LEVELS[7776].level).toBe(7777);
+      expect(LEVELS[777_776].level).toBe(777_777);
+      expect(LEVELS[777_776].trialRequirement).toBeUndefined();
 
-      for (let i = 1; i < LEVELS.length - 1; i++) {
+      for (let i = 1; i < 1000; i++) {
         expect(LEVELS[i + 1].xpRequired).toBeGreaterThan(LEVELS[i].xpRequired);
+      }
+      for (const lv of [1000, 7776, 27_776, 77_776, 277_776, 777_775]) {
+        expect(LEVELS[lv + 1].xpRequired).toBeGreaterThan(LEVELS[lv].xpRequired);
       }
     });
 
-    it('Thăng cấp trong ParkSimulation qua phần thưởng giải đố', () => {
+    it('Thăng cấp trong ParkSimulation qua phần thưởng giải đố (không ăn kép tiến độ từ XP thưởng màn)', () => {
       const audio = createMockAudio();
       const sim = new ParkSimulation(audio);
       const onLevelUpSpy = vi.fn();
@@ -172,45 +219,233 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(sim.state.level).toBe(1);
       const goldBefore = sim.state.galleons;
 
-      // Cấp 1 cần 1 trận thắng để lên cấp 2 (môn đề cử cấp 1 là match3)
+      // Cấp 1 cần 2 trận thắng để lên cấp 2 (môn đề cử cấp 1 là match3)
       const trial = sim.getRequiredLevelTrial();
       expect(trial).not.toBeNull();
 
-      // Giả lập vượt 1 màn giải đố đúng môn đề cử
-      const rewardResult = sim.completePuzzleArcadeVictory('caro', {
+      // Thắng màn 1 với reward.xp truyền vào phóng đại (800): bị chặn trần micro-XP <= 10 và chỉ cộng ĐÚNG +1 tiến độ
+      const firstWin = sim.completePuzzleArcadeVictory('caro', {
+        stars: 3,
+        sand: 1,
+        gold: 45,
+        xp: 800,
+      });
+      expect(firstWin.xpEarned).toBeLessThanOrEqual(10);
+      expect(firstWin.newMasterLevel).toBe(1);
+      expect(sim.state.level).toBe(1);
+      expect(sim.state.puzzleLevelWinsProgress).toBe(1);
+
+      // Kiểm chứng addXp(..., { countTowardLevel: false }): vẫn mở rương quà (+Sickle, +Cát) nhưng không cộng tiến độ cấp
+      const sandBeforeChest = sim.state.timeSand;
+      const goldBeforeChest = sim.state.galleons;
+      sim.addXp(FARM_HARVEST_CHEST_XP * 4, { countTowardLevel: false });
+      expect(sim.state.timeSand).toBe(sandBeforeChest + 4);
+      expect(sim.state.galleons).toBe(goldBeforeChest + 18 * 4);
+      expect(sim.state.level).toBe(1);
+      expect(sim.state.puzzleLevelWinsProgress).toBe(1);
+
+      // Thắng màn 2 -> đủ 2/2 tiến độ, thăng lên cấp 2
+      const secondWin = sim.completePuzzleArcadeVictory('caro', {
         stars: 3,
         sand: 1,
         gold: 45,
         xp: 30,
       });
-
-      expect(rewardResult.newMasterLevel).toBe(2);
+      expect(secondWin.newMasterLevel).toBe(2);
       expect(sim.state.level).toBe(2);
+      expect(sim.state.puzzleLevelWinsProgress).toBe(0);
       expect(onLevelUpSpy).toHaveBeenCalledWith(2);
       expect(sim.state.galleons).toBeGreaterThan(goldBefore);
+
+      // Match-3 cũng không ăn kép: thắng 1 màn ở Lv.2 (cần 3 tiến độ) chỉ cộng +1 tiến độ dù nhận thêm XP
+      const m3Before = sim.state.puzzleLevelWinsProgress ?? 0;
+      sim.completeMatch3LevelVictory(12);
+      expect(sim.state.level).toBe(2);
+      expect(sim.state.puzzleLevelWinsProgress).toBe(m3Before + 1);
     });
 
-    it('addXp tích lũy vào Rương Mùa Gặt (mỗi 200 XP thưởng vàng + cát + cộng tiến độ lên cấp)', () => {
+    it('addXp tích lũy vào Rương Mùa Gặt theo mốc XP tăng dần theo cấp và migrate save cũ an toàn', () => {
       const audio = createMockAudio();
       const sim = new ParkSimulation(audio);
-      sim.state.level = 5; // Lv.5 cần 3 điểm để lên cấp -> 1 rương Farm XP cộng +1 tiến độ (không nhảy cấp ngay)
+      sim.state.level = 5; // Lv.5 cần 6 tiến độ để lên cấp và mốc XP cao hơn Lv.1
       sim.state.puzzleLevelWinsProgress = 0;
       sim.state.xp = 0;
+      sim.state.farmChestXp = 0;
+      const lv5ChestXp = getFarmHarvestChestXp(5);
+      expect(getFarmHarvestChestXp(1)).toBe(FARM_HARVEST_CHEST_XP);
+      expect(lv5ChestXp).toBeGreaterThan(FARM_HARVEST_CHEST_XP);
+      expect(getFarmHarvestChestXp(30)).toBeGreaterThan(lv5ChestXp);
+      expect(getFarmHarvestChestXp(100)).toBeGreaterThan(getFarmHarvestChestXp(30));
+
       const initialGold = sim.state.galleons;
       const initialSand = sim.state.timeSand;
 
-      // Cộng 199 XP: chưa chạm mốc 200
-      sim.addXp(199);
-      expect(sim.state.xp).toBe(199);
+      // Cộng lv5ChestXp - 1 XP: chưa chạm mốc mở rương
+      sim.addXp(lv5ChestXp - 1);
+      expect(sim.state.xp).toBe(lv5ChestXp - 1);
+      expect(sim.state.farmChestXp).toBe(lv5ChestXp - 1);
       expect(sim.state.galleons).toBe(initialGold);
       expect(sim.state.puzzleLevelWinsProgress).toBe(0);
 
-      // Cộng thêm 2 XP -> 201 XP: chạm mốc 200, thưởng 1 rương (+18 Sickle + 1 Cát + 1 tiến độ cấp)
+      // Cộng thêm 2 XP -> chạm mốc mở 1 rương (+18 Sickle + 1 Cát + 1 tiến độ cấp, dư 1 XP sang rương sau)
       sim.addXp(2);
-      expect(sim.state.xp).toBe(201);
+      expect(sim.state.xp).toBe(lv5ChestXp + 1);
+      expect(sim.state.farmChestXp).toBe(1);
       expect(sim.state.galleons).toBe(initialGold + 18);
       expect(sim.state.timeSand).toBe(initialSand + 1);
       expect(sim.state.puzzleLevelWinsProgress).toBe(1);
+
+      // Nhảy qua ngưỡng lên cấp trong 1 lần addXp sẽ tự áp dụng mốc XP cao hơn của cấp mới cho phần XP dư
+      sim.state.level = 1;
+      sim.state.xp = 0;
+      sim.state.farmChestXp = 0;
+      sim.state.puzzleLevelWinsProgress = 0;
+      sim.addXp(getFarmHarvestChestXp(1) * 2 + getFarmHarvestChestXp(2) - 10);
+      expect(sim.state.level).toBe(2);
+      expect(sim.state.puzzleLevelWinsProgress).toBe(0);
+      expect(sim.state.farmChestXp).toBe(getFarmHarvestChestXp(2) - 10);
+
+      // Save cũ chưa có farmChestXp vẫn giữ nguyên level và khởi tạo farmChestXp nằm gọn trong [0, cap-1]
+      const legacySave = {
+        ...sim.state,
+        level: 30,
+        xp: 50000,
+        puzzleLevelWinsProgress: 5,
+        farmChestXp: undefined,
+        farmHarvestChestsTotal: undefined,
+      };
+      const migrated = migrateLoadedState(legacySave);
+      expect(migrated.level).toBe(30);
+      expect(migrated.puzzleLevelWinsProgress).toBe(5);
+      expect(migrated.farmChestXp).toBe(50000 % getFarmHarvestChestXp(30));
+      expect(migrated.farmChestXp).toBeLessThan(getFarmHarvestChestXp(30));
+    });
+
+    it('toàn bộ mini-game (kể cả legacy, replay, quiz và giải cứu hàng xóm) chỉ thưởng rất ít XP', () => {
+      // NaN safety cho getMatch3LevelDef
+      const m3Nan = getMatch3LevelDef(Number.NaN);
+      expect(m3Nan.xpReward).toBeGreaterThanOrEqual(4);
+      expect(m3Nan.xpReward).toBeLessThanOrEqual(10);
+
+      for (const stage of [1, 25, 100, 777, 7777]) {
+        const m3 = getMatch3LevelDef(stage);
+        expect(m3.xpReward).toBeGreaterThanOrEqual(4);
+        expect(m3.xpReward).toBeLessThanOrEqual(10);
+
+        const onet = new CreatureOnetEngine(stage);
+        expect(onet.reward.xp).toBeGreaterThanOrEqual(4);
+        expect(onet.reward.xp).toBeLessThanOrEqual(10);
+
+        const mines = new MinesweeperEngine(stage);
+        expect(mines.reward.xp).toBeGreaterThanOrEqual(4);
+        expect(mines.reward.xp).toBeLessThanOrEqual(10);
+
+        const sudoku = new SudokuPuzzleEngine(stage);
+        expect(sudoku.reward.xp).toBeGreaterThanOrEqual(4);
+        expect(sudoku.reward.xp).toBeLessThanOrEqual(10);
+
+        const fish = new FishShooterEngine(stage);
+        expect(fish.reward.xp).toBeGreaterThanOrEqual(4);
+        expect(fish.reward.xp).toBeLessThanOrEqual(10);
+
+        const jigsaw = new MasterJigsawEngine(stage);
+        expect(jigsaw.reward.xp).toBeGreaterThanOrEqual(4);
+        expect(jigsaw.reward.xp).toBeLessThanOrEqual(10);
+      }
+
+      // Các engine legacy cũng bị khóa <= 10 XP
+      expect(new CaroGameEngine(100).reward.xp).toBeLessThanOrEqual(10);
+      expect(new RunicBlockPuzzleEngine(100).reward.xp).toBeLessThanOrEqual(10);
+      expect(new JigsawPuzzleEngine(20).reward.xp).toBeLessThanOrEqual(10);
+      expect(new TileMatchZenEngine(20).reward.xp).toBeLessThanOrEqual(10);
+      expect(new WizardChessEngine(100).reward.xp).toBeLessThanOrEqual(10);
+
+      // Replay Match-3 & Puzzle Arcade chỉ nhận 1..4 XP (và NaN-safe)
+      const sim = new ParkSimulation(createMockAudio());
+      sim.state.match3.maxClearedLevel = 10;
+      sim.state.match3.currentLevel = 1;
+      const m3Replay = sim.completeMatch3LevelVictory(4);
+      expect(m3Replay.xpEarned).toBeGreaterThanOrEqual(1);
+      expect(m3Replay.xpEarned).toBeLessThanOrEqual(4);
+
+      sim.state.puzzleArcade.sudokuCleared = 10;
+      sim.state.puzzleArcade.sudokuStage = 1;
+      const paReplay = sim.completePuzzleArcadeVictory('sudoku', {
+        stars: 2,
+        sand: 1,
+        gold: 90,
+        xp: Number.NaN,
+      });
+      expect(paReplay.xpEarned).toBeGreaterThanOrEqual(1);
+      expect(paReplay.xpEarned).toBeLessThanOrEqual(4);
+
+      // Bonus Arcade chỉ nhận 3..8 XP
+      const bonusWin = sim.completeBonusArcadeVictory('bubble_shooter', {
+        stage: 20,
+        score: 9999,
+        combo: 12,
+        isBoss: true,
+        runId: 'micro_xp_check_1',
+      });
+      expect(bonusWin.xpEarned).toBeGreaterThanOrEqual(3);
+      expect(bonusWin.xpEarned).toBeLessThanOrEqual(8);
+
+      // Học Viện Thần Chú Đa Ngữ chỉ nhận 3..5 XP/câu đúng
+      const qState = createInitialLanguageQuizState();
+      const ch = generateNextQuizChallenge(qState, 50);
+      const qRes = recordQuizAttempt(qState, ch, true, true);
+      expect(qRes.xpAwarded).toBeGreaterThanOrEqual(3);
+      expect(qRes.xpAwarded).toBeLessThanOrEqual(5);
+
+      // Giải cứu mini-game cho hàng xóm & nhận giải cứu SOS chỉ thưởng micro-XP (<= 10)
+      const addedNb = sim.addVerifiedRealFriend({
+        userId: 'real_micro_xp_01',
+        friendCode: 'HS-MXP-01',
+        name: 'Minh Khôi',
+        parkName: 'Thung Lũng Minh Khôi',
+        level: 25,
+        house: 'Ravenclaw',
+      });
+      expect(addedNb.ok).toBe(true);
+      const social = sim.ensureNeighborSocial();
+      const nb = addedNb.neighbor!;
+      if (!nb.minigameSos) {
+        nb.minigameSos = {
+          kind: 'sudoku',
+          stage: 12,
+          noteVi: 'Giúp mình qua màn Số Học!',
+          rescuedToday: false,
+        };
+      }
+      const progBeforeRescue = sim.state.puzzleLevelWinsProgress ?? 0;
+      const rescue = sim.completeNeighborMinigameRescue({
+        neighborId: nb.id,
+        neighborName: nb.name,
+        neighborEmoji: nb.avatarEmoji,
+        kind: nb.minigameSos.kind,
+        stage: nb.minigameSos.stage,
+      });
+      expect(rescue.ok).toBe(true);
+      expect(rescue.xpEarned).toBeGreaterThanOrEqual(1);
+      expect(rescue.xpEarned).toBeLessThanOrEqual(10);
+      expect(sim.state.puzzleLevelWinsProgress ?? 0).toBe(progBeforeRescue);
+
+      // SOS fallback already-cleared chỉ cộng <= 4 XP
+      const xpBeforeSos = sim.state.xp;
+      social.playerMinigameSos = {
+        id: 'sos_micro_xp_fallback',
+        kind: 'sudoku',
+        stage: 999, // khác currentStage để vào nhánh fallback
+        requestedAt: Date.now() - 120_000,
+        rescuedAt: Date.now() - 10_000,
+        rescuerId: nb.id,
+        rescuerName: nb.name,
+        rescuerEmoji: nb.avatarEmoji,
+        claimed: false,
+      };
+      const sosClaim = sim.claimPlayerMinigameSosRescue();
+      expect(sosClaim.ok).toBe(true);
+      expect(sim.state.xp - xpBeforeSos).toBeLessThanOrEqual(4);
     });
   });
 
@@ -1193,7 +1428,7 @@ describe('ParkSimulation & Progression Tests', () => {
         expect(getCatalogCardImageSrc(item)).toBeTruthy();
       }
 
-      for (const lv of LEVELS) {
+      for (const lv of getRoadmapMilestoneLevels(1, 'all')) {
         for (const itemId of lv.unlockedItemIds) {
           expect(getCatalogItem(itemId)?.category).not.toBe('terrain');
         }

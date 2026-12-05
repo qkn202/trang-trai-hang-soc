@@ -14,7 +14,7 @@ import {
 import { LEVELS } from '../../data/levels';
 import { ZONES } from '../../data/zones';
 import { MagicalAudio } from '../../engine/audio';
-import { ParkSimulation } from '../simulation';
+import { getFarmHarvestChestXp, ParkSimulation } from '../simulation';
 
 function createMockAudio(): MagicalAudio {
   return {
@@ -99,26 +99,36 @@ describe('Bước A — Relaxed Cozy Pacing (5m -> 15m -> 1h -> 4h), Positive Se
     expect(placed.constructEndsAt).toBeLessThan(beforeEnd);
   });
 
-  it('allows Farm Harvest Chests (200 XP) to advance level progress (Dual-Track Progression)', () => {
+  it('allows level-scaled Farm Harvest Chests to advance level progress (Dual-Track Progression)', () => {
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 1;
     sim.state.xp = 0;
+    sim.state.farmChestXp = 0;
     sim.state.puzzleLevelWinsProgress = 0;
 
-    // Lv.1 needs 1 win -> 1 Farm Harvest Chest levels player smoothly from Lv.1 -> Lv.2
-    sim.addXp(200);
+    // Lv.1 needs 2 progress points -> 1 chest (200 XP) reaches 1/2, 2nd chest levels to Lv.2
+    const lv1Chest = getFarmHarvestChestXp(1);
+    sim.addXp(lv1Chest);
+    expect(sim.state.level).toBe(1);
+    expect(sim.state.puzzleLevelWinsProgress).toBe(1);
+
+    sim.addXp(lv1Chest);
     expect(sim.state.level).toBe(2);
     expect(sim.state.puzzleLevelWinsProgress).toBe(0);
 
-    // At Lv.8 (requires 8 wins), Farm Chests advance 100% of the level-up bar (no 50% minigame wall!)
+    // At Lv.8 (requires 12 progress points, scaled chest XP), Farm Chests advance 100% of the level-up bar (no 50% minigame wall!)
     sim.state.level = 8;
+    sim.state.xp = 0;
+    sim.state.farmChestXp = 0;
     sim.state.puzzleLevelWinsProgress = 0;
-    sim.addXp(200 * 6);
+    const lv8Chest = getFarmHarvestChestXp(8);
+    expect(lv8Chest).toBeGreaterThan(lv1Chest);
+    sim.addXp(lv8Chest * 10);
     expect(sim.state.level).toBe(8);
-    expect(sim.state.puzzleLevelWinsProgress).toBe(6);
+    expect(sim.state.puzzleLevelWinsProgress).toBe(10);
 
     // 2 more Farm Harvest Chests complete Lv.8 -> Lv.9 purely through gardening
-    sim.addXp(200 * 2);
+    sim.addXp(lv8Chest * 2);
     expect(sim.state.level).toBe(9);
     expect(sim.state.puzzleLevelWinsProgress).toBe(0);
 

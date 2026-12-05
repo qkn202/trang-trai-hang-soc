@@ -577,7 +577,8 @@ function seededRand(seed: number): () => number {
 }
 
 export function getMatch3LevelDef(rawLevel: number): Match3LevelDef {
-  const level = Math.max(1, Math.min(MAX_MATCH3_STAGE, Math.floor(rawLevel)));
+  const safeRaw = Number.isFinite(rawLevel) ? rawLevel : 1;
+  const level = Math.max(1, Math.min(MAX_MATCH3_STAGE, Math.floor(safeRaw)));
   const totalChapter = Math.floor((level - 1) / 10); // 0..777 across 7,777 stages
   const chapterIndex = totalChapter % 10;
   const actIndex = Math.min(ROMAN_ACTS.length - 1, Math.floor(totalChapter / 65));
@@ -1023,7 +1024,12 @@ export function getMatch3LevelDef(rawLevel: number): Match3LevelDef {
     activeColors,
     starReward,
     goldReward: Math.round((45 + effectiveStageCap * 4.5) * Math.min(3, starReward) * 0.72),
-    xpReward: Math.round((30 + effectiveStageCap * 3) * Math.min(3, starReward) * 0.75),
+    xpReward: Math.min(
+      10,
+      4 +
+        Math.min(3, Math.floor(effectiveStageCap / 80)) +
+        (difficulty === 'boss' ? 3 : difficulty === 'hard' ? 1 : 0)
+    ),
     bonusSandReward: isGrandFinale ? 5 : difficulty === 'boss' ? 2 : difficulty === 'hard' ? 1 : 0,
     bonusBoosterReward:
       difficulty !== 'normal' ? boosterCycle[level % boosterCycle.length] : undefined,

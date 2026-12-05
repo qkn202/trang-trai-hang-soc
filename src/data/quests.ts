@@ -2627,13 +2627,15 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
 ];
 
 /**
- * Giữ nguyên 100% tỷ lệ Cấp 1–100, đồng thời nén căn bậc hai êm ái ở Cấp 101–7.777
+ * Giữ nguyên 100% tỷ lệ Cấp 1–100, nén căn bậc hai êm ái ở Cấp 101–7.777 và nén logarit từ 7.778–777.777
  * để nhiệm vụ Vườn / Đơn Cú / Hàng Ngày luôn vừa sức và có thưởng cân đối.
  */
 export function effectiveQuestScaleLevel(level: number): number {
   const safe = Math.max(1, Math.floor(level || 1));
   if (safe <= 100) return safe;
-  return 100 + Math.round(Math.sqrt(safe - 100) * 3.2);
+  if (safe <= 7777) return 100 + Math.round(Math.sqrt(safe - 100) * 3.2);
+  const base7777 = 100 + Math.round(Math.sqrt(7777 - 100) * 3.2);
+  return base7777 + Math.round(Math.log10(1 + (safe - 7777) / 1000) * 95);
 }
 
 export function createGardenQuest(

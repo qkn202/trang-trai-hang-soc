@@ -260,7 +260,7 @@ export {
   starIncomeMultiplier,
   VALLEY_VILLAGER_PROFILES,
 } from './simulationData';
-export { FARM_HARVEST_CHEST_XP } from './simulationData';
+export { FARM_HARVEST_CHEST_XP, getFarmHarvestChestXp } from './simulationData';
 export type { ValleyVillagerProfile } from './simulationData';
 
 import {
@@ -482,6 +482,7 @@ import {
   questsGrantBuildingIngredientDrop,
   questsHarvestBuildingBubble,
   questsAddXp,
+  type AddXpOptions,
   questsGetActiveStoryQuest,
   questsComputeObjectiveSnapshot,
   questsRecordQuestProgress,
@@ -1095,7 +1096,7 @@ export class ParkSimulation {
 
   /**
    * Vòng lặp Tháp Giải Đố 6×7.777 Màn (200+ giờ):
-   * Thắng màn mới (1..7.777) của bất kỳ môn giải đố nào sẽ tích lũy tiến trình Cấp Giải Đố Tổng (3.435 trận -> Cấp 100),
+   * Thắng màn mới (1..7.777) của bất kỳ môn giải đố nào sẽ tích lũy tiến trình Cấp Điền Trang (4.347 trận -> Cấp 100),
    * mở khóa bản vẽ công trình, cây trồng & vùng đất mới!
    * Nếu chơi lại Màn 7777 đã phá đảo (countWinProgress = false), chỉ cộng thống kê & nhiệm vụ, không cày vô hạn Cấp.
    */
@@ -1116,13 +1117,14 @@ export class ParkSimulation {
   public tryAdvancePendingLevels(_silentGateToast = false): boolean { return trialsTryAdvancePendingLevels(this, _silentGateToast); }
 
   /**
-   * XP Điền Trang (từ thu hoạch nông sản, làm bánh, Đơn Hàng Cú, Quiz ngôn ngữ) tích lũy vào
-   * Rương Mùa Gặt Điền Trang (mỗi 200 XP tặng ngay +65 🪙 Sickle + 1 ⏳ Cát Thời Gian + định kỳ Bùa Trợ Lực),
-   * hoàn toàn không thay thế Cấp Giải Đố Tổng để giữ đúng vòng lặp cày Mini-game mở khóa Nhà!
+   * XP Điền Trang (từ thu hoạch nông sản, làm bánh, Đơn Hàng Cú, nhiệm vụ, Quiz ngôn ngữ) tích lũy vào
+   * Rương Mùa Gặt Điền Trang với mốc XP tăng dần theo cấp (`getFarmHarvestChestXp(level)`).
+   * Mỗi Rương tặng +18 🪙 Sickle + 1 ⏳ Cát Thời Gian + định kỳ Bùa Trợ Lực, và cộng +1 tiến độ lên cấp
+   * khi `countTowardLevel !== false` (mini-game truyền `false` để không ăn kép với `trialsAdvanceMasterPuzzleLevel`).
    */
-  public addXp(amount: number): void {
+  public addXp(amount: number, options?: AddXpOptions): void {
     this.lastObservedProgressiveLevel = Math.max(1, Math.floor(this.state.level || 1));
-    questsAddXp(this, amount);
+    questsAddXp(this, amount, options);
     this.notifyProgressiveUnlocksIfLeveled();
   }
 

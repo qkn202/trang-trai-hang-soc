@@ -215,7 +215,7 @@ export class MinesweeperEngine {
       stars: getStageStarReward(this.stage),
       sand: this.stage === MAX_MINIGAME_STAGE && MAX_MINIGAME_STAGE > 777 ? 5 : isBoss ? 2 : 1,
       gold: Math.round(52 + tier.tierIndex * 14 + (isBoss ? 45 : 0)),
-      xp: Math.round(36 + tier.tierIndex * 10 + (isBoss ? 30 : 0)),
+      xp: Math.min(10, 4 + Math.min(3, Math.floor(tier.tierIndex / 2)) + (isBoss ? 3 : 0)),
     };
 
     this.grid = this.createEmptyGrid();

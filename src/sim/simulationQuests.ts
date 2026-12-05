@@ -73,6 +73,7 @@ import {
   createCanonFarmOwlOrder,
   createInitialHarvestFeastState,
   formatHarvestFeastRewardVi,
+  getFarmHarvestChestXp,
 } from './simulationData';
 import { farmGetOwlOrderSpotlightBonus } from './simulationFarm';
 import type { ParkSimulation } from './simulation';
@@ -238,32 +239,57 @@ export function questsHarvestBuildingBubble(sim: ParkSimulation, uid: string): b
     return true;
 }
 
-export function questsAddXp(sim: ParkSimulation, amount: number): void {
-    if (amount <= 0) return;
-    const prevTier = Math.floor(Math.max(0, sim.state.xp) / FARM_HARVEST_CHEST_XP);
-    sim.state.xp += amount;
-    const nextTier = Math.floor(Math.max(0, sim.state.xp) / FARM_HARVEST_CHEST_XP);
-    const chestsEarned = nextTier - prevTier;
-    if (chestsEarned > 0 && !sim.state.sandboxMode && !sim.isHeadmasterPreview) {
-      const bonusGold = chestsEarned * 18;
-      const bonusSand = chestsEarned;
-      sim.state.galleons += bonusGold;
-      sim.state.finance.harvestRevenue += bonusGold;
-      sim.state.timeSand += bonusSand;
-      let boosterGiftTag = '';
-      if (nextTier % 3 === 0 && sim.state.match3) {
+export interface AddXpOptions {
+  /** Có cộng +1 tiến độ lên cấp mỗi khi mở Rương Mùa Gặt XP không (mặc định true; đặt false cho mini-game đã cộng trực tiếp để tránh ăn kép). */
+  countTowardLevel?: boolean;
+}
+
+export function questsAddXp(sim: ParkSimulation, amount: number, options?: AddXpOptions): void {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const prevXp = Math.max(0, Number.isFinite(sim.state.xp) ? sim.state.xp : 0);
+    sim.state.xp = prevXp + amount;
+
+    if (sim.state.sandboxMode || sim.isHeadmasterPreview) {
+      const cap = getFarmHarvestChestXp(sim.state.level);
+      sim.state.farmChestXp = Math.max(0, Math.floor(sim.state.xp)) % cap;
+      return;
+    }
+
+    const baseChestXp =
+      typeof sim.state.farmChestXp === 'number' && Number.isFinite(sim.state.farmChestXp)
+        ? Math.max(0, Math.min(prevXp, sim.state.farmChestXp))
+        : prevXp % getFarmHarvestChestXp(sim.state.level);
+    let chestXp = baseChestXp + amount;
+    let totalChests =
+      typeof sim.state.farmHarvestChestsTotal === 'number' &&
+      Number.isFinite(sim.state.farmHarvestChestsTotal)
+        ? Math.max(0, Math.floor(sim.state.farmHarvestChestsTotal))
+        : Math.floor(prevXp / FARM_HARVEST_CHEST_XP);
+
+    const countTowardLevel = options?.countTowardLevel !== false;
+    let chestsEarned = 0;
+    let levelProgAdded = 0;
+    let leveledUp = false;
+    let boosterGiftTag = '';
+
+    while (true) {
+      const threshold = getFarmHarvestChestXp(sim.state.level);
+      if (chestXp < threshold) break;
+      chestXp -= threshold;
+      chestsEarned += 1;
+      totalChests += 1;
+
+      if (totalChests % 3 === 0 && sim.state.match3) {
         const cycle: Match3BoosterId[] = ['reparo_hammer', 'row_col_cannon', 'alohomora_shuffle'];
-        const pick = cycle[nextTier % cycle.length];
+        const pick = cycle[totalChests % cycle.length];
         sim.state.match3.boosters[pick] = (sim.state.match3.boosters[pick] ?? 0) + 1;
         const bMeta = MATCH3_BOOSTERS.find((b) => b.id === pick);
         if (bMeta) boosterGiftTag = ` +1 ${bMeta.emoji} ${bMeta.shortLabel}`;
       }
 
       // Dual-Track Progression (100% Pure-Gardening Path): mỗi Rương Mùa Gặt Nông Trại đóng góp +1 tiến độ lên cấp
-      // xuyên suốt tới Cấp 100 (mini-game vẫn lên cấp nhanh hơn, nhưng người chơi thuần làm vườn không bị chặn tường cấp độ).
-      let levelProgAdded = 0;
-      let leveledUp = false;
-      for (let i = 0; i < chestsEarned && sim.state.level < MAX_LEVEL; i++) {
+      // với ngưỡng XP tăng dần theo cấp độ (getFarmHarvestChestXp); mini-game truyền countTowardLevel=false để không ăn kép.
+      if (countTowardLevel && sim.state.level < MAX_LEVEL) {
         const reqWins = getWinsRequiredForNextLevel(sim.state.level);
         const curProg = Math.max(0, Math.round(sim.state.puzzleLevelWinsProgress ?? 0));
         const nextProg = curProg + 1;
@@ -281,6 +307,17 @@ export function questsAddXp(sim: ParkSimulation, amount: number): void {
           sim.state.puzzleLevelWinsProgress = nextProg;
         }
       }
+    }
+
+    sim.state.farmChestXp = chestXp;
+    sim.state.farmHarvestChestsTotal = totalChests;
+
+    if (chestsEarned > 0) {
+      const bonusGold = chestsEarned * 18;
+      const bonusSand = chestsEarned;
+      sim.state.galleons += bonusGold;
+      sim.state.finance.harvestRevenue += bonusGold;
+      sim.state.timeSand += bonusSand;
 
       sim.onRewardFly?.('galleons', bonusGold);
       sim.onRewardFly?.('sand', bonusSand);

@@ -647,7 +647,7 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
         20,
         Math.round((def.goldReward + Math.max(0, Math.round(bonusCoinsFromMoves))) * 0.5)
       );
-      xpEarned = Math.max(10, Math.round(def.xpReward * 0.5));
+      xpEarned = Math.max(1, Math.min(4, Math.round(def.xpReward * 0.35)));
     }
     m3.activeSession = null;
 
@@ -669,7 +669,7 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
     sim.state.timeSand += sandEarned;
 
     const lvRes = trialsAdvanceMasterPuzzleLevel(sim, 'match3', isFirstClear);
-    sim.addXp(xpEarned);
+    sim.addXp(xpEarned, { countTowardLevel: false });
     sim.addHarvestFeastPoints(isFirstClear ? (isBossStage ? 40 : 28) : 14);
     sim.recordQuestProgress('cast_spells', undefined, 3);
     if (!suppressCompetitive) {
@@ -1074,6 +1074,8 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     let goldEarned = 0;
     let xpEarned = 0;
 
+    const safeRewardXp = Number.isFinite(reward.xp) ? Math.max(0, Math.round(reward.xp)) : 0;
+
     if (isFirstClear) {
       const baseStars = Math.max(1, Math.round(reward.stars));
       let featuredBonusStars = 0;
@@ -1093,7 +1095,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
       goldEarned = Math.round(
         Math.max(0, reward.gold) * streakMult * sawtooth.bonusGoldMult * (featuredBonusApplied ? 1.35 : 1)
       );
-      xpEarned = Math.max(0, Math.round(reward.xp));
+      xpEarned = Math.min(10, safeRewardXp);
 
       m3.stars += starsEarned;
       m3.totalStarsEarned += starsEarned;
@@ -1104,7 +1106,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
         m3.totalStarsEarned += 1;
       }
       goldEarned = Math.max(18, Math.round(Math.max(0, reward.gold) * 0.5));
-      xpEarned = Math.max(10, Math.round(Math.max(0, reward.xp) * 0.5));
+      xpEarned = Math.max(1, Math.min(4, Math.round(safeRewardXp * 0.35)));
     }
 
     m3.winStreak = (m3.winStreak ?? 0) + 1;
@@ -1163,7 +1165,7 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
     }
 
     const lvRes = trialsAdvanceMasterPuzzleLevel(sim, mode, isFirstClear);
-    sim.addXp(xpEarned);
+    sim.addXp(xpEarned, { countTowardLevel: false });
     sim.addHarvestFeastPoints(isFirstClear ? (playedStage % 25 === 0 ? 40 : 28) : 14);
     sim.recordQuestProgress('cast_spells', undefined, 2);
     if (!suppressCompetitive) {

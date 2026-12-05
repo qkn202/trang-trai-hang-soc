@@ -213,7 +213,14 @@ export class WizardChessEngine {
           ? 2
           : 1,
       gold: Math.round(110 + effectiveCap * 4.6 + stars * 22),
-      xp: Math.round(70 + effectiveCap * 3.2 + stars * 15),
+      xp: Math.min(
+        10,
+        4 +
+          Math.min(3, Math.floor(effectiveCap / 80)) +
+          (Boolean(this.milestoneBoss) || this.subMode === 'match' || this.stage % 10 === 0 || isFinaleOr777
+            ? 3
+            : 0)
+      ),
       isMasterpiece:
         Boolean(this.milestoneBoss) ||
         this.subMode === 'match' ||

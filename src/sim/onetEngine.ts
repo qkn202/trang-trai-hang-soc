@@ -540,7 +540,12 @@ export class CreatureOnetEngine {
       stars,
       sand: isFinaleOr777 ? 5 : this.milestoneBoss || this.stage % 10 === 0 ? 2 : 1,
       gold: Math.round(85 + effectiveCap * 3.8 + stars * 18),
-      xp: Math.round(60 + effectiveCap * 2.8 + stars * 12),
+      xp: Math.min(
+        10,
+        4 +
+          Math.min(3, Math.floor(effectiveCap / 80)) +
+          (Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777 ? 3 : 0)
+      ),
       isMasterpiece: Boolean(this.milestoneBoss) || this.stage % 10 === 0 || isFinaleOr777,
     };
 

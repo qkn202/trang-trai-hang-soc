@@ -104,8 +104,8 @@ describe('All Minigames 777 → 7777 Stage Cap Upgrade & Legacy Progress Preserv
         expect(getMaxStageForDiscipline(gid)).toBe(expectedCap);
       }
 
-      expect(MAX_LEVEL).toBe(7777);
-      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(46_869);
+      expect(MAX_LEVEL).toBe(777_777);
+      expect(TOTAL_WINS_FOR_MAX_LEVEL).toBe(257_934_689);
     });
 
     it('preserves exact legacy 1,455-star economy across stages 1..777 and clean Ascension curve for 778..7777', () => {
@@ -552,7 +552,7 @@ describe('All Minigames 777 → 7777 Stage Cap Upgrade & Legacy Progress Preserv
       expect(jigLb.playerEntry.allTimeStageDisplayVi).toBe('👑 7777/7777');
     });
 
-    it('round-trips a maxed 7777/7777 save across all 6 disciplines and farm MAX_LEVEL = 7777 with leaderboard crowns', () => {
+    it('round-trips a maxed 7777/7777 save across all 6 disciplines and farm MAX_LEVEL = 777.777 with leaderboard crowns', () => {
       const seedSim = new ParkSimulation(new MagicalAudio());
       const raw = JSON.parse(seedSim.exportSaveJson()) as Record<string, unknown>;
       raw.level = MAX_LEVEL;
@@ -580,7 +580,7 @@ describe('All Minigames 777 → 7777 Stage Cap Upgrade & Legacy Progress Preserv
       mockLocalStorage.setItem(SAVE_KEY, JSON.stringify(raw));
 
       const maxedSim = new ParkSimulation(new MagicalAudio());
-      expect(maxedSim.state.level).toBe(7777);
+      expect(maxedSim.state.level).toBe(777_777);
       for (const gid of ALL_POP_GAMES) {
         const info = maxedSim.getDisciplineStageInfo(gid);
         expect(info.currentStage).toBe(7777);

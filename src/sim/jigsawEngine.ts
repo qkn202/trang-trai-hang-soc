@@ -511,7 +511,10 @@ export class MasterJigsawEngine {
               ? 1
               : 0,
       gold: 95 + Math.min(220, this.stage * 2) + pieceScaleBonus,
-      xp: 80 + Math.min(180, Math.round(this.stage * 1.6)) + Math.round(pieceScaleBonus * 0.7),
+      xp: Math.min(
+        10,
+        4 + Math.min(3, Math.floor(this.stage / 60)) + (isBoss || this.totalPieces >= 500 ? 3 : 0)
+      ),
       paintingId: this.artwork.paintingId,
       isMasterpiece: isBoss || this.totalPieces >= 500,
     };

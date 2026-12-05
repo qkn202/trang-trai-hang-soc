@@ -2394,7 +2394,7 @@ export function questsUiRenderRoadmapDialog(hud: GameHUD): void {
         { id: 'all', label: 'Tất cả mốc lớn' },
         { id: 'classic', label: 'Lv.1–100' },
         { id: 'prestige', label: 'Lv.101–1.000' },
-        { id: 'legend', label: 'Lv.1.001–7.777' },
+        { id: 'legend', label: 'Lv.1.001–777.777' },
       ];
       const eraBarHtml = `
         <div class="hs-tabs" role="tablist" aria-label="Lọc chặng cấp độ" style="margin-block-end:8px;">
@@ -2592,7 +2592,7 @@ export function questsUiRenderSettingsDialog(hud: GameHUD): void {
                   <span>Sandbox (Dev)</span>
                   <input id="swSandbox" type="checkbox" switch ${st.sandboxMode ? 'checked' : ''} />
                 </label>
-                <button id="btnPreview100" type="button" class="brass-btn" style="font-size:12px;">${hud.sim.isHeadmasterPreview ? 'Về Save' : 'Xem Lv.7.777'}</button>
+                <button id="btnPreview100" type="button" class="brass-btn" style="font-size:12px;">${hud.sim.isHeadmasterPreview ? 'Về Save' : 'Xem Lv.777.777'}</button>
                 <button id="btnTestFireworks" type="button" class="brass-btn" style="font-size:12px;">Pháo hoa</button>
                 <button id="btnTestEscape" type="button" class="brass-btn" style="font-size:12px;">Thả Niffler</button>
               </div>`
