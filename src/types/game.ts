@@ -1,6 +1,31 @@
 export type TerrainType = 'grass' | 'snow' | 'stone' | 'forest' | 'water' | 'volcanic' | 'sand' | 'sea';
 
-export type PathType = 'none' | 'cobble' | 'snow_brick' | 'queue_gold' | 'wood_pier';
+export type PathType =
+  | 'none'
+  | 'cobble'
+  | 'snow_brick'
+  | 'queue_gold'
+  | 'wood_pier'
+  | 'terracotta_brick'
+  | 'sakura_flagstone'
+  | 'moss_stepping'
+  | 'golden_yellow_brick'
+  | 'blue_slate'
+  | 'bamboo_boardwalk'
+  | 'marble_checker'
+  | 'sandstone_mosaic'
+  | 'autumn_leaf_trail'
+  | 'river_pebble'
+  | 'red_carpet_royal'
+  | 'hex_honeycomb'
+  | 'amethyst_rune'
+  | 'pastel_candy'
+  | 'basalt_ember'
+  | 'beach_shell_sand'
+  | 'lavender_cobble'
+  | 'timber_log_slices'
+  | 'crystal_ice_tile'
+  | 'emerald_garden_tile';
 
 export type HouseName = 'Gryffindor' | 'Slytherin' | 'Ravenclaw' | 'Hufflepuff';
 
@@ -1790,6 +1815,18 @@ export interface FarmScoreState {
   streakDays: number;
   /** Ngày lịch Việt Nam gần nhất có hoạt động nông trại (YYYY-MM-DD) */
   lastActiveDayKey?: string;
+  /** Ngày lịch Việt Nam của Quỹ Thương Vụ Ngày hiện tại (YYYY-MM-DD, lưu bền qua F5) */
+  dailyCommerceDayKey?: string;
+  /** Số XP Thương Vụ đã tích trong ngày VN hiện tại (0..FARM_DAILY_COMMERCE_XP_CAP) */
+  dailyCommerceXp?: number;
+  /** Tổng XP từ Trụ cột 1 — Nhiệm Vụ Derby trong tuần hiện tại (không chịu trần ngày) */
+  weeklyDerbyXp?: number;
+  /** Tổng XP từ Trụ cột 2 — Thương Vụ Xuất Hàng & hoạt động giá trị trong tuần hiện tại */
+  weeklyCommerceXp?: number;
+  /** Danh Vọng: tổng số chuyến Tàu Tốc Hành xuất bến sớm tích luỹ mọi thời đại */
+  earlyBoatDepartures?: number;
+  /** Danh Vọng: tổng số lượt giúp vườn hàng xóm tích luỹ mọi thời đại */
+  totalNeighborHelps?: number;
   /** Thời điểm cập nhật gần nhất (epoch ms) */
   updatedAt: number;
   /** Tối đa 6 bản ghi hành động cộng điểm gần nhất */

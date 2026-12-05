@@ -539,7 +539,177 @@ export const SPRITE_KEYS = [
   'ui_icon_seafood_lobster',
   'ui_icon_mineral_ore',
   'ui_icon_power_berry',
+  // Everyday Hang Sóc Farmstead Expansion: 3 Farmland Plot Styles (6) + 4 Fences/Gate + 6 Trees/Nature + 4 Farm Props (20 -> 498 Total!)
+  'crop_plot_stone_tilled',
+  'crop_plot_stone_sprouts',
+  'crop_plot_brick_tilled',
+  'crop_plot_brick_sprouts',
+  'crop_plot_herb_tilled',
+  'crop_plot_herb_sprouts',
+  'burrow_oak_picket_fence',
+  'burrow_boxwood_hedge_fence',
+  'burrow_cobble_wall_fence',
+  'burrow_flower_arch_gate',
+  'env_tree_sakura',
+  'env_tree_autumn_maple',
+  'env_tree_weeping_willow',
+  'env_tree_golden_birch',
+  'env_tree_lemon_citrus',
+  'env_bush_lavender_stone',
+  'prop_wooden_well',
+  'prop_scarecrow_pumpkin',
+  'prop_stone_bench_lantern',
+  'prop_hay_cart_decor',
+  // Mega Expansion Phase 1 (75 Items / 70 New World Sprites): 20 Fences + 20 Trees + 30 Farmland Plot Sprites (70 -> 568 Total!)
+  // 20 Fences (1x1 drag-paintable)
+  'fence_white_picket',
+  'fence_bamboo_zen',
+  'fence_wrought_iron_victorian',
+  'fence_split_rail_ranch',
+  'fence_red_brick_pillar',
+  'fence_rose_trellis',
+  'fence_wisteria_vine',
+  'fence_mushroom_log',
+  'fence_driftwood_rope',
+  'fence_cactus_adobe',
+  'fence_crystal_rune',
+  'fence_candy_wafer',
+  'fence_slate_dry_stone',
+  'fence_pumpkin_hay',
+  'fence_sunflower_wattle',
+  'fence_brass_steampunk',
+  'fence_nordic_timber',
+  'fence_pagoda_red_rail',
+  'fence_topiary_spiral',
+  'fence_stained_glass_garden',
+  // 20 Trees (1x1; baobab_savanna & redwood_giant 2x2)
+  'env_tree_wisteria',
+  'env_tree_jacaranda',
+  'env_tree_flamboyant_red',
+  'env_tree_cypress_tuscan',
+  'env_tree_olive_ancient',
+  'env_tree_palm_coconut',
+  'env_tree_ginkgo_gold',
+  'env_tree_bamboo_grove',
+  'env_tree_peach_blossom',
+  'env_tree_apricot_tet',
+  'env_tree_baobab_savanna',
+  'env_tree_redwood_giant',
+  'env_tree_orange_grove',
+  'env_tree_cherry_fruit',
+  'env_tree_magnolia_cream',
+  'env_tree_blue_spruce',
+  'env_tree_bonsai_pine',
+  'env_tree_crystal_starlight',
+  'env_tree_candy_cotton',
+  'env_tree_lantern_banyan',
+  // 15 Playable Farmland Plot Styles (30 sprites: tilled + sprouts, mask12 connectable)
+  'crop_plot_bamboo_tilled',
+  'crop_plot_bamboo_sprouts',
+  'crop_plot_marble_tilled',
+  'crop_plot_marble_sprouts',
+  'crop_plot_white_picket_tilled',
+  'crop_plot_white_picket_sprouts',
+  'crop_plot_terracotta_tilled',
+  'crop_plot_terracotta_sprouts',
+  'crop_plot_moss_log_tilled',
+  'crop_plot_moss_log_sprouts',
+  'crop_plot_slate_blue_tilled',
+  'crop_plot_slate_blue_sprouts',
+  'crop_plot_brass_gear_tilled',
+  'crop_plot_brass_gear_sprouts',
+  'crop_plot_sakura_wood_tilled',
+  'crop_plot_sakura_wood_sprouts',
+  'crop_plot_wattle_tilled',
+  'crop_plot_wattle_sprouts',
+  'crop_plot_amethyst_tilled',
+  'crop_plot_amethyst_sprouts',
+  'crop_plot_sandstone_tilled',
+  'crop_plot_sandstone_sprouts',
+  'crop_plot_coral_shell_tilled',
+  'crop_plot_coral_shell_sprouts',
+  'crop_plot_copper_patina_tilled',
+  'crop_plot_copper_patina_sprouts',
+  'crop_plot_autumn_hay_tilled',
+  'crop_plot_autumn_hay_sprouts',
+  'crop_plot_crystal_ice_tilled',
+  'crop_plot_crystal_ice_sprouts',
 ] as const;
+
+export const EXTRA_FARMLAND_PLOT_SLUGS = [
+  'stone',
+  'brick',
+  'herb',
+  'bamboo',
+  'marble',
+  'white_picket',
+  'terracotta',
+  'moss_log',
+  'slate_blue',
+  'brass_gear',
+  'sakura_wood',
+  'wattle',
+  'amethyst',
+  'sandstone',
+  'coral_shell',
+  'copper_patina',
+  'autumn_hay',
+  'crystal_ice',
+] as const;
+
+export type ExtraFarmlandPlotSlug = (typeof EXTRA_FARMLAND_PLOT_SLUGS)[number];
+
+export type FarmlandPlotBaseSpriteKey =
+  | 'crop_plot_tilled'
+  | `crop_plot_${ExtraFarmlandPlotSlug}_tilled`;
+
+export type FarmlandPlotSproutsSpriteKey =
+  | 'crop_plot_sprouts'
+  | `crop_plot_${ExtraFarmlandPlotSlug}_sprouts`;
+
+export type ConnectablePlotSpriteKey =
+  | FarmlandPlotBaseSpriteKey
+  | FarmlandPlotSproutsSpriteKey
+  | 'burrow_pumpkin_gnomes'
+  | 'burrow_flower_garden'
+  | 'burrow_chicken_coop'
+  | 'burrow_animal_pasture';
+
+const FARMLAND_PLOT_PAIR_BY_KEY: ReadonlyMap<
+  string,
+  { tilled: FarmlandPlotBaseSpriteKey; sprouts: FarmlandPlotSproutsSpriteKey }
+> = new Map(
+  EXTRA_FARMLAND_PLOT_SLUGS.flatMap((slug) => {
+    const pair = {
+      tilled: `crop_plot_${slug}_tilled` as FarmlandPlotBaseSpriteKey,
+      sprouts: `crop_plot_${slug}_sprouts` as FarmlandPlotSproutsSpriteKey,
+    };
+    return [
+      [pair.tilled, pair],
+      [pair.sprouts, pair],
+    ] as const;
+  })
+);
+
+const FARMLAND_SPROUTS_KEYS: ReadonlySet<string> = new Set([
+  'crop_plot_sprouts',
+  ...EXTRA_FARMLAND_PLOT_SLUGS.map((slug) => `crop_plot_${slug}_sprouts`),
+]);
+
+export function resolveFarmlandPlotSpritePair(spriteKey?: string): {
+  tilled: FarmlandPlotBaseSpriteKey;
+  sprouts: FarmlandPlotSproutsSpriteKey;
+} {
+  if (spriteKey) {
+    const matched = FARMLAND_PLOT_PAIR_BY_KEY.get(spriteKey);
+    if (matched) return matched;
+  }
+  return { tilled: 'crop_plot_tilled', sprouts: 'crop_plot_sprouts' };
+}
+
+export function isFarmlandSproutsSpriteKey(key: string): key is FarmlandPlotSproutsSpriteKey {
+  return FARMLAND_SPROUTS_KEYS.has(key);
+}
 
 export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {
   catalog_marble_bench: `${SPRITE_ASSET_BASE}paintings/catalog/marble_bench.webp`,
@@ -558,7 +728,11 @@ const CRITICAL_BOOT_KEYS: ReadonlySet<string> = new Set([
   'burrow_puffskein_pasture', 'burrow_flower_garden', 'burrow_animal_pasture',
   'floo_fireplace_gate', 'hogsmeade_stone_bridge', 'hogsmeade_harvest_fountain',
   // Connectable plot bases, kinetic props & construction scaffolding
-  'crop_plot_tilled', 'crop_plot_sprouts', 'prop_windmill_sails',
+  'crop_plot_tilled', 'crop_plot_sprouts',
+  'crop_plot_stone_tilled', 'crop_plot_stone_sprouts',
+  'crop_plot_brick_tilled', 'crop_plot_brick_sprouts',
+  'crop_plot_herb_tilled', 'crop_plot_herb_sprouts',
+  'prop_windmill_sails',
   'prop_waterwheel_rotor', 'prop_construction_site', 'prop_ribbon_unveil',
   // Opening environment greenery & pond boat
   'env_tree_oak', 'env_tree_pine', 'env_tree_magic', 'env_bush_flowers',
@@ -1045,13 +1219,7 @@ export class SpriteRegistry {
   }
 
   private getFarmlandPixels(
-    key:
-      | 'crop_plot_tilled'
-      | 'crop_plot_sprouts'
-      | 'burrow_pumpkin_gnomes'
-      | 'burrow_flower_garden'
-      | 'burrow_chicken_coop'
-      | 'burrow_animal_pasture'
+    key: ConnectablePlotSpriteKey
   ): {
     w: number;
     h: number;
@@ -1090,13 +1258,7 @@ export class SpriteRegistry {
    *  8: diagN, 9: diagE, 10: diagS, 11: diagW
    */
   getConnectedFarmlandSprite(
-    stageKey:
-      | 'crop_plot_tilled'
-      | 'crop_plot_sprouts'
-      | 'burrow_pumpkin_gnomes'
-      | 'burrow_flower_garden'
-      | 'burrow_chicken_coop'
-      | 'burrow_animal_pasture',
+    stageKey: ConnectablePlotSpriteKey,
     mask12: number,
     targetWidthPx?: number
   ): SpriteSource | undefined {
@@ -1107,8 +1269,12 @@ export class SpriteRegistry {
     const cacheKey = `${stageKey}:${mask12}`;
     let built = this.connectedFarmlandCache.get(cacheKey);
     if (!built) {
-      const tilledRec = this.getFarmlandPixels('crop_plot_tilled');
-      const srcRec = stageKey === 'crop_plot_tilled' ? tilledRec : this.getFarmlandPixels(stageKey);
+      const isFarmlandStage = stageKey.startsWith('crop_plot_');
+      const baseTilledKey: FarmlandPlotBaseSpriteKey = isFarmlandStage
+        ? resolveFarmlandPlotSpritePair(stageKey).tilled
+        : 'crop_plot_tilled';
+      const tilledRec = this.getFarmlandPixels(baseTilledKey);
+      const srcRec = stageKey === baseTilledKey ? tilledRec : this.getFarmlandPixels(stageKey);
       if (!tilledRec || !srcRec || tilledRec.w !== srcRec.w || tilledRec.h !== srcRec.h) {
         return this.getMip(stageKey, targetWidthPx) ?? this.get(stageKey);
       }
@@ -1117,7 +1283,7 @@ export class SpriteRegistry {
       const h = tilledRec.h;
       const tilled = tilledRec.data;
       const src = srcRec.data;
-      const hasSprouts = stageKey === 'crop_plot_sprouts';
+      const hasSprouts = isFarmlandSproutsSpriteKey(stageKey);
       const isPlanterGarden = stageKey === 'burrow_pumpkin_gnomes' || stageKey === 'burrow_flower_garden';
       const isFlowerGarden = stageKey === 'burrow_flower_garden';
       const isRanchFence = stageKey === 'burrow_chicken_coop' || stageKey === 'burrow_animal_pasture';

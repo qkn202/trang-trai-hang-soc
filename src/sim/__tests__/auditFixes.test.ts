@@ -89,8 +89,8 @@ describe('Audit Fixes — Hosting CSP, SW Dev Port, 2.5D Props, Stashed Decor 0G
 
   // HPVN: no hosting CSP files, service worker or dev cache-bypass script ship here (the HPVN server sets the CSP
   // and serves /game/trang-trai-hang-soc/), so upstream's two hosting checks are left out; the sprite count stays.
-  it('giữ nguyên 478 SPRITE_KEYS (bao gồm 68 sprite bước đi thú, 44 sprite cư dân 4-frame, 8 đại công trình Hogwarts & 20 sprite biển/hồ/Grow a Garden/Harvest Moon)', () => {
-    expect(SPRITE_KEYS.length).toBe(478);
+  it('giữ nguyên 568 SPRITE_KEYS (bao gồm 68 sprite bước đi thú, 44 sprite cư dân 4-frame, 8 đại công trình Hogwarts, 20 sprite biển/hồ/Grow a Garden/Harvest Moon, 20 sprite nông trại Hang Sóc thường ngày & 70 sprite Đại Mở Rộng Đợt 1)', () => {
+    expect(SPRITE_KEYS.length).toBe(568);
   });
 
   it('resolveCatalogPropSpriteKey ánh xạ đủ 3 prop không có spriteKey tới ảnh tồn tại trên đĩa và bật groundBlend', async () => {
@@ -251,7 +251,7 @@ describe('Audit Fixes — Hosting CSP, SW Dev Port, 2.5D Props, Stashed Decor 0G
       .readdirSync(catalogDir)
       .filter((name: string) => name.endsWith('.webp'))
       .sort();
-    expect(catalogWebps.length).toBe(7);
+    expect(catalogWebps.length).toBe(27);
 
     for (const name of catalogWebps) {
       const buf = fs.readFileSync(path.join(catalogDir, name));

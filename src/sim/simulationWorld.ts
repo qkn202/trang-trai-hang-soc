@@ -297,9 +297,33 @@ export function worldAutoBuildCoasterForStation(sim: ParkSimulation, uid: string
 }
 
 const DRAG_PAINTABLE_FENCE_IDS = new Set([
+  'burrow_oak_picket_fence',
+  'burrow_boxwood_hedge_fence',
+  'burrow_cobble_wall_fence',
   'yule_holly_hedgerow',
   'yule_candy_cane_fence',
   'yule_lantern_stone_wall',
+  // Mega Expansion 20 Fences (1x1 drag-paintable & drag-erasable)
+  'fence_white_picket',
+  'fence_bamboo_zen',
+  'fence_wrought_iron_victorian',
+  'fence_split_rail_ranch',
+  'fence_red_brick_pillar',
+  'fence_rose_trellis',
+  'fence_wisteria_vine',
+  'fence_mushroom_log',
+  'fence_driftwood_rope',
+  'fence_cactus_adobe',
+  'fence_crystal_rune',
+  'fence_candy_wafer',
+  'fence_slate_dry_stone',
+  'fence_pumpkin_hay',
+  'fence_sunflower_wattle',
+  'fence_brass_steampunk',
+  'fence_nordic_timber',
+  'fence_pagoda_red_rail',
+  'fence_topiary_spiral',
+  'fence_stained_glass_garden',
 ]);
 
 export function isDragPaintableCatalogItem(item: CatalogItem): boolean {

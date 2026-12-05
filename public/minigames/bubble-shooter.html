@@ -68,9 +68,8 @@
       padding: 0;
       width: 100%;
       max-width: 100%;
-      min-height: 100dvh;
-      overflow-x: hidden;
-      overflow-y: auto;
+      height: 100dvh;
+      overflow: hidden;
       overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
@@ -101,28 +100,28 @@
     }
 
     /* =====================================================================
-       MAIN SHELL (100% FIT ON 1280×720, SMOOTH SCROLL ON SHORT/NARROW PANES)
+       MAIN SHELL (FULL-BLEED 100dvh MAX-SCALE PLAYFIELD)
        ===================================================================== */
     .hs-bs-shell {
       position: relative;
       display: flex;
       flex-direction: column;
       width: 100%;
-      min-height: 100dvh;
+      height: 100dvh;
+      max-height: 100dvh;
       padding:
-        max(6px, env(safe-area-inset-top, 0px))
-        max(10px, env(safe-area-inset-right, 0px))
-        max(6px, env(safe-area-inset-bottom, 0px))
-        max(10px, env(safe-area-inset-left, 0px));
-      gap: 6px;
+        max(4px, env(safe-area-inset-top, 0px))
+        max(6px, env(safe-area-inset-right, 0px))
+        max(4px, env(safe-area-inset-bottom, 0px))
+        max(6px, env(safe-area-inset-left, 0px));
+      gap: 5px;
       background-color: #1c0c05;
       background-size: cover;
       background-position: center;
       box-shadow:
         inset 0 0 0 2px var(--farm-brass-bright),
         inset 0 0 22px rgba(20, 8, 3, 0.55);
-      overflow-x: hidden;
-      overflow-y: visible;
+      overflow: hidden;
     }
 
     .hs-bs-shell::before {
@@ -143,21 +142,22 @@
 
     body.is-embed .hs-bs-shell {
       box-shadow: none;
-      padding: 4px 6px 5px;
-      gap: 5px;
+      padding: 2px 4px 3px;
+      gap: 4px;
     }
 
-    /* CARVED MAHOGANY HEADER + 4-HOUSE RIBBON */
+    /* UNIFIED SINGLE-ROW MAHOGANY TOP BAR (HEADER + SCORE/GOAL TELEMETRY + ACTIONS) */
     .hs-bs-header {
       position: relative;
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      padding: 6px 12px 9px;
-      border-radius: 14px;
+      flex-wrap: nowrap;
+      gap: 6px;
+      min-block-size: 42px;
+      padding: 4px 9px 6px;
+      border-radius: 12px;
       background:
         radial-gradient(ellipse 52% 95% at 14% 0%, rgba(255, 228, 138, 0.22), transparent 64%),
         radial-gradient(ellipse 40% 90% at 86% 0%, rgba(255, 214, 118, 0.12), transparent 62%),
@@ -165,10 +165,11 @@
       border: 2px solid var(--farm-brass-bright);
       box-shadow:
         0 3px 0 var(--farm-wood-darkest),
-        0 7px 18px var(--farm-shadow-deep),
+        0 6px 14px var(--farm-shadow-deep),
         inset 0 1px 0 rgba(255, 248, 224, 0.36),
         inset 0 -1px 0 rgba(244, 198, 104, 0.24);
       color: var(--hs-cream);
+      font-variant-numeric: tabular-nums;
       overflow: hidden;
     }
 
@@ -176,23 +177,36 @@
       content: '';
       position: absolute;
       inset: auto 0 0 0;
-      height: 3.5px;
+      height: 3px;
       background: var(--hp-house-ribbon);
       opacity: 0.96;
       box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
 
+    body.is-embed .hs-bs-header {
+      min-block-size: 36px;
+      padding: 3px 7px 5px;
+      border-radius: 10px;
+      border-width: 1.5px;
+      gap: 5px;
+    }
+
+    body.is-embed .hs-bs-brand {
+      display: none;
+    }
+
     .hs-bs-brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 6px;
       min-inline-size: 0;
+      flex: none;
     }
 
     .hs-bs-brand img {
-      width: 34px;
-      height: 34px;
+      width: 26px;
+      height: 26px;
       object-fit: contain;
       filter: drop-shadow(0 2px 5px rgba(254, 240, 138, 0.42)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
       flex: none;
@@ -201,56 +215,64 @@
     .hs-bs-title-wrap {
       display: flex;
       flex-direction: column;
-      gap: 1px;
       min-inline-size: 0;
     }
 
     .hs-bs-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 800;
-      line-height: 1.15;
+      line-height: 1.1;
       color: var(--hs-gold-bright);
       text-shadow: 0 1.5px 0 var(--farm-wood-darkest);
       letter-spacing: -0.01em;
+      white-space: nowrap;
     }
 
     .hs-bs-sub {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--hs-cream);
-      opacity: 0.88;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: none;
+    }
+
+    .hs-bs-hud-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-inline-size: 0;
     }
 
     .hs-bs-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
+      gap: 4px;
+      flex: none;
     }
 
     .hs-bs-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      min-block-size: calc(var(--target-size) - 2px);
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 2px solid var(--farm-brass-bright);
+      gap: 4px;
+      min-block-size: 29px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1.5px solid var(--farm-brass-bright);
       background: linear-gradient(180deg, var(--farm-wood-warm) 0%, var(--farm-wood-dark) 100%);
       color: var(--hs-cream);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2.5px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
+      box-shadow: 0 2px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 246, 220, 0.28);
       transition: transform 0.1s ease, filter 0.14s ease;
+    }
+
+    body.is-embed .hs-bs-header .hs-bs-btn {
+      min-block-size: 26px;
+      padding: 0 7px;
+      font-size: 11px;
     }
 
     .hs-bs-btn:hover:not(:disabled) { filter: brightness(1.08); }
@@ -303,21 +325,22 @@
     .hs-bs-rib-grp {
       display: flex;
       align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-wrap: nowrap;
+      min-inline-size: 0;
     }
 
     .g-coin {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       border-radius: 50%;
       background: linear-gradient(180deg, #fff2a6 0%, #f5b301 60%, #b46d00 100%);
       border: 1.5px solid #5e3108;
       color: #431e0a;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 800;
       line-height: 1;
       flex: none;
@@ -326,17 +349,23 @@
     .hs-bs-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 31px;
-      padding: 0 10px;
+      gap: 5px;
+      height: 28px;
+      padding: 0 8px;
       border-radius: 999px;
-      border: 2px solid var(--farm-brass-dark);
+      border: 1.5px solid var(--farm-brass-dark);
       background: linear-gradient(180deg, var(--hs-gold-bright) 0%, var(--hs-gold) 100%);
       color: var(--farm-ink-title);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 800;
       white-space: nowrap;
       box-shadow: 0 2px 0 var(--farm-wood-darkest), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    body.is-embed .hs-bs-pill {
+      height: 26px;
+      padding: 0 7px;
+      font-size: 11px;
     }
 
     .hs-bs-pill.is-dark {
@@ -366,9 +395,9 @@
     .hs-bs-stage-nav {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      height: 31px;
-      padding: 2px 4px;
+      gap: 2px;
+      height: 28px;
+      padding: 2px 3px;
       border-radius: 999px;
       background: linear-gradient(180deg, #a6241d 0%, #781712 100%);
       border: 1.5px solid var(--farm-brass-bright);
@@ -376,18 +405,22 @@
       box-shadow: 0 2px 0 #3f140a, inset 0 1px 0 rgba(255, 246, 220, 0.25);
     }
 
+    body.is-embed .hs-bs-stage-nav {
+      height: 26px;
+    }
+
     .hs-bs-stage-nav[hidden] { display: none; }
 
     .hs-bs-mini-step {
-      width: 24px;
-      height: 24px;
+      width: 21px;
+      height: 21px;
       border: 1px solid rgba(255, 230, 148, 0.52);
       border-radius: 50%;
       background: rgba(255, 238, 184, 0.22);
       color: #fffbeb;
       font-family: inherit;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1;
       cursor: pointer;
       display: inline-flex;
@@ -401,46 +434,57 @@
     .hs-bs-mini-step:disabled { opacity: 0.42; cursor: not-allowed; }
 
     .hs-bs-stage-badge {
-      padding: 0 8px;
-      font-size: 12px;
+      padding: 0 6px;
+      font-size: 11.5px;
       font-weight: 800;
       white-space: nowrap;
       text-shadow: 0 1px 0 rgba(42, 12, 8, 0.65);
     }
 
-    /* SCORE + 3-STAR METER IN CENTER OF RIBBON */
+    /* SCORE + 3-STAR METER IN CENTER OF TOP BAR */
     .bs-score-box {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 3px 12px;
-      border-radius: 11px;
+      gap: 7px;
+      height: 28px;
+      padding: 2px 9px;
+      border-radius: 999px;
       background: linear-gradient(180deg, #3b1b0c 0%, #240f06 100%);
-      border: 2px solid var(--farm-brass-bright);
+      border: 1.5px solid var(--farm-brass-bright);
       box-shadow:
         inset 0 2px 5px rgba(0, 0, 0, 0.5),
         0 2px 0 var(--farm-wood-darkest);
       color: #fff6dc;
     }
 
+    body.is-embed .bs-score-box {
+      height: 26px;
+      padding: 2px 8px;
+      gap: 5px;
+    }
+
     .bs-score-num {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 800;
       color: #ffe694;
-      min-width: 66px;
+      min-width: 44px;
       text-align: right;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     }
 
     .bs-star-track {
       position: relative;
-      width: 132px;
-      height: 12px;
+      width: 96px;
+      height: 10px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.62);
       border: 1.5px solid rgba(244, 198, 104, 0.58);
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.72);
       overflow: hidden;
+    }
+
+    body.is-embed .bs-star-track {
+      width: 74px;
     }
 
     .bs-star-tick {
@@ -483,27 +527,27 @@
     }
 
     /* =====================================================================
-       UNIFIED 2-COLUMN STAGE (FULL-SCALE HEX BOARD + COMPACT RIGHT DOCK)
-       Matches sibling minigames (block-blast.html / pvz.html: max 1360px, 1fr + 248px)
+       UNIFIED 2-COLUMN FULL-BLEED STAGE (MAX-SIZE HEX BOARD + SLIM RIGHT DOCK)
        ===================================================================== */
     .hs-bs-stage {
       position: relative;
       flex: 1 1 0;
-      min-height: clamp(460px, calc(100dvh - 126px), 860px);
+      min-height: 0;
       width: 100%;
-      max-inline-size: 1360px;
+      max-inline-size: none;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 256px;
+      grid-template-columns: minmax(0, 1fr) 190px;
       align-items: stretch;
-      gap: 10px;
+      gap: 7px;
+      overflow: hidden;
     }
 
     body.is-embed .hs-bs-stage {
       max-inline-size: none;
-      min-height: clamp(380px, calc(100dvh - 102px), 820px);
-      grid-template-columns: minmax(0, 1fr) clamp(196px, 22%, 236px);
-      gap: 6px;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr) 156px;
+      gap: 5px;
     }
 
     /* RIGHT CONSOLIDATED HOGWARTS SPELL & MISSION DOCK */
@@ -513,26 +557,76 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 7px;
+      gap: 5px;
       min-height: 0;
+      overflow: hidden;
     }
 
     .bs-card {
       position: relative;
-      padding: 8px 10px;
-      border-radius: 13px;
+      padding: 6px 8px;
+      border-radius: 12px;
       background:
         var(--hp-parchment-glow),
         linear-gradient(180deg, rgba(253, 245, 224, 0.97) 0%, rgba(242, 219, 168, 0.96) 100%);
       border: 2px solid var(--farm-brass-bright);
       box-shadow:
-        0 4px 0 var(--farm-wood-darkest),
-        0 9px 20px rgba(15, 6, 2, 0.48),
+        0 3px 0 var(--farm-wood-darkest),
+        0 7px 16px rgba(15, 6, 2, 0.44),
         inset 0 0 0 1px rgba(255, 252, 240, 0.72);
       color: var(--hs-ink);
       display: flex;
       flex-direction: column;
+      gap: 4px;
+    }
+
+    body.is-embed .bs-card {
+      padding: 5px 6px;
+      border-radius: 10px;
+      border-width: 1.5px;
+      gap: 3px;
+    }
+
+    body.is-embed .bs-mission-copy span,
+    body.is-embed .bs-streak-note,
+    body.is-embed .bs-spell-copy span,
+    body.is-embed .bs-keys-strip {
+      display: none;
+    }
+
+    body.is-embed .bs-mascot-img {
+      width: 32px;
+      height: 32px;
+    }
+
+    body.is-embed .bs-mascot-speech {
+      font-size: 9.5px;
+      line-height: 1.24;
+    }
+
+    body.is-embed .bs-spell-btn {
+      padding: 5px 6px;
       gap: 5px;
+    }
+
+    body.is-embed .bs-spell-icon {
+      width: 26px;
+      height: 26px;
+    }
+
+    body.is-embed .bs-spell-icon img {
+      width: 22px;
+      height: 22px;
+    }
+
+    body.is-embed .bs-spell-copy strong {
+      font-size: 11px;
+    }
+
+    body.is-embed .bs-spell-qty {
+      min-width: 21px;
+      height: 21px;
+      font-size: 10.5px;
     }
 
     .bs-card.is-dark {
@@ -591,9 +685,9 @@
     }
 
     .bs-mission-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       background: radial-gradient(circle, rgba(254, 240, 138, 0.55) 0%, rgba(176, 125, 67, 0.22) 100%);
       border: 1.5px solid var(--hs-brass);
       display: flex;
@@ -603,8 +697,8 @@
     }
 
     .bs-mission-icon img {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
@@ -617,16 +711,16 @@
     }
 
     .bs-mission-copy strong {
-      font-size: 12.5px;
+      font-size: 11.5px;
       color: var(--farm-ink-title);
       line-height: 1.2;
     }
 
     .bs-mission-copy span {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--hs-ink-soft);
-      line-height: 1.24;
+      line-height: 1.22;
     }
 
     /* STREAK FEVER GAUGE (5 PIPS -> FREE FIREBALL!) */
@@ -666,8 +760,8 @@
     }
 
     .bs-mascot-img {
-      width: 48px;
-      height: 48px;
+      width: 36px;
+      height: 36px;
       object-fit: contain;
       filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
       transition: transform 0.2s ease;
@@ -774,16 +868,16 @@
     .bs-spell-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .bs-spell-btn {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       width: 100%;
-      padding: 6px 8px;
+      padding: 5px 7px;
       border-radius: 10px;
       border: 2px solid var(--farm-brass-bright);
       background: linear-gradient(180deg, #5e2f16 0%, #3a1a0b 100%);
@@ -791,7 +885,7 @@
       font-family: inherit;
       text-align: left;
       cursor: pointer;
-      box-shadow: 0 3px 0 #1e0c04, inset 0 1px 0 rgba(255, 246, 220, 0.26);
+      box-shadow: 0 2.5px 0 #1e0c04, inset 0 1px 0 rgba(255, 246, 220, 0.26);
       transition: transform 0.1s ease, filter 0.14s ease, border-color 0.14s ease;
     }
 
@@ -800,9 +894,9 @@
     .bs-spell-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .bs-spell-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       background: rgba(0, 0, 0, 0.34);
       border: 1px solid rgba(255, 246, 220, 0.25);
       display: flex;
@@ -812,8 +906,8 @@
     }
 
     .bs-spell-icon img {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
     }
 
@@ -826,15 +920,21 @@
     }
 
     .bs-spell-copy strong {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #fffbeb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .bs-spell-copy span {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
       color: #fde68a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .bs-spell-qty {
@@ -1203,56 +1303,342 @@
       color: var(--hs-ink);
     }
 
-    /* RESPONSIVE ADAPTATION FOR NARROW / SHORT / MOBILE VIEWPORTS */
-    @media (max-width: 900px) {
-      .hs-bs-sub { display: none; }
-      .hs-bs-stage {
-        flex: 0 0 auto;
-        grid-template-columns: 1fr;
-        min-height: auto;
-        gap: 8px;
-      }
-      .bs-board-wrap {
-        order: 1;
-        height: auto;
-      }
-      .bs-side-col {
-        order: 2;
-      }
-      .bs-spell-list {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      .bs-spell-btn {
-        flex-direction: column;
-        text-align: center;
-        gap: 4px;
-        padding: 8px 6px;
-      }
-      .bs-spell-copy span { display: none; }
+    /* RESPONSIVE ADAPTATION FOR MEDIUM, SPLIT-PANE, SHORT & MOBILE VIEWPORTS */
+    @media (max-width: 1120px) {
+      #uiThemeTag { display: none; }
+      .hs-bs-title { font-size: 13px; }
     }
 
-    @media (max-height: 680px) {
+    @media (max-width: 960px) {
+      .hs-bs-brand { display: none; }
+      .bs-star-track { width: 64px; }
+      .hs-bs-btn span { display: none; }
+      .hs-bs-stage {
+        grid-template-columns: minmax(0, 1fr) 156px;
+        gap: 5px;
+      }
+      .bs-mission-copy span,
+      .bs-streak-note,
+      .bs-spell-copy span,
+      .bs-keys-strip {
+        display: none;
+      }
+    }
+
+    /* Split-pane & compact landscape embed (641px–819px): board on top + single-row bottom spell strip = +50% bigger arena! */
+    @media (min-width: 641px) and (max-width: 819px) {
+      .hs-bs-header {
+        gap: 4px;
+        padding: 3px 5px 5px;
+      }
+      .hs-bs-hud-center {
+        gap: 4px;
+      }
+      .hs-bs-rib-grp {
+        gap: 4px;
+      }
+      .hs-bs-pill {
+        padding: 0 6px;
+        font-size: 10.5px;
+        gap: 4px;
+      }
+      .hs-bs-stage-badge {
+        padding: 0 4px;
+        font-size: 10.5px;
+      }
+      .bs-score-box {
+        padding: 2px 6px;
+        gap: 4px;
+      }
+      .bs-score-num {
+        min-width: 24px;
+        font-size: 12.5px;
+      }
+      .bs-star-track {
+        display: none;
+      }
+      .bs-stars-row {
+        font-size: 12px;
+      }
+      .hs-bs-btn {
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+      .hs-bs-stage,
+      body.is-embed .hs-bs-stage {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
+      }
+      .bs-side-col {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 4px;
+      }
+      .bs-side-col > .bs-card:first-child,
+      .bs-side-col > .bs-card:last-child {
+        display: none;
+      }
+      .bs-side-col > .bs-card.is-dark {
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: center;
+        padding: 4px 6px;
+        gap: 6px;
+      }
+      .bs-side-col > .bs-card.is-dark .bs-card-head {
+        display: none;
+      }
+      .bs-spell-list {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .bs-spell-btn {
+        padding: 4px 6px;
+        gap: 5px;
+      }
+      .bs-side-col #btnSwapOrb {
+        flex: none;
+        margin-top: 0 !important;
+        min-block-size: 36px;
+      }
+      .hs-bs-btn .bs-swap-full,
+      #btnSwapOrb .bs-swap-full {
+        display: none;
+      }
+    }
+
+    @media (max-height: 620px) {
+      .bs-mission-copy span,
+      .bs-streak-note,
+      .bs-keys-strip {
+        display: none;
+      }
       .bs-launch-overlay { padding: 8px; }
-      .bs-launch-card { padding: 11px 14px 12px; gap: 7px; }
-      .bs-hero-gem { width: 36px; height: 36px; }
-      .bs-hero-gem:nth-child(2) { width: 46px; height: 46px; }
+      .bs-launch-card { padding: 10px 14px 11px; gap: 6px; }
+      .bs-hero-gem { width: 34px; height: 34px; }
+      .bs-hero-gem:nth-child(2) { width: 44px; height: 44px; }
     }
 
     @media (max-width: 640px) {
-      .hs-bs-shell { padding: 5px; gap: 5px; }
-      .hs-bs-header { padding: 5px 8px 8px; gap: 5px 6px; }
-      .hs-bs-brand img { width: 28px; height: 28px; }
-      .hs-bs-title { font-size: 13.5px; }
-      .hs-bs-btn { padding: 0 8px; font-size: 11px; min-block-size: 32px; }
-      .hs-bs-ribbon { padding: 5px 7px; gap: 5px; justify-content: center; }
-      .hs-bs-rib-grp { gap: 5px; justify-content: center; }
-      .hs-bs-pill { height: 28px; padding: 0 8px; font-size: 11.5px; }
-      .hs-bs-stage-nav { height: 28px; }
-      .bs-score-box { width: 100%; justify-content: center; padding: 3px 9px; }
-      .bs-star-track { flex: 1 1 90px; max-width: 140px; }
-      .bs-launch-card { padding: 12px 12px 13px; gap: 8px; }
-      .bs-launch-tips { grid-template-columns: 1fr; }
+      html, body {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+      }
+      .hs-bs-shell,
+      body.is-embed .hs-bs-shell {
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding:
+          max(3px, env(safe-area-inset-top, 0px))
+          max(4px, env(safe-area-inset-right, 0px))
+          max(3px, env(safe-area-inset-bottom, 0px))
+          max(4px, env(safe-area-inset-left, 0px));
+        gap: 4px;
+      }
+      .hs-bs-header,
+      body.is-embed .hs-bs-header {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        min-block-size: 0;
+        padding: 4px 6px 6px;
+        gap: 4px;
+        border-radius: 10px;
+      }
+      .hs-bs-brand,
+      body.is-embed .hs-bs-brand,
+      #uiThemeTag,
+      .bs-star-track {
+        display: none;
+      }
+      .hs-bs-hud-center {
+        order: 1;
+        flex: 1 0 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .hs-bs-actions {
+        order: 2;
+        flex: 1 0 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .hs-bs-actions .hs-bs-btn,
+      body.is-embed .hs-bs-header .hs-bs-actions .hs-bs-btn {
+        flex: 1 1 0;
+        min-inline-size: 0;
+        min-block-size: 30px;
+        padding: 0 5px;
+        font-size: 11px;
+        gap: 3px;
+      }
+      .hs-bs-btn span { display: inline; }
+      .hs-bs-pill,
+      body.is-embed .hs-bs-pill {
+        height: 25px;
+        padding: 0 6px;
+        font-size: 10.5px;
+        gap: 3px;
+      }
+      .hs-bs-stage-nav,
+      body.is-embed .hs-bs-stage-nav {
+        height: 25px;
+        padding: 1px 2px;
+      }
+      .hs-bs-mini-step {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+      }
+      .hs-bs-stage-badge {
+        padding: 0 4px;
+        font-size: 10.5px;
+      }
+      .bs-score-box,
+      body.is-embed .bs-score-box {
+        height: 25px;
+        justify-content: center;
+        padding: 1px 6px;
+        gap: 4px;
+      }
+      .bs-score-num {
+        min-width: 22px;
+        font-size: 12px;
+      }
+      .bs-stars-row {
+        font-size: 11px;
+        gap: 1px;
+      }
+      .hs-bs-stage,
+      body.is-embed .hs-bs-stage {
+        flex: 1 1 0;
+        min-height: 0;
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .bs-board-wrap {
+        order: 1;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+      .bs-board-frame {
+        border-radius: 14px;
+      }
+      .bs-side-col {
+        order: 2;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .bs-side-col > .bs-card:first-child,
+      .bs-side-col > .bs-card:last-child {
+        display: none;
+      }
+      .bs-side-col > .bs-card.is-dark,
+      body.is-embed .bs-side-col > .bs-card.is-dark {
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: stretch;
+        padding: 4px 5px;
+        gap: 4px;
+        border-radius: 10px;
+      }
+      .bs-side-col > .bs-card.is-dark .bs-card-head,
+      .bs-key-tag,
+      .bs-spell-copy span {
+        display: none;
+      }
+      .bs-spell-list {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .bs-spell-btn,
+      body.is-embed .bs-spell-btn {
+        position: relative;
+        min-block-size: 46px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 2px;
+        padding: 4px 3px;
+        border-radius: 9px;
+      }
+      .bs-spell-icon,
+      body.is-embed .bs-spell-icon {
+        width: 24px;
+        height: 24px;
+        flex: none;
+      }
+      .bs-spell-icon img,
+      body.is-embed .bs-spell-icon img {
+        width: 20px;
+        height: 20px;
+      }
+      .bs-spell-copy {
+        min-inline-size: 0;
+        width: 100%;
+      }
+      .bs-spell-copy strong,
+      body.is-embed .bs-spell-copy strong {
+        display: block;
+        font-size: 10px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .bs-spell-qty,
+      body.is-embed .bs-spell-qty {
+        position: absolute;
+        top: 2px;
+        right: 3px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 10px;
+        padding: 0 4px;
+      }
+      .bs-side-col #btnSwapOrb {
+        flex: 0 0 auto;
+        margin-top: 0 !important;
+        min-block-size: 46px;
+        padding: 0 11px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .hs-bs-btn .bs-swap-full,
+      #btnSwapOrb .bs-swap-full {
+        display: none;
+      }
+      .bs-launch-overlay {
+        padding: 8px;
+      }
+      .bs-launch-card {
+        padding: 10px 12px 11px;
+        gap: 7px;
+        max-height: 100%;
+        overflow-y: auto;
+      }
+      .bs-launch-title { font-size: 16px; }
+      .bs-launch-desc { font-size: 12px; }
+      .bs-launch-tips { display: none; }
+      .bs-launch-cta .hs-bs-btn,
+      body.is-embed .bs-launch-cta .hs-bs-btn {
+        min-block-size: 44px;
+        padding: 0 18px;
+        font-size: 14px;
+      }
       .bs-shop-grid { grid-template-columns: 1fr; }
       .bs-res-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -1276,13 +1662,47 @@
 </head>
 <body>
   <main id="stageBg" class="hs-bs-shell">
-    <!-- Carved Mahogany Header + 4-House Ribbon -->
-    <header class="hs-bs-header">
+    <!-- Unified Single-Row Mahogany Header, Goal Telemetry & Actions -->
+    <header class="hs-bs-header" aria-label="Thanh trạng thái và điều khiển Bắn Bóng">
       <div class="hs-bs-brand">
-        <img src="../paintings/bubble-shooter/orb_rainbow.webp" data-fallback="../paintings/candy-hogwarts/candy-cauldron.webp" alt="" width="34" height="34" />
+        <img src="../paintings/bubble-shooter/orb_rainbow.webp" data-fallback="../paintings/candy-hogwarts/candy-cauldron.webp" alt="" width="26" height="26" />
         <div class="hs-bs-title-wrap">
-          <h1 class="hs-bs-title">Bắn Bóng Độc Dược Hogwarts</h1>
+          <h1 class="hs-bs-title">Bắn Bóng</h1>
           <span class="hs-bs-sub">777 Màn Bắn Lục Giác · Cứu Cú Con · Đổ Thác Vạc Nhân Điểm ×5</span>
+        </div>
+      </div>
+
+      <div class="hs-bs-hud-center" aria-label="Bảng điểm và mục tiêu màn chơi">
+        <div class="hs-bs-rib-grp">
+          <div class="hs-bs-pill" aria-label="Sickle hiện có">
+            <span class="g-coin" aria-hidden="true">S</span>
+            <span id="uiSickleVal">120</span>
+          </div>
+          <div class="hs-bs-stage-nav" id="uiStageNav">
+            <button id="btnPrevStage" type="button" class="hs-bs-mini-step" aria-label="Màn trước">‹</button>
+            <span id="uiStageBadge" class="hs-bs-stage-badge">Màn 1</span>
+            <button id="btnNextStage" type="button" class="hs-bs-mini-step" aria-label="Màn sau">›</button>
+          </div>
+          <span id="uiThemeTag" class="hs-bs-pill is-dark">🧪 Phòng Độc Dược</span>
+        </div>
+
+        <div class="bs-score-box" aria-label="Điểm số và sao màn chơi">
+          <span id="uiScoreVal" class="bs-score-num">0</span>
+          <div class="bs-star-track" aria-hidden="true">
+            <div id="uiStarFill" class="bs-star-fill"></div>
+            <span class="bs-star-tick" style="left: 35.7%;"></span>
+            <span class="bs-star-tick" style="left: 66.1%;"></span>
+          </div>
+          <div class="bs-stars-row" aria-label="Xếp hạng sao">
+            <span id="uiStar1" class="bs-star-dot">⭐</span>
+            <span id="uiStar2" class="bs-star-dot">⭐</span>
+            <span id="uiStar3" class="bs-star-dot">⭐</span>
+          </div>
+        </div>
+
+        <div class="hs-bs-rib-grp">
+          <span id="uiGoalPill" class="hs-bs-pill">🦉 Cứu Cú Con: 0/4</span>
+          <span id="uiShotsPill" class="hs-bs-pill is-shots">🫧 32 viên</span>
         </div>
       </div>
 
@@ -1296,41 +1716,6 @@
         <button id="btnRestart" type="button" class="hs-bs-btn is-gold" title="Chơi lại màn hiện tại (Phím R)">Chơi lại</button>
       </div>
     </header>
-
-    <!-- Weasley Parchment Goal & Score Ribbon -->
-    <section class="hs-bs-ribbon" aria-label="Bảng điểm và mục tiêu màn chơi">
-      <div class="hs-bs-rib-grp">
-        <div class="hs-bs-pill" aria-label="Sickle hiện có">
-          <span class="g-coin" aria-hidden="true">S</span>
-          <span id="uiSickleVal">120</span>
-        </div>
-        <div class="hs-bs-stage-nav" id="uiStageNav">
-          <button id="btnPrevStage" type="button" class="hs-bs-mini-step" aria-label="Màn trước">‹</button>
-          <span id="uiStageBadge" class="hs-bs-stage-badge">Màn 1</span>
-          <button id="btnNextStage" type="button" class="hs-bs-mini-step" aria-label="Màn sau">›</button>
-        </div>
-        <span id="uiThemeTag" class="hs-bs-pill is-dark">🧪 Phòng Độc Dược</span>
-      </div>
-
-      <div class="bs-score-box" aria-label="Điểm số và sao màn chơi">
-        <span id="uiScoreVal" class="bs-score-num">0</span>
-        <div class="bs-star-track" aria-hidden="true">
-          <div id="uiStarFill" class="bs-star-fill"></div>
-          <span class="bs-star-tick" style="left: 35.7%;"></span>
-          <span class="bs-star-tick" style="left: 66.1%;"></span>
-        </div>
-        <div class="bs-stars-row" aria-label="Xếp hạng sao">
-          <span id="uiStar1" class="bs-star-dot">⭐</span>
-          <span id="uiStar2" class="bs-star-dot">⭐</span>
-          <span id="uiStar3" class="bs-star-dot">⭐</span>
-        </div>
-      </div>
-
-      <div class="hs-bs-rib-grp">
-        <span id="uiGoalPill" class="hs-bs-pill">🦉 Cứu Cú Con: 0/4</span>
-        <span id="uiShotsPill" class="hs-bs-pill is-shots">🫧 32 viên</span>
-      </div>
-    </section>
 
     <!-- Main 2-Column Hogwarts Stage: Full-Scale 920×624 Hex Arena + Consolidated Right Dock -->
     <section class="hs-bs-stage" aria-label="Phòng Độc Dược Bắn Bong Bóng">
@@ -1424,7 +1809,7 @@
               <span class="bs-spell-icon"><img src="../paintings/bubble-shooter/orb_rainbow.webp" data-fallback="../paintings/candy-hogwarts/powerup-rainbow.webp" alt="" /></span>
               <span class="bs-spell-copy">
                 <strong>Cầu Vồng</strong>
-                <span>Khớp mọi màu chạm</span>
+                <span>Khớp mọi màu</span>
               </span>
               <span id="uiQtyRainbow" class="bs-spell-qty">2</span>
             </button>
@@ -1434,7 +1819,7 @@
               <span class="bs-spell-icon"><img src="../paintings/bubble-shooter/orb_bomb.webp" data-fallback="../paintings/candy-hogwarts/candy-fiendfyre.webp" alt="" /></span>
               <span class="bs-spell-copy">
                 <strong>Cầu Lửa</strong>
-                <span>Nổ 2 vòng · Phá Đá</span>
+                <span>Nổ rộng · Phá đá</span>
               </span>
               <span id="uiQtyFire" class="bs-spell-qty">2</span>
             </button>
@@ -1444,13 +1829,13 @@
               <span class="bs-spell-icon"><img src="../paintings/bubble-shooter/orb_lightning.webp" data-fallback="../sprites/m3_sp_rocket_h.webp" alt="" /></span>
               <span class="bs-spell-copy">
                 <strong>Sét Ngang</strong>
-                <span>Quét sạch cả hàng</span>
+                <span>Quét cả hàng</span>
               </span>
               <span id="uiQtyBolt" class="bs-spell-qty">2</span>
             </button>
           </div>
           <button id="btnSwapOrb" type="button" class="hs-bs-btn is-gold" style="margin-top: 2px;" title="Đổi bóng đang nạp với bóng dự bị (Phím C hoặc Click phải)">
-            🔄 Đổi Bóng (Phím C)
+            🔄 Đổi<span class="bs-swap-full"> Bóng (Phím C)</span>
           </button>
         </div>
 
@@ -2049,49 +2434,98 @@
     }
 
     /* =====================================================================
-       5. FULL-SCALE 17-COL HEXAGONAL BUBBLE GRID GEOMETRY & 777-STAGE GEN
+       5. ADAPTIVE HEX BUBBLE GRID GEOMETRY (17-COL DESKTOP / 11-COL PORTRAIT MOBILE)
        ===================================================================== */
-    const COLS_EVEN = 17;
-    const COLS_ODD = 16;
     const R = 26;
-    const DIAM = R * 2; // 52px -> 17 * 52 = 884px exact fit between WALL_L & WALL_R
+    const DIAM = R * 2; // 52px bubble diameter
     const WALL_L = 18;
-    const WALL_R = WALL_L + COLS_EVEN * DIAM; // 902
-    const VW = WALL_R + WALL_L; // 920
-    const VH = 624; // 920×624 (~1.474 wide desktop ratio matching sibling minigames!)
     const ROW_H = R * Math.sqrt(3); // ~45.033px
     const CEIL_BASE_Y = 18;
-    const MAX_ROWS = 13;
-    const DANGER_Y = 446;
-    const SHOOTER_X = VW / 2; // 460
-    const SHOOTER_Y = 488;
-    const NEXT_X = SHOOTER_X - 156; // 304
-    const NEXT_Y = 508;
-    const CAULDRON_Y = 593;
-    const CAULDRON_HIT_Y = 574;
-    const CAULDRON_BUBBLE_Y = 569;
-    const MOLLY_X = WALL_R - 86; // 816
-    const MOLLY_Y = 496;
     const SHOT_SPEED = 1320;
     const CAULDRON_PTS = [50, 100, 250, 100, 50];
+
+    let isPortraitArena = false;
+    let COLS_EVEN = 17;
+    let COLS_ODD = 16;
+    let WALL_R = WALL_L + COLS_EVEN * DIAM; // 902
+    let VW = WALL_R + WALL_L; // 920
+    let VH = 624;
+    let MAX_ROWS = 13;
+    let DANGER_Y = 446;
+    let SHOOTER_X = VW / 2; // 460
+    let SHOOTER_Y = 488;
+    let NEXT_X = SHOOTER_X - 156; // 304
+    let NEXT_Y = 508;
+    let CAULDRON_Y = 593;
+    let CAULDRON_HIT_Y = 574;
+    let CAULDRON_BUBBLE_Y = 569;
+    let MOLLY_X = WALL_R - 86; // 816
+    let MOLLY_Y = 496;
+
+    function wantsPortraitArena() {
+      return window.innerWidth <= 640 && window.innerHeight >= window.innerWidth * 1.02;
+    }
+
+    function applyViewportBoardMetrics(portrait) {
+      isPortraitArena = Boolean(portrait);
+      if (isPortraitArena) {
+        COLS_EVEN = 11;
+        COLS_ODD = 10;
+        WALL_R = WALL_L + COLS_EVEN * DIAM; // 590
+        VW = WALL_R + WALL_L; // 608
+        VH = 790; // ~0.77 portrait ratio fills iPhone/Android screens edge-to-edge with +44% bigger bubbles!
+        MAX_ROWS = 15;
+        DANGER_Y = 562;
+        SHOOTER_X = VW / 2; // 304
+        SHOOTER_Y = 646;
+        NEXT_X = SHOOTER_X - 140; // 164 (ĐỔI pill sits safely at x=80..132)
+        NEXT_Y = 668;
+        CAULDRON_Y = 758;
+        CAULDRON_HIT_Y = 738;
+        CAULDRON_BUBBLE_Y = 733;
+        MOLLY_X = WALL_R - 72; // 518
+        MOLLY_Y = 654;
+      } else {
+        COLS_EVEN = 17;
+        COLS_ODD = 16;
+        WALL_R = WALL_L + COLS_EVEN * DIAM; // 902
+        VW = WALL_R + WALL_L; // 920
+        VH = 624; // 920×624 (~1.474 wide desktop ratio matching sibling minigames!)
+        MAX_ROWS = 13;
+        DANGER_Y = 446;
+        SHOOTER_X = VW / 2; // 460
+        SHOOTER_Y = 488;
+        NEXT_X = SHOOTER_X - 156; // 304
+        NEXT_Y = 508;
+        CAULDRON_Y = 593;
+        CAULDRON_HIT_Y = 574;
+        CAULDRON_BUBBLE_Y = 569;
+        MOLLY_X = WALL_R - 86; // 816
+        MOLLY_Y = 496;
+      }
+    }
+    applyViewportBoardMetrics(wantsPortraitArena());
 
     const ctx = ui.canvas.getContext('2d');
     let dpr = 1;
     function resizeCanvas() {
+      const wantPortrait = wantsPortraitArena();
+      if (wantPortrait !== isPortraitArena && typeof game !== 'undefined' && game.status === 'ready') {
+        applyViewportBoardMetrics(wantPortrait);
+        if (typeof loadStage === 'function') {
+          loadStage(game.stage, true);
+        }
+      }
       const wrapRect = ui.boardWrap.getBoundingClientRect();
       if (wrapRect.width <= 0) return;
       const borderXY = 6; // 3px border on each side
       const ratio = VW / VH;
-      const isStacked = window.innerWidth <= 900;
-      const availW = Math.max(240, wrapRect.width - borderXY);
-      const availH = Math.max(240, (wrapRect.height || availW / ratio) - borderXY);
+      const availW = Math.max(200, wrapRect.width - borderXY);
+      const availH = Math.max(200, (wrapRect.height || availW / ratio) - borderXY);
 
       let cssW;
       let cssH;
-      if (isStacked) {
-        cssW = Math.min(availW, 820);
-        cssH = cssW / ratio;
-      } else if (availW / availH > ratio) {
+      if (availW / availH > ratio) {
         cssH = availH;
         cssW = cssH * ratio;
       } else {
@@ -2099,8 +2533,8 @@
         cssH = cssW / ratio;
       }
 
-      const frameW = Math.max(240, Math.floor(cssW + borderXY));
-      const frameH = Math.max(180, Math.floor(cssH + borderXY));
+      const frameW = Math.max(200, Math.floor(cssW + borderXY));
+      const frameH = Math.max(200, Math.floor(cssH + borderXY));
       ui.boardFrame.style.width = `${frameW}px`;
       ui.boardFrame.style.height = `${frameH}px`;
 
@@ -2335,7 +2769,8 @@
       for (let c = 0; c < r0Cols; c++) {
         if (grid[0][c]) r0Count++;
       }
-      if (r0Count < 7) {
+      const minRow0Anchors = Math.min(7, Math.ceil(r0Cols * 0.45));
+      if (r0Count < minRow0Anchors) {
         for (let c = 1; c < r0Cols - 1; c += 2) {
           grid[0][c] = { kind: 'color', color: c % spec.colorCount, ice: false, wobble: 0 };
         }
@@ -4249,19 +4684,21 @@
       ctx.arc(NEXT_X, NEXT_Y, 21, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Tactile gilded ĐỔI (C) pill to the left of Reserve Chalice
+      // Tactile gilded ĐỔI pill to the left of Reserve Chalice
       ctx.fillStyle = 'rgba(42, 18, 8, 0.92)';
       ctx.strokeStyle = '#f4c668';
       ctx.lineWidth = 1.6;
+      const swapPillW = isPortraitArena ? 42 : 52;
+      const swapPillX = NEXT_X - 32 - swapPillW;
       ctx.beginPath();
-      ctx.roundRect(NEXT_X - 84, NEXT_Y - 10.5, 52, 21, 10.5);
+      ctx.roundRect(swapPillX, NEXT_Y - 10.5, swapPillW, 21, 10.5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffe694';
       ctx.font = '800 9.5px "Be Vietnam Pro", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('ĐỔI (C)', NEXT_X - 58, NEXT_Y + 0.5);
+      ctx.fillText(isPortraitArena ? 'ĐỔI' : 'ĐỔI (C)', swapPillX + swapPillW * 0.5, NEXT_Y + 0.5);
       ctx.restore();
 
       // 3. Main Launcher Dais Aura + Engraved Astrolabe Ring
@@ -4504,19 +4941,21 @@
       ctx.fillRect(WALL_L, DANGER_Y - 20, WALL_R - WALL_L, VH - DANGER_Y + 20);
 
       // Recessed carved mahogany & stone alchemy trough behind the 5 cauldrons
-      const troughGrad = ctx.createLinearGradient(0, 558, 0, VH);
+      const troughTopY = CAULDRON_Y - 35;
+      const troughRailY = CAULDRON_Y - 15;
+      const troughGrad = ctx.createLinearGradient(0, troughTopY, 0, VH);
       troughGrad.addColorStop(0, 'rgba(28, 12, 6, 0)');
       troughGrad.addColorStop(0.28, 'rgba(34, 15, 7, 0.72)');
       troughGrad.addColorStop(1, 'rgba(20, 8, 4, 0.94)');
       ctx.fillStyle = troughGrad;
-      ctx.fillRect(WALL_L, 558, WALL_R - WALL_L, VH - 558);
+      ctx.fillRect(WALL_L, troughTopY, WALL_R - WALL_L, VH - troughTopY);
 
       // Gentle gilded rail edge dividing alchemy cauldron trough
       ctx.strokeStyle = 'rgba(244, 198, 104, 0.26)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(WALL_L + 6, 578);
-      ctx.lineTo(WALL_R - 6, 578);
+      ctx.moveTo(WALL_L + 6, troughRailY);
+      ctx.lineTo(WALL_R - 6, troughRailY);
       ctx.stroke();
 
       // Soft translucent cauldron steam wisps (respecting prefers-reduced-motion)

@@ -874,7 +874,7 @@ describe('Hay Day 2026 Farm Depth, Bug Fixes & 2.5D Graphics Verification', () =
       expect(fx.emitBuildDustPuff(400, 300, 36)).toBe(0);
     });
 
-    it('preserves all existing base sprites under public/sprites/* and only permits validated beast/villager/hp landmark additions', async () => {
+    it('preserves all existing base sprites under public/sprites/* and only permits validated beast/villager/hp landmark/everyday farm/mega expansion additions', async () => {
       const { fs, path, cp, rootDir } = await loadNodeHelpers();
       const gitDir = path.resolve(rootDir, '.git');
       if (!fs.existsSync(gitDir)) return;
@@ -888,7 +888,7 @@ describe('Hay Day 2026 Farm Depth, Bug Fixes & 2.5D Graphics Verification', () =
       const lines = out.split(/\r?\n/).filter(Boolean);
       for (const line of lines) {
         expect(line).toMatch(
-          /^(\?\?|A )\s+public\/sprites\/(?:beast_[a-z0-9_]+_walk[1-4]|villager_[a-z0-9_]+|hp_[a-z0-9_]+|prop_[a-z0-9_]+|ui_icon_[a-z0-9_]+)\.webp$/
+          /^(\?\?|A )\s+public\/sprites\/(?:beast_[a-z0-9_]+_walk[1-4]|villager_[a-z0-9_]+|hp_[a-z0-9_]+|prop_[a-z0-9_]+|ui_icon_[a-z0-9_]+|crop_plot_(?:stone|brick|herb|bamboo|marble|white_picket|terracotta|moss_log|slate_blue|brass_gear|sakura_wood|wattle|amethyst|sandstone|coral_shell|copper_patina|autumn_hay|crystal_ice)_(?:tilled|sprouts)|burrow_(?:oak_picket_fence|boxwood_hedge_fence|cobble_wall_fence|flower_arch_gate)|fence_(?:white_picket|bamboo_zen|wrought_iron_victorian|split_rail_ranch|red_brick_pillar|rose_trellis|wisteria_vine|mushroom_log|driftwood_rope|cactus_adobe|crystal_rune|candy_wafer|slate_dry_stone|pumpkin_hay|sunflower_wattle|brass_steampunk|nordic_timber|pagoda_red_rail|topiary_spiral|stained_glass_garden)|env_(?:tree_(?:sakura|autumn_maple|weeping_willow|golden_birch|lemon_citrus|wisteria|jacaranda|flamboyant_red|cypress_tuscan|olive_ancient|palm_coconut|ginkgo_gold|bamboo_grove|peach_blossom|apricot_tet|baobab_savanna|redwood_giant|orange_grove|cherry_fruit|magnolia_cream|blue_spruce|bonsai_pine|crystal_starlight|candy_cotton|lantern_banyan)|bush_lavender_stone))\.webp$/
         );
       }
     });

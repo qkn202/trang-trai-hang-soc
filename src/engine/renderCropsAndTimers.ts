@@ -40,7 +40,12 @@ import {
   TILE_H,
   TILE_W,
 } from './isometric';
-import { resolveCatalogPropSpriteKey, SpriteRegistry } from './spriteLoader';
+import {
+  ConnectablePlotSpriteKey,
+  resolveCatalogPropSpriteKey,
+  resolveFarmlandPlotSpritePair,
+  SpriteRegistry,
+} from './spriteLoader';
 import { computeWaterShoreLoops, WaterLoop } from './waterOutlines';
 import { JuiceFX } from './juiceFx';
 import {
@@ -1158,12 +1163,11 @@ export function cropsDrawGhostPlacement(self: IsometricRenderer,
       const scaleMult = item.spriteScale ?? (isNonSquare ? 1.0 : 1.05);
       const drawW = footprintW * scaleMult;
       const drawH = drawW * (baseSprite.height / baseSprite.width);
-      const ghostStageKey = (item.isFarmlandPlot ? 'crop_plot_tilled' : resolvedSpriteKey) as
-        | 'crop_plot_tilled'
-        | 'burrow_pumpkin_gnomes'
-        | 'burrow_chicken_coop'
-        | 'burrow_flower_garden'
-        | 'burrow_animal_pasture';
+      const ghostStageKey = (
+        item.isFarmlandPlot
+          ? resolveFarmlandPlotSpritePair(item.spriteKey).tilled
+          : resolvedSpriteKey
+      ) as ConnectablePlotSpriteKey;
       const sprite =
         item.connectableGroup && check.ok
           ? (self.sprites.getConnectedFarmlandSprite(

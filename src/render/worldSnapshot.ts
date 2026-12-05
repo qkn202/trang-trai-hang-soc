@@ -25,7 +25,10 @@ import {
   ScreenHotspot,
   WINTER_VALLEY_CHRISTMAS_SPOTS,
 } from '../engine/rendererShared';
-import { resolveCatalogPropSpriteKey } from '../engine/spriteLoader';
+import {
+  resolveCatalogPropSpriteKey,
+  resolveFarmlandPlotSpritePair,
+} from '../engine/spriteLoader';
 import {
   getVillagerBaseHeightPx,
   resolveVillagerLocomotionSprite,
@@ -42,6 +45,7 @@ import type { ParkSimulation } from '../sim/simulation';
 import {
   CatalogItem,
   ConnectablePlotGroup,
+  PathType,
   PlacedBuilding,
   ValleyVillagerEntity,
   ValleyVillagerId,
@@ -124,6 +128,44 @@ export function resolveVillagerEmoteState(
 }
 
 export const TERRAIN_STRIDE = 8; // [wx, wy, r, g, b, pathKind, elev, seed]
+
+/**
+ * Deterministic 5-bit basePathKind table (0 = none, 1..24 = rendered road styles).
+ * Packed in `terrainData[ti + 5]` as `basePathKind + curbMask * 32` (max 24 + 15 * 32 = 504),
+ * decoded in `TERRAIN_FS` as `basePathKind = rawPath & 31; curbMask = rawPath >> 5;`.
+ */
+export const PATH_KIND_BY_TYPE: Readonly<Record<PathType, number>> = {
+  none: 0,
+  cobble: 1,
+  wood_pier: 2,
+  snow_brick: 3,
+  queue_gold: 4,
+  terracotta_brick: 5,
+  sakura_flagstone: 6,
+  moss_stepping: 7,
+  golden_yellow_brick: 8,
+  blue_slate: 9,
+  bamboo_boardwalk: 10,
+  marble_checker: 11,
+  sandstone_mosaic: 12,
+  autumn_leaf_trail: 13,
+  river_pebble: 14,
+  red_carpet_royal: 15,
+  hex_honeycomb: 16,
+  amethyst_rune: 17,
+  pastel_candy: 18,
+  basalt_ember: 19,
+  beach_shell_sand: 20,
+  lavender_cobble: 21,
+  timber_log_slices: 22,
+  crystal_ice_tile: 23,
+  emerald_garden_tile: 24,
+};
+
+/** Pure helper encoding a `PathType` into its 5-bit WebGL2 shader `basePathKind` (`0..24`). */
+export function encodePathKind(path: PathType): number {
+  return PATH_KIND_BY_TYPE[path] ?? 0;
+}
 export const WATER_STRIDE = 6;   // [wx, wy, shoreMask, depthFactor, unlocked, seed]
 export const GRASS_STRIDE = 6;   // [wx, wy, heightPx, hueVar, phaseSeed, flowerFlag]
 export const SCENE_STRIDE = 12;  // [wx, wy, drawW, drawH, spriteId, swayAmp, rotRad, pivotY, alpha, shadowScale, emissiveBoost, phaseSeed]
@@ -796,14 +838,12 @@ export class WorldRenderSnapshotCollector {
           b = b * 0.92 + 0.07;
         }
 
-        let basePathKind = 0;
-        if (c.path === 'cobble') basePathKind = 1;
-        else if (c.path === 'wood_pier') basePathKind = 2;
-        else if (c.path !== 'none') basePathKind = 3;
+        const basePathKind = encodePathKind(c.path);
 
         let pathCode = 0;
         if (basePathKind > 0) {
           // Encode non-path neighbor edges (1=ry-1, 2=rx+1, 4=ry+1, 8=rx-1) so connected road tiles weld seamlessly!
+          // Pack 5-bit basePathKind (1..24) + 4-bit curbMask (0..15) * 32 (max 504).
           let curbMask = 0;
           const roadNeighbors: ReadonlyArray<[number, number]> = [
             [gx, gy - 1],
@@ -823,7 +863,7 @@ export class WorldRenderSnapshotCollector {
               else if (drx === -1) curbMask |= 8;
             }
           }
-          pathCode = basePathKind + curbMask * 4;
+          pathCode = basePathKind + curbMask * 32;
         }
 
         const ti = tCount * TERRAIN_STRIDE;
@@ -1245,14 +1285,15 @@ export class WorldRenderSnapshotCollector {
       let plotGrowRatio = 0;
 
       if (!underConstruction && item.isFarmlandPlot) {
+        const plotSprites = resolveFarmlandPlotSpritePair(item.spriteKey);
         if (!b.cropId) {
-          activeKey = 'crop_plot_tilled';
+          activeKey = plotSprites.tilled;
         } else {
           const plantedAt = b.cropPlantedAt ?? nowMs - 10_000;
           const readyAt = b.cropReadyAt ?? nowMs;
           const totalMs = Math.max(1000, readyAt - plantedAt);
           plotGrowRatio = nowMs >= readyAt ? 1 : Math.max(0, Math.min(0.99, (nowMs - plantedAt) / totalMs));
-          activeKey = plotGrowRatio >= 0.25 && plotGrowRatio < 0.66 ? 'crop_plot_sprouts' : 'crop_plot_tilled';
+          activeKey = plotGrowRatio >= 0.25 && plotGrowRatio < 0.66 ? plotSprites.sprouts : plotSprites.tilled;
         }
       }
 

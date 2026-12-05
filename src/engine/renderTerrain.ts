@@ -22,6 +22,7 @@ import {
   HomeOwlLanternMark,
   NeighborGardenHelpKind,
   PastureAnimalId,
+  PathType,
   PlacedBuilding,
   TerrainType,
   ValleyVillagerEntity,
@@ -63,6 +64,280 @@ import {
   waterDrawOrganicWaterShorelines,
 } from './renderWater';
 import type { IsometricRenderer } from './renderer';
+
+type VariedPathType = Exclude<PathType, 'none' | 'cobble' | 'wood_pier' | 'snow_brick' | 'queue_gold'>;
+type CanvasPathPattern =
+  | 'brick'
+  | 'sakura'
+  | 'stepping'
+  | 'bamboo'
+  | 'checker'
+  | 'mosaic'
+  | 'leaves'
+  | 'pebble'
+  | 'carpet'
+  | 'hex'
+  | 'rune'
+  | 'candy'
+  | 'ember'
+  | 'shells'
+  | 'lavender'
+  | 'log_slices'
+  | 'ice'
+  | 'emerald';
+
+interface CanvasPathStyle {
+  pattern: CanvasPathPattern;
+  fillDay: string;
+  fillNight: string;
+  curbDay: string;
+  curbNight: string;
+  darkDay: string;
+  darkNight: string;
+  lightDay: string;
+  lightNight: string;
+  accentDay?: string;
+  accentNight?: string;
+}
+
+const CANVAS_VARIED_PATH_STYLES: Readonly<Record<VariedPathType, CanvasPathStyle>> = {
+  terracotta_brick: {
+    pattern: 'brick',
+    fillDay: '#d46e42',
+    fillNight: '#7d3e24',
+    curbDay: '#7c341d',
+    curbNight: '#471c0e',
+    darkDay: 'rgba(116, 46, 22, 0.42)',
+    darkNight: 'rgba(56, 20, 10, 0.48)',
+    lightDay: 'rgba(246, 226, 196, 0.65)',
+    lightNight: 'rgba(182, 162, 138, 0.34)',
+  },
+  sakura_flagstone: {
+    pattern: 'sakura',
+    fillDay: '#eadde3',
+    fillNight: '#897d85',
+    curbDay: '#8e7380',
+    curbNight: '#4e3f48',
+    darkDay: 'rgba(130, 106, 118, 0.34)',
+    darkNight: 'rgba(58, 46, 54, 0.42)',
+    lightDay: '#ff9ec0',
+    lightNight: '#c97494',
+    accentDay: '#ffd9e8',
+    accentNight: '#a87d8f',
+  },
+  moss_stepping: {
+    pattern: 'stepping',
+    fillDay: '#539438',
+    fillNight: '#2c5420',
+    curbDay: '#356322',
+    curbNight: '#1d3814',
+    darkDay: '#8d8b7d',
+    darkNight: '#535249',
+    lightDay: '#d6d1bf',
+    lightNight: '#848175',
+  },
+  golden_yellow_brick: {
+    pattern: 'brick',
+    fillDay: '#f0c438',
+    fillNight: '#9a7a1e',
+    curbDay: '#946212',
+    curbNight: '#58390a',
+    darkDay: 'rgba(138, 92, 16, 0.45)',
+    darkNight: 'rgba(72, 46, 8, 0.50)',
+    lightDay: 'rgba(255, 246, 178, 0.72)',
+    lightNight: 'rgba(214, 186, 102, 0.32)',
+  },
+  blue_slate: {
+    pattern: 'brick',
+    fillDay: '#64829c',
+    fillNight: '#3a4c5e',
+    curbDay: '#2d3d4f',
+    curbNight: '#1b2430',
+    darkDay: 'rgba(28, 38, 52, 0.45)',
+    darkNight: 'rgba(14, 20, 30, 0.54)',
+    lightDay: 'rgba(182, 208, 228, 0.44)',
+    lightNight: 'rgba(120, 146, 168, 0.24)',
+  },
+  bamboo_boardwalk: {
+    pattern: 'bamboo',
+    fillDay: '#b8b85c',
+    fillNight: '#6d6e35',
+    curbDay: '#595922',
+    curbNight: '#333513',
+    darkDay: '#5d5a22',
+    darkNight: '#333112',
+    lightDay: '#dde089',
+    lightNight: '#8c8f4b',
+  },
+  marble_checker: {
+    pattern: 'checker',
+    fillDay: '#eceae3',
+    fillNight: '#94928c',
+    curbDay: '#807d76',
+    curbNight: '#4a4844',
+    darkDay: '#373e4d',
+    darkNight: '#20242e',
+    lightDay: '#faf9f5',
+    lightNight: '#adaaa2',
+  },
+  sandstone_mosaic: {
+    pattern: 'mosaic',
+    fillDay: '#e2c184',
+    fillNight: '#88724d',
+    curbDay: '#876238',
+    curbNight: '#4f3920',
+    darkDay: '#ba6438',
+    darkNight: '#703a20',
+    lightDay: '#2da6a0',
+    lightNight: '#1d6965',
+  },
+  autumn_leaf_trail: {
+    pattern: 'leaves',
+    fillDay: '#a47548',
+    fillNight: '#614529',
+    curbDay: '#614122',
+    curbNight: '#382513',
+    darkDay: '#d9381e',
+    darkNight: '#8a2313',
+    lightDay: '#f59c24',
+    lightNight: '#9c6216',
+    accentDay: '#f7cd36',
+    accentNight: '#a38422',
+  },
+  river_pebble: {
+    pattern: 'pebble',
+    fillDay: '#6c685d',
+    fillNight: '#3f3d36',
+    curbDay: '#4b473d',
+    curbNight: '#292722',
+    darkDay: '#849e8a',
+    darkNight: '#506154',
+    lightDay: '#dbd2c0',
+    lightNight: '#878175',
+    accentDay: '#7990a6',
+    accentNight: '#495866',
+  },
+  red_carpet_royal: {
+    pattern: 'carpet',
+    fillDay: '#c41b29',
+    fillNight: '#78121b',
+    curbDay: '#facc15',
+    curbNight: '#ca9b16',
+    darkDay: '#8f111c',
+    darkNight: '#520a10',
+    lightDay: '#fde047',
+    lightNight: '#d9b526',
+  },
+  hex_honeycomb: {
+    pattern: 'hex',
+    fillDay: '#eab849',
+    fillNight: '#91702a',
+    curbDay: '#7a5018',
+    curbNight: '#472e0d',
+    darkDay: '#754b1c',
+    darkNight: '#42290e',
+    lightDay: '#fce28b',
+    lightNight: '#b09143',
+  },
+  amethyst_rune: {
+    pattern: 'rune',
+    fillDay: '#4a3269',
+    fillNight: '#2d1d42',
+    curbDay: '#27183b',
+    curbNight: '#160d24',
+    darkDay: '#2e1d45',
+    darkNight: '#190f26',
+    lightDay: '#df85ff',
+    lightNight: '#e99bff',
+    accentDay: '#f7d1ff',
+    accentNight: '#f7d1ff',
+  },
+  pastel_candy: {
+    pattern: 'candy',
+    fillDay: '#faf3eb',
+    fillNight: '#9e9790',
+    curbDay: '#d9b4b0',
+    curbNight: '#826b68',
+    darkDay: '#faacc8',
+    darkNight: '#a36f82',
+    lightDay: '#a2ebd0',
+    lightNight: '#669986',
+    accentDay: '#fce89a',
+    accentNight: '#a69862',
+  },
+  basalt_ember: {
+    pattern: 'ember',
+    fillDay: '#322f37',
+    fillNight: '#1e1c22',
+    curbDay: '#18161c',
+    curbNight: '#0e0c11',
+    darkDay: '#ff5210',
+    darkNight: '#ff5a14',
+    lightDay: '#ffd23f',
+    lightNight: '#ffda54',
+  },
+  beach_shell_sand: {
+    pattern: 'shells',
+    fillDay: '#f5e4b8',
+    fillNight: '#998e70',
+    curbDay: '#c7ae77',
+    curbNight: '#6e6041',
+    darkDay: '#fcada0',
+    darkNight: '#a36d65',
+    lightDay: '#fffaf0',
+    lightNight: '#b5b0a6',
+    accentDay: '#9fdbe0',
+    accentNight: '#628a8e',
+  },
+  lavender_cobble: {
+    pattern: 'lavender',
+    fillDay: '#cdc2db',
+    fillNight: '#7b7485',
+    curbDay: '#6e5a85',
+    curbNight: '#3f334f',
+    darkDay: '#8e7ba6',
+    darkNight: '#544863',
+    lightDay: '#ebe4f2',
+    lightNight: '#9992a1',
+    accentDay: '#924ee0',
+    accentNight: '#7e48bd',
+  },
+  timber_log_slices: {
+    pattern: 'log_slices',
+    fillDay: '#544028',
+    fillNight: '#312516',
+    curbDay: '#3a2714',
+    curbNight: '#21160b',
+    darkDay: '#59371c',
+    darkNight: '#362110',
+    lightDay: '#deb274',
+    lightNight: '#8a6d45',
+    accentDay: '#9c6838',
+    accentNight: '#5e3e20',
+  },
+  crystal_ice_tile: {
+    pattern: 'ice',
+    fillDay: '#a4e2fc',
+    fillNight: '#6098b8',
+    curbDay: '#4994c7',
+    curbNight: '#2b5a80',
+    darkDay: '#65b8e6',
+    darkNight: '#3c7194',
+    lightDay: '#ffffff',
+    lightNight: '#dff5ff',
+  },
+  emerald_garden_tile: {
+    pattern: 'emerald',
+    fillDay: '#3da36b',
+    fillNight: '#256341',
+    curbDay: '#245935',
+    curbNight: '#153620',
+    darkDay: '#c5dec0',
+    darkNight: '#768773',
+    lightDay: '#ded066',
+    lightNight: '#948940',
+  },
+};
 
 export function terrainDrawSkyBackdrop(self: IsometricRenderer, 
     viewW: number,
@@ -1725,12 +2000,18 @@ export function terrainDrawAutoTiledPath(self: IsometricRenderer,
       return;
     }
 
-    // Palette selection — warm sunlit Hogsmeade cream-sandstone cobbles & cozy rounded curbs!
+    // Palette selection — classic paths + all 20 varied path styles with day/night palettes & pattern accents!
+    const variedStyle = CANVAS_VARIED_PATH_STYLES[path as VariedPathType];
     let fillCol = isNight ? '#877a6b' : '#e4d5b7';
     let curbCol = isNight ? '#4a3726' : '#7a5638';
     let stoneDotDark = isNight ? 'rgba(42, 30, 20, 0.22)' : 'rgba(138, 102, 66, 0.24)';
     let stoneDotLight = isNight ? 'rgba(226, 214, 196, 0.12)' : 'rgba(255, 250, 238, 0.48)';
-    if (path === 'snow_brick') {
+    if (variedStyle) {
+      fillCol = isNight ? variedStyle.fillNight : variedStyle.fillDay;
+      curbCol = isNight ? variedStyle.curbNight : variedStyle.curbDay;
+      stoneDotDark = isNight ? variedStyle.darkNight : variedStyle.darkDay;
+      stoneDotLight = isNight ? variedStyle.lightNight : variedStyle.lightDay;
+    } else if (path === 'snow_brick') {
       fillCol = isNight ? '#94a3b8' : '#e2edf8';
       curbCol = '#64748b';
       stoneDotDark = 'rgba(100, 116, 139, 0.22)';
@@ -1777,16 +2058,299 @@ export function terrainDrawAutoTiledPath(self: IsometricRenderer,
       ctx.stroke();
     }
 
-    // Warm storybook cobblestone pebbles
-    ctx.fillStyle = stoneDotDark;
-    ctx.beginPath();
-    ctx.ellipse(sx - 6 * zoom, sy + hh - 2 * zoom, 3.6 * zoom, 1.8 * zoom, 0, 0, Math.PI * 2);
-    ctx.ellipse(sx + 5.5 * zoom, sy + hh + 2.2 * zoom, 3.8 * zoom, 1.8 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = stoneDotLight;
-    ctx.beginPath();
-    ctx.ellipse(sx + 1 * zoom, sy + hh - 3.2 * zoom, 3.0 * zoom, 1.4 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const cy = sy + hh;
+    const accentCol = variedStyle
+      ? isNight
+        ? (variedStyle.accentNight ?? stoneDotLight)
+        : (variedStyle.accentDay ?? stoneDotLight)
+      : stoneDotLight;
+
+    if (!variedStyle) {
+      // Classic cobblestone / snow_brick / queue_gold / wood_pier pebbles
+      ctx.fillStyle = stoneDotDark;
+      ctx.beginPath();
+      ctx.ellipse(sx - 6 * zoom, cy - 2 * zoom, 3.6 * zoom, 1.8 * zoom, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx + 5.5 * zoom, cy + 2.2 * zoom, 3.8 * zoom, 1.8 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = stoneDotLight;
+      ctx.beginPath();
+      ctx.ellipse(sx + 1 * zoom, cy - 3.2 * zoom, 3.0 * zoom, 1.4 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variedStyle.pattern === 'brick') {
+      // Isometric staggered brick mortar lines + sunlit brick highlight
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(0.85, 1.15 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * 0.38, cy - hh * 0.14);
+      ctx.lineTo(sx + hw * 0.14, cy - hh * 0.66);
+      ctx.moveTo(sx - hw * 0.14, cy + hh * 0.66);
+      ctx.lineTo(sx + hw * 0.38, cy + hh * 0.14);
+      ctx.moveTo(sx - hw * 0.22, cy - hh * 0.22);
+      ctx.lineTo(sx + hw * 0.22, cy + hh * 0.22);
+      ctx.stroke();
+      ctx.fillStyle = stoneDotLight;
+      ctx.beginPath();
+      ctx.ellipse(sx - 4 * zoom, cy - 1.5 * zoom, 4.2 * zoom, 1.9 * zoom, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(sx + 5 * zoom, cy + 2.5 * zoom, 3.8 * zoom, 1.7 * zoom, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variedStyle.pattern === 'sakura') {
+      // Flagstone joints + scattered cherry-blossom petals
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(0.9, 1.2 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * 0.36, cy);
+      ctx.lineTo(sx + hw * 0.34, cy - hh * 0.18);
+      ctx.moveTo(sx - hw * 0.04, cy - hh * 0.52);
+      ctx.lineTo(sx + hw * 0.08, cy + hh * 0.48);
+      ctx.stroke();
+      const petals: ReadonlyArray<[number, number, boolean]> = [
+        [-8, -2, false],
+        [6, -4, true],
+        [-2, 4, true],
+        [9, 2.5, false],
+      ];
+      for (const [dx, dy, pale] of petals) {
+        ctx.fillStyle = pale ? accentCol : stoneDotLight;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, 2.3 * zoom, 1.3 * zoom, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'stepping') {
+      // Plump rounded limestone stepping stones over velvety emerald moss bed
+      const stones: ReadonlyArray<[number, number, number, number]> = [
+        [-8.5, -2.5, 5.4, 2.8],
+        [6.5, -3.5, 4.8, 2.5],
+        [0.5, 0.8, 6.0, 3.1],
+        [-5.5, 4.2, 4.6, 2.3],
+        [7.5, 3.6, 4.9, 2.4],
+      ];
+      for (const [dx, dy, rw, rh] of stones) {
+        ctx.fillStyle = stoneDotDark;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + (dy + 1.2) * zoom, rw * zoom, rh * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = stoneDotLight;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, rw * zoom, rh * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'bamboo') {
+      // Parallel isometric bamboo boardwalk slats with darker culm-node bands
+      const alongSE = (connE || connW) && !(connN && connS);
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(1, 1.35 * zoom);
+      for (const t of [-0.52, -0.18, 0.18, 0.52]) {
+        ctx.beginPath();
+        if (alongSE) {
+          const cxB = sx + t * hw * 0.45;
+          const cyB = cy + t * hh * 0.45;
+          ctx.moveTo(cxB - hw * 0.36, cyB + hh * 0.36);
+          ctx.lineTo(cxB + hw * 0.36, cyB - hh * 0.36);
+        } else {
+          const cxB = sx + t * hw * 0.45;
+          const cyB = cy - t * hh * 0.45;
+          ctx.moveTo(cxB - hw * 0.36, cyB - hh * 0.36);
+          ctx.lineTo(cxB + hw * 0.36, cyB + hh * 0.36);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = stoneDotLight;
+      ctx.lineWidth = Math.max(0.9, 1.15 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * 0.28, cy);
+      ctx.lineTo(sx + hw * 0.28, cy);
+      ctx.stroke();
+    } else if (variedStyle.pattern === 'checker') {
+      // Crisp 2x2 isometric diamond marble checkerboard (2 opposite dark quadrants)
+      const qx = hw * 0.42;
+      const qy = hh * 0.42;
+      ctx.fillStyle = stoneDotDark;
+      for (const [ox, oy] of [[0, -qy], [0, qy]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(sx + ox, cy + oy - qy);
+        ctx.lineTo(sx + ox + qx, cy + oy);
+        ctx.lineTo(sx + ox, cy + oy + qy);
+        ctx.lineTo(sx + ox - qx, cy + oy);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'mosaic' || variedStyle.pattern === 'emerald') {
+      // Ornamental isometric inner frame + centered jewel/clover diamond
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(1.2, 1.8 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx, cy - hh * 0.56);
+      ctx.lineTo(sx + hw * 0.56, cy);
+      ctx.lineTo(sx, cy + hh * 0.56);
+      ctx.lineTo(sx - hw * 0.56, cy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = stoneDotLight;
+      ctx.beginPath();
+      ctx.moveTo(sx, cy - hh * 0.26);
+      ctx.lineTo(sx + hw * 0.26, cy);
+      ctx.lineTo(sx, cy + hh * 0.26);
+      ctx.lineTo(sx - hw * 0.26, cy);
+      ctx.closePath();
+      ctx.fill();
+    } else if (variedStyle.pattern === 'leaves') {
+      // Multi-colored fallen maple & oak leaves scattered across woodland trail
+      const leaves: ReadonlyArray<[number, number, string]> = [
+        [-8, -2.2, stoneDotDark],
+        [5.5, -3.5, stoneDotLight],
+        [-1.5, 2.8, accentCol],
+        [8.5, 2.0, stoneDotDark],
+        [-7, 4.2, stoneDotLight],
+        [2, -0.8, accentCol],
+      ];
+      for (const [dx, dy, col] of leaves) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, 2.9 * zoom, 1.5 * zoom, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'pebble' || variedStyle.pattern === 'lavender') {
+      // Smooth stream pebbles (+ purple lavender blossoms for lavender_cobble)
+      const pebs: ReadonlyArray<[number, number, number, number, string]> = [
+        [-8.5, -2.0, 3.8, 2.0, stoneDotLight],
+        [-1.5, -4.2, 3.6, 1.9, stoneDotDark],
+        [6.5, -2.2, 3.9, 2.0, accentCol],
+        [-4.5, 2.6, 4.0, 2.1, accentCol],
+        [3.5, 2.8, 3.7, 1.9, stoneDotLight],
+        [0.5, -0.4, 3.5, 1.8, stoneDotDark],
+      ];
+      for (const [dx, dy, rw, rh, col] of pebs) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, rw * zoom, rh * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'carpet') {
+      // Imperial scarlet runner with inner gold damask diamond motif
+      ctx.strokeStyle = stoneDotLight;
+      ctx.lineWidth = Math.max(1.1, 1.5 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx, cy - hh * 0.34);
+      ctx.lineTo(sx + hw * 0.34, cy);
+      ctx.lineTo(sx, cy + hh * 0.34);
+      ctx.lineTo(sx - hw * 0.34, cy);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (variedStyle.pattern === 'hex') {
+      // Interlocking golden honeycomb hexagonal outlines
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(0.95, 1.3 * zoom);
+      for (const [ox, oy] of [[-7, -1.5], [7, -1.5], [0, 3.2]] as const) {
+        const hx = sx + ox * zoom;
+        const hy = cy + oy * zoom;
+        const rx = 5.2 * zoom;
+        const ry = 2.8 * zoom;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = hx + Math.cos(a) * rx;
+          const py = hy + Math.sin(a) * ry;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = stoneDotLight;
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (variedStyle.pattern === 'rune') {
+      // Glowing arcane violet circular & diamond rune sigil
+      ctx.strokeStyle = stoneDotLight;
+      ctx.lineWidth = Math.max(1.1, 1.5 * zoom);
+      ctx.beginPath();
+      ctx.ellipse(sx, cy, 8.5 * zoom, 4.4 * zoom, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = accentCol;
+      ctx.beginPath();
+      ctx.ellipse(sx, cy, 2.6 * zoom, 1.4 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variedStyle.pattern === 'candy') {
+      // Pastel macaron wafer quadrants in vanilla icing
+      const wafers: ReadonlyArray<[number, number, string]> = [
+        [-6.5, -2.0, stoneDotDark],
+        [6.5, -2.0, stoneDotLight],
+        [-5.5, 3.2, accentCol],
+        [5.5, 3.2, stoneDotDark],
+      ];
+      for (const [dx, dy, col] of wafers) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, 4.6 * zoom, 2.3 * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'ember') {
+      // Glowing volcanic magma fissure network across dark basalt
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(1.4, 2.1 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * 0.42, cy - hh * 0.08);
+      ctx.lineTo(sx - hw * 0.05, cy + hh * 0.12);
+      ctx.lineTo(sx + hw * 0.38, cy - hh * 0.14);
+      ctx.moveTo(sx - hw * 0.05, cy + hh * 0.12);
+      ctx.lineTo(sx + hw * 0.08, cy + hh * 0.52);
+      ctx.stroke();
+      ctx.strokeStyle = stoneDotLight;
+      ctx.lineWidth = Math.max(0.75, 1.0 * zoom);
+      ctx.stroke();
+    } else if (variedStyle.pattern === 'shells') {
+      // Rippled beach sand + cute pastel sea-shells
+      const shells: ReadonlyArray<[number, number, string]> = [
+        [-7.5, -1.8, stoneDotDark],
+        [6.0, -3.2, stoneDotLight],
+        [1.5, 3.0, accentCol],
+        [-4.5, 4.0, stoneDotLight],
+      ];
+      for (const [dx, dy, col] of shells) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, 2.8 * zoom, 1.5 * zoom, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (variedStyle.pattern === 'log_slices') {
+      // Round cedar tree-trunk cross-sections with dark bark & concentric rings
+      const logs: ReadonlyArray<[number, number, number, number]> = [
+        [-7.5, -1.8, 5.2, 2.8],
+        [6.8, -2.6, 4.8, 2.5],
+        [0.5, 2.8, 5.6, 3.0],
+      ];
+      for (const [dx, dy, rw, rh] of logs) {
+        ctx.fillStyle = stoneDotDark;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, (rw + 1.0) * zoom, (rh + 0.6) * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = stoneDotLight;
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, rw * zoom, rh * zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = accentCol;
+        ctx.lineWidth = Math.max(0.7, 0.9 * zoom);
+        ctx.beginPath();
+        ctx.ellipse(sx + dx * zoom, cy + dy * zoom, rw * 0.55 * zoom, rh * 0.55 * zoom, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (variedStyle.pattern === 'ice') {
+      // Faceted glacial crystal tile lines & crisp white ice glint
+      ctx.strokeStyle = stoneDotDark;
+      ctx.lineWidth = Math.max(0.9, 1.2 * zoom);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * 0.40, cy);
+      ctx.lineTo(sx + hw * 0.40, cy);
+      ctx.moveTo(sx, cy - hh * 0.50);
+      ctx.lineTo(sx, cy + hh * 0.50);
+      ctx.stroke();
+      ctx.fillStyle = stoneDotLight;
+      ctx.beginPath();
+      ctx.moveTo(sx - 5 * zoom, cy - 3 * zoom);
+      ctx.lineTo(sx + 2 * zoom, cy - 5 * zoom);
+      ctx.lineTo(sx - 1 * zoom, cy - 1 * zoom);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     // Draw outer stone curbs / velvet queue ropes ONLY on unconnected borders!
     const curbEdges: Array<[boolean, { x: number; y: number }, { x: number; y: number }]> = [
@@ -1796,7 +2360,10 @@ export function terrainDrawAutoTiledPath(self: IsometricRenderer,
       [!connW, pLeft, pTop],
     ];
     ctx.strokeStyle = curbCol;
-    ctx.lineWidth = path === 'queue_gold' ? Math.max(1.6, 2.3 * zoom) : Math.max(1, 1.6 * zoom);
+    ctx.lineWidth =
+      path === 'queue_gold' || path === 'red_carpet_royal'
+        ? Math.max(1.6, 2.3 * zoom)
+        : Math.max(1, 1.6 * zoom);
     for (const [isOuter, a, bPt] of curbEdges) {
       if (!isOuter) continue;
       ctx.beginPath();

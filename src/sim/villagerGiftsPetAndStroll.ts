@@ -608,11 +608,18 @@ export function updateRoamingPetAndStroll(sim: ParkSimulation, dt: number): void
         if (stepIdx !== av.lastStepIndex) {
           av.lastStepIndex = stepIdx;
           const surface: 'grass' | 'stone' | 'wood' =
-            c.path === 'wood_pier'
+            c.path === 'wood_pier' ||
+            c.path === 'bamboo_boardwalk' ||
+            c.path === 'timber_log_slices'
               ? 'wood'
-              : c.path === 'cobble' || c.path === 'snow_brick' || c.path === 'queue_gold'
-                ? 'stone'
-                : 'grass';
+              : c.path === 'autumn_leaf_trail' ||
+                  c.path === 'beach_shell_sand' ||
+                  c.path === 'red_carpet_royal' ||
+                  c.path === 'moss_stepping'
+                ? 'grass'
+                : c.path !== 'none'
+                  ? 'stone'
+                  : 'grass';
           av.lastFootstepSurface = surface;
           av.stepDustTimer = 0.42;
           av.stepDustGx = nx;

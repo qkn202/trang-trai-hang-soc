@@ -194,6 +194,23 @@ Script `validate-sprites.mjs` kiểm tra đủ **172 sprite**, kích thước, t
 - **`104` sprite trang trí thế giới (`yule_*`, `≤ 380×380 px`, tỷ lệ `0.55..2.0`, Plinth-Free):** Bao gồm 11 Bộ Sưu Tập (*Gia Đình Hang Sóc*, *Dạ Vũ Đại Sảnh Đường*, *Phố Tuyết Hogsmeade*, *Sân Ga 9¾ & Cú Đưa Thư*, *Sinh Vật Trú Đông*, *Hàng Rào & Hồ Băng Mô-đun*, *Địa Danh Phù Thủy*, *Điển Tích 7 Tập Truyện*, *Rừng Thông & Đại Thụ Tuyết*, *Vườn Hoa Mùa Đông & Thảo Dược*, *4 Linh Vật 4 Nhà Chuẩn Truyện & Trường Hogwarts Thu Nhỏ `3×3`*).
 - **`12` sprite khóm hoa & cây Giáng Sinh gieo trồng trên luống nông trại (`ui_icon_crop_yule_*`, `160×160 px` vuông):** Hoa Trạng Nguyên, Hoa Hồng Giáng Sinh *Hellebore*, Hoa Xuyên Tuyết, Hoa Loa Kèn *Amaryllis*, Hoa Thủy Tiên Trắng, Bụi Nhựa Ruồi, Tầm Gửi Ngọc Trai, Hoa Nhung Tuyết *Edelweiss*, Hoa Trà My Đông, Hoa Lan Chuông Băng, Nam Việt Quất Tuyết & Cây Thông Non Ươm Tuyết.
 
+### 4.9 Bộ Mở Rộng Nông Trại Hang Sóc Thường Ngày (`20` sprite WebP Plinth-Free → `498` `SPRITE_KEYS` / `517` tổng WebP)
+
+- **3 mẫu Thửa Ruộng Canh Tác mới (`6` sprite `372×223` px chuẩn `2:1` isometric, ghép liền `mask12`):**
+  - `crop_plot_stone_tilled`, `crop_plot_stone_sprouts` — *Thửa Ruộng Viền Đá Hogsmeade* (`farmland_plot_stone`, 2×2).
+  - `crop_plot_brick_tilled`, `crop_plot_brick_sprouts` — *Thửa Ruộng Gạch Đỏ Bà Molly* (`farmland_plot_brick`, 2×2).
+  - `crop_plot_herb_tilled`, `crop_plot_herb_sprouts` — *Thửa Ruộng Thảo Dược Nhà Kính* (`farmland_plot_herb`, 2×2).
+- **4 Hàng Rào & Cổng Vườn Hang Sóc (`burrow_*`):** `burrow_oak_picket_fence` (1×1 kéo cọ), `burrow_boxwood_hedge_fence` (1×1 kéo cọ), `burrow_cobble_wall_fence` (1×1 kéo cọ), `burrow_flower_arch_gate` (2×1 cổng vòm hoa hồng).
+- **6 Cây Cảnh & Khóm Hoa Bốn Mùa (`env_*`):** `env_tree_sakura`, `env_tree_autumn_maple`, `env_tree_weeping_willow` (2×2), `env_tree_golden_birch`, `env_tree_lemon_citrus`, `env_bush_lavender_stone`.
+- **4 Đạo Cụ Nông Trại Hang Sóc (`prop_*`):** `prop_wooden_well` (1×1), `prop_scarecrow_pumpkin` (1×1), `prop_stone_bench_lantern` (1×1 ghế đèn lồng), `prop_hay_cart_decor` (2×1 xe gỗ chở rơm & táo).
+
+### 4.10 Đại Mở Rộng Đợt 1 — 75 Vật Phẩm Nông Trại Hang Sóc (`70` world sprite WebP + `20` thumbnail đường đi → `568` `SPRITE_KEYS` / `587` tổng WebP)
+
+- **20 Đường Đi Đa Phong Cách (`public/paintings/catalog/path_<slug>.webp`, 256×256 RGBA WebP + procedural shader WebGL2 & Canvas2D):** `terracotta_brick`, `sakura_flagstone`, `moss_stepping`, `golden_yellow_brick`, `blue_slate`, `bamboo_boardwalk`, `marble_checker`, `sandstone_mosaic`, `autumn_leaf_trail`, `river_pebble`, `red_carpet_royal`, `hex_honeycomb`, `amethyst_rune`, `pastel_candy`, `basalt_ember`, `beach_shell_sand`, `lavender_cobble`, `timber_log_slices`, `crystal_ice_tile`, `emerald_garden_tile`.
+- **20 Hàng Rào Kéo Cọ (`fence_<slug>`, 1×1 Plinth-Free, cap 128px trên mobile atlas):** `white_picket`, `bamboo_zen`, `wrought_iron_victorian`, `split_rail_ranch`, `red_brick_pillar`, `rose_trellis`, `wisteria_vine`, `mushroom_log`, `driftwood_rope`, `cactus_adobe`, `crystal_rune`, `candy_wafer`, `slate_dry_stone`, `pumpkin_hay`, `sunflower_wattle`, `brass_steampunk`, `nordic_timber`, `pagoda_red_rail`, `topiary_spiral`, `stained_glass_garden`.
+- **20 Cây Cảnh & Đại Thụ (`env_tree_<slug>`, 1×1 ngoại trừ `baobab_savanna` & `redwood_giant` 2×2, cap 128px trên mobile atlas):** `wisteria`, `jacaranda`, `flamboyant_red`, `cypress_tuscan`, `olive_ancient`, `palm_coconut`, `ginkgo_gold`, `bamboo_grove`, `peach_blossom`, `apricot_tet`, `baobab_savanna`, `redwood_giant`, `orange_grove`, `cherry_fruit`, `magnolia_cream`, `blue_spruce`, `bonsai_pine`, `crystal_starlight`, `candy_cotton`, `lantern_banyan`.
+- **15 Mẫu Thửa Ruộng Canh Tác mới (`30` sprite `crop_plot_<slug>_tilled` & `crop_plot_<slug>_sprouts`, `372×223` px chuẩn `2:1` isometric ghép liền `mask12`, cap 160px trên mobile atlas):** `bamboo`, `marble`, `white_picket`, `terracotta`, `moss_log`, `slate_blue`, `brass_gear`, `sakura_wood`, `wattle`, `amethyst`, `sandstone`, `coral_shell`, `copper_patina`, `autumn_hay`, `crystal_ice`. *(20 ngôi nhà & 5 thửa ruộng cuối sẽ bổ sung ở Đợt 2.)*
+
 ---
 
 ## 5. Giao tiếp tên file ↔ Engine

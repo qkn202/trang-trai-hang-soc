@@ -28,13 +28,13 @@ export interface LoadedAuthoredMaterial {
 }
 
 const HIGH_GLOSS_RE =
-  /greenhouse|glass|conservatory|ice|crystal|fountain|pond|lake|boat|lantern|candle|lamp|brazier|goblet|candelabra|mirror|jar|elixir|potion|cauldron|honeydukes|clock|star_arch|patronus|snitch/;
+  /greenhouse|glass|conservatory|observatory|ice|crystal|fountain|pond|lake|boat|lantern|candle|lamp|brazier|goblet|candelabra|mirror|jar|elixir|potion|cauldron|honeydukes|clock|star_arch|patronus|snitch/;
 
 const MEDIUM_GLOSS_RE =
-  /bakery|burrow_house|broomsticks|windmill|waterwheel|bridge|shed|shop|emporium|marquee|castle|arch|bell|coop|apiary|loom|oven|hearth|floo|owl_post|hut/;
+  /bakery|burrow_house|house_|broomsticks|windmill|waterwheel|bridge|shed|shop|emporium|marquee|castle|arch|bell|coop|apiary|loom|oven|hearth|floo|owl_post|hut|brass|wrought_iron|pagoda_red_rail|red_brick_pillar/;
 
 const MATTE_ORGANIC_RE =
-  /crop_plot_|farmland_plot|env_tree|env_bush|env_flower|env_mossy|snowy_pines|env_pine|pasture|pumpkin_gnomes|flower_garden|grass|hay|compost/;
+  /crop_plot_|farmland_plot|env_tree|env_bush|env_flower|env_mossy|snowy_pines|env_pine|pasture|pumpkin_gnomes|flower_garden|grass|hay|compost|picket_fence|hedge_fence|scarecrow|fence_white_picket|fence_bamboo_zen|fence_split_rail|fence_rose_trellis|fence_wisteria_vine|fence_mushroom_log|fence_driftwood_rope|fence_cactus_adobe|fence_candy_wafer|fence_slate_dry_stone|fence_pumpkin_hay|fence_sunflower_wattle|fence_nordic_timber|fence_topiary_spiral/;
 
 /**
  * Deterministic PBR-Lite base specular/glossiness weight `[0.04..0.88]` for procedural fallback

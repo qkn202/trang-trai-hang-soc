@@ -143,6 +143,27 @@ const NO_OUTLINE_KEYS = new Set([
   'prop_crab_pot_buoy',
   'prop_lotus_lily_cluster',
   'prop_beach_seashell_cluster',
+  // Everyday Hang Sóc Farmstead Expansion (20 Plinth-Free 2.5D sprites with warm espresso #4a2c16 ink)
+  'crop_plot_stone_tilled',
+  'crop_plot_stone_sprouts',
+  'crop_plot_brick_tilled',
+  'crop_plot_brick_sprouts',
+  'crop_plot_herb_tilled',
+  'crop_plot_herb_sprouts',
+  'burrow_oak_picket_fence',
+  'burrow_boxwood_hedge_fence',
+  'burrow_cobble_wall_fence',
+  'burrow_flower_arch_gate',
+  'env_tree_sakura',
+  'env_tree_autumn_maple',
+  'env_tree_weeping_willow',
+  'env_tree_golden_birch',
+  'env_tree_lemon_citrus',
+  'env_bush_lavender_stone',
+  'prop_wooden_well',
+  'prop_scarecrow_pumpkin',
+  'prop_stone_bench_lantern',
+  'prop_hay_cart_decor',
 ]);
 
 export function shouldOutline(key: string): boolean {
@@ -152,6 +173,10 @@ export function shouldOutline(key: string): boolean {
     !key.startsWith('npc_') &&
     !key.startsWith('villager_') &&
     !key.startsWith('yule_') &&
+    !key.startsWith('fence_') &&
+    !key.startsWith('house_') &&
+    !key.startsWith('crop_plot_') &&
+    !key.startsWith('env_tree_') &&
     !NO_OUTLINE_KEYS.has(key)
   );
 }
@@ -163,6 +188,10 @@ export function isGlossyUntoonedSprite(key: string): boolean {
     key.startsWith('npc_') ||
     key.startsWith('villager_') ||
     key.startsWith('yule_') ||
+    key.startsWith('fence_') ||
+    key.startsWith('house_') ||
+    key.startsWith('crop_plot_') ||
+    key.startsWith('env_tree_') ||
     NO_OUTLINE_KEYS.has(key)
   );
 }

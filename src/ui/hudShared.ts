@@ -151,7 +151,12 @@ export function classifyClassicDecorSubFilter(
 ): 'nature' | 'fences' | 'lights' | 'landmarks' {
   if (
     item.isZooFence ||
+    item.id.startsWith('fence_') ||
     item.id === 'burrow_stone_rune_fence' ||
+    item.id === 'burrow_oak_picket_fence' ||
+    item.id === 'burrow_boxwood_hedge_fence' ||
+    item.id === 'burrow_cobble_wall_fence' ||
+    item.id === 'burrow_flower_arch_gate' ||
     item.id === 'halloween_arch' ||
     item.id === 'hogsmeade_stone_bridge' ||
     item.id === 'floo_fireplace_gate'
@@ -161,18 +166,26 @@ export function classifyClassicDecorSubFilter(
   if (
     item.isBench ||
     item.id === 'floating_candles_post' ||
-    item.id === 'patronus_ward_lantern'
+    item.id === 'patronus_ward_lantern' ||
+    item.id === 'burrow_stone_bench_lantern'
   ) {
     return 'lights';
   }
   if (
     item.isFarmlandPlot ||
     Boolean(item.connectableGroup) ||
+    item.id.startsWith('tree_') ||
     item.id === 'burrow_apple_orchard' ||
     item.id === 'whomping_willow' ||
     item.id === 'burrow_oak_tree' ||
     item.id === 'burrow_pine_tree' ||
-    item.id === 'burrow_magic_tree'
+    item.id === 'burrow_magic_tree' ||
+    item.id === 'burrow_sakura_tree' ||
+    item.id === 'burrow_autumn_maple_tree' ||
+    item.id === 'burrow_weeping_willow_tree' ||
+    item.id === 'burrow_golden_birch_tree' ||
+    item.id === 'burrow_lemon_citrus_tree' ||
+    item.id === 'burrow_lavender_stone_bush'
   ) {
     return 'nature';
   }
@@ -183,6 +196,27 @@ const CUSTOM_CATALOG_PREVIEW_IDS = new Set([
   'path_cobble',
   'path_snow_brick',
   'path_wood_pier',
+  // Mega Expansion 20 Paths (painted thumbnails in public/paintings/catalog/path_<slug>.webp)
+  'path_terracotta_brick',
+  'path_sakura_flagstone',
+  'path_moss_stepping',
+  'path_golden_yellow_brick',
+  'path_blue_slate',
+  'path_bamboo_boardwalk',
+  'path_marble_checker',
+  'path_sandstone_mosaic',
+  'path_autumn_leaf_trail',
+  'path_river_pebble',
+  'path_red_carpet_royal',
+  'path_hex_honeycomb',
+  'path_amethyst_rune',
+  'path_pastel_candy',
+  'path_basalt_ember',
+  'path_beach_shell_sand',
+  'path_lavender_cobble',
+  'path_timber_log_slices',
+  'path_crystal_ice_tile',
+  'path_emerald_garden_tile',
   'marble_bench',
   'floating_candles_post',
   'patronus_ward_lantern',

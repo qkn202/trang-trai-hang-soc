@@ -89,14 +89,34 @@ FALLBACK_GROUND_BLEND_KEYS = {
     "burrow_animal_pasture",
     "crop_plot_tilled",
     "crop_plot_sprouts",
+    "crop_plot_stone_tilled",
+    "crop_plot_stone_sprouts",
+    "crop_plot_brick_tilled",
+    "crop_plot_brick_sprouts",
+    "crop_plot_herb_tilled",
+    "crop_plot_herb_sprouts",
+    "burrow_oak_picket_fence",
+    "burrow_boxwood_hedge_fence",
+    "burrow_cobble_wall_fence",
+    "burrow_flower_arch_gate",
     "env_tree_oak",
     "env_tree_pine",
     "env_tree_magic",
+    "env_tree_sakura",
+    "env_tree_autumn_maple",
+    "env_tree_weeping_willow",
+    "env_tree_golden_birch",
+    "env_tree_lemon_citrus",
     "env_bush_flowers",
+    "env_bush_lavender_stone",
     "env_flower_patch",
     "env_mossy_rock",
     "env_pine_snow",
     "prop_construction_site",
+    "prop_wooden_well",
+    "prop_scarecrow_pumpkin",
+    "prop_stone_bench_lantern",
+    "prop_hay_cart_decor",
     "catalog_marble_bench",
     "catalog_floating_candles_post",
     "catalog_patronus_ward_lantern",
@@ -151,7 +171,10 @@ def load_catalog_dims(repo_root: Path) -> dict[str, tuple[int, int, str]]:
 
 
 def should_apply_ground_blend(key: str, ground_blend_keys: set[str]) -> bool:
-    return key in ground_blend_keys or key.startswith("yule_")
+    return (
+        key in ground_blend_keys
+        or key.startswith(("yule_", "fence_", "house_", "crop_plot_", "env_tree_"))
+    )
 
 
 def apply_ground_blend_rgba(
@@ -214,6 +237,7 @@ def resolve_sprite_max_dim(
                 "m3_",
                 "catalog_",
                 "env_",
+                "fence_",
                 "res_",
                 "ui_",
                 "crest-",
@@ -221,16 +245,17 @@ def resolve_sprite_max_dim(
                 "item_",
             )
         )
-        or key
-        in (
-            "vehicle_lake_boat",
-            "prop_windmill_sails",
-            "prop_waterwheel_rotor",
-            "prop_ribbon_unveil",
+        or (
+            key.startswith("prop_")
+            and key not in ("prop_construction_site", "prop_hay_cart_decor")
         )
+        or key == "vehicle_lake_boat"
     ):
         return min(base_max_dim, 128)
-    if key.startswith(("conn:", "crop_plot_")) or key == "prop_construction_site":
+    if (
+        key.startswith(("conn:", "crop_plot_", "house_"))
+        or key in ("prop_construction_site", "prop_hay_cart_decor")
+    ):
         return min(base_max_dim, 160)
     if key in catalog_dims:
         cw, ch, cat = catalog_dims[key]

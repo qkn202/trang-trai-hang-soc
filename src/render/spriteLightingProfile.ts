@@ -9,12 +9,19 @@ export type SpriteLightingProfile = 0 | 1 | 2;
 
 const ORGANIC_EXACT_KEYS = new Set([
   'farmland_plot',
+  'farmland_plot_stone',
+  'farmland_plot_brick',
+  'farmland_plot_herb',
   'burrow_pumpkin_gnomes',
   'burrow_chicken_coop',
   'burrow_flower_garden',
   'burrow_animal_pasture',
   'burrow_puffskein_pasture',
   'burrow_apple_orchard',
+  'burrow_oak_picket_fence',
+  'burrow_boxwood_hedge_fence',
+  'burrow_cobble_wall_fence',
+  'burrow_flower_arch_gate',
   'whomping_willow',
   'yule_poinsettia_pot',
   'yule_battrang_pots',
@@ -30,6 +37,9 @@ const ORGANIC_EXACT_KEYS = new Set([
   'prop_windmill_sails',
   'prop_waterwheel_rotor',
   'prop_construction_site',
+  'prop_wooden_well',
+  'prop_scarecrow_pumpkin',
+  'prop_hay_cart_decor',
 ]);
 
 const MAGICAL_GLOW_RE =
@@ -40,6 +50,7 @@ export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
   if (
     key.startsWith('beast_') ||
     key.startsWith('crop_') ||
+    key.startsWith('farmland_plot') ||
     key.startsWith('ui_icon_') ||
     key.startsWith('m3_')
   ) {
@@ -48,6 +59,8 @@ export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
 
   if (
     key === 'env_tree_magic' ||
+    key === 'env_tree_crystal_starlight' ||
+    key === 'fence_crystal_rune' ||
     key === 'unicorn_glade' ||
     key === 'prop_ribbon_unveil' ||
     MAGICAL_GLOW_RE.test(key)
@@ -55,7 +68,7 @@ export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
     return 2;
   }
 
-  if (key.startsWith('env_') || ORGANIC_EXACT_KEYS.has(key)) {
+  if (key.startsWith('env_') || key.startsWith('fence_') || ORGANIC_EXACT_KEYS.has(key)) {
     return 0;
   }
 

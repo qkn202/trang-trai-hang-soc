@@ -40,7 +40,12 @@ import {
   TILE_H,
   TILE_W,
 } from './isometric';
-import { resolveCatalogPropSpriteKey, SpriteRegistry } from './spriteLoader';
+import {
+  ConnectablePlotSpriteKey,
+  resolveCatalogPropSpriteKey,
+  resolveFarmlandPlotSpritePair,
+  SpriteRegistry,
+} from './spriteLoader';
 import {
   createBeastLocomotionPose,
   evaluateBeastLocomotion,
@@ -140,7 +145,8 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       const isTreeLike = Boolean(
         item.spriteKey?.startsWith('env_') ||
           item.id === 'snowy_pines' ||
-          item.id.endsWith('_tree')
+          item.id.endsWith('_tree') ||
+          item.id.startsWith('tree_')
       );
       const shadowScale = isConnectablePlot ? 0.45 : isTreeLike ? 1.08 : 1.0;
       const lenScale = isConnectablePlot ? 1.0 : sunShadow.lengthScale;
@@ -463,21 +469,22 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       return;
     }
 
-    // Unified 4-Stage Farmland Plot resolution on the single `crop_plot_tilled` / `crop_plot_sprouts` frame!
+    // Unified 4-Stage Farmland Plot resolution on each plot's matching `*_tilled` / `*_sprouts` frame!
     let activeSpriteKey = resolveCatalogPropSpriteKey(item.id, item.spriteKey);
     let plotGrowRatio = 0;
     if (item.isFarmlandPlot) {
+      const plotSprites = resolveFarmlandPlotSpritePair(item.spriteKey);
       if (!b.cropId) {
-        activeSpriteKey = 'crop_plot_tilled';
+        activeSpriteKey = plotSprites.tilled;
       } else {
         const plantedAt = b.cropPlantedAt ?? now - 10_000;
         const readyAt = b.cropReadyAt ?? now;
         const totalGrowMs = Math.max(1000, readyAt - plantedAt);
         plotGrowRatio = now >= readyAt ? 1 : Math.max(0, Math.min(0.99, (now - plantedAt) / totalGrowMs));
         if (plotGrowRatio >= 0.25 && plotGrowRatio < 0.66) {
-          activeSpriteKey = 'crop_plot_sprouts';
+          activeSpriteKey = plotSprites.sprouts;
         } else {
-          activeSpriteKey = 'crop_plot_tilled';
+          activeSpriteKey = plotSprites.tilled;
         }
       }
     }
@@ -504,13 +511,7 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       const drawH = drawW * (rawSprite.height / rawSprite.width);
       const sprite = isConnectablePlot
         ? (self.sprites.getConnectedFarmlandSprite(
-            activeSpriteKey as
-              | 'crop_plot_tilled'
-              | 'crop_plot_sprouts'
-              | 'burrow_pumpkin_gnomes'
-              | 'burrow_chicken_coop'
-              | 'burrow_flower_garden'
-              | 'burrow_animal_pasture',
+            activeSpriteKey as ConnectablePlotSpriteKey,
             plotConnMask,
             drawW * self.dpr
           ) ?? rawSprite)
@@ -525,14 +526,22 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
           drawW * 0.55,
           `rgba(52, 211, 153, ${0.38 + Math.sin(self.tick * 0.1) * 0.12})`
         );
-      } else if (item.id === 'floating_candles_post') {
+      } else if (
+        item.id === 'floating_candles_post' ||
+        item.id === 'burrow_stone_bench_lantern' ||
+        item.id === 'tree_lantern_banyan'
+      ) {
         self.drawRadialGlow(
           centerX,
           bottomY - drawH * 0.68,
           drawW * (isNight ? 0.72 : 0.42),
           `rgba(253, 224, 71, ${isNight ? 0.56 : 0.28})`
         );
-      } else if (item.id === 'patronus_ward_lantern') {
+      } else if (
+        item.id === 'patronus_ward_lantern' ||
+        item.id === 'tree_crystal_starlight' ||
+        item.id === 'fence_crystal_rune'
+      ) {
         self.drawRadialGlow(
           centerX,
           bottomY - drawH * 0.65,

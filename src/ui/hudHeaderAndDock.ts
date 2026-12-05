@@ -2077,6 +2077,24 @@ export function headerRefreshDock(hud: GameHUD): void {
 
     const PROD_PLOT_PRIORITY: ReadonlyArray<string> = [
       'farmland_plot',
+      'farmland_plot_stone',
+      'farmland_plot_brick',
+      'farmland_plot_herb',
+      'farmland_plot_bamboo',
+      'farmland_plot_marble',
+      'farmland_plot_white_picket',
+      'farmland_plot_terracotta',
+      'farmland_plot_moss_log',
+      'farmland_plot_slate_blue',
+      'farmland_plot_brass_gear',
+      'farmland_plot_sakura_wood',
+      'farmland_plot_wattle',
+      'farmland_plot_amethyst',
+      'farmland_plot_sandstone',
+      'farmland_plot_coral_shell',
+      'farmland_plot_copper_patina',
+      'farmland_plot_autumn_hay',
+      'farmland_plot_crystal_ice',
       'burrow_animal_pasture',
       'burrow_flower_garden',
       'burrow_chicken_coop',
@@ -2089,7 +2107,7 @@ export function headerRefreshDock(hud: GameHUD): void {
         return false;
       }
       if (hud.activeCategory === 'creature') {
-        return c.category === 'creature' || PROD_PLOT_PRIORITY.includes(c.id);
+        return c.category === 'creature' || Boolean(c.isFarmlandPlot) || PROD_PLOT_PRIORITY.includes(c.id);
       }
       if (c.category !== hud.activeCategory) {
         return false;

@@ -24,7 +24,9 @@ import {
   ScreenHotspot,
 } from '../../engine/rendererShared';
 import {
+  ConnectablePlotSpriteKey,
   resolveCatalogPropSpriteKey,
+  resolveFarmlandPlotSpritePair,
   SpriteRegistry,
   SpriteSource,
 } from '../../engine/spriteLoader';
@@ -159,17 +161,20 @@ export function resolveWebGL2SpriteMaxDim(key: string, baseMaxDim: number): numb
     key.startsWith('m3_') ||
     key.startsWith('catalog_') ||
     key.startsWith('env_') ||
-    key === 'vehicle_lake_boat' ||
-    key === 'prop_windmill_sails' ||
-    key === 'prop_waterwheel_rotor' ||
-    key === 'prop_ribbon_unveil'
+    key.startsWith('fence_') ||
+    (key.startsWith('prop_') &&
+      key !== 'prop_construction_site' &&
+      key !== 'prop_hay_cart_decor') ||
+    key === 'vehicle_lake_boat'
   ) {
     return Math.min(baseMaxDim, 128);
   }
   if (
     key.startsWith('conn:') ||
     key.startsWith('crop_plot_') ||
-    key === 'prop_construction_site'
+    key.startsWith('house_') ||
+    key === 'prop_construction_site' ||
+    key === 'prop_hay_cart_decor'
   ) {
     return Math.min(baseMaxDim, 160);
   }
@@ -613,6 +618,83 @@ vec3 evalSculptedWinterSnow(vec2 isoPos, float brushBroad, float timeSec) {
   return snow;
 }
 
+// Seamless procedural road primitives (world-space continuous, 0 tile-edge seams)
+vec4 evalVoronoiRoad(vec2 uv, float jitterScale) {
+  vec2 baseCell = floor(uv);
+  vec2 fracCell = fract(uv);
+  float minDist = 8.0;
+  float secondDist = 8.0;
+  vec2 bestVec = vec2(0.0);
+  float stoneHue = 0.5;
+  float jOff = (1.0 - jitterScale) * 0.5;
+  for (int oy = -1; oy <= 1; oy++) {
+    for (int ox = -1; ox <= 1; ox++) {
+      vec2 neighbor = vec2(float(ox), float(oy));
+      vec2 cid = baseCell + neighbor;
+      vec2 jitter = vec2(hash(cid), hash(cid + vec2(37.0, 19.0))) * jitterScale + jOff;
+      vec2 diff = neighbor + jitter - fracCell;
+      float d = length(diff);
+      if (d < minDist) {
+        secondDist = minDist;
+        minDist = d;
+        bestVec = diff;
+        stoneHue = hash(cid + vec2(91.0, 13.0));
+      } else if (d < secondDist) {
+        secondDist = d;
+      }
+    }
+  }
+  float edgeGap = secondDist - minDist;
+  float bevel = clamp(0.88 + (-bestVec.x * 0.55 - bestVec.y * 0.75) * 0.60, 0.68, 1.18);
+  return vec4(edgeGap, stoneHue, bevel, minDist);
+}
+
+vec4 evalBrickRoad(vec2 gridUv, vec2 scale, float mortarW, float staggerAmt) {
+  vec2 p = gridUv * scale;
+  float row = floor(p.y);
+  float px = p.x + mod(row, 2.0) * staggerAmt;
+  vec2 cid = vec2(floor(px), row);
+  vec2 f = fract(vec2(px, p.y));
+  float ex = min(f.x, 1.0 - f.x) * (scale.y / max(scale.x, 0.01));
+  float ey = min(f.y, 1.0 - f.y);
+  float edgeMin = min(ex, ey);
+  float mask = smoothstep(mortarW, mortarW + 0.065, edgeMin);
+  float hue = hash(cid + vec2(31.0, 71.0));
+  float bevel = clamp(0.88 + ((0.5 - f.x) * 0.34 + (0.5 - f.y) * 0.46), 0.72, 1.18);
+  return vec4(mask, hue, bevel, edgeMin);
+}
+
+vec4 evalBasketweaveRoad(vec2 gridUv, float scale, float mortarW) {
+  vec2 p = gridUv * scale;
+  vec2 macro = floor(p);
+  vec2 f = fract(p);
+  float parity = mod(macro.x + macro.y, 2.0);
+  vec2 bf = parity < 0.5 ? vec2(f.x, fract(f.y * 2.0)) : vec2(f.y, fract(f.x * 2.0));
+  float sub = parity < 0.5 ? floor(f.y * 2.0) : floor(f.x * 2.0);
+  float ex = min(bf.x, 1.0 - bf.x) * 2.0;
+  float ey = min(bf.y, 1.0 - bf.y);
+  float mask = smoothstep(mortarW, mortarW + 0.065, min(ex, ey));
+  float hue = hash(macro * 3.0 + vec2(sub * 11.0, parity * 23.0));
+  float bevel = clamp(0.88 + ((0.5 - bf.x) * 0.34 + (0.5 - bf.y) * 0.44), 0.72, 1.18);
+  return vec4(mask, hue, bevel, parity);
+}
+
+vec4 evalHexRoad(vec2 p) {
+  const vec2 r = vec2(1.0, 1.7320508);
+  const vec2 h = r * 0.5;
+  const vec2 hexN = vec2(0.5, 0.8660254);
+  vec2 a = mod(p, r) - h;
+  vec2 b = mod(p - h, r) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  vec2 id = floor((p - gv) * 2.0 + 0.5);
+  vec2 av = abs(gv);
+  float hexDist = max(dot(av, hexN), av.x);
+  float edgeDist = 0.5 - hexDist;
+  float hue = hash(id + vec2(17.0, 53.0));
+  float bevel = clamp(0.90 + (-gv.x * 0.65 - gv.y * 0.85) * 0.65, 0.72, 1.18);
+  return vec4(edgeDist, hue, bevel, length(gv));
+}
+
 void main() {
   float manhattan = abs(vLocal.x) + abs(vLocal.y);
   if (manhattan > 1.038) discard;
@@ -675,12 +757,13 @@ void main() {
     col = vColor * (0.94 + macro * 0.11 + (detail - 0.5) * 0.05);
   }
 
-  // Sculpted 2.5D Voronoi Cobblestone / Timber / Flagstone Paths — 100% Seamless Across Connected Tiles!
+  // Sculpted 2.5D Procedural Paths (24 distinct styles: 1..4 classic + 5..24 varied collection) — 100% Seamless!
   int rawPath = int(vMeta.x + 0.5);
-  int basePathKind = rawPath & 3;
-  int curbMask = rawPath >> 2;
+  int basePathKind = rawPath & 31;
+  int curbMask = rawPath >> 5;
+  vec3 pathEmissive = vec3(0.0);
   if (basePathKind > 0) {
-    // u in [-1..1] along rx, v in [-1..1] along ry; fade ONLY on outer curb edges where neighbor is grass!
+    // u in [-1..1] along rx, v in [-1..1] along ry; fade ONLY on outer curb edges where neighbor is non-path!
     float u = vLocal.x + vLocal.y;
     float v = vLocal.y - vLocal.x;
     float curbDist = 2.0;
@@ -689,64 +772,398 @@ void main() {
     if ((curbMask & 8) != 0) curbDist = min(curbDist, 1.0 + u); // rx - 1 grass bank
     if ((curbMask & 2) != 0) curbDist = min(curbDist, 1.0 - u); // rx + 1 grass bank
 
-    float edgeWave = (vnoise(isoPos * 0.15) - 0.5) * 0.18;
+    bool crispBorder = (basePathKind == 4 || basePathKind == 10 || basePathKind == 11 || basePathKind == 12
+                     || basePathKind == 15 || basePathKind == 18 || basePathKind == 23 || basePathKind == 24);
+    float edgeWave = (vnoise(isoPos * 0.15) - 0.5) * (crispBorder ? 0.065 : 0.18);
     float warpedCurb = curbDist + edgeWave;
     float earthVerge = smoothstep(0.02, 0.34, warpedCurb);
     float roadMask = smoothstep(0.12, 0.38, warpedCurb);
 
+    // Continuous isometric grid-axis coordinates (1.0 = 1 tile along rx/ry) + organic Voronoi UVs
+    vec2 gridUv = vec2(
+      vWorldPos.x / ${TILE_W.toFixed(1)} + vWorldPos.y / ${TILE_H.toFixed(1)},
+      vWorldPos.y / ${TILE_H.toFixed(1)} - vWorldPos.x / ${TILE_W.toFixed(1)}
+    );
     vec2 cellUv = vec2(vWorldPos.x * 0.125, vWorldPos.y * 0.235);
-    vec2 baseCell = floor(cellUv);
-    vec2 fracCell = fract(cellUv);
-    float minDist = 8.0;
-    float secondDist = 8.0;
-    vec2 bestVec = vec2(0.0);
-    float stoneHue = 0.5;
-    for (int oy = -1; oy <= 1; oy++) {
-      for (int ox = -1; ox <= 1; ox++) {
-        vec2 neighbor = vec2(float(ox), float(oy));
-        vec2 cid = baseCell + neighbor;
-        vec2 jitter = vec2(hash(cid), hash(cid + vec2(37.0, 19.0))) * 0.72 + 0.14;
-        vec2 diff = neighbor + jitter - fracCell;
-        float d = length(diff);
-        if (d < minDist) {
-          secondDist = minDist;
-          minDist = d;
-          bestVec = diff;
-          stoneHue = hash(cid + vec2(91.0, 13.0));
-        } else if (d < secondDist) {
-          secondDist = d;
-        }
-      }
-    }
-    float edgeGap = secondDist - minDist;
-    float stoneMask = smoothstep(0.055, 0.14, edgeGap);
-    float bevel = clamp(0.88 + (-bestVec.x * 0.55 - bestVec.y * 0.75) * 0.60, 0.68, 1.18);
-    vec3 mortarCol = vec3(0.28, 0.21, 0.14);
-    vec3 baseStone = basePathKind == 1
-      ? mix(vec3(0.62, 0.49, 0.34), vec3(0.79, 0.65, 0.47), stoneHue)
-      : basePathKind == 2
-        ? mix(vec3(0.52, 0.36, 0.20), vec3(0.66, 0.47, 0.28), stoneHue)
-        : mix(vec3(0.72, 0.69, 0.63), vec3(0.85, 0.82, 0.76), stoneHue);
-    vec3 roadCol = mix(mortarCol, baseStone * bevel, stoneMask);
 
-    // Pillar 4: Painterly moss/clover creeping into outer cobblestone edges (spring/summer)
-    // + glistening rain-wet cobblestone sheen & dark damp mortar seams during rain!
-    float edgeMoss = smoothstep(0.55, 0.20, warpedCurb)
-                   * smoothstep(0.42, 0.72, vnoise(isoPos * 0.24 + vec2(17.1, 8.3)))
-                   * (1.0 - stoneMask * 0.65)
-                   * (1.0 - uWinterSnow);
-    roadCol = mix(roadCol, vec3(0.32, 0.50, 0.22), edgeMoss * 0.68);
+    vec3 roadCol = vec3(0.70, 0.60, 0.45);
+    vec3 vergeCol = vec3(0.50, 0.40, 0.26);
+    float stoneMask = 1.0;
+    float mossAllowed = 1.0;
+    float wetBoost = 1.0;
+    vec3 pathGlow = vec3(0.0);
+
+    if (basePathKind <= 3) {
+      // 1=cobble, 2=wood_pier, 3=snow_brick — preserved faithfully!
+      vec4 vor = evalVoronoiRoad(cellUv, 0.72);
+      stoneMask = smoothstep(0.055, 0.14, vor.x);
+      vec3 mortarCol = vec3(0.28, 0.21, 0.14);
+      vec3 baseStone = basePathKind == 1
+        ? mix(vec3(0.62, 0.49, 0.34), vec3(0.79, 0.65, 0.47), vor.y)
+        : basePathKind == 2
+          ? mix(vec3(0.52, 0.36, 0.20), vec3(0.66, 0.47, 0.28), vor.y)
+          : mix(vec3(0.72, 0.69, 0.63), vec3(0.85, 0.82, 0.76), vor.y);
+      roadCol = mix(mortarCol, baseStone * vor.z, stoneMask);
+    } else if (basePathKind == 4) {
+      // 4=queue_gold: crimson velvet queue lane with woven gold trim
+      float weave = vnoise(gridUv * 12.0) * 0.08 + vnoise(isoPos * 0.35) * 0.05;
+      roadCol = vec3(0.64, 0.12, 0.15) + vec3(0.14, 0.05, 0.04) * weave;
+      float goldBand = smoothstep(0.54, 0.46, warpedCurb) * smoothstep(0.32, 0.40, warpedCurb);
+      roadCol = mix(roadCol, vec3(0.98, 0.80, 0.24), goldBand * 0.92);
+      vergeCol = vec3(0.56, 0.40, 0.14);
+      mossAllowed = 0.0;
+      wetBoost = 0.55;
+    } else if (basePathKind == 5) {
+      // 5=terracotta_brick: warm Mediterranean interlocking basketweave kiln-fired brick
+      vec4 bw = evalBasketweaveRoad(gridUv, 2.25, 0.085);
+      stoneMask = bw.x;
+      float clayGrain = (vnoise(isoPos * 0.32) - 0.5) * 0.08;
+      vec3 brickCol = mix(vec3(0.72, 0.30, 0.18), vec3(0.90, 0.49, 0.30), bw.y) + vec3(clayGrain);
+      vec3 limeMortar = vec3(0.84, 0.76, 0.63);
+      roadCol = mix(limeMortar, brickCol * bw.z, stoneMask);
+      vergeCol = vec3(0.64, 0.43, 0.28);
+    } else if (basePathKind == 6) {
+      // 6=sakura_flagstone: pale rose-quartz flagstones with scattered cherry-blossom petals
+      vec4 vor = evalVoronoiRoad(cellUv * 0.82, 0.68);
+      stoneMask = smoothstep(0.05, 0.13, vor.x);
+      vec3 flagCol = mix(vec3(0.83, 0.76, 0.79), vec3(0.95, 0.89, 0.92), vor.y);
+      roadCol = mix(vec3(0.56, 0.47, 0.51), flagCol * vor.z, stoneMask);
+      // Scatter delicate two-lobe sakura petals across stones & seams
+      vec2 pUv = isoPos * 0.23;
+      vec2 pCell = floor(pUv);
+      vec2 pF = fract(pUv) - vec2(hash(pCell + vec2(3.0, 9.0)), hash(pCell + vec2(17.0, 5.0))) * 0.60 - 0.20;
+      float pChance = step(0.62, hash(pCell + vec2(41.0, 29.0)));
+      float petalD = min(length(pF * vec2(1.0, 1.55)), length((pF - vec2(0.11, -0.05)) * vec2(1.4, 1.0)));
+      float petalMask = smoothstep(0.18, 0.07, petalD) * pChance;
+      vec3 petalCol = mix(vec3(1.0, 0.66, 0.79), vec3(1.0, 0.86, 0.92), hash(pCell + vec2(7.0, 61.0)));
+      roadCol = mix(roadCol, petalCol, petalMask * 0.92);
+      vergeCol = vec3(0.68, 0.58, 0.60);
+    } else if (basePathKind == 7) {
+      // 7=moss_stepping: big rounded limestone stepping stones bedded in lush velvety clover moss
+      vec4 vor = evalVoronoiRoad(cellUv * 0.74, 0.76);
+      stoneMask = smoothstep(0.145, 0.265, vor.x);
+      float mossTex = fbm3(isoPos * 0.18);
+      vec3 mossBed = mix(vec3(0.20, 0.47, 0.16), vec3(0.41, 0.68, 0.24), mossTex);
+      vec3 stepStone = mix(vec3(0.66, 0.65, 0.58), vec3(0.84, 0.82, 0.74), vor.y);
+      float rimShadow = smoothstep(0.08, 0.16, vor.x) * (1.0 - stoneMask);
+      mossBed *= 1.0 - rimShadow * 0.25;
+      roadCol = mix(mossBed, stepStone * vor.z, stoneMask);
+      vergeCol = vec3(0.32, 0.54, 0.20);
+    } else if (basePathKind == 8) {
+      // 8=golden_yellow_brick: fairytale sunlit golden yellow-brick road with warm glints
+      vec4 br = evalBrickRoad(gridUv, vec2(2.6, 5.0), 0.085, 0.5);
+      stoneMask = br.x;
+      vec3 goldBrick = mix(vec3(0.88, 0.65, 0.13), vec3(1.0, 0.87, 0.31), br.y);
+      float glint = smoothstep(0.88, 0.98, vnoise(isoPos * 0.45 + vec2(uTime * 0.25, 0.0))) * stoneMask;
+      goldBrick += vec3(0.16, 0.14, 0.05) * glint;
+      roadCol = mix(vec3(0.52, 0.33, 0.10), goldBrick * br.z, stoneMask);
+      vergeCol = vec3(0.70, 0.53, 0.20);
+    } else if (basePathKind == 9) {
+      // 9=blue_slate: architectural Cornish blue-slate rectangular slabs with cleavage striations
+      vec4 br = evalBrickRoad(gridUv, vec2(1.95, 3.4), 0.068, 0.5);
+      stoneMask = br.x;
+      float grain = (vnoise(vec2(isoPos.x * 0.09, isoPos.y * 0.32)) - 0.5) * 0.10;
+      vec3 slateCol = mix(vec3(0.29, 0.40, 0.52), vec3(0.49, 0.60, 0.71), br.y) + vec3(grain);
+      roadCol = mix(vec3(0.16, 0.21, 0.28), slateCol * br.z, stoneMask);
+      vergeCol = vec3(0.35, 0.42, 0.47);
+      wetBoost = 1.35;
+    } else if (basePathKind == 10) {
+      // 10=bamboo_boardwalk: Zen golden-olive bamboo culm slats with dark nodes & rattan bindings
+      vec2 bp = vec2(gridUv.x * 1.15, gridUv.y * 5.6);
+      float slatRow = floor(bp.y);
+      float slatX = bp.x + mod(slatRow, 2.0) * 0.5;
+      vec2 slatF = fract(vec2(slatX, bp.y));
+      float seamY = smoothstep(0.06, 0.15, min(slatF.y, 1.0 - slatF.y));
+      float seamX = smoothstep(0.015, 0.045, min(slatF.x, 1.0 - slatF.x));
+      stoneMask = seamY * seamX;
+      float cylShade = 0.80 + 0.28 * sin(slatF.y * 3.14159);
+      float nodeLine = smoothstep(0.055, 0.012, abs(fract(slatX * 2.0 + 0.25) - 0.5));
+      float slatHue = hash(vec2(floor(slatX), slatRow) + vec2(13.0, 47.0));
+      vec3 bambooBase = mix(vec3(0.62, 0.66, 0.29), vec3(0.83, 0.80, 0.42), slatHue);
+      bambooBase += vec3((vnoise(vec2(slatX * 2.5, bp.y * 12.0)) - 0.5) * 0.06);
+      bambooBase = mix(bambooBase, vec3(0.37, 0.35, 0.14), nodeLine * 0.78);
+      // Woven dark twine binding near outer curb shoulders
+      float twine = smoothstep(0.49, 0.42, warpedCurb) * smoothstep(0.34, 0.40, warpedCurb);
+      bambooBase = mix(bambooBase, vec3(0.32, 0.21, 0.11), twine * 0.70);
+      roadCol = mix(vec3(0.17, 0.19, 0.08), bambooBase * cylShade, stoneMask);
+      vergeCol = vec3(0.43, 0.46, 0.21);
+      mossAllowed = 0.45;
+    } else if (basePathKind == 11) {
+      // 11=marble_checker: polished alternating Carrara ivory & charcoal marble checkerboard with veins
+      vec2 mp = gridUv * 2.0;
+      vec2 mid = floor(mp);
+      vec2 mf = fract(mp);
+      float parity = mod(mid.x + mid.y, 2.0);
+      float grout = smoothstep(0.032, 0.075, min(min(mf.x, 1.0 - mf.x), min(mf.y, 1.0 - mf.y)));
+      stoneMask = grout;
+      float veinWave = sin(isoPos.x * 0.10 + isoPos.y * 0.07 + fbm3(isoPos * 0.048) * 5.6);
+      float vein = smoothstep(0.68, 0.96, abs(veinWave));
+      vec3 lightMarble = mix(vec3(0.94, 0.92, 0.89), vec3(0.76, 0.74, 0.72), vein * 0.55);
+      vec3 darkMarble = mix(vec3(0.20, 0.23, 0.29), vec3(0.44, 0.47, 0.53), vein * 0.48);
+      float tileBevel = clamp(0.93 + ((0.5 - mf.x) * 0.18 + (0.5 - mf.y) * 0.22), 0.82, 1.10);
+      vec3 marbleCol = (parity < 0.5 ? lightMarble : darkMarble) * tileBevel;
+      roadCol = mix(vec3(0.55, 0.53, 0.49), marbleCol, stoneMask);
+      vergeCol = vec3(0.62, 0.60, 0.56);
+      mossAllowed = 0.20;
+      wetBoost = 1.45;
+    } else if (basePathKind == 12) {
+      // 12=sandstone_mosaic: ornamental Sahara sandstone border + terracotta diamond + turquoise inlay
+      vec2 sp = gridUv * 1.85;
+      vec2 sid = floor(sp);
+      vec2 sf = fract(sp);
+      vec2 ad = abs(sf - 0.5);
+      float grout = smoothstep(0.035, 0.075, 0.5 - max(ad.x, ad.y));
+      stoneMask = grout;
+      float tileRand = hash(sid + vec2(23.0, 59.0));
+      vec3 sandBase = mix(vec3(0.86, 0.72, 0.47), vec3(0.94, 0.82, 0.58), tileRand);
+      float outerFrame = smoothstep(0.35, 0.38, max(ad.x, ad.y));
+      float innerRing = smoothstep(0.29, 0.25, ad.x + ad.y);
+      float jewelCenter = smoothstep(0.15, 0.11, ad.x + ad.y);
+      vec3 mosCol = mix(sandBase, vec3(0.73, 0.42, 0.24), outerFrame * 0.88);
+      mosCol = mix(mosCol, vec3(0.70, 0.36, 0.20), innerRing * 0.90);
+      mosCol = mix(mosCol, vec3(0.17, 0.64, 0.62), jewelCenter * 0.95);
+      float bevel = clamp(0.92 + ((0.5 - sf.x) * 0.20 + (0.5 - sf.y) * 0.24), 0.80, 1.12);
+      roadCol = mix(vec3(0.47, 0.35, 0.22), mosCol * bevel, stoneMask);
+      vergeCol = vec3(0.74, 0.60, 0.38);
+      mossAllowed = 0.35;
+    } else if (basePathKind == 13) {
+      // 13=autumn_leaf_trail: warm cinnamon woodland path blanketed in maple crimson/amber/gold leaves
+      float dirtFbm = fbm3(isoPos * 0.045);
+      float grain = vnoise(isoPos * 0.28);
+      roadCol = mix(vec3(0.51, 0.35, 0.20), vec3(0.68, 0.49, 0.31), dirtFbm) + vec3((grain - 0.5) * 0.05);
+      // Embedded trail stepping-pebble hints
+      float trackWear = smoothstep(0.38, 0.68, vnoise(isoPos * 0.11 + vec2(9.1, 4.2)));
+      roadCol = mix(roadCol, vec3(0.74, 0.58, 0.38), trackWear * 0.22);
+      // Layer 1 & 2 scattered autumn leaves (crimson, pumpkin orange, harvest gold)
+      vec2 lUv1 = isoPos * 0.165;
+      vec2 lC1 = floor(lUv1);
+      vec2 lF1 = fract(lUv1) - vec2(hash(lC1 + vec2(11.0, 2.0)), hash(lC1 + vec2(5.0, 23.0))) * 0.58 - 0.21;
+      float lHit1 = smoothstep(0.24, 0.10, length(lF1 * vec2(1.0, 1.35))) * step(0.38, hash(lC1 + vec2(37.0, 17.0)));
+      float lHue1 = hash(lC1 + vec2(83.0, 19.0));
+      vec3 leafCol1 = lHue1 < 0.34
+        ? vec3(0.84, 0.22, 0.12)
+        : lHue1 < 0.68 ? vec3(0.95, 0.51, 0.13) : vec3(0.96, 0.77, 0.19);
+      roadCol = mix(roadCol, leafCol1, lHit1 * 0.90);
+      vec2 lUv2 = isoPos * 0.27 + vec2(7.3, 13.7);
+      vec2 lC2 = floor(lUv2);
+      vec2 lF2 = fract(lUv2) - vec2(hash(lC2 + vec2(19.0, 7.0)), hash(lC2 + vec2(3.0, 41.0))) * 0.56 - 0.22;
+      float lHit2 = smoothstep(0.22, 0.09, length(lF2 * vec2(1.3, 1.0))) * step(0.46, hash(lC2 + vec2(61.0, 11.0)));
+      float lHue2 = hash(lC2 + vec2(29.0, 71.0));
+      vec3 leafCol2 = lHue2 < 0.5 ? vec3(0.90, 0.34, 0.12) : vec3(0.97, 0.72, 0.18);
+      roadCol = mix(roadCol, leafCol2, lHit2 * 0.85);
+      vergeCol = vec3(0.46, 0.31, 0.17);
+      wetBoost = 0.65;
+    } else if (basePathKind == 14) {
+      // 14=river_pebble: dense plump multi-toned wet stream pebbles in river sand
+      vec4 vor = evalVoronoiRoad(cellUv * 1.75, 0.74);
+      stoneMask = smoothstep(0.065, 0.17, vor.x);
+      vec3 pebCol = vor.y < 0.25
+        ? vec3(0.84, 0.80, 0.72)
+        : vor.y < 0.50
+          ? vec3(0.51, 0.61, 0.54)
+          : vor.y < 0.75
+            ? vec3(0.77, 0.61, 0.44)
+            : vec3(0.47, 0.56, 0.65);
+      float dome = clamp(0.82 + smoothstep(0.42, 0.04, vor.w) * 0.32, 0.78, 1.18);
+      roadCol = mix(vec3(0.25, 0.24, 0.21), pebCol * dome * (0.86 + vor.z * 0.14), stoneMask);
+      vergeCol = vec3(0.44, 0.42, 0.36);
+      wetBoost = 1.45;
+    } else if (basePathKind == 15) {
+      // 15=red_carpet_royal: imperial scarlet velvet runner + damask center weave + double gold brocade borders
+      float pile = (vnoise(isoPos * 0.42) - 0.5) * 0.06;
+      vec2 df = abs(fract(gridUv * 2.5) - 0.5);
+      float damask = smoothstep(0.26, 0.22, df.x + df.y) - smoothstep(0.18, 0.14, df.x + df.y);
+      vec3 crimson = vec3(0.72, 0.09, 0.15) + vec3(pile) + vec3(0.14, 0.04, 0.03) * max(0.0, damask);
+      float outerGold = smoothstep(0.54, 0.47, warpedCurb) * smoothstep(0.35, 0.41, warpedCurb);
+      float innerGold = smoothstep(0.66, 0.61, warpedCurb) * smoothstep(0.57, 0.60, warpedCurb);
+      float edgePipe = smoothstep(0.40, 0.34, warpedCurb);
+      vec3 goldCol = vec3(0.99, 0.82, 0.26);
+      roadCol = mix(crimson, goldCol, clamp(outerGold * 0.94 + innerGold * 0.75, 0.0, 1.0));
+      roadCol = mix(roadCol, vec3(0.36, 0.04, 0.08), edgePipe * 0.75);
+      vergeCol = vec3(0.48, 0.14, 0.12);
+      mossAllowed = 0.0;
+      wetBoost = 0.45;
+    } else if (basePathKind == 16) {
+      // 16=hex_honeycomb: seamless interlocking hexagonal honeycomb golden pavers
+      vec4 hx = evalHexRoad(isoPos * 0.072);
+      stoneMask = smoothstep(0.032, 0.085, hx.x);
+      vec3 hexCol = mix(vec3(0.83, 0.58, 0.19), vec3(0.98, 0.81, 0.36), hx.y);
+      hexCol = mix(hexCol, vec3(0.75, 0.46, 0.16), step(0.80, hx.y) * 0.55);
+      roadCol = mix(vec3(0.36, 0.23, 0.11), hexCol * hx.z, stoneMask);
+      vergeCol = vec3(0.66, 0.49, 0.22);
+    } else if (basePathKind == 17) {
+      // 17=amethyst_rune: deep violet obsidian flagstones inlaid with pulsing arcane lavender runes
+      vec2 rp = gridUv * 1.45;
+      vec2 rid = floor(rp);
+      vec2 rf = fract(rp);
+      float grout = smoothstep(0.035, 0.08, min(min(rf.x, 1.0 - rf.x), min(rf.y, 1.0 - rf.y)));
+      stoneMask = grout;
+      float rHue = hash(rid + vec2(43.0, 19.0));
+      vec3 obsStone = mix(vec3(0.21, 0.15, 0.33), vec3(0.34, 0.23, 0.49), rHue);
+      float bevel = clamp(0.90 + ((0.5 - rf.x) * 0.24 + (0.5 - rf.y) * 0.30), 0.76, 1.14);
+      roadCol = mix(vec3(0.10, 0.07, 0.17), obsStone * bevel, stoneMask);
+      vec2 rc = rf - 0.5;
+      float ring = smoothstep(0.042, 0.012, abs(length(rc) - 0.26));
+      float diamond = smoothstep(0.036, 0.010, abs(abs(rc.x) + abs(rc.y) - 0.22));
+      float dotC = smoothstep(0.075, 0.03, length(rc));
+      float hasRune = step(0.32, hash(rid + vec2(77.0, 31.0)));
+      float pulse = 0.72 + 0.28 * sin(uTime * 2.1 + rHue * 6.283);
+      float runeMask = clamp((ring + diamond * 0.8 + dotC) * hasRune * stoneMask, 0.0, 1.0);
+      vec3 runeCol = mix(vec3(0.82, 0.48, 1.0), vec3(0.98, 0.84, 1.0), dotC);
+      roadCol = mix(roadCol, runeCol, runeMask * 0.90);
+      pathGlow = runeCol * (runeMask * 0.34 * pulse);
+      vergeCol = vec3(0.24, 0.18, 0.35);
+      mossAllowed = 0.15;
+    } else if (basePathKind == 18) {
+      // 18=pastel_candy: glossy Honeydukes macaron sugar-wafer tiles with vanilla icing & sprinkles
+      vec2 cp = gridUv * 2.25;
+      vec2 cid = floor(cp);
+      vec2 cf = fract(cp);
+      vec2 dEdge = abs(cf - 0.5);
+      // Rounded-corner wafer tile SDF
+      float rDist = length(max(dEdge - vec2(0.31), vec2(0.0))) - 0.11;
+      stoneMask = smoothstep(0.03, -0.02, rDist);
+      float idx = mod(cid.x + cid.y * 2.0, 4.0);
+      vec3 candyCol = idx < 0.5
+        ? vec3(0.98, 0.69, 0.81)
+        : idx < 1.5
+          ? vec3(0.64, 0.93, 0.81)
+          : idx < 2.5
+            ? vec3(0.99, 0.91, 0.60)
+            : vec3(0.69, 0.86, 0.99);
+      float glaze = smoothstep(0.24, 0.04, length(cf - vec2(0.33, 0.31))) * 0.18;
+      candyCol = min(vec3(1.0), candyCol * (0.94 + (0.5 - cf.y) * 0.14) + vec3(glaze));
+      roadCol = mix(vec3(0.98, 0.95, 0.90), candyCol, stoneMask);
+      // Tiny rainbow sprinkles
+      vec2 sUv = isoPos * 0.34;
+      vec2 sC = floor(sUv);
+      vec2 sF = fract(sUv) - 0.5;
+      float sHit = smoothstep(0.16, 0.06, length(sF * vec2(1.0, 1.8))) * step(0.80, hash(sC + vec2(11.0, 39.0)));
+      float sH = hash(sC + vec2(53.0, 7.0));
+      vec3 sprCol = sH < 0.34 ? vec3(0.98, 0.40, 0.58) : sH < 0.67 ? vec3(0.30, 0.82, 0.72) : vec3(1.0, 0.78, 0.24);
+      roadCol = mix(roadCol, sprCol, sHit * stoneMask * 0.90);
+      vergeCol = vec3(0.94, 0.86, 0.84);
+      mossAllowed = 0.0;
+    } else if (basePathKind == 19) {
+      // 19=basalt_ember: cracked dark volcanic basalt plates with glowing molten ember crevices
+      vec4 vor = evalVoronoiRoad(cellUv * 1.05, 0.78);
+      stoneMask = smoothstep(0.065, 0.155, vor.x);
+      float rockTex = (vnoise(isoPos * 0.36) - 0.5) * 0.06;
+      vec3 basalt = mix(vec3(0.16, 0.15, 0.18), vec3(0.26, 0.23, 0.27), vor.y) + vec3(rockTex);
+      float lavaCrack = smoothstep(0.14, 0.015, vor.x);
+      float lavaCore = smoothstep(0.055, 0.005, vor.x);
+      float pulse = 0.76 + 0.24 * sin(uTime * 2.6 + vor.y * 6.283 + isoPos.x * 0.02);
+      vec3 emberCol = mix(vec3(0.98, 0.28, 0.04), vec3(1.0, 0.80, 0.22), lavaCore);
+      roadCol = mix(emberCol, basalt * vor.z, stoneMask);
+      roadCol += emberCol * lavaCrack * (1.0 - stoneMask) * 0.35;
+      pathGlow = emberCol * (lavaCrack * 0.42 * pulse);
+      vergeCol = vec3(0.22, 0.18, 0.19);
+      mossAllowed = 0.0;
+    } else if (basePathKind == 20) {
+      // 20=beach_shell_sand: sunlit wind-rippled ivory coastal sand dotted with pastel sea shells
+      float dune = fbm3(isoPos * 0.045 + vec2(5.1, 14.2));
+      float ripple = 0.5 + 0.5 * sin(isoPos.x * 0.20 + isoPos.y * 0.09 + dune * 3.8);
+      roadCol = mix(vec3(0.89, 0.80, 0.60), vec3(0.99, 0.94, 0.79), dune * 0.68 + ripple * 0.32);
+      vec2 shUv = isoPos * 0.21;
+      vec2 shC = floor(shUv);
+      vec2 shF = fract(shUv) - vec2(hash(shC + vec2(4.0, 17.0)), hash(shC + vec2(29.0, 8.0))) * 0.58 - 0.21;
+      float shHit = smoothstep(0.20, 0.08, length(shF * vec2(1.0, 1.3))) * step(0.68, hash(shC + vec2(71.0, 13.0)));
+      float shHue = hash(shC + vec2(19.0, 57.0));
+      vec3 shCol = shHue < 0.34 ? vec3(0.99, 0.68, 0.63) : shHue < 0.67 ? vec3(0.99, 0.97, 0.92) : vec3(0.66, 0.86, 0.89);
+      roadCol = mix(roadCol, shCol, shHit * 0.92);
+      vergeCol = vec3(0.91, 0.83, 0.64);
+      mossAllowed = 0.0;
+      wetBoost = 0.65;
+    } else if (basePathKind == 21) {
+      // 21=lavender_cobble: Provence lilac-cream limestone cobblestones with fragrant purple lavender sprigs
+      vec4 vor = evalVoronoiRoad(cellUv * 1.15, 0.72);
+      stoneMask = smoothstep(0.055, 0.145, vor.x);
+      vec3 provStone = mix(vec3(0.76, 0.70, 0.83), vec3(0.90, 0.85, 0.93), vor.y);
+      roadCol = mix(vec3(0.45, 0.36, 0.56), provStone * vor.z, stoneMask);
+      float lavTuft = smoothstep(0.46, 0.76, vnoise(isoPos * 0.26 + vec2(12.3, 4.7)))
+                    * (1.0 - stoneMask * 0.78);
+      vec3 lavFlower = mix(vec3(0.55, 0.30, 0.86), vec3(0.76, 0.58, 0.98), vnoise(isoPos * 0.55));
+      roadCol = mix(roadCol, lavFlower, lavTuft * 0.86);
+      vergeCol = vec3(0.55, 0.45, 0.62);
+    } else if (basePathKind == 22) {
+      // 22=timber_log_slices: round cedar tree-trunk stepping slices with concentric growth rings & bark in mulch
+      vec4 vor = evalVoronoiRoad(cellUv * 0.88, 0.64);
+      float r = vor.w;
+      float woodMask = smoothstep(0.32, 0.27, r);
+      float barkMask = smoothstep(0.39, 0.34, r) * (1.0 - woodMask);
+      stoneMask = smoothstep(0.39, 0.32, r);
+      float mulchTex = fbm3(isoPos * 0.22);
+      vec3 mulchCol = mix(vec3(0.28, 0.21, 0.13), vec3(0.36, 0.44, 0.19), smoothstep(0.52, 0.78, mulchTex) * (1.0 - uWinterSnow));
+      float rings = 0.5 + 0.5 * sin(r * 54.0 + vor.y * 6.28);
+      vec3 cutWood = mix(vec3(0.62, 0.42, 0.22), vec3(0.89, 0.72, 0.47), smoothstep(0.22, 0.78, rings));
+      cutWood = mix(cutWood, vec3(0.54, 0.35, 0.18), smoothstep(0.10, 0.0, r) * 0.45);
+      vec3 barkCol = vec3(0.31, 0.19, 0.10) * vor.z;
+      roadCol = mix(mulchCol, barkCol, barkMask);
+      roadCol = mix(roadCol, cutWood * vor.z, woodMask);
+      vergeCol = vec3(0.38, 0.30, 0.18);
+    } else if (basePathKind == 23) {
+      // 23=crystal_ice_tile: translucent faceted glacial crystal tiles with frost edges & diamond sparkles
+      vec2 ip = gridUv * 2.1;
+      vec2 iid = floor(ip);
+      vec2 ifrac = fract(ip);
+      float grout = smoothstep(0.032, 0.075, min(min(ifrac.x, 1.0 - ifrac.x), min(ifrac.y, 1.0 - ifrac.y)));
+      stoneMask = grout;
+      float iHue = hash(iid + vec2(17.0, 89.0));
+      float diagFacet = smoothstep(-0.08, 0.12, (ifrac.x - 0.5) * 0.75 + (ifrac.y - 0.5) * 0.90 + (iHue - 0.5) * 0.30);
+      vec3 iceCol = mix(vec3(0.56, 0.86, 0.99), vec3(0.87, 0.97, 1.0), diagFacet * 0.75 + iHue * 0.25);
+      float rimFrost = smoothstep(0.24, 0.06, min(min(ifrac.x, 1.0 - ifrac.x), min(ifrac.y, 1.0 - ifrac.y)));
+      iceCol = mix(iceCol, vec3(0.97, 0.99, 1.0), rimFrost * 0.52);
+      roadCol = mix(vec3(0.28, 0.58, 0.84), iceCol, stoneMask);
+      float tw = 0.5 + 0.5 * sin(uTime * 2.4 + iHue * 31.0);
+      float sparkle = smoothstep(0.13, 0.02, length(ifrac - vec2(0.32 + iHue * 0.34, 0.30 + (1.0 - iHue) * 0.34)))
+                    * smoothstep(0.55, 0.98, tw) * stoneMask;
+      roadCol += vec3(0.28, 0.34, 0.40) * sparkle;
+      pathGlow = vec3(0.45, 0.82, 1.0) * (sparkle * 0.42 + rimFrost * stoneMask * 0.06);
+      vergeCol = vec3(0.78, 0.92, 0.99);
+      mossAllowed = 0.0;
+      wetBoost = 1.5;
+    } else {
+      // 24=emerald_garden_tile: botanical carved stone courtyard frame + glazed jade-emerald tile + gold clover heart
+      vec2 ep = gridUv * 1.9;
+      vec2 eid = floor(ep);
+      vec2 ef = fract(ep);
+      vec2 ad = abs(ef - 0.5);
+      float grout = smoothstep(0.036, 0.080, 0.5 - max(ad.x, ad.y));
+      stoneMask = grout;
+      float eHue = hash(eid + vec2(61.0, 29.0));
+      vec3 jadeInner = mix(vec3(0.19, 0.57, 0.38), vec3(0.35, 0.75, 0.50), eHue);
+      vec3 creamFrame = vec3(0.77, 0.87, 0.73);
+      float frameMask = smoothstep(0.31, 0.35, max(ad.x, ad.y));
+      float cloverHeart = smoothstep(0.17, 0.12, ad.x + ad.y);
+      vec3 gardenCol = mix(jadeInner, creamFrame, frameMask * 0.90);
+      gardenCol = mix(gardenCol, vec3(0.87, 0.79, 0.40), cloverHeart * 0.88);
+      float bevel = clamp(0.92 + ((0.5 - ef.x) * 0.22 + (0.5 - ef.y) * 0.26), 0.78, 1.14);
+      roadCol = mix(vec3(0.13, 0.34, 0.20), gardenCol * bevel, stoneMask);
+      vergeCol = vec3(0.34, 0.56, 0.30);
+    }
+
+    // Pillar 4: Painterly moss/clover creeping into outer stone/brick road edges (spring/summer)
+    // + glistening rain-wet sheen & dark damp mortar seams during rain!
+    if (mossAllowed > 0.01) {
+      float edgeMoss = smoothstep(0.55, 0.20, warpedCurb)
+                     * smoothstep(0.42, 0.72, vnoise(isoPos * 0.24 + vec2(17.1, 8.3)))
+                     * (1.0 - stoneMask * 0.65)
+                     * (1.0 - uWinterSnow)
+                     * mossAllowed;
+      roadCol = mix(roadCol, vec3(0.32, 0.50, 0.22), edgeMoss * 0.68);
+    }
     if (uRainWetness > 0.01) {
       float puddleNoise = vnoise(isoPos * 0.065 + vec2(3.1, 14.7));
       float puddleMask = smoothstep(0.56, 0.78, puddleNoise) * stoneMask;
-      float wetSheen = (0.14 + puddleMask * 0.26) * uRainWetness;
+      float wetSheen = (0.14 + puddleMask * 0.26) * uRainWetness * wetBoost;
       roadCol *= mix(1.0, 0.78 + stoneMask * 0.12, uRainWetness * 0.85);
-      roadCol = mix(roadCol, vec3(0.56, 0.70, 0.86), wetSheen);
+      roadCol = mix(roadCol, vec3(0.56, 0.70, 0.86), clamp(wetSheen, 0.0, 0.62));
     }
 
-    vec3 vergeCol = mix(vec3(0.50, 0.40, 0.26), vec3(0.88, 0.93, 0.99), uWinterSnow * 0.92);
-    col = mix(col, mix(col * 0.90, vergeCol, 0.58), earthVerge * (1.0 - roadMask) * 0.80);
+    vec3 finalVerge = mix(vergeCol, vec3(0.88, 0.93, 0.99), uWinterSnow * 0.92);
+    col = mix(col, mix(col * 0.90, finalVerge, 0.58), earthVerge * (1.0 - roadMask) * 0.80);
     col = mix(col, roadCol, roadMask * 0.98);
+    pathEmissive = pathGlow * roadMask;
   } else if (terrainKind > 1.5 && terrainKind < 2.5) {
     // Subtle plaza slab bevel ONLY on stone terrain — NEVER draw diamond grid seams on grass/snow!
     float edge = smoothstep(0.88, 1.0, manhattan);
@@ -775,7 +1192,7 @@ void main() {
   }
 
   // Apply time-of-day ambient & soft-compressed dynamic 2.5D ground light spill (prevents multi-lamp blowout on snow!)
-  vec3 lit = col * uAmbientTint;
+  vec3 lit = col * uAmbientTint + pathEmissive;
   vec3 pointSum = vec3(0.0);
   for (int i = 0; i < 16; i++) {
     if (i >= uLightCount) break;
@@ -2561,13 +2978,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
 
     if (key.startsWith('conn:')) {
       const parts = key.split(':');
-      const stageKey = parts[1] as
-        | 'crop_plot_tilled'
-        | 'crop_plot_sprouts'
-        | 'burrow_pumpkin_gnomes'
-        | 'burrow_chicken_coop'
-        | 'burrow_flower_garden'
-        | 'burrow_animal_pasture';
+      const stageKey = parts[1] as ConnectablePlotSpriteKey;
       const mask = Number(parts[2] ?? 0);
       if (stageKey && Number.isFinite(mask) && mask > 0) {
         const connSrc = this.sprites.getConnectedFarmlandSprite(stageKey, mask, 372);
@@ -2898,7 +3309,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         nowMs < b.constructEndsAt
           ? 'prop_construction_site'
           : item.isFarmlandPlot
-            ? 'crop_plot_tilled'
+            ? resolveFarmlandPlotSpritePair(item.spriteKey).tilled
             : resolveCatalogPropSpriteKey(item.id, item.spriteKey);
       const rawSp = activeKey ? this.sprites.get(activeKey) : undefined;
       const boxW = Math.max(28, footprintPx * scaleMult);
