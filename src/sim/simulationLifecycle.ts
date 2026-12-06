@@ -184,10 +184,12 @@ export function lifecycleSaveToStorage(sim: ParkSimulation, touchTimestamp = tru
         {
           allowInboxSickles: sim.pendingInboxSickles,
           allowInboxSand: sim.pendingInboxSand,
+          allowDemolishRefundSickles: sim.pendingDemolishRefundSickles,
         }
       );
       sim.pendingInboxSickles = 0;
       sim.pendingInboxSand = 0;
+      sim.pendingDemolishRefundSickles = 0;
       const prevInteg = persistedState.economyIntegrity;
       const nextInteg = {
         seal: verdict.seal,
@@ -819,6 +821,16 @@ export function lifecycleProcessOfflineProgress(sim: ParkSimulation): OfflineRep
     if (elfCount > 0 || awaySec >= 180) {
       const ratio = elfCount > 0 ? Math.min(1, 0.55 + elfCount * 0.2) : 0.35;
       for (const b of sim.state.buildings) {
+        const bItem = getCatalogItem(b.itemId);
+        // Không gom tự động từ ruộng chín, đồng cỏ thú hay xưởng giữ readyFarmGoods
+        // vì chúng không bị xóa mùa vụ khi offline (tránh lỗi F5 nhân bản Sickle/XP vô hạn).
+        if (
+          bItem?.isFarmlandPlot ||
+          bItem?.isAnimalPasturePlot ||
+          (b.readyFarmGoods && b.readyFarmGoods.length > 0)
+        ) {
+          continue;
+        }
         if (b.storedSickle > 0) {
           const takeG = Math.floor(b.storedSickle * ratio);
           const takeX = Math.floor(b.storedXp * ratio);

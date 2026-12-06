@@ -565,8 +565,20 @@ export class BonusArcadeBridgeController {
         combo: typeof data.combo === 'number' ? data.combo : undefined,
         isBoss: Boolean(data.isBoss),
         runId: typeof data.runId === 'string' ? data.runId : undefined,
+        elapsedMs: typeof data.elapsedMs === 'number' ? data.elapsedMs : undefined,
       });
       if (outcome.ok) {
+        // Clear per-stage tool purchase counters once that stage is legitimately cleared
+        const clearedStageNum =
+          typeof outcome.stage === 'number' && Number.isFinite(outcome.stage)
+            ? Math.max(1, Math.min(777, Math.floor(outcome.stage)))
+            : null;
+        if (clearedStageNum !== null) {
+          const stagePrefix = `${gameId}:stage:${clearedStageNum}:`;
+          for (const k of [...this.stageToolPurchases.keys()]) {
+            if (k.startsWith(stagePrefix)) this.stageToolPurchases.delete(k);
+          }
+        }
         if (outcome.proofDigest) {
           const submission = createBonusArcadeOverallSubmission(this.sim, gameId, outcome, {
             elapsedMs: typeof data.elapsedMs === 'number' ? data.elapsedMs : undefined,
@@ -575,6 +587,21 @@ export class BonusArcadeBridgeController {
             void submitBonusArcadeOverallRecord(submission);
           }
         }
+        frame.contentWindow.postMessage(
+          {
+            channel: BONUS_ARCADE_CHANNEL,
+            type: 'victory-result',
+            gameId,
+            token: this.bridgeToken,
+            stage: outcome.stage,
+            sickleEarned: outcome.sickleEarned,
+            starsEarned: outcome.starsEarned,
+            isFirstClear: Boolean(outcome.isFirstClear),
+            galleons: this.sim.state.galleons,
+            sandboxMode: Boolean(this.sim.state.sandboxMode),
+          },
+          getBonusTargetOrigin()
+        );
         this.refreshHeaderAndControls(gameId, true);
         this.syncWallet();
         this.callbacks.showToast(outcome.msg, meta.icon);
@@ -658,7 +685,18 @@ export class BonusArcadeBridgeController {
         return;
       }
 
-      const key = `${gameId}:${rawRunId}:${itemId}`;
+      const parsedStageFromRun = rawRunId.match(/^bs_stage_(\d+)_/i);
+      const stageScopeNum =
+        typeof data.stage === 'number' && Number.isFinite(data.stage)
+          ? Math.max(1, Math.min(777, Math.floor(data.stage)))
+          : parsedStageFromRun
+            ? Math.max(1, Math.min(777, Math.floor(Number(parsedStageFromRun[1]))))
+            : null;
+      // Key by stage (not ephemeral runId) so clicking Restart cannot reset the ×1.25 geometric price ramp
+      const key =
+        stageScopeNum !== null
+          ? `${gameId}:stage:${stageScopeNum}:${itemId}`
+          : `${gameId}:${rawRunId}:${itemId}`;
       const serverCount = this.stageToolPurchases.get(key) ?? 0;
       const clientCount =
         typeof data.purchasesMade === 'number' && Number.isFinite(data.purchasesMade)
@@ -712,9 +750,15 @@ export class BonusArcadeBridgeController {
     }
 
     if (type === 'boost-applied') {
+      if (!this.pendingMollyBoost) return;
       this.clearPendingMollyBoost();
       if (data.ok === true) {
         const res = this.sim.consumeBonusArcadeMollySupply(gameId);
+        if (!res.ok) {
+          this.refreshHeaderAndControls(gameId);
+          this.callbacks.showToast(res.msg || 'Kho Đỏ không đủ vật phẩm Bà Molly!', '🥧');
+          return;
+        }
         const msgVi =
           typeof data.msgVi === 'string' && data.msgVi.trim()
             ? data.msgVi.trim()

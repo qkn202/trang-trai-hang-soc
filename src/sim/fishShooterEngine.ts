@@ -7,6 +7,7 @@ import {
   restoreMinigamePaidToolCounter,
   setMinigamePaidToolLeft,
 } from '../data/minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 export type { FishWeaponId };
 import {
   MAX_MINIGAME_STAGE,
@@ -869,7 +870,14 @@ export class FishShooterEngine {
     this.reward = {
       stars: getStageStarReward(this.stage),
       sand: this.stage === MAX_MINIGAME_STAGE && MAX_MINIGAME_STAGE > 777 ? 5 : isBoss ? 2 : 1,
-      gold: Math.round(54 + tier.tierIndex * 15 + (isBoss ? 48 : 0)),
+      gold: getUnifiedMinigameBaseSickle(
+        this.stage,
+        this.stage === 777 || this.stage === MAX_MINIGAME_STAGE
+          ? 'finale'
+          : isBoss || this.stage % 10 === 0
+            ? 'boss'
+            : 'normal'
+      ),
       xp: Math.min(10, 4 + Math.min(3, Math.floor(tier.tierIndex / 2)) + (isBoss ? 3 : 0)),
     };
 

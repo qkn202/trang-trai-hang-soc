@@ -138,6 +138,7 @@ export function triggerSudokuHint(host: ArcadeModeInputHost): void {
     } else if (!host.sim.state.sandboxMode) {
       se.paidHintsLeft += 1;
       host.sim.state.galleons += paidCost;
+      if (paidCost > 0) host.sim.pendingDemolishRefundSickles += paidCost;
       host.sim.saveToStorage();
     }
     host.showToast('Hãy chọn 1 ô bạn đã điền sai (hoặc còn trống) rồi bấm Gợi Ý nhé!', '💡');

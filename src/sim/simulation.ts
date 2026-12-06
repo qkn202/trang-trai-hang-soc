@@ -714,6 +714,7 @@ export class ParkSimulation {
   public economyBaseline: EconomyBaselineSnapshot | null = null;
   public pendingInboxSickles = 0;
   public pendingInboxSand = 0;
+  public pendingDemolishRefundSickles = 0;
   public fieldMicroEvent: FieldMicroEvent | null = null;
   public nextMicroEventAt = Date.now() + 38_000;
   private helperAndStandAcc = 0;
@@ -767,6 +768,7 @@ export class ParkSimulation {
     return verifyFarmEconomyDelta(prevState, this.state, elapsedMs, {
       allowInboxSickles: this.pendingInboxSickles,
       allowInboxSand: this.pendingInboxSand,
+      allowDemolishRefundSickles: this.pendingDemolishRefundSickles,
     });
   }
 
@@ -913,6 +915,7 @@ export class ParkSimulation {
     const reward = Math.min(5000, task.rewardSickles);
     y.claimedSideTaskIds.push(taskId);
     this.state.galleons += reward;
+    this.creditVerifiedInboxGrant(reward, 0);
     this.addXp(task.rewardXp);
     if (this.debugYuleDayOverride !== null) this.state.sandboxTainted = true;
     this.saveToStorage();
@@ -3402,7 +3405,14 @@ export class ParkSimulation {
 
   public completeBonusArcadeVictory(
     gameId: BonusArcadeGameId,
-    payload: { stage?: number; score?: number; combo?: number; isBoss?: boolean; runId?: string } = {}
+    payload: {
+      stage?: number;
+      score?: number;
+      combo?: number;
+      isBoss?: boolean;
+      runId?: string;
+      elapsedMs?: number;
+    } = {}
   ): BonusArcadeVictoryOutcome {
     return completeBonusArcadeVictory(this, gameId, payload);
   }

@@ -723,6 +723,10 @@ export function economyTickProductionToTimestamp(
         continue;
       }
 
+      if (!Number.isFinite(b.lastTickAt) || b.lastTickAt > now) {
+        b.lastTickAt = now;
+      }
+
       const maxCap = item.maxStorageCycles + (b.stars - 1) * 3;
       const elapsedSec = (now - b.lastTickAt) / 1000;
       const weatherStormSpeed = sim.getCurrentWeather(now).kind === 'storm' ? 0.85 : 1.0;

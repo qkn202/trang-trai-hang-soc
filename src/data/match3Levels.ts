@@ -3,6 +3,7 @@ import {
   getMinigameToolSickleCost,
   MINIGAME_TOOL_BASE_SICKLE_COST,
 } from './minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from './minigameRewardPricing';
 import { ZONES } from './zones';
 
 export const MATCH3_BOARD_SIZE = 8;
@@ -1026,7 +1027,10 @@ export function getMatch3LevelDef(rawLevel: number): Match3LevelDef {
     moves,
     activeColors,
     starReward,
-    goldReward: Math.round((45 + effectiveStageCap * 4.5) * Math.min(3, starReward) * 0.72),
+    goldReward: getUnifiedMinigameBaseSickle(
+      level,
+      isGrandFinale || level === 777 ? 'finale' : difficulty === 'boss' ? 'boss' : difficulty === 'hard' ? 'hard' : 'normal'
+    ),
     xpReward: Math.min(
       10,
       4 +

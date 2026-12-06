@@ -10,30 +10,69 @@
 // onUiChange (mà từng action đơn lẻ gọi bên trong) xuống đúng 1 lần commit ở cuối
 // stroke — tránh serialize bản lưu + refresh DOM gây GC stutter khi kéo brush.
 
-import type { PlacedBuilding, TileOverrideData } from '../types/game';
+import type { Match3BoosterId, PlacedBuilding, QuestDef, TileOverrideData } from '../types/game';
 import type { ParkSimulation } from './simulation';
 
-export interface BuildSnapshot {
+type QuestBucketKey = 'dailyQuests' | 'owlQuests' | 'gardenQuests';
+
+interface QuestProgressSnap {
+  progress: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
+interface BuildQuestSnapshots {
+  buckets: Record<QuestBucketKey, Record<string, QuestProgressSnap>>;
+  storyQuestProgress: Record<string, number>;
+  storyClaimedIds: string[];
+}
+
+function captureQuestSnapshots(sim: ParkSimulation): BuildQuestSnapshots {
+  const captureBucket = (list: QuestDef[] | undefined): Record<string, QuestProgressSnap> => {
+    const out: Record<string, QuestProgressSnap> = {};
+    if (!Array.isArray(list)) return out;
+    for (const q of list) {
+      out[q.id] = {
+        progress: q.progress,
+        completed: q.completed,
+        claimed: q.claimed,
+      };
+    }
+    return out;
+  };
+  return {
+    buckets: {
+      dailyQuests: captureBucket(sim.state.dailyQuests),
+      owlQuests: captureBucket(sim.state.owlQuests),
+      gardenQuests: captureBucket(sim.state.gardenQuests),
+    },
+    storyQuestProgress: { ...(sim.state.storyQuestProgress ?? {}) },
+    storyClaimedIds: [...(sim.state.storyClaimedIds ?? [])],
+  };
+}
+
+export interface BuildSnapshotState {
   galleons: number;
   xp: number;
   level?: number;
+  farmChestXp?: number;
+  farmHarvestChestsTotal?: number;
+  puzzleLevelWinsProgress?: number;
+  levelUpTrialCompletedLevel?: number;
+  timeSand?: number;
+  match3Boosters?: Partial<Record<Match3BoosterId, number>>;
+  pathsPlaced?: number;
+  questSnapshots?: BuildQuestSnapshots;
   stars: number;
   buildings: PlacedBuilding[];
   tileOverrides: Record<string, TileOverrideData>;
   stashedDecorInventory?: Record<string, number>;
   stashedDecorStars?: Record<string, number[]>;
   stashedDecorPaidSickle?: Record<string, number[]>;
-  after?: {
-    galleons: number;
-    xp: number;
-    level?: number;
-    stars: number;
-    buildings: PlacedBuilding[];
-    tileOverrides: Record<string, TileOverrideData>;
-    stashedDecorInventory?: Record<string, number>;
-    stashedDecorStars?: Record<string, number[]>;
-    stashedDecorPaidSickle?: Record<string, number[]>;
-  };
+}
+
+export interface BuildSnapshot extends BuildSnapshotState {
+  after?: BuildSnapshotState;
 }
 
 const MAX_BUILD_UNDO = 30;
@@ -43,6 +82,16 @@ export function buildTxnCapture(sim: ParkSimulation): BuildSnapshot {
     galleons: sim.state.galleons,
     xp: sim.state.xp,
     level: sim.state.level,
+    farmChestXp: sim.state.farmChestXp ?? 0,
+    farmHarvestChestsTotal: sim.state.farmHarvestChestsTotal ?? 0,
+    puzzleLevelWinsProgress: sim.state.puzzleLevelWinsProgress ?? 0,
+    levelUpTrialCompletedLevel: sim.state.levelUpTrialCompletedLevel ?? 1,
+    timeSand: sim.state.timeSand ?? 0,
+    match3Boosters: sim.state.match3?.boosters
+      ? structuredClone(sim.state.match3.boosters)
+      : undefined,
+    pathsPlaced: sim.state.stats?.pathsPlaced ?? 0,
+    questSnapshots: captureQuestSnapshots(sim),
     stars: sim.state.match3?.stars ?? 0,
     buildings: structuredClone(sim.state.buildings),
     tileOverrides: structuredClone(sim.state.tileOverrides),
@@ -75,10 +124,82 @@ function buildTxnApplyTransition(
   const deltaSickles = toSnap.galleons - fromSnap.galleons;
   const deltaStars = toSnap.stars - fromSnap.stars;
   const deltaXp = toSnap.xp - fromSnap.xp;
+  const deltaLevel = (toSnap.level ?? sim.state.level) - (fromSnap.level ?? sim.state.level);
+  const deltaTimeSand = (toSnap.timeSand ?? 0) - (fromSnap.timeSand ?? 0);
+  const deltaChests =
+    (toSnap.farmHarvestChestsTotal ?? 0) - (fromSnap.farmHarvestChestsTotal ?? 0);
+  const deltaChestXp = (toSnap.farmChestXp ?? 0) - (fromSnap.farmChestXp ?? 0);
+  const deltaLevelProg =
+    (toSnap.puzzleLevelWinsProgress ?? 0) - (fromSnap.puzzleLevelWinsProgress ?? 0);
+  const deltaPathsPlaced = (toSnap.pathsPlaced ?? 0) - (fromSnap.pathsPlaced ?? 0);
 
   const curStars = sim.state.match3?.stars ?? 0;
-  if (sim.state.galleons + deltaSickles < 0 || curStars + deltaStars < 0) {
+  const curTimeSand = sim.state.timeSand ?? 0;
+  const curLevelProg = sim.state.puzzleLevelWinsProgress ?? 0;
+  const curChestXp = sim.state.farmChestXp ?? 0;
+  if (
+    sim.state.galleons + deltaSickles < 0 ||
+    curStars + deltaStars < 0 ||
+    curTimeSand + deltaTimeSand < 0 ||
+    (deltaLevel === 0 && curLevelProg + deltaLevelProg < 0) ||
+    (deltaChests === 0 && curChestXp + deltaChestXp < 0)
+  ) {
     return false;
+  }
+
+  // Verify booster deltas will not go negative (prevents spending free chest boosters then undoing)
+  const boosterKeys: Match3BoosterId[] = [
+    'reparo_hammer',
+    'row_col_cannon',
+    'alohomora_shuffle',
+  ];
+  if (sim.state.match3?.boosters && (fromSnap.match3Boosters || toSnap.match3Boosters)) {
+    for (const bk of boosterKeys) {
+      const dB = (toSnap.match3Boosters?.[bk] ?? 0) - (fromSnap.match3Boosters?.[bk] ?? 0);
+      if ((sim.state.match3.boosters[bk] ?? 0) + dB < 0) {
+        return false;
+      }
+    }
+  }
+
+  // Verify no quest whose progress was boosted during this stroke has since been claimed
+  const questBuckets: QuestBucketKey[] = ['dailyQuests', 'owlQuests', 'gardenQuests'];
+  const questDeltas: Array<{ bucket: QuestBucketKey; id: string; delta: number }> = [];
+  const storyDeltas: Array<{ id: string; delta: number }> = [];
+  if (fromSnap.questSnapshots && toSnap.questSnapshots) {
+    for (const bucket of questBuckets) {
+      const fMap = fromSnap.questSnapshots.buckets[bucket];
+      const tMap = toSnap.questSnapshots.buckets[bucket];
+      const liveList = sim.state[bucket];
+      if (!Array.isArray(liveList)) continue;
+      for (const q of liveList) {
+        const fQ = fMap[q.id];
+        const tQ = tMap[q.id];
+        if (!fQ || !tQ) continue;
+        const dq = tQ.progress - fQ.progress;
+        if (dq === 0) continue;
+        // If reversing progress (dq < 0) on a quest already claimed since the stroke, refuse undo to stop reward farming
+        if (dq < 0 && q.claimed && !tQ.claimed) {
+          return false;
+        }
+        questDeltas.push({ bucket, id: q.id, delta: dq });
+      }
+    }
+    const fStory = fromSnap.questSnapshots.storyQuestProgress;
+    const tStory = toSnap.questSnapshots.storyQuestProgress;
+    const storyKeys = new Set([...Object.keys(fStory), ...Object.keys(tStory)]);
+    for (const sid of storyKeys) {
+      const ds = (tStory[sid] ?? 0) - (fStory[sid] ?? 0);
+      if (ds === 0) continue;
+      if (
+        ds < 0 &&
+        sim.state.storyClaimedIds?.includes(sid) &&
+        !toSnap.questSnapshots.storyClaimedIds.includes(sid)
+      ) {
+        return false;
+      }
+      storyDeltas.push({ id: sid, delta: ds });
+    }
   }
 
   const fromByUid = new Map(fromSnap.buildings.map((b) => [b.uid, b]));
@@ -105,9 +226,73 @@ function buildTxnApplyTransition(
   }
 
   sim.state.galleons = Math.max(0, sim.state.galleons + deltaSickles);
+  if (deltaSickles > 0 && !sim.state.sandboxMode) {
+    sim.pendingDemolishRefundSickles += deltaSickles;
+  }
   sim.state.xp = Math.max(0, sim.state.xp + deltaXp);
+  if (deltaLevel !== 0) {
+    sim.state.level = Math.max(1, sim.state.level + deltaLevel);
+    if (
+      typeof toSnap.levelUpTrialCompletedLevel === 'number' &&
+      typeof fromSnap.levelUpTrialCompletedLevel === 'number' &&
+      toSnap.levelUpTrialCompletedLevel !== fromSnap.levelUpTrialCompletedLevel
+    ) {
+      sim.state.levelUpTrialCompletedLevel = Math.max(
+        1,
+        Math.min(
+          sim.state.level,
+          (sim.state.levelUpTrialCompletedLevel ?? 1) +
+            (toSnap.levelUpTrialCompletedLevel - fromSnap.levelUpTrialCompletedLevel)
+        )
+      );
+    }
+  }
+  if (deltaTimeSand !== 0) {
+    sim.state.timeSand = Math.max(0, curTimeSand + deltaTimeSand);
+  }
+  if (deltaChests !== 0) {
+    sim.state.farmHarvestChestsTotal = Math.max(
+      0,
+      (sim.state.farmHarvestChestsTotal ?? 0) + deltaChests
+    );
+  }
+  if (deltaChestXp !== 0) {
+    sim.state.farmChestXp = Math.max(0, (sim.state.farmChestXp ?? 0) + deltaChestXp);
+  }
+  if (deltaLevelProg !== 0) {
+    sim.state.puzzleLevelWinsProgress = Math.max(
+      0,
+      (sim.state.puzzleLevelWinsProgress ?? 0) + deltaLevelProg
+    );
+  }
+  if (deltaPathsPlaced !== 0 && sim.state.stats) {
+    sim.state.stats.pathsPlaced = Math.max(0, sim.state.stats.pathsPlaced + deltaPathsPlaced);
+  }
   if (sim.state.match3) {
     sim.state.match3.stars = Math.max(0, curStars + deltaStars);
+    if (sim.state.match3.boosters && (fromSnap.match3Boosters || toSnap.match3Boosters)) {
+      for (const bk of boosterKeys) {
+        const dB = (toSnap.match3Boosters?.[bk] ?? 0) - (fromSnap.match3Boosters?.[bk] ?? 0);
+        if (dB !== 0) {
+          sim.state.match3.boosters[bk] = Math.max(0, (sim.state.match3.boosters[bk] ?? 0) + dB);
+        }
+      }
+    }
+  }
+  for (const qd of questDeltas) {
+    const liveList = sim.state[qd.bucket];
+    const targetQ = liveList?.find((q) => q.id === qd.id);
+    if (!targetQ || targetQ.claimed) continue;
+    targetQ.progress = Math.max(0, Math.min(targetQ.targetAmount, targetQ.progress + qd.delta));
+    targetQ.completed = targetQ.progress >= targetQ.targetAmount;
+  }
+  if (storyDeltas.length > 0 && sim.state.storyQuestProgress) {
+    for (const sd of storyDeltas) {
+      if (sim.state.storyClaimedIds?.includes(sd.id)) continue;
+      const nextVal = Math.max(0, (sim.state.storyQuestProgress[sd.id] ?? 0) + sd.delta);
+      if (nextVal > 0) sim.state.storyQuestProgress[sd.id] = nextVal;
+      else delete sim.state.storyQuestProgress[sd.id];
+    }
   }
 
   // Apply per-building diff while preserving unrelated live buildings (e.g. crops planted on other plots)
@@ -225,13 +410,58 @@ function buildTxnApplyTransition(
 }
 
 function buildTxnRestoreImmediate(sim: ParkSimulation, s: BuildSnapshot): void {
+  const refundSickles = s.galleons - sim.state.galleons;
   sim.state.galleons = s.galleons;
+  if (refundSickles > 0 && !sim.state.sandboxMode) {
+    sim.pendingDemolishRefundSickles += refundSickles;
+  }
   sim.state.xp = s.xp;
   if (typeof s.level === 'number') {
     sim.state.level = s.level;
   }
+  if (typeof s.farmChestXp === 'number') {
+    sim.state.farmChestXp = s.farmChestXp;
+  }
+  if (typeof s.farmHarvestChestsTotal === 'number') {
+    sim.state.farmHarvestChestsTotal = s.farmHarvestChestsTotal;
+  }
+  if (typeof s.puzzleLevelWinsProgress === 'number') {
+    sim.state.puzzleLevelWinsProgress = s.puzzleLevelWinsProgress;
+  }
+  if (typeof s.levelUpTrialCompletedLevel === 'number') {
+    sim.state.levelUpTrialCompletedLevel = s.levelUpTrialCompletedLevel;
+  }
+  if (typeof s.timeSand === 'number') {
+    sim.state.timeSand = s.timeSand;
+  }
+  if (typeof s.pathsPlaced === 'number' && sim.state.stats) {
+    sim.state.stats.pathsPlaced = s.pathsPlaced;
+  }
   if (sim.state.match3) {
     sim.state.match3.stars = s.stars;
+    if (s.match3Boosters) {
+      sim.state.match3.boosters = {
+        ...sim.state.match3.boosters,
+        ...structuredClone(s.match3Boosters),
+      };
+    }
+  }
+  if (s.questSnapshots) {
+    const questBuckets: QuestBucketKey[] = ['dailyQuests', 'owlQuests', 'gardenQuests'];
+    for (const bucket of questBuckets) {
+      const snapMap = s.questSnapshots.buckets[bucket];
+      const liveList = sim.state[bucket];
+      if (!Array.isArray(liveList)) continue;
+      for (const q of liveList) {
+        const qSnap = snapMap[q.id];
+        if (!qSnap) continue;
+        q.progress = qSnap.progress;
+        q.completed = qSnap.completed;
+        q.claimed = qSnap.claimed;
+      }
+    }
+    sim.state.storyQuestProgress = { ...s.questSnapshots.storyQuestProgress };
+    sim.state.storyClaimedIds = [...s.questSnapshots.storyClaimedIds];
   }
   sim.state.buildings = structuredClone(s.buildings);
   sim.state.tileOverrides = structuredClone(s.tileOverrides);
@@ -287,6 +517,14 @@ export function buildTxnCommitStroke(sim: ParkSimulation): void {
       galleons: afterSnap.galleons,
       xp: afterSnap.xp,
       level: afterSnap.level ?? sim.state.level,
+      farmChestXp: afterSnap.farmChestXp,
+      farmHarvestChestsTotal: afterSnap.farmHarvestChestsTotal,
+      puzzleLevelWinsProgress: afterSnap.puzzleLevelWinsProgress,
+      levelUpTrialCompletedLevel: afterSnap.levelUpTrialCompletedLevel,
+      timeSand: afterSnap.timeSand,
+      match3Boosters: afterSnap.match3Boosters,
+      pathsPlaced: afterSnap.pathsPlaced,
+      questSnapshots: afterSnap.questSnapshots,
       stars: afterSnap.stars,
       buildings: afterSnap.buildings,
       tileOverrides: afterSnap.tileOverrides,

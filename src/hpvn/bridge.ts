@@ -25,10 +25,39 @@ export function setHouseCupSyncHandler(handler: HouseCupSyncHandler | null): voi
 export interface HpvnIdentity { uid: string; displayName: string; house: string; nonce: string; issuedAt: number }
 
 // The page that frames this game: HPVN, on this host or on GAME_ORIGIN, whose CSP lets only the site frame it.
-const parent = (() => { try { return new URL(document.referrer).origin; } catch { return ''; } })();
-
+// Enforce HTTPS (HTTP allowed only for loopback dev hosts), reject credentials/opaque origins,
+// and honor optional build-time VITE_HPVN_PARENT_HOSTS allowlist when configured.
 const LOCAL_STANDALONE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const VALID_STANDALONE_HOUSES = new Set(['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'none']);
+
+const ALLOWED_PARENT_HOSTS: ReadonlySet<string> | null = (() => {
+  const raw = (import.meta.env as Record<string, string | undefined>).VITE_HPVN_PARENT_HOSTS;
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const set = new Set(
+    raw
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  return set.size > 0 ? set : null;
+})();
+
+function resolveValidatedParentOrigin(referrer: string): string {
+  try {
+    if (!referrer) return '';
+    const u = new URL(referrer);
+    if (!u.origin || u.origin === 'null' || u.username || u.password) return '';
+    const host = u.hostname.toLowerCase();
+    const isLoopback = LOCAL_STANDALONE_HOSTS.has(host);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLoopback)) return '';
+    if (ALLOWED_PARENT_HOSTS && !isLoopback && !ALLOWED_PARENT_HOSTS.has(host)) return '';
+    return u.origin;
+  } catch {
+    return '';
+  }
+}
+
+const parent = resolveValidatedParentOrigin(typeof document !== 'undefined' ? document.referrer : '');
 
 export let isStandaloneLocal = false;
 
@@ -40,13 +69,36 @@ function isLocalStandaloneAllowed(): boolean {
   return Boolean(import.meta.env.DEV) || LOCAL_STANDALONE_HOSTS.has(String(location.hostname || '').toLowerCase());
 }
 
+function scrubIdentityHashFromUrl(): void {
+  try {
+    if (typeof window !== 'undefined' && typeof location !== 'undefined' && location.hash) {
+      window.history?.replaceState?.(null, '', `${location.pathname}${location.search}`);
+    }
+  } catch {
+    // Ignore history API restrictions in opaque frames
+  }
+}
+
 function readIdentity(): HpvnIdentity | null {
   try {
     const params = new URLSearchParams(location.hash.slice(1));
     const data = JSON.parse(params.get('hpvn-handoff') || 'null');
     if (window.parent !== window && parent && data
       && typeof data.uid === 'string' && typeof data.nonce === 'string' && data.nonce === params.get('hpvn-ticket')
-      && Math.abs(Date.now() - data.issuedAt) < 10 * 60 * 1000) return data;
+      && data.uid.trim().length > 0 && data.uid.length <= 128
+      && data.nonce.length >= 8 && data.nonce.length <= 256
+      && typeof data.displayName === 'string' && typeof data.house === 'string'
+      && typeof data.issuedAt === 'number' && Number.isFinite(data.issuedAt)
+      && Math.abs(Date.now() - data.issuedAt) < 10 * 60 * 1000) {
+      scrubIdentityHashFromUrl();
+      return {
+        uid: data.uid.trim(),
+        displayName: data.displayName.trim().slice(0, 80) || 'Phù Thủy',
+        house: data.house.trim().slice(0, 32),
+        nonce: data.nonce,
+        issuedAt: data.issuedAt,
+      };
+    }
   } catch { /* standalone */ }
   if (isLocalStandaloneAllowed()) {
     isStandaloneLocal = true;
@@ -56,7 +108,7 @@ function readIdentity(): HpvnIdentity | null {
       const sp = new URLSearchParams(location.search);
       const rawHouse = String(sp.get('house') || '').trim().toLowerCase();
       if (VALID_STANDALONE_HOUSES.has(rawHouse)) house = rawHouse;
-      const rawName = String(sp.get('name') || '').trim();
+      const rawName = String(sp.get('name') || '').trim().slice(0, 48);
       if (rawName) displayName = rawName;
     } catch { /* fallback defaults */ }
     return {

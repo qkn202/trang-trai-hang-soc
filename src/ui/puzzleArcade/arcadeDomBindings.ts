@@ -194,10 +194,12 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       host.showToast('Màn này đã dùng hết lượt Dò An Toàn!', '💡');
       return;
     }
-    if (me.freeHintsLeft > 0) {
+    const usedFree = me.freeHintsLeft > 0;
+    const paidCost = usedFree ? 0 : me.hintGoldCost;
+    if (usedFree) {
       me.freeHintsLeft -= 1;
     } else {
-      const pay = host.sim.spendPuzzleHelperGold(me.hintGoldCost);
+      const pay = host.sim.spendPuzzleHelperGold(paidCost);
       if (!pay.ok) {
         host.showToast(pay.msg, '🪙');
         return;
@@ -207,6 +209,20 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       }
     }
     const res = me.useSafeRadarHint();
+    if (!res.ok) {
+      if (usedFree) {
+        me.freeHintsLeft += 1;
+      } else if (!host.sim.state.sandboxMode) {
+        me.paidHintsLeft += 1;
+        host.sim.state.galleons += paidCost;
+        if (paidCost > 0) host.sim.pendingDemolishRefundSickles += paidCost;
+        host.sim.saveToStorage();
+        host.onParentRefresh();
+      }
+      host.showToast('Không còn ô an toàn nào cần dò thêm!', '💡');
+      host.renderDOM();
+      return;
+    }
     if (res.ok) {
       host.bumpCompanionCharge();
       const m = host.computeMinesBoardMetrics(me);
@@ -257,10 +273,12 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       host.showToast('Màn này đã dùng hết lượt Băng Phong!', '💡');
       return;
     }
-    if (fe.freeSkillsLeft > 0) {
+    const usedFree = fe.freeSkillsLeft > 0;
+    const paidCost = usedFree ? 0 : fe.skillGoldCost;
+    if (usedFree) {
       fe.freeSkillsLeft -= 1;
     } else {
-      const pay = host.sim.spendPuzzleHelperGold(fe.skillGoldCost);
+      const pay = host.sim.spendPuzzleHelperGold(paidCost);
       if (!pay.ok) {
         host.showToast(pay.msg, '🪙');
         return;
@@ -270,6 +288,20 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       }
     }
     const res = fe.useFrostShockwaveSkill();
+    if (!res.ok) {
+      if (usedFree) {
+        fe.freeSkillsLeft += 1;
+      } else if (!host.sim.state.sandboxMode) {
+        fe.paidSkillsLeft += 1;
+        host.sim.state.galleons += paidCost;
+        if (paidCost > 0) host.sim.pendingDemolishRefundSickles += paidCost;
+        host.sim.saveToStorage();
+        host.onParentRefresh();
+      }
+      host.showToast('Chưa thể kích hoạt Băng Phong lúc này!', '✨');
+      host.renderDOM();
+      return;
+    }
     if (res.ok) {
       host.bumpCompanionCharge();
       for (const ev of res.caughtEvents) {
@@ -332,10 +364,12 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       host.showToast('Không còn cặp nối trực tiếp — hãy Đổi Bàn!', '🔍');
       return;
     }
-    if (oe.freeHintsLeft > 0) {
+    const usedFree = oe.freeHintsLeft > 0;
+    const paidCost = usedFree ? 0 : oe.hintGoldCost;
+    if (usedFree) {
       oe.freeHintsLeft -= 1;
     } else {
-      const pay = host.sim.spendPuzzleHelperGold(oe.hintGoldCost);
+      const pay = host.sim.spendPuzzleHelperGold(paidCost);
       if (!pay.ok) {
         host.showToast(pay.msg, '🪙');
         return;
@@ -345,6 +379,20 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       }
     }
     const res = oe.useHint();
+    if (!res.ok) {
+      if (usedFree) {
+        oe.freeHintsLeft += 1;
+      } else if (!host.sim.state.sandboxMode) {
+        oe.paidHintsLeft += 1;
+        host.sim.state.galleons += paidCost;
+        if (paidCost > 0) host.sim.pendingDemolishRefundSickles += paidCost;
+        host.sim.saveToStorage();
+        host.onParentRefresh();
+      }
+      host.showToast(res.msg || 'Không còn cặp nối trực tiếp — hãy Đổi Bàn!', '🔍');
+      host.renderDOM();
+      return;
+    }
     if (res.ok) {
       host.persistModeSession('blocks', true);
       host.sim.audio.playClick();
@@ -379,16 +427,30 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       return;
     }
     let res: { ok: boolean; msg: string };
+    let usedPaidCost = 0;
     if (oe.lives > 0) {
       res = oe.useManualShuffle(false);
     } else {
-      const pay = host.sim.spendPuzzleHelperGold(oe.shuffleGoldCost);
+      usedPaidCost = oe.shuffleGoldCost;
+      const pay = host.sim.spendPuzzleHelperGold(usedPaidCost);
       if (!pay.ok) {
         host.showToast(pay.msg, '🪙');
         return;
       }
       oe.paidShufflesLeft = Math.max(0, oe.paidShufflesLeft - 1);
       res = oe.useManualShuffle(true);
+    }
+    if (!res.ok) {
+      if (usedPaidCost > 0) {
+        oe.paidShufflesLeft += 1;
+        host.sim.state.galleons += usedPaidCost;
+        host.sim.pendingDemolishRefundSickles += usedPaidCost;
+        host.sim.saveToStorage();
+        host.onParentRefresh();
+      }
+      host.showToast(res.msg || 'Chưa thể Đổi Bàn lúc này!', '🔀');
+      host.renderDOM();
+      return;
     }
     if (res.ok) {
       host.persistModeSession('blocks', true);
@@ -446,10 +508,12 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       host.showToast('Màn này đã dùng hết lượt 💡 Bùa Chỉ Điểm!', '💡');
       return;
     }
-    if (je.freeHintsLeft > 0) {
+    const usedFree = je.freeHintsLeft > 0;
+    const paidCost = usedFree ? 0 : je.hintGoldCost;
+    if (usedFree) {
       je.freeHintsLeft -= 1;
     } else {
-      const pay = host.sim.spendPuzzleHelperGold(je.hintGoldCost);
+      const pay = host.sim.spendPuzzleHelperGold(paidCost);
       if (!pay.ok) {
         host.showToast(pay.msg, '🪙');
         return;
@@ -459,6 +523,20 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
       }
     }
     const res = je.useMagicHint();
+    if (!res.ok) {
+      if (usedFree) {
+        je.freeHintsLeft += 1;
+      } else if (!host.sim.state.sandboxMode) {
+        je.paidHintsLeft += 1;
+        host.sim.state.galleons += paidCost;
+        if (paidCost > 0) host.sim.pendingDemolishRefundSickles += paidCost;
+        host.sim.saveToStorage();
+        host.onParentRefresh();
+      }
+      host.showToast(res.msg || 'Không còn mảnh trống để gợi ý!', '💡');
+      host.renderDOM();
+      return;
+    }
     if (res.ok) {
       host.bumpCompanionCharge();
       const m = host.computeJigsawBoardMetrics(je);

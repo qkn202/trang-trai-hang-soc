@@ -8,6 +8,7 @@ import {
   MATCH3_STAGE_MOVES_MULTIPLIER,
   MAX_MATCH3_STAGE,
 } from './match3Levels';
+import { getUnifiedMinigameBaseSickle } from './minigameRewardPricing';
 
 export const CANDY_HOGWARTS_TOTAL_SEASONS = 7;
 export const CANDY_HOGWARTS_LEVELS_PER_SEASON = 111;
@@ -1718,18 +1719,16 @@ export function generateCandyHogwartsLevel(rawLevelNum: number): CandyHogwartsLe
     title = `${prefix}: ${chapter.shortTitle} (${stepInChapter}/${chapter.levelCount})`;
   }
 
-  const ascBonus = ascensionRank * 22;
-  const rewardSickle = isSeasonFinale
-    ? 320 + seasonId * 40 + ascBonus * 3
-    : isChapterBoss
-      ? 140 + seasonId * 15 + ascBonus * 2
-      : isBoss
-        ? 85 + seasonId * 8 + Math.round(ascBonus * 1.4)
-        : difficultyTier === 'nightmare'
-          ? 45 + seasonId * 4 + ascBonus
-          : difficultyTier === 'hard'
-            ? 36 + seasonId * 3 + Math.round(ascBonus * 0.8)
-            : 26 + seasonId * 2 + Math.round(ascBonus * 0.6);
+  const rewardSickle = getUnifiedMinigameBaseSickle(
+    levelNum,
+    levelNum === 777 || levelNum === MAX_MATCH3_STAGE
+      ? 'finale'
+      : isSeasonFinale || isChapterBoss || isBoss
+        ? 'boss'
+        : difficultyTier === 'nightmare' || difficultyTier === 'hard' || difficultyTier === 'exam'
+          ? 'hard'
+          : 'normal'
+  );
 
   const isSpike =
     difficultyTier === 'hard' ||

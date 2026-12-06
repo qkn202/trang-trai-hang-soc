@@ -2728,14 +2728,17 @@ export function questsUiRenderSettingsDialog(hud: GameHUD): void {
     });
 
     box.querySelector('#btnResetPark')?.addEventListener('click', () => {
-      if (window.confirm('Bạn có chắc muốn khởi tạo lại Trang Trại Hang Sóc từ đầu không?')) {
-        hud.match3Modal?.resetSession();
-        hud.puzzleArcadeModal?.resetSession();
-        hud.sim.resetNewGame();
-        centerCameraOnGrid(hud.cam, 18.0, 24.5);
-        (hud.root.querySelector('#settingsDialog') as HTMLDialogElement).close();
-        hud.showToast('Chào mừng trở lại Trang Trại Hang Sóc bình yên!', '🏡');
-      }
+      void hud
+        .askConfirm('Bạn có chắc muốn khởi tạo lại Trang Trại Hang Sóc từ đầu không?')
+        .then((confirmed) => {
+          if (!confirmed) return;
+          hud.match3Modal?.resetSession();
+          hud.puzzleArcadeModal?.resetSession();
+          hud.sim.resetNewGame();
+          centerCameraOnGrid(hud.cam, 18.0, 24.5);
+          (hud.root.querySelector('#settingsDialog') as HTMLDialogElement)?.close();
+          hud.showToast('Chào mừng trở lại Trang Trại Hang Sóc bình yên!', '🏡');
+        });
     });
 
     // Wire 4-Bus Audio Sliders, Colorblind, Font Scale, High Contrast, Layout Presets & Save Slots

@@ -1308,6 +1308,9 @@ export function worldRemoveAtTile(sim: ParkSimulation, gx: number, gy: number): 
       }
       if (!sim.state.sandboxMode && !b.builtInSandbox) {
         sim.state.galleons += refund;
+        if (refund > 0) {
+          sim.pendingDemolishRefundSickles += refund;
+        }
         if (starRefund > 0 && sim.state.match3) {
           sim.state.match3.stars += starRefund;
         }

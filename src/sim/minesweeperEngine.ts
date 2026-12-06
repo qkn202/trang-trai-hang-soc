@@ -7,6 +7,7 @@ import {
   restoreMinigamePaidToolCounter,
   setMinigamePaidToolLeft,
 } from '../data/minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
@@ -235,7 +236,14 @@ export class MinesweeperEngine {
     this.reward = {
       stars: getStageStarReward(this.stage),
       sand: this.stage === MAX_MINIGAME_STAGE && MAX_MINIGAME_STAGE > 777 ? 5 : isBoss ? 2 : 1,
-      gold: Math.round(52 + tier.tierIndex * 14 + (isBoss ? 45 : 0)),
+      gold: getUnifiedMinigameBaseSickle(
+        this.stage,
+        this.stage === 777 || this.stage === MAX_MINIGAME_STAGE
+          ? 'finale'
+          : isBoss || this.stage % 10 === 0
+            ? 'boss'
+            : 'normal'
+      ),
       xp: Math.min(10, 4 + Math.min(3, Math.floor(tier.tierIndex / 2)) + (isBoss ? 3 : 0)),
     };
 

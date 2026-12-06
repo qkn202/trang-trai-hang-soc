@@ -7,6 +7,7 @@ import {
   restoreMinigamePaidToolCounter,
   setMinigamePaidToolLeft,
 } from '../data/minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
@@ -564,7 +565,14 @@ export class CreatureOnetEngine {
     this.reward = {
       stars,
       sand: isFinaleOr777 ? 5 : this.milestoneBoss || this.stage % 10 === 0 ? 2 : 1,
-      gold: Math.round(85 + effectiveCap * 3.8 + stars * 18),
+      gold: getUnifiedMinigameBaseSickle(
+        this.stage,
+        isFinaleOr777
+          ? 'finale'
+          : Boolean(this.milestoneBoss) || this.stage % 10 === 0
+            ? 'boss'
+            : 'normal'
+      ),
       xp: Math.min(
         10,
         4 +

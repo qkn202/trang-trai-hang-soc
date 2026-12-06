@@ -1,7 +1,7 @@
 // Tách tự động từ src/sim/simulation.ts (P0.2 — tách god file theo domain).
 // Pattern delegation: hàm nhận `sim` để giữ nguyên state, không đổi hành vi gameplay.
 
-import { computeExamStreakReductionSec, FARM_GOODS, getStageSawtoothTag } from '../data/catalog';
+import { computeExamStreakReductionSec, FARM_GOODS } from '../data/catalog';
 import {
   getLevelInfo,
   getLevelTrialRequirement,
@@ -14,6 +14,7 @@ import {
   getMatch3LevelDef,
   HEART_REGEN_MS,
   isCandyHogwartsBossStage,
+  isMilestoneBossStage,
   MATCH3_BOOSTERS,
   MAX_MATCH3_HEARTS,
   MAX_MATCH3_STAGE,
@@ -25,6 +26,10 @@ import {
   getMinigameToolSickleCost,
   MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
 } from '../data/minigameToolPricing';
+import {
+  computeUnifiedMinigameSickleReward,
+  MinigameStageRewardTier,
+} from '../data/minigameRewardPricing';
 import { MagicalAudio } from '../engine/audio';
 import {
   BuildReductionResult,
@@ -638,12 +643,20 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
         !sim.isHeadmasterPreview
     );
 
-    const streakMult = 1 + Math.min(3, m3.winStreak ?? 0) * 0.15;
     let starsEarned = 0;
     let sandEarned = 0;
     let goldEarned = 0;
     let xpEarned = 0;
     let boosterReward: Match3BoosterId | undefined;
+    const match3RewardTier: MinigameStageRewardTier =
+      playedStage === 777 || playedStage === MAX_MATCH3_STAGE
+        ? 'finale'
+        : isBossStage
+          ? 'boss'
+          : def.difficulty === 'hard'
+            ? 'hard'
+            : 'normal';
+    const match3PerfRatio = Math.min(0.2, Math.max(0, Math.round(bonusCoinsFromMoves)) / 200);
 
     if (isFirstClear) {
       let featuredBonusStars = 0;
@@ -657,15 +670,17 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
           featuredBonusStars += 1;
         }
       }
-      const sawtooth = getStageSawtoothTag(playedStage);
       starsEarned = def.starReward + featuredBonusStars;
       sandEarned = Math.max(def.bonusSandReward, isBossStage ? 1 : 0) + (featuredBonusApplied ? 1 : 0);
-      goldEarned = Math.round(
-        (def.goldReward + Math.max(0, Math.round(bonusCoinsFromMoves))) *
-          streakMult *
-          sawtooth.bonusGoldMult *
-          (featuredBonusApplied ? 1.35 : 1)
-      );
+      goldEarned = computeUnifiedMinigameSickleReward({
+        gameId: 'match3',
+        stage: playedStage,
+        isFirstClear: true,
+        tier: match3RewardTier,
+        winStreak: m3.winStreak ?? 0,
+        featuredBonusApplied,
+        performanceRatio: match3PerfRatio,
+      }).totalSickle;
       xpEarned = def.xpReward;
       boosterReward = def.bonusBoosterReward ?? (isBossStage ? 'reparo_hammer' : undefined);
 
@@ -684,10 +699,12 @@ export function trialsCompleteMatch3LevelVictory(sim: ParkSimulation,
         m3.stars += 1;
         m3.totalStarsEarned += 1;
       }
-      goldEarned = Math.max(
-        20,
-        Math.round((def.goldReward + Math.max(0, Math.round(bonusCoinsFromMoves))) * 0.5)
-      );
+      goldEarned = computeUnifiedMinigameSickleReward({
+        gameId: 'match3',
+        stage: playedStage,
+        isFirstClear: false,
+        tier: match3RewardTier,
+      }).totalSickle;
       xpEarned = Math.max(1, Math.min(4, Math.round(def.xpReward * 0.35)));
     }
     m3.activeSession = null;
@@ -1109,13 +1126,23 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
         !sim.isHeadmasterPreview
     );
 
-    const streakMult = 1 + Math.min(3, m3.winStreak ?? 0) * 0.15;
     let starsEarned = 0;
     let sandEarned = 0;
     let goldEarned = 0;
+    let extraSickleBonus = 0;
     let xpEarned = 0;
 
     const safeRewardXp = Number.isFinite(reward.xp) ? Math.max(0, Math.round(reward.xp)) : 0;
+    const puzzleRewardTier: MinigameStageRewardTier =
+      playedStage === 777 || playedStage === MAX_MINIGAME_STAGE
+        ? 'finale'
+        : reward.isMasterpiece || isMilestoneBossStage(playedStage) || playedStage % 10 === 0
+          ? 'boss'
+          : 'normal';
+    const puzzlePerfRatio =
+      isFirstClear && typeof sessionMetrics?.efficiency === 'number' && Number.isFinite(sessionMetrics.efficiency)
+        ? Math.min(0.2, Math.max(0, sessionMetrics.efficiency / 1000) * 0.15)
+        : 0;
 
     if (isFirstClear) {
       const baseStars = Math.max(1, Math.round(reward.stars));
@@ -1130,12 +1157,19 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
           featuredBonusStars += 1;
         }
       }
-      const sawtooth = getStageSawtoothTag(playedStage);
       starsEarned = baseStars + featuredBonusStars;
       sandEarned = Math.max(0, Math.round(reward.sand)) + (featuredBonusApplied ? 1 : 0);
-      goldEarned = Math.round(
-        Math.max(0, reward.gold) * streakMult * sawtooth.bonusGoldMult * (featuredBonusApplied ? 1.35 : 1)
-      );
+      const unified = computeUnifiedMinigameSickleReward({
+        gameId: mode,
+        stage: playedStage,
+        isFirstClear: true,
+        tier: puzzleRewardTier,
+        winStreak: m3.winStreak ?? 0,
+        featuredBonusApplied,
+        performanceRatio: puzzlePerfRatio,
+      });
+      goldEarned = unified.totalSickle;
+      extraSickleBonus = unified.specialtySickleBonus;
       xpEarned = Math.min(10, safeRewardXp);
 
       m3.stars += starsEarned;
@@ -1146,7 +1180,14 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
         m3.stars += 1;
         m3.totalStarsEarned += 1;
       }
-      goldEarned = Math.max(18, Math.round(Math.max(0, reward.gold) * 0.5));
+      const unified = computeUnifiedMinigameSickleReward({
+        gameId: mode,
+        stage: playedStage,
+        isFirstClear: false,
+        tier: puzzleRewardTier,
+      });
+      goldEarned = unified.totalSickle;
+      extraSickleBonus = unified.specialtySickleBonus;
       xpEarned = Math.max(1, Math.min(4, Math.round(safeRewardXp * 0.35)));
     }
 
@@ -1161,9 +1202,6 @@ export function trialsCompletePuzzleArcadeVictory(sim: ParkSimulation,
         '🧪'
       );
     }
-    // Bước B: Bắn Cá Hồ Đen là nguồn Sickle chủ lực (+35% Sickle thưởng)
-    const extraSickleBonus = mode === 'chess' && goldEarned > 0 ? Math.max(1, Math.round(goldEarned * 0.35)) : 0;
-    goldEarned += extraSickleBonus;
 
     sim.state.timeSand += sandEarned;
     sim.state.galleons += goldEarned;

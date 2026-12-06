@@ -598,7 +598,10 @@ export function socialUiEnterFlooMemberVisitFromHud(
           friendCode: typeof v.friendCode === 'string' ? v.friendCode : undefined,
           username: String(v.username || 'Thành Viên HPVN'),
           parkName: String(v.parkName || 'Thung Lũng Phép Thuật'),
-          house: (v.house as HouseName) || 'Gryffindor',
+          house:
+            typeof v.house === 'string' && v.house in HOUSE_LABEL_MAP
+              ? (v.house as HouseName)
+              : 'Gryffindor',
           avatarEmoji: typeof v.avatarEmoji === 'string' ? v.avatarEmoji : undefined,
           avatarUrl: typeof v.avatarUrl === 'string' ? v.avatarUrl : undefined,
           level: Math.max(1, Number(v.level || 1)),
@@ -1517,7 +1520,7 @@ export function socialUiRenderNeighborDialog(hud: GameHUD): void {
                             <div class="nb-name-row">
                               <strong class="nb-friend-name hs-raw">${escapeHtml(nb.name)}</strong>
                               <span class="nb-badge-pill">Lv.${nb.level}</span>
-                              <span class="nb-badge-pill house">${HOUSE_LABEL_MAP[nb.house]}</span>
+                              <span class="nb-badge-pill house">${HOUSE_LABEL_MAP[nb.house] ?? escapeHtml(String(nb.house ?? 'Hogwarts'))}</span>
                             </div>
                           </div>
                           <button type="button" class="brass-btn nb-mini-cta" data-nb-visit="${escapeHtml(nb.id)}">Bay tới</button>

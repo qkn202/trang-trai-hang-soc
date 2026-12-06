@@ -1690,7 +1690,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
               if (slot.soldAt) {
                 return `
                   <div class="market-deal-card">
-                    <div class="hs-card-title">${slot.buyerEmoji ?? '🍺'} ${escapeHtml(slot.buyerName ?? 'Khách lữ hành')} đã mua!</div>
+                    <div class="hs-card-title">${escapeHtml(slot.buyerEmoji ?? '🍺')} ${escapeHtml(slot.buyerName ?? 'Khách lữ hành')} đã mua!</div>
                     <div style="display:flex;align-items:center;gap:8px;margin:6px 0;">
                       <img src="${m.iconSrc}" alt="${escapeHtml(m.name)}" style="width:32px;height:32px;object-fit:contain;" />
                       <div style="font-size:13px;font-weight:700;">${slot.qty} × ${escapeHtml(m.name)}</div>
@@ -1748,7 +1748,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
               const canSellV = st.sandboxMode || haveV >= vis.qty;
               return `
                 <div class="market-deal-card">
-                  <div class="hs-card-title">${vis.visitorEmoji} ${escapeHtml(vis.visitorName)}</div>
+                  <div class="hs-card-title">${escapeHtml(vis.visitorEmoji)} ${escapeHtml(vis.visitorName)}</div>
                   <div style="font-size:12px;color:var(--ink-soft);margin:2px 0 6px;">"${escapeHtml(vis.quoteVi)}"</div>
                   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                     <img src="${vm.iconSrc}" alt="${escapeHtml(vm.name)}" style="width:32px;height:32px;object-fit:contain;" />
@@ -1795,7 +1795,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
               return `
                 <div class="market-deal-card ${ad.sold ? 'claimed' : ''}" style="${ad.isRareDeal ? 'border-color:#d97706;' : ''}">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <div class="hs-card-title">${ad.sellerEmoji} ${escapeHtml(ad.sellerName)}</div>
+                    <div class="hs-card-title">${escapeHtml(ad.sellerEmoji)} ${escapeHtml(ad.sellerName)}</div>
                     ${ad.isRareDeal ? '<span class="owl-spotlight-tag">✨ Hàng hiếm</span>' : ''}
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;margin:6px 0;">

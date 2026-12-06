@@ -7,6 +7,7 @@ import {
   restoreMinigamePaidToolCounter,
   setMinigamePaidToolLeft,
 } from '../data/minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
@@ -209,14 +210,21 @@ export class SudokuPuzzleEngine {
     this.reward = {
       stars,
       sand: isFinaleOr777 ? 5 : isAscensionBoss || this.stage % 10 === 0 ? 2 : 1,
-      gold: Math.round(90 + effectiveCap * 4.2 + stars * 20),
+      gold: getUnifiedMinigameBaseSickle(
+        this.stage,
+        isFinaleOr777
+          ? 'finale'
+          : isAscensionBoss || Boolean(this.milestoneBoss) || this.stage % 10 === 0
+            ? 'boss'
+            : 'normal'
+      ),
       xp: Math.min(
         10,
         4 +
           Math.min(3, Math.floor(effectiveCap / 80)) +
           (isFinaleOr777 || isAscensionBoss || this.stage % 10 === 0 ? 3 : 0)
       ),
-      isMasterpiece: isFinaleOr777 || isAscensionBoss || this.stage % 10 === 0,
+      isMasterpiece: isFinaleOr777 || isAscensionBoss || Boolean(this.milestoneBoss) || this.stage % 10 === 0,
     };
 
     this.generateUniqueBoard(targetBlanks);

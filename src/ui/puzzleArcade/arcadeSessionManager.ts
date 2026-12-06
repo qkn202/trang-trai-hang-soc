@@ -190,7 +190,8 @@ export function ensureArcadeEngineForMode(
       if (restored && pa.sudokuSession) {
         host.companionCharge = Math.max(0, Math.round(pa.sudokuSession.companionCharge ?? 0));
         host.snackPieUsedThisAttempt = Boolean(pa.sudokuSession.snackPieUsed);
-        host.lossStreakResetForStage = false;
+        // Nếu session đã ở trạng thái 'lost', đánh dấu đã ghi nhận thua để tránh mở lại modal tăng minigamePlays vô hạn
+        host.lossStreakResetForStage = nextEngine.status === 'lost';
         host.ensureRestoredPopRecorder('sudoku', stage, 3);
       } else {
         host.resetStageSynergySession();
@@ -320,7 +321,8 @@ export function ensureArcadeEngineForMode(
       if (restored && pa.jigsawSession) {
         host.companionCharge = Math.max(0, Math.round(pa.jigsawSession.companionCharge ?? 0));
         host.snackPieUsedThisAttempt = Boolean(pa.jigsawSession.snackPieUsed);
-        host.lossStreakResetForStage = false;
+        // Nếu session Tranh Ghép đã hết giờ ('lost'), đánh dấu đã ghi nhận thua để tránh mở lại modal tăng minigamePlays vô hạn
+        host.lossStreakResetForStage = nextEngine.status === 'lost';
         host.ensureRestoredPopRecorder(
           'jigsaw',
           stage,
@@ -367,7 +369,8 @@ export function ensureArcadeEngineForMode(
       if (restored && pa.onetSession) {
         host.companionCharge = Math.max(0, Math.round(pa.onetSession.companionCharge ?? 0));
         host.snackPieUsedThisAttempt = Boolean(pa.onetSession.snackPieUsed);
-        host.lossStreakResetForStage = false;
+        // Nếu session đã ở trạng thái 'lost', đánh dấu đã ghi nhận thua để tránh mở lại modal tăng minigamePlays vô hạn
+        host.lossStreakResetForStage = nextEngine.status === 'lost';
         host.ensureRestoredPopRecorder('blocks', stage, pa.onetSession.movesAttempted ?? 4);
       } else {
         host.resetStageSynergySession();

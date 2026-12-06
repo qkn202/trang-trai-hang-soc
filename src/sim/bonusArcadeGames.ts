@@ -1,5 +1,9 @@
 import { FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
+import {
+  computeUnifiedMinigameSickleReward,
+  MinigameStageRewardTier,
+} from '../data/minigameRewardPricing';
 import type {
   BonusArcadeGameId,
   BonusArcadeGameRecord,
@@ -97,6 +101,7 @@ export const BONUS_ARCADE_META: Record<BonusArcadeGameId, BonusArcadeGameMeta> =
 export interface BonusArcadeVictoryOutcome {
   ok: boolean;
   gameId: BonusArcadeGameId;
+  isFirstClear?: boolean;
   starsEarned: number;
   sickleEarned: number;
   xpEarned: number;
@@ -624,26 +629,39 @@ export function completeBonusArcadeVictory(
       : undefined;
   const proofDigest = buildBonusArcadeRunProof(gameId, stage, score, combo, effectiveRunId);
 
+  const isFirstClear = prevVerifiedStage < MAX_BONUS_ARCADE_STAGE && stage > prevVerifiedStage;
+  const isPeakStageReplay =
+    prevVerifiedStage >= MAX_BONUS_ARCADE_STAGE && stage === MAX_BONUS_ARCADE_STAGE;
+
   rec.winsCount = Math.min(99999, rec.winsCount + 1);
-  rec.clearedStages = Math.min(99999, rec.clearedStages + 1);
+  if (isFirstClear) {
+    rec.clearedStages = Math.min(99999, Math.max(rec.clearedStages + 1, stage));
+  }
   rec.unlockedStage = Math.min(maxStageAllowed, Math.max(prevUnlocked, stage + 1));
   rec.bestScore = Math.max(rec.bestScore, score);
   rec.bestCombo = Math.max(rec.bestCombo, combo);
   rec.lastPlayedAt = now;
   sim.state.lastPlayedMinigame = gameId;
 
-  const starsEarned = isBoss ? 2 : 1;
-  const sickleEarned = Math.max(
-    24,
-    Math.min(
-      64,
-      24 +
-        Math.min(20, Math.floor((stage - 1) * 2)) +
-        Math.min(12, Math.floor(score / 800)) +
-        (isBoss ? 8 : 0)
-    )
-  );
-  const xpEarned = Math.max(
+  const bonusTier: MinigameStageRewardTier =
+    stage === MAX_BONUS_ARCADE_STAGE
+      ? 'finale'
+      : isBoss || stage % 5 === 0
+        ? 'boss'
+        : 'normal';
+  const bonusPerfRatio = isFirstClear
+    ? Math.min(0.2, Math.floor(combo / 3) * 0.04 + Math.min(0.08, Math.floor(score / 4000) * 0.02))
+    : 0;
+  const starsEarned = isFirstClear ? (isBoss ? 2 : 1) : isPeakStageReplay ? 1 : 0;
+  const sickleEarned = computeUnifiedMinigameSickleReward({
+    gameId,
+    stage,
+    isFirstClear,
+    tier: bonusTier,
+    winStreak: sim.state.match3?.winStreak ?? 0,
+    performanceRatio: bonusPerfRatio,
+  }).totalSickle;
+  const baseFirstClearXp = Math.max(
     3,
     Math.min(
       8,
@@ -653,28 +671,38 @@ export function completeBonusArcadeVictory(
         (isBoss ? 2 : 0)
     )
   );
+  const xpEarned = isFirstClear
+    ? baseFirstClearXp
+    : Math.max(1, Math.min(4, Math.round(baseFirstClearXp * 0.35)));
 
-  sim.state.match3.stars = Math.max(0, Math.floor(sim.state.match3.stars ?? 0)) + starsEarned;
-  sim.state.match3.totalStarsEarned =
-    Math.max(0, Math.floor(sim.state.match3.totalStarsEarned ?? 0)) + starsEarned;
+  if (starsEarned > 0) {
+    sim.state.match3.stars = Math.max(0, Math.floor(sim.state.match3.stars ?? 0)) + starsEarned;
+    sim.state.match3.totalStarsEarned =
+      Math.max(0, Math.floor(sim.state.match3.totalStarsEarned ?? 0)) + starsEarned;
+  }
 
   sim.state.galleons += sickleEarned;
   sim.state.finance.harvestRevenue += sickleEarned;
-  sim.addXp(xpEarned);
-  sim.addHarvestFeastPoints(8);
-  sim.state.stats.minigamesWon = Math.max(0, Math.floor(sim.state.stats.minigamesWon ?? 0)) + 1;
+  // Chặn vượt trần XP nông trại: giống Match-3 & Đại Sảnh, truyền countTowardLevel=false
+  sim.addXp(xpEarned, { countTowardLevel: false });
+  sim.addHarvestFeastPoints(isFirstClear ? 8 : 3);
+  if (isFirstClear || isPeakStageReplay) {
+    sim.state.stats.minigamesWon = Math.max(0, Math.floor(sim.state.stats.minigamesWon ?? 0)) + 1;
+  }
 
-  // Apply game-specific Farm Specialty before global gameplay timer reduction so short crops/workshops
-  // still receive their dedicated watering/acceleration effect cleanly.
-  const specialtySummaryVi = applyBonusArcadeFarmSpecialty(sim, gameId, rec.winsCount, now);
+  // Apply game-specific Farm Specialty & construction reduction on first clears only (blocks Stage-1 infinite farming).
+  let specialtySummaryVi = 'Ôn màn (thưởng Sickle ôn tập)';
+  let buildReducedSec = 0;
+  if (isFirstClear) {
+    specialtySummaryVi = applyBonusArcadeFarmSpecialty(sim, gameId, rec.winsCount, now);
+    const rawReduceSec = isBoss
+      ? 900
+      : Math.min(900, 600 + Math.min(300, Math.floor(combo / 3) * 60));
+    const buildReduction = sim.applyConstructionReductionFromGameplay(rawReduceSec, meta.titleVi);
+    buildReducedSec = buildReduction.reducedSec;
+  }
 
-  const rawReduceSec = isBoss
-    ? 900
-    : Math.min(900, 600 + Math.min(300, Math.floor(combo / 3) * 60));
-  const buildReduction = sim.applyConstructionReductionFromGameplay(rawReduceSec, meta.titleVi);
-  const buildReducedSec = buildReduction.reducedSec;
-
-  if (!suppressCompetitive) {
+  if (!suppressCompetitive && (isFirstClear || isPeakStageReplay)) {
     recordWeeklyDerbyProgress(sim, 'minigame_win', 1, now);
   }
 
@@ -693,13 +721,15 @@ export function completeBonusArcadeVictory(
       previousRankOverride: prevLbRank,
       nowMs: now,
     });
-    // Ghi nhận lượt chơi cho điều kiện >= 5 ván quỹ 200k Liên Minh #1 & đồng bộ Cúp 4 Nhà trước khi lưu
-    const plays = (sim.state.minigamePlays ??= {});
-    const prevPlays =
-      typeof plays[gameId] === 'number' && Number.isFinite(plays[gameId])
-        ? Math.max(0, Math.floor(plays[gameId]!))
-        : Math.max(0, rec.winsCount - 1);
-    plays[gameId] = prevPlays + 1;
+    // Chỉ cộng lượt chơi khi vượt màn mới hoặc ôn màn đỉnh 777 (chặn spam Màn 1 lấy mốc 5 ván Cúp 4 Nhà)
+    if (isFirstClear || isPeakStageReplay) {
+      const plays = (sim.state.minigamePlays ??= {});
+      const prevPlays =
+        typeof plays[gameId] === 'number' && Number.isFinite(plays[gameId])
+          ? Math.max(0, Math.floor(plays[gameId]!))
+          : Math.max(0, rec.winsCount - 1);
+      plays[gameId] = prevPlays + 1;
+    }
   }
 
   sim.audio.playLevelUp?.();
@@ -708,17 +738,19 @@ export function completeBonusArcadeVictory(
   if (xpEarned > 0) sim.onRewardFly?.('xp', xpEarned);
 
   sim.saveToStorage();
-  if (!suppressCompetitive) {
+  if (!suppressCompetitive && (isFirstClear || isPeakStageReplay)) {
     void submitPlayerCloudLeaderboardEntry(sim.state, gameId);
   }
   sim.onUiChange?.();
 
   const buildNote = buildReducedSec > 0 ? ` · ⏳ −${formatDurationCompactVi(buildReducedSec)}` : '';
-  const msg = `${meta.icon} ${meta.titleVi}: +${starsEarned} 🌟 · +${sickleEarned} Sickle · +${xpEarned} ⭐ · ${specialtySummaryVi}${buildNote}`;
+  const starTag = starsEarned > 0 ? `+${starsEarned} 🌟 · ` : '';
+  const msg = `${meta.icon} ${meta.titleVi}: ${starTag}+${sickleEarned} Sickle · +${xpEarned} ⭐ · ${specialtySummaryVi}${buildNote}`;
 
   return {
     ok: true,
     gameId,
+    isFirstClear,
     starsEarned,
     sickleEarned,
     xpEarned,

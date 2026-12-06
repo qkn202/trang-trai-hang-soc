@@ -156,7 +156,11 @@ export function verifyFarmEconomyDelta(
   prev: GameState | EconomyBaselineSnapshot,
   next: GameState,
   elapsedMs: number,
-  opts?: { allowInboxSickles?: number; allowInboxSand?: number }
+  opts?: {
+    allowInboxSickles?: number;
+    allowInboxSand?: number;
+    allowDemolishRefundSickles?: number;
+  }
 ): EconomyIntegrityVerdict {
   const prevSnap = 'buildings' in prev ? captureEconomyBaseline(prev, 0) : prev;
   const nextSnap = captureEconomyBaseline(next, 0);
@@ -191,7 +195,9 @@ export function verifyFarmEconomyDelta(
   }
 
   const effectiveHours = Math.max(0.25, Math.min(168, safeElapsedMs / 3_600_000));
-  const allowSickles = Math.max(0, Math.floor(opts?.allowInboxSickles ?? 0));
+  const allowSickles =
+    Math.max(0, Math.floor(opts?.allowInboxSickles ?? 0)) +
+    Math.max(0, Math.floor(opts?.allowDemolishRefundSickles ?? 0));
   const allowSand = Math.max(0, Math.floor(opts?.allowInboxSand ?? 0));
   const flags: EconomyAnomalyCode[] = [];
 

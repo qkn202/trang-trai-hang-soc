@@ -1223,7 +1223,14 @@ export function resolveHpvnAvatarSrc(
 ): string {
   if (typeof url !== 'string' || !url.trim()) return '';
   const trimmed = url.trim();
-  if (!/^(\/|https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(trimmed)) return '';
+  // Chặn URL protocol-relative (`//evil.com/...`), ký tự điều khiển & backslash
+  if (trimmed.startsWith('//') || /[\u0000-\u001f\\]/.test(trimmed)) return '';
+
+  // Chấp nhận raster data URI có giới hạn dung lượng (chặn SVG XSS & DoS bộ nhớ base64 khổng lồ)
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(trimmed)) {
+    return trimmed.length <= 32_768 ? trimmed : '';
+  }
+
   for (const prefix of HPVN_STORAGE_BUCKET_PREFIXES) {
     if (trimmed.startsWith(`${prefix}/`)) {
       return `${siteOrigin}/media${trimmed.slice(prefix.length)}`;
@@ -1238,7 +1245,15 @@ export function resolveHpvnAvatarSrc(
     }
     return `${siteOrigin}/media/${encodeURIComponent(`archive-media/v1/${decodedPath}`)}?alt=media`;
   }
-  return trimmed;
+  // Đường dẫn tương đối một dấu gạch chéo (same-origin asset /media/... hoặc /game/trang-trai-hang-soc/sprites/...)
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  // Chỉ cho phép URL tuyệt đối cùng đúng siteOrigin HPVN — từ chối mọi host bên thứ ba
+  if (siteOrigin && trimmed.startsWith(`${siteOrigin}/`)) {
+    return trimmed;
+  }
+  return '';
 }
 
 /**

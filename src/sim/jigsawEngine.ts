@@ -10,6 +10,7 @@ import {
   restoreMinigamePaidToolCounter,
   setMinigamePaidToolLeft,
 } from '../data/minigameToolPricing';
+import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 import {
   MAX_MINIGAME_STAGE,
   PuzzleRewardSpec,
@@ -516,7 +517,6 @@ export class MasterJigsawEngine {
 
     const stars = getStageStarReward(this.stage);
     const isBoss = this.spec.isBossStage;
-    const pieceScaleBonus = Math.min(260, Math.round(Math.sqrt(this.totalPieces) * 5.5));
     this.reward = {
       stars,
       sand:
@@ -527,7 +527,14 @@ export class MasterJigsawEngine {
             : this.stage % 5 === 0
               ? 1
               : 0,
-      gold: 95 + Math.min(220, this.stage * 2) + pieceScaleBonus,
+      gold: getUnifiedMinigameBaseSickle(
+        this.stage,
+        this.stage === 777 || this.stage === MAX_MINIGAME_STAGE
+          ? 'finale'
+          : isBoss || this.totalPieces >= 500 || this.stage % 10 === 0
+            ? 'boss'
+            : 'normal'
+      ),
       xp: Math.min(
         10,
         4 + Math.min(3, Math.floor(this.stage / 60)) + (isBoss || this.totalPieces >= 500 ? 3 : 0)
