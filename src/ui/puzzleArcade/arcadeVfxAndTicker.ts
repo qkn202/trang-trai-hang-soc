@@ -12,7 +12,6 @@ import { MinigameRescueContext, PuzzleArcadeMode } from '../../types/game';
 import { getLoadedFishRenderer } from '../puzzleRenderers/lazyRenderers';
 import {
   ArcadeParticle,
-  FlyingTileAnim,
   OnetBeamAnim,
   OnetBlockedFlash,
   OnetSlideAnim,
@@ -137,7 +136,6 @@ export interface ArcadeTickerHost {
   readonly activePointerId: number | null;
   readonly pointerCurrPos: { vx: number; vy: number };
   readonly particles: ArcadeParticle[];
-  readonly flyingTiles: FlyingTileAnim[];
   readonly onetBeams: OnetBeamAnim[];
   readonly onetSlideAnims: Map<string, OnetSlideAnim>;
   hitStopTimer: number;
@@ -426,13 +424,5 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
       p.vy += 320 * dt;
     }
     p.rot += p.vRot * dt;
-  }
-
-  for (let i = host.flyingTiles.length - 1; i >= 0; i--) {
-    const f = host.flyingTiles[i];
-    f.age += dt;
-    if (f.age >= f.duration) {
-      host.flyingTiles.splice(i, 1);
-    }
   }
 }

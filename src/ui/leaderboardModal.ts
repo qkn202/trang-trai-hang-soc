@@ -7,6 +7,7 @@ import {
 } from '../hpvn/houseCup';
 import { buildAvatarBadgeHtml, wireAvatarImgFallbacks } from './hudSocialAndTutorial';
 import {
+  FARM_DAILY_COMMERCE_XP_CAP,
   FARM_MILESTONE_BANDS,
   FARM_SCORE_ACTION_TABLE,
   getFarmScoreSummary,
@@ -270,6 +271,7 @@ export class LeaderboardModalController {
 
   private renderFarmScoreCardHtml(): string {
     const fs = getFarmScoreSummary(this.sim.state);
+    const derby = this.sim.getWeeklyDerbySummary();
     const qualCls = fs.qualifiedForHouseCup ? 'is-ok' : '';
     const qualText = fs.qualifiedForHouseCup
       ? `✓ Đủ mốc Cúp Nhà (${fs.weeklyMilestonesCleared} mốc tuần · ${fs.weeklyWeightedScore.toLocaleString('vi-VN')} đ)`
@@ -280,13 +282,15 @@ export class LeaderboardModalController {
     ).join('');
     const actionRows = (
       [
-        'harvest_crop',
-        'grow_garden_trophy',
-        'workshop_batch',
-        'owl_order',
-        'cargo_crate',
-        'county_fair_basket',
         'derby_task',
+        'cargo_depart',
+        'owl_order',
+        'county_fair_basket',
+        'cargo_crate',
+        'workshop_batch',
+        'multitask_claim',
+        'neighbor_help',
+        'grow_garden_trophy',
         'pasture_harvest',
         'fishing_catch',
         'sea_harvest',
@@ -311,6 +315,12 @@ export class LeaderboardModalController {
             .join(' · ')}</div>`
         : '';
 
+    const farmLevel = Math.max(1, Math.floor(this.sim.state.level ?? 1));
+    const ordersDelivered = Math.max(0, Math.floor(this.sim.state.farmBarn?.ordersDelivered ?? 0));
+    const cargoTrainsSent = Math.max(0, Math.floor(this.sim.state.stats?.cargoTrainsSent ?? 0));
+    const earlyTag = fs.earlyBoatDepartures > 0 ? ` (${fs.earlyBoatDepartures} sớm)` : '';
+    const commerceCappedCls = fs.dailyCommerceXp >= fs.dailyCommerceCap ? 'is-capped' : '';
+
     return `
       <section class="hs-lb-farm-card" aria-label="Tiến độ Mốc Vụ Mùa Nông Trại">
         <div class="hs-lb-farm-top">
@@ -323,6 +333,25 @@ export class LeaderboardModalController {
         <div class="hs-lb-farm-bar" role="progressbar" aria-label="Tiến độ Mốc Vụ Mùa hiện tại" aria-valuemin="0" aria-valuemax="${fs.milestoneXpRequired}" aria-valuenow="${fs.milestoneXp}">
           <div class="hs-lb-farm-fill" style="width:${fs.milestoneProgressPct}%"></div>
         </div>
+        <div class="hs-lb-farm-pillars" aria-label="Hai trụ cột tính điểm tuần Nông Trại">
+          <div class="hs-lb-farm-pillar is-derby">
+            <div class="hs-lb-farm-pillar-head">
+              <strong>🏆 Trụ cột 1 · Derby Tuần</strong>
+              <span class="hs-lb-farm-pillar-val">${derby.tasksCompleted}/${derby.maxTasks} suất</span>
+            </div>
+            <div class="hs-lb-farm-pillar-sub">Tuần này: <strong>+${fs.weeklyDerbyXp.toLocaleString('vi-VN')} XP</strong> · Không bị trần ngày</div>
+          </div>
+          <div class="hs-lb-farm-pillar is-commerce ${commerceCappedCls}">
+            <div class="hs-lb-farm-pillar-head">
+              <strong>📦 Trụ cột 2 · Thương Vụ Ngày</strong>
+              <span class="hs-lb-farm-pillar-val">${fs.dailyCommerceXp.toLocaleString('vi-VN')}/${fs.dailyCommerceCap.toLocaleString('vi-VN')} XP</span>
+            </div>
+            <div class="hs-lb-farm-mini-bar" role="progressbar" aria-label="Quỹ Thương Vụ hôm nay" aria-valuemin="0" aria-valuemax="${fs.dailyCommerceCap}" aria-valuenow="${fs.dailyCommerceXp}">
+              <div class="hs-lb-farm-mini-fill" style="width:${fs.dailyCommercePct}%"></div>
+            </div>
+            <div class="hs-lb-farm-pillar-sub">Tuần này: <strong>+${fs.weeklyCommerceXp.toLocaleString('vi-VN')} XP</strong> · Đơn Cú · Tàu sớm · Xưởng</div>
+          </div>
+        </div>
         <div class="hs-lb-farm-meta hs-glance-strip">
           <span class="hs-lb-farm-qual hs-glance-chip ${qualCls}" title="${escapeHtml(qualText)}">${
             fs.qualifiedForHouseCup
@@ -332,9 +361,19 @@ export class LeaderboardModalController {
           <span class="hs-glance-chip is-gold" title="Điểm quy đổi Cúp Nhà tuần này">🏆 ${fs.weeklyWeightedScore.toLocaleString('vi-VN')} đ</span>
           <span class="hs-lb-farm-total hs-glance-chip" title="Tổng Mốc Vụ Mùa đã vượt mọi thời đại">🌾 Tổng ${fs.clearedMilestones.toLocaleString('vi-VN')}</span>
         </div>
+        <div class="hs-lb-farm-reputation" aria-label="Danh vọng Nông Trại tích luỹ">
+          <span class="hs-lb-rep-lbl">🏅 Danh vọng:</span>
+          <span class="hs-lb-rep-chip">⭐ Cấp ${farmLevel.toLocaleString('vi-VN')}</span>
+          <span class="hs-lb-rep-chip">🦉 ${ordersDelivered.toLocaleString('vi-VN')} Đơn Cú</span>
+          <span class="hs-lb-rep-chip">🚂 ${cargoTrainsSent.toLocaleString('vi-VN')} Tàu${escapeHtml(earlyTag)}</span>
+          <span class="hs-lb-rep-chip">🤝 ${fs.totalNeighborHelps.toLocaleString('vi-VN')} Giúp bạn</span>
+        </div>
         ${recentHtml}
         <details class="hs-lb-farm-details">
-          <summary>📖 Cách tính điểm Nông Trại (Mốc Vụ Mùa)</summary>
+          <summary>📖 Luật xếp hạng Nông Trại (Derby + Thương Vụ · Chống spam lúa)</summary>
+          <p class="hs-lb-farm-policy-note">
+            <strong>Công bằng tân thủ &amp; vườn lớn:</strong> <strong>Trụ cột 1 (Derby)</strong> giới hạn cứng 7+1 suất/tuần, thưởng 75% điểm Derby (90–260 XP/nhiệm vụ) không bị trần ngày. <strong>Trụ cột 2 (Thương Vụ)</strong> tính Đơn Cú chuỗi, Xuất bến Tàu sớm, Hội Chợ, Xưởng &amp; Giúp bạn với trần <strong>${FARM_DAILY_COMMERCE_XP_CAP} XP/ngày</strong>. Trồng/tưới lúa và cho ăn thô không cộng điểm BXH để chống spam lúa 45 giây.
+          </p>
           <div class="hs-lb-farm-bands">${bandPills}</div>
           <ul class="hs-lb-farm-rules">${actionRows}</ul>
         </details>

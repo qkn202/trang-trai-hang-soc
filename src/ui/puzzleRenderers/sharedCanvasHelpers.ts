@@ -4,11 +4,9 @@ import {
   JIGSAW_VIRTUAL_H,
   JIGSAW_VIRTUAL_W,
   JigsawAtlasBakeCache,
-  LayeredTileCard,
   MasterJigsawEngine,
   MinesweeperEngine,
   OnetPoint,
-  TILE_TRAY_CAPACITY,
   WizardingPortraitKey,
 } from '../../sim/puzzleArcadeEngine';
 import { PuzzleArcadeMode } from '../../types/game';
@@ -46,19 +44,6 @@ export const PA_VIRTUAL_H = JIGSAW_VIRTUAL_H; // 504
 
 export const SUDOKU_DESKTOP_W = 662;
 export const SUDOKU_DESKTOP_H = 502;
-
-// Tile Match 3D virtual layout (inside 680 x 440)
-export const TILE_CARD_W = 60;
-export const TILE_CARD_H = 70;
-export const TILE_GRID_ORIGIN_X = 132;
-export const TILE_GRID_ORIGIN_Y = 24;
-export const TILE_STEP_X = 62;
-export const TILE_STEP_Y = 62;
-export const TILE_TRAY_X = 104;
-export const TILE_TRAY_Y = 346;
-export const TILE_TRAY_SLOT_W = 64;
-export const TILE_TRAY_W = TILE_TRAY_CAPACITY * TILE_TRAY_SLOT_W + 24; // 472
-export const TILE_TRAY_H = 78;
 
 export type SudokuDisplayMode = 'relic_num' | 'relic_only' | 'num_only';
 export type SudokuQuickActionKey = 'undo' | 'erase' | 'notes' | 'hint';
@@ -192,16 +177,6 @@ export interface ArcadeParticle {
   color: string;
 }
 
-export interface FlyingTileAnim {
-  symbolId: string;
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  age: number;
-  duration: number;
-}
-
 export interface OnetBeamAnim {
   points: Array<{ x: number; y: number }>;
   accent: string;
@@ -333,8 +308,6 @@ export interface PuzzleArcadeRenderHost {
   readonly victoryClaimed: boolean;
   readonly inspectingTurningPoint: boolean;
   readonly particles: readonly ArcadeParticle[];
-  readonly flyingTiles: readonly FlyingTileAnim[];
-  readonly hoveredTileUid: number | null;
   readonly onetHoverCell: OnetPoint | null;
   readonly onetCursorCell: OnetPoint | null;
   readonly onetBlockedFlash: OnetBlockedFlash | null;
@@ -384,7 +357,6 @@ export interface PuzzleArcadeRenderHost {
     engine: CreatureOnetEngine,
     m: OnetBoardMetrics
   ): { x: number; y: number };
-  getTileScreenCenter(t: LayeredTileCard): { x: number; y: number };
   computeMinesBoardMetrics(engine: MinesweeperEngine): MinesBoardMetrics;
   getFishViewportMetrics(virtW: number, virtH: number): FishViewportMetrics;
   computeJigsawBoardMetrics(engine: MasterJigsawEngine): JigsawBoardMetrics;

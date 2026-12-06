@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:hpvn": "vitest run && node scripts/test-hpvn-core.mjs",
     "test:e2e": "playwright test",
+    "test:e2e:dist": "npm run build && E2E_DIST=1 playwright test tests/e2e/dist-gameplay.spec.ts",
     "gate": "node scripts/deterministic-gate.mjs",
     "gate:fast": "node scripts/deterministic-gate.mjs --fast"
   },

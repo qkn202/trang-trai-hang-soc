@@ -5,24 +5,14 @@ import {
   FISH_ARENA_H,
   FISH_ARENA_W,
   FishShooterEngine,
-  LayeredTileCard,
   MasterJigsawEngine,
   MinesweeperEngine,
   OnetPoint,
   resolveJigsawBoardAspect,
-  TileMatchZenEngine,
 } from '../../sim/puzzleArcadeEngine';
 import { PuzzleArcadeMode } from '../../types/game';
 import { sharedMinigameViewport } from '../minigameViewControls';
-import {
-  SUDOKU_DESKTOP_H,
-  TILE_CARD_H,
-  TILE_CARD_W,
-  TILE_GRID_ORIGIN_X,
-  TILE_GRID_ORIGIN_Y,
-  TILE_STEP_X,
-  TILE_STEP_Y,
-} from '../puzzleRenderers/sharedCanvasHelpers';
+import { SUDOKU_DESKTOP_H } from '../puzzleRenderers/sharedCanvasHelpers';
 
 // Classic Sudoku ("Số Học Huyền Bí") 9x9 virtual layout in Hang Sóc parlor style
 export const SUDOKU_BOARD_X = 8;
@@ -492,34 +482,4 @@ export function getJigsawMinHitRadiusNormPure(m: JigsawBoardMetrics): { rx: numb
     rx: Math.min(0.16, minHitCssPx / Math.max(40, m.boardW * z)),
     ry: Math.min(0.16, minHitCssPx / Math.max(40, m.boardH * z)),
   };
-}
-
-export function getTileScreenCenterPure(t: LayeredTileCard): { x: number; y: number } {
-  const lift = t.layer * 4.5;
-  return {
-    x: TILE_GRID_ORIGIN_X + (t.gx + 0.5) * TILE_STEP_X - lift * 0.6,
-    y: TILE_GRID_ORIGIN_Y + (t.gy + 0.5) * TILE_STEP_Y - lift,
-  };
-}
-
-export function findTopFreeTileAtPure(
-  tileEngine: TileMatchZenEngine | null,
-  vx: number,
-  vy: number
-): LayeredTileCard | null {
-  if (!tileEngine || tileEngine.status !== 'playing') return null;
-  const freeTiles = tileEngine.tiles
-    .filter((t) => tileEngine.isTileFree(t))
-    .sort((a, b) => (b.layer !== a.layer ? b.layer - a.layer : b.gy - a.gy));
-
-  for (const t of freeTiles) {
-    const pos = getTileScreenCenterPure(t);
-    if (
-      Math.abs(vx - pos.x) <= TILE_CARD_W * 0.5 &&
-      Math.abs(vy - pos.y) <= TILE_CARD_H * 0.5
-    ) {
-      return t;
-    }
-  }
-  return null;
 }

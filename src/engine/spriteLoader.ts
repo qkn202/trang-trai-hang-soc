@@ -768,6 +768,11 @@ export const CATALOG_PROP_SPRITE_PATHS: Readonly<Record<string, string>> = {
   catalog_patronus_ward_lantern: `${SPRITE_ASSET_BASE}paintings/catalog/patronus_ward_lantern.webp`,
 };
 
+/** Non-catalog world/HUD overlay sprites rendered on Canvas 2D without groundBlend. */
+export const WORLD_OVERLAY_SPRITE_PATHS: Readonly<Record<string, string>> = {
+  ui_gift_box: `${SPRITE_ASSET_BASE}sprites/ui_gift_box.webp`,
+};
+
 /** Phase-1 startup sprites required immediately on the opening Hang Sóc farmstead viewport. */
 const CRITICAL_BOOT_KEYS: ReadonlySet<string> = new Set([
   // Core Hang Sóc starter buildings & landmarks
@@ -1243,6 +1248,11 @@ export class SpriteRegistry {
         critical: CRITICAL_BOOT_KEYS.has(key),
       })),
       ...Object.entries(CATALOG_PROP_SPRITE_PATHS).map(([key, url]) => ({
+        key,
+        url: appendAssetVersion(url, assetRev),
+        critical: true,
+      })),
+      ...Object.entries(WORLD_OVERLAY_SPRITE_PATHS).map(([key, url]) => ({
         key,
         url: appendAssetVersion(url, assetRev),
         critical: true,

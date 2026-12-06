@@ -13,6 +13,7 @@ import {
   getWorkshopStarSpeedMultiplier,
 } from '../data/catalog';
 import { getLevelInfo, getWinsRequiredForNextLevel, MAX_LEVEL } from '../data/levels';
+import { computeCargoDepartFarmXp, computeOwlOrderFarmXp } from './farmScoreEngine';
 import { villagersTriggerNearbyCheer } from './simulationVillagers';
 import {
   advanceHayDayHarvestDropMeter,
@@ -635,9 +636,10 @@ export function questsClaimQuest(sim: ParkSimulation, questId: string, nowMs = D
       questsAddXp(sim, q.rewardXp);
       questsAddHarvestFeastPoints(sim, 8);
       const farmXp = Math.max(8, Math.round(q.rewardFarmXp ?? 10));
-      sim.recordFarmScoreAction('garden_quest', {
+      const farmScoreOutcome = sim.recordFarmScoreAction('garden_quest', {
         pointsOverride: farmXp,
         labelOverrideVi: `Làm Vườn: ${q.title}`,
+        nowMs,
       });
 
       const nextTotal = Math.max(0, Math.floor(sim.state.gardenQuestsCompleted ?? 0)) + 1;
@@ -674,8 +676,10 @@ export function questsClaimQuest(sim: ParkSimulation, questId: string, nowMs = D
       if (chestTag) sim.audio.playLevelUp();
       sim.onRewardFly?.('galleons', q.rewardSickle);
       if (q.rewardTimeSand > 0) sim.onRewardFly?.('sand', q.rewardTimeSand);
+      const farmXpTag =
+        farmScoreOutcome.xpAdded > 0 ? ` & +${farmScoreOutcome.xpAdded} Điểm Mùa Vụ` : '';
       sim.onToast?.(
-        `🌾 Hoàn thành nhiệm vụ làm vườn! +${q.rewardSickle} Sickle, +${q.rewardXp} XP & +${farmXp} Điểm Mùa Vụ${chestTag}`,
+        `🌾 Hoàn thành nhiệm vụ làm vườn! +${q.rewardSickle} Sickle, +${q.rewardXp} XP${farmXpTag}${chestTag}`,
         '🌾'
       );
       sim.saveToStorage();
@@ -743,6 +747,7 @@ export function questsClaimQuest(sim: ParkSimulation, questId: string, nowMs = D
         sim.recordFarmScoreAction('garden_quest', {
           pointsOverride: daily.rewardFarmXp,
           labelOverrideVi: 'Nhiệm Vụ Làm Vườn Hàng Ngày',
+          nowMs,
         });
       }
       sim.audio.playSpell();
@@ -810,8 +815,9 @@ export function questsClaimAllReadyQuests(sim: ParkSimulation, nowMs = Date.now(
       pointsOverride: farmXp,
       labelOverrideVi: `Làm Vườn: ${q.title}`,
       silentToast: true,
+      nowMs,
     });
-    totalFarmXp += farmXp;
+    totalFarmXp += farmOutcome.xpAdded;
     if (farmOutcome.milestonesClearedDelta > 0) {
       totalSickle += farmOutcome.rewardSickle;
       totalSand += farmOutcome.rewardSand;
@@ -906,8 +912,9 @@ export function questsClaimAllReadyQuests(sim: ParkSimulation, nowMs = Date.now(
         pointsOverride: daily.rewardFarmXp,
         labelOverrideVi: 'Nhiệm Vụ Làm Vườn Hàng Ngày',
         silentToast: true,
+        nowMs,
       });
-      totalFarmXp += daily.rewardFarmXp;
+      totalFarmXp += farmOutcome.xpAdded;
       if (farmOutcome.milestonesClearedDelta > 0) {
         totalSickle += farmOutcome.rewardSickle;
         totalSand += farmOutcome.rewardSand;
@@ -1824,8 +1831,14 @@ export function questsFulfillFarmOwlOrder(sim: ParkSimulation, orderId: string):
     sim.recordWeeklyDerbyProgress('owl_order', 1);
     recordMultitaskProgress(sim, 'owl_order', 1);
     sim.recordFarmScoreAction('owl_order', {
-      pointsOverride: order.isFeastMarquee ? 36 : 26,
-      labelOverrideVi: order.isFeastMarquee ? 'Đơn Cú Đại Tiệc' : 'Giao Đơn Hàng Cú',
+      pointsOverride: computeOwlOrderFarmXp(Boolean(order.isFeastMarquee), hitDeliveryStreak),
+      labelOverrideVi: order.isFeastMarquee
+        ? hitDeliveryStreak
+          ? 'Đơn Cú Đại Tiệc (Chuỗi)'
+          : 'Đơn Cú Đại Tiệc'
+        : hitDeliveryStreak
+          ? 'Giao Đơn Hàng Cú (Chuỗi)'
+          : 'Giao Đơn Hàng Cú',
     });
 
     barn.owlOrders[idx] = createDistinctFarmOwlOrder(sim, barn.owlOrders, idx, 3);
@@ -2152,7 +2165,12 @@ export function questsCheckAndDepartCargoTrain(sim: ParkSimulation): {
   }
   questsAddXp(sim, bonusXp);
   sim.state.stats.cargoTrainsSent = (sim.state.stats.cargoTrainsSent ?? 0) + 1;
-  sim.recordFarmScoreAction('cargo_depart', { nowMs: now });
+  sim.recordFarmScoreAction('cargo_depart', {
+    pointsOverride: computeCargoDepartFarmXp(isEarlyBird),
+    labelOverrideVi: isEarlyBird ? 'Xuất bến Tàu sớm (Thưởng tốc độ)' : 'Xuất bến trọn chuyến Tàu',
+    isEarlyBird,
+    nowMs: now,
+  });
   sim.state.supply.cargoTrainIndex += 1;
   sim.state.supply.boatArrivedAt = now;
   sim.state.supply.cargoCrates = createCargoCrates(

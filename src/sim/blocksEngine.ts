@@ -7,6 +7,8 @@ import {
 } from "../data/minigameToolPricing";
 import {
   JIGSAW_PAINTINGS,
+  JIGSAW_VIRTUAL_H,
+  JIGSAW_VIRTUAL_W,
   JigsawPaintingDef,
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
@@ -20,7 +22,7 @@ import {
   mulberry32,
 } from "./puzzleShared";
 
-export { JIGSAW_PAINTINGS };
+export { JIGSAW_PAINTINGS, JIGSAW_VIRTUAL_H, JIGSAW_VIRTUAL_W };
 export type { JigsawPaintingDef };
 
 // ============================================================================
@@ -46,8 +48,6 @@ export interface JigsawPiece {
   zOrder: number;
 }
 
-export const JIGSAW_VIRTUAL_W = 692;
-export const JIGSAW_VIRTUAL_H = 504;
 export const JIGSAW_BOARD_X = 16;
 export const JIGSAW_BOARD_Y = 16;
 export const JIGSAW_BOARD_SIZE = 472;

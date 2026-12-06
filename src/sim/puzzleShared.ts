@@ -18,6 +18,9 @@ export {
 };
 export type { MilestoneBossMeta, PuzzleArcadeMode, PuzzleArcadeState };
 
+export const JIGSAW_VIRTUAL_W = 692;
+export const JIGSAW_VIRTUAL_H = 504;
+
 export type WizardingPortraitKey =
   | 'ron'
   | 'molly'

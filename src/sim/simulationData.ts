@@ -868,6 +868,7 @@ export function createInitialGameState(): GameState {
       pastureAnimalId: 'burrow_hen',
       pastureStockedAt: now - 32_000,
       pastureReadyAt: now - 2_000,
+      pasturePaidSickle: 0,
       pastureFedBoost: false,
       harvestCycleCount: -1,
     },
@@ -1841,6 +1842,8 @@ export function migrateLoadedState(parsed: GameState): GameState {
       gy,
       rotation: rot,
       stars: Math.round(clampFinite(b.stars, 1, 5, 1)),
+      constructEndsAt: Math.round(clampFinite(b.constructEndsAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+      lastTickAt: Math.round(clampFinite(b.lastTickAt, 0, Number.MAX_SAFE_INTEGER, Date.now())),
       storedSickle: Math.round(clampFinite(b.storedSickle, 0, 9999999, 0)),
       storedXp: Math.round(clampFinite(b.storedXp, 0, 9999999, 0)),
       readyBubbles: Math.round(clampFinite(b.readyBubbles, 0, 50, 0)),
@@ -1884,8 +1887,14 @@ export function migrateLoadedState(parsed: GameState): GameState {
           : undefined,
       awaitingUnveil: Boolean(b.awaitingUnveil) ? true : undefined,
       cropId: resolvedCropId,
-      cropPlantedAt: item.isFarmlandPlot && typeof b.cropPlantedAt === 'number' ? b.cropPlantedAt : undefined,
-      cropReadyAt: item.isFarmlandPlot && typeof b.cropReadyAt === 'number' ? b.cropReadyAt : undefined,
+      cropPlantedAt:
+        item.isFarmlandPlot && typeof b.cropPlantedAt === 'number' && Number.isFinite(b.cropPlantedAt)
+          ? Math.max(0, Math.round(b.cropPlantedAt))
+          : undefined,
+      cropReadyAt:
+        item.isFarmlandPlot && typeof b.cropReadyAt === 'number' && Number.isFinite(b.cropReadyAt)
+          ? Math.max(0, Math.round(b.cropReadyAt))
+          : undefined,
       cropWateredBoost: item.isFarmlandPlot ? Boolean(b.cropWateredBoost) : false,
       cropCompostBoost: item.isFarmlandPlot ? Boolean(b.cropCompostBoost) : undefined,
       soilTier:
@@ -1894,9 +1903,17 @@ export function migrateLoadedState(parsed: GameState): GameState {
           : undefined,
       pastureAnimalId: resolvedPastureAnimalId,
       pastureStockedAt:
-        item.isAnimalPasturePlot && typeof b.pastureStockedAt === 'number' ? b.pastureStockedAt : undefined,
+        item.isAnimalPasturePlot && typeof b.pastureStockedAt === 'number' && Number.isFinite(b.pastureStockedAt)
+          ? Math.max(0, Math.round(b.pastureStockedAt))
+          : undefined,
       pastureReadyAt:
-        item.isAnimalPasturePlot && typeof b.pastureReadyAt === 'number' ? b.pastureReadyAt : undefined,
+        item.isAnimalPasturePlot && typeof b.pastureReadyAt === 'number' && Number.isFinite(b.pastureReadyAt)
+          ? Math.max(0, Math.round(b.pastureReadyAt))
+          : undefined,
+      pasturePaidSickle:
+        item.isAnimalPasturePlot && typeof b.pasturePaidSickle === 'number' && Number.isFinite(b.pasturePaidSickle)
+          ? Math.round(clampFinite(b.pasturePaidSickle, 0, 999_999_999, 0))
+          : undefined,
       pastureFedBoost: item.isAnimalPasturePlot ? Boolean(b.pastureFedBoost) : false,
       pastureGourmetBoost: item.isAnimalPasturePlot ? Boolean(b.pastureGourmetBoost) : undefined,
       workshopQueue:
@@ -2109,6 +2126,9 @@ export function migrateLoadedState(parsed: GameState): GameState {
       const nextPatch: Partial<GameState['tileOverrides'][string]> = {};
       if (ov.path && ov.path !== 'none' && !isLegacyAutoBridge) {
         nextPatch.path = ov.path;
+        if (typeof ov.paidSickle === 'number' && Number.isFinite(ov.paidSickle)) {
+          nextPatch.paidSickle = Math.max(0, Math.min(999_999_999, Math.round(ov.paidSickle)));
+        }
       }
       if (typeof ov.elevation === 'number' && ov.elevation > 0) {
         nextPatch.elevation = Math.min(3, Math.round(ov.elevation));
@@ -2169,7 +2189,12 @@ export function migrateLoadedState(parsed: GameState): GameState {
         ) {
           clean.terrain = ov.terrain;
         }
-        if (ov.path && ov.path !== 'none') clean.path = ov.path;
+        if (ov.path && ov.path !== 'none') {
+          clean.path = ov.path;
+          if (typeof ov.paidSickle === 'number' && Number.isFinite(ov.paidSickle)) {
+            clean.paidSickle = Math.max(0, Math.min(999_999_999, Math.round(ov.paidSickle)));
+          }
+        }
         if (typeof ov.elevation === 'number' && Number.isFinite(ov.elevation) && ov.elevation > 0) {
           clean.elevation = Math.min(3, Math.round(ov.elevation));
         }
@@ -2730,52 +2755,83 @@ export function migrateLoadedState(parsed: GameState): GameState {
       syncNeighborSocialDailyReset(merged);
       return merged;
     })(),
-    supply: {
-      ...def.supply,
-      ...parsedSupply,
-      ingredients: {
-        ...def.supply.ingredients,
-        ...(parsedSupply.ingredients ?? {}),
-      },
-      goods: {
-        ...def.supply.goods,
-        ...(parsedSupply.goods ?? {}),
-      },
-      dailyNpcCargoHelpDayKey:
-        typeof parsedSupply.dailyNpcCargoHelpDayKey === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(parsedSupply.dailyNpcCargoHelpDayKey)
-          ? parsedSupply.dailyNpcCargoHelpDayKey
-          : undefined,
-      boatArrivedAt:
-        typeof parsedSupply.boatArrivedAt === 'number' &&
-        Number.isFinite(parsedSupply.boatArrivedAt) &&
-        parsedSupply.boatArrivedAt > 0
-          ? Math.round(parsedSupply.boatArrivedAt)
-          : undefined,
-      cargoCrates:
-        Array.isArray(parsedSupply.cargoCrates) && parsedSupply.cargoCrates.length === 3
-          ? parsedSupply.cargoCrates.map((c): ExpressCargoCrate => ({
-              ...c,
-              farmItemId:
-                typeof c.farmItemId === 'string' &&
-                (c.farmItemId in FARM_CROPS || c.farmItemId in FARM_GOODS)
-                  ? (c.farmItemId as FarmItemId)
-                  : undefined,
-              helpRequestedAt:
-                typeof c.helpRequestedAt === 'number' && Number.isFinite(c.helpRequestedAt)
-                  ? c.helpRequestedAt
-                  : undefined,
-              helpedByNeighborName:
-                typeof c.helpedByNeighborName === 'string'
-                  ? sanitizePlainText(c.helpedByNeighborName, 40)
-                  : undefined,
-              helpedByNeighborEmoji:
-                typeof c.helpedByNeighborEmoji === 'string'
-                  ? sanitizePlainText(c.helpedByNeighborEmoji, 8)
-                  : undefined,
-            }))
-          : createCargoCrates(safeLevel, parsedSupply.cargoTrainIndex ?? 1),
-    },
+    supply: (() => {
+      const cleanIng: GameState['supply']['ingredients'] = { ...def.supply.ingredients };
+      if (parsedSupply.ingredients && typeof parsedSupply.ingredients === 'object') {
+        const rawIng = parsedSupply.ingredients as Record<string, unknown>;
+        for (const k of Object.keys(cleanIng) as Array<keyof GameState['supply']['ingredients']>) {
+          cleanIng[k] = Math.round(clampFinite(rawIng[k], 0, 999_999, cleanIng[k]));
+        }
+      }
+      const cleanGoods: GameState['supply']['goods'] = { ...def.supply.goods };
+      if (parsedSupply.goods && typeof parsedSupply.goods === 'object') {
+        const rawGoods = parsedSupply.goods as Record<string, unknown>;
+        for (const k of Object.keys(cleanGoods) as Array<keyof GameState['supply']['goods']>) {
+          cleanGoods[k] = Math.round(clampFinite(rawGoods[k], 0, 999_999, cleanGoods[k]));
+        }
+      }
+      const rawBrew = parsedSupply.activeBrew;
+      const cleanBrew =
+        rawBrew &&
+        typeof rawBrew === 'object' &&
+        typeof rawBrew.goodId === 'string' &&
+        rawBrew.goodId in cleanGoods
+          ? {
+              goodId: rawBrew.goodId,
+              endsAt: Math.round(clampFinite(rawBrew.endsAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+            }
+          : null;
+      const safeTrainIdx = Math.round(clampFinite(parsedSupply.cargoTrainIndex, 1, 999_999, def.supply.cargoTrainIndex));
+      return {
+        ...def.supply,
+        ...parsedSupply,
+        ingredients: cleanIng,
+        goods: cleanGoods,
+        activeBrew: cleanBrew,
+        butterbeerBoostEndsAt: Math.round(clampFinite(parsedSupply.butterbeerBoostEndsAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+        felixBoostEndsAt: Math.round(clampFinite(parsedSupply.felixBoostEndsAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+        cargoTrainIndex: safeTrainIdx,
+        lastHerbPlotHarvestAt: Math.round(clampFinite(parsedSupply.lastHerbPlotHarvestAt, 0, Number.MAX_SAFE_INTEGER, 0)),
+        brewCompletedCount:
+          typeof parsedSupply.brewCompletedCount === 'number' && Number.isFinite(parsedSupply.brewCompletedCount)
+            ? Math.round(clampFinite(parsedSupply.brewCompletedCount, 0, 999_999, 0))
+            : undefined,
+        dailyNpcCargoHelpDayKey:
+          typeof parsedSupply.dailyNpcCargoHelpDayKey === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(parsedSupply.dailyNpcCargoHelpDayKey)
+            ? parsedSupply.dailyNpcCargoHelpDayKey
+            : undefined,
+        boatArrivedAt:
+          typeof parsedSupply.boatArrivedAt === 'number' &&
+          Number.isFinite(parsedSupply.boatArrivedAt) &&
+          parsedSupply.boatArrivedAt > 0
+            ? Math.round(parsedSupply.boatArrivedAt)
+            : undefined,
+        cargoCrates:
+          Array.isArray(parsedSupply.cargoCrates) && parsedSupply.cargoCrates.length === 3
+            ? parsedSupply.cargoCrates.map((c): ExpressCargoCrate => ({
+                ...c,
+                farmItemId:
+                  typeof c.farmItemId === 'string' &&
+                  (c.farmItemId in FARM_CROPS || c.farmItemId in FARM_GOODS)
+                    ? (c.farmItemId as FarmItemId)
+                    : undefined,
+                helpRequestedAt:
+                  typeof c.helpRequestedAt === 'number' && Number.isFinite(c.helpRequestedAt)
+                    ? c.helpRequestedAt
+                    : undefined,
+                helpedByNeighborName:
+                  typeof c.helpedByNeighborName === 'string'
+                    ? sanitizePlainText(c.helpedByNeighborName, 40)
+                    : undefined,
+                helpedByNeighborEmoji:
+                  typeof c.helpedByNeighborEmoji === 'string'
+                    ? sanitizePlainText(c.helpedByNeighborEmoji, 8)
+                    : undefined,
+              }))
+            : createCargoCrates(safeLevel, safeTrainIdx),
+      };
+    })(),
     herbalCompost: Math.round(clampFinite(parsed.herbalCompost, 0, 99999, 2)),
     plotSoilState: (() => {
       const rawSoil = parsed.plotSoilState;
@@ -3243,14 +3299,48 @@ export function migrateLoadedState(parsed: GameState): GameState {
       };
     })(),
     lastProphetHeadline: safeHeadline,
-    finance: {
-      ...def.finance,
-      ...(parsed.finance ?? {}),
-    },
-    stats: {
-      ...def.stats,
-      ...(parsed.stats ?? {}),
-    },
+    lastSavedAt: Math.round(clampFinite(parsed.lastSavedAt, 0, Number.MAX_SAFE_INTEGER, def.lastSavedAt)),
+    finance: (() => {
+      const rf = (parsed.finance ?? {}) as Partial<GameState['finance']>;
+      return {
+        gateRevenue: Math.round(clampFinite(rf.gateRevenue, 0, 999_999_999_999, def.finance.gateRevenue)),
+        ticketRevenue: Math.round(clampFinite(rf.ticketRevenue, 0, 999_999_999_999, def.finance.ticketRevenue)),
+        shopRevenue: Math.round(clampFinite(rf.shopRevenue, 0, 999_999_999_999, def.finance.shopRevenue)),
+        harvestRevenue: Math.round(clampFinite(rf.harvestRevenue, 0, 999_999_999_999, def.finance.harvestRevenue)),
+        staffWagesPaid: Math.round(clampFinite(rf.staffWagesPaid, 0, 999_999_999_999, def.finance.staffWagesPaid)),
+        constructionSpent: Math.round(clampFinite(rf.constructionSpent, 0, 999_999_999_999, def.finance.constructionSpent)),
+      };
+    })(),
+    stats: (() => {
+      const rs = (parsed.stats ?? {}) as Partial<GameState['stats']>;
+      const optStat = (v: unknown): number | undefined =>
+        typeof v === 'number' && Number.isFinite(v)
+          ? Math.round(clampFinite(v, 0, 999_999_999_999, 0))
+          : undefined;
+      return {
+        totalSickleHarvested: Math.round(clampFinite(rs.totalSickleHarvested, 0, 999_999_999_999, def.stats.totalSickleHarvested)),
+        farmHarvestsCount: optStat(rs.farmHarvestsCount),
+        cropsPlantedTotal: optStat(rs.cropsPlantedTotal),
+        pasturesHarvestedTotal: optStat(rs.pasturesHarvestedTotal),
+        workshopBatchesCompleted: optStat(rs.workshopBatchesCompleted),
+        farmTradesDone: optStat(rs.farmTradesDone),
+        cargoCratesLoadedTotal: optStat(rs.cargoCratesLoadedTotal),
+        neighborHelpsDone: optStat(rs.neighborHelpsDone),
+        butterbeerServed: Math.round(clampFinite(rs.butterbeerServed, 0, 999_999_999_999, def.stats.butterbeerServed)),
+        wandsSold: Math.round(clampFinite(rs.wandsSold, 0, 999_999_999_999, def.stats.wandsSold)),
+        spellsCastByGuests: Math.round(clampFinite(rs.spellsCastByGuests, 0, 999_999_999_999, def.stats.spellsCastByGuests)),
+        creaturesFed: Math.round(clampFinite(rs.creaturesFed, 0, 999_999_999_999, def.stats.creaturesFed)),
+        starUpgradesDone: Math.round(clampFinite(rs.starUpgradesDone, 0, 999_999_999_999, def.stats.starUpgradesDone)),
+        pathsPlaced: Math.round(clampFinite(rs.pathsPlaced, 0, 999_999_999_999, def.stats.pathsPlaced)),
+        nifflersCaught: Math.round(clampFinite(rs.nifflersCaught, 0, 999_999_999_999, def.stats.nifflersCaught)),
+        coasterRiders: Math.round(clampFinite(rs.coasterRiders, 0, 999_999_999_999, def.stats.coasterRiders)),
+        cardsFound: Math.round(clampFinite(rs.cardsFound, 0, 999_999_999_999, def.stats.cardsFound)),
+        repairsDone: optStat(rs.repairsDone),
+        cargoTrainsSent: optStat(rs.cargoTrainsSent),
+        vipsHosted: optStat(rs.vipsHosted),
+        minigamesWon: optStat(rs.minigamesWon),
+      };
+    })(),
     settings: {
       ...def.settings,
       ...(parsed.settings ?? {}),

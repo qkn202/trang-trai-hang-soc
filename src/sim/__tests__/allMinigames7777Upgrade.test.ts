@@ -30,7 +30,13 @@ import {
   verifyProofOfPlayEnvelope,
 } from '../proofOfPlay';
 import {
-  CaroGameEngine,
+  JigsawPuzzleEngine,
+  RunicBlockPuzzleEngine,
+  TileMatchZenEngine,
+} from '../blocksEngine';
+import { CaroGameEngine } from '../caroEngine';
+import { WizardChessEngine } from '../chessEngine';
+import {
   computeAtlasMetrics,
   CreatureOnetEngine,
   FishShooterEngine,
@@ -39,16 +45,12 @@ import {
   JIGSAW_ATLAS_MAX_SIDE,
   JIGSAW_MAX_PIECES,
   JIGSAW_MAX_TIME_SEC,
-  JigsawPuzzleEngine,
   MasterJigsawEngine,
   MinesweeperEngine,
-  RunicBlockPuzzleEngine,
   sanitizeSavedFishShooterSession,
   sanitizeSavedJigsawSession,
   sanitizeSavedMinesweeperSession,
   SudokuPuzzleEngine,
-  TileMatchZenEngine,
-  WizardChessEngine,
 } from '../puzzleArcadeEngine';
 import { ParkSimulation } from '../simulation';
 

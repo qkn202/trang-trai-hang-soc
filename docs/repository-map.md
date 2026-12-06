@@ -3,16 +3,16 @@
 Concise map for AI agents and contributors (Layer 1: Learn). Read this before exploring or editing.
 
 ## Directory Map
-- **Entry & loop**: `src/main.ts`, `index.html`, `vite.config.ts`
-- **HPVN host contract**: `src/hpvn/` (`bridge.ts`, `exchange.ts`, `emoji.ts`) — Sickle-only currency, iframe postMessage handshake, `/game/trang-trai-hang-soc/` base path
-- **Simulation (source of truth)**: `src/sim/` (`simulation.ts`, `simulationLifecycle.ts`, `minigameLeaderboard.ts`, `match3Engine.ts`, `puzzleArcadeEngine.ts`, `languageQuizEngine.ts`, `neighborSocial.ts`)
-- **2.5D Engine & Sprites**: `src/engine/` (`spriteLoader.ts` — 478 base sprites, `renderBuildings.ts`, `groundBlend.ts`, `isometric.ts`, `audio.ts`, `juiceFx.ts`)
-- **WebGL2 Renderer**: `src/render/` (`worldSnapshot.ts`, `webgl2/webgl2WorldRenderer.ts`)
+- **Entry & loop**: `src/main.ts`, `index.html`, `vite.config.ts` (acyclic chunk DAG, zero circular chunks)
+- **HPVN host contract**: `src/hpvn/` (`bridge.ts`, `exchange.ts`, `emoji.ts`, `houseCup.ts`, `social.ts`, `saveSync.ts`, `levelBar.ts`) — Sickle-only currency, iframe postMessage handshake, `/game/trang-trai-hang-soc/` base path
+- **Simulation (source of truth)**: `src/sim/` (`simulation.ts`, `simulationData.ts`, `simulationLifecycle.ts`, `simulationFarm.ts`, `simulationWorld.ts`, `simulationQuests.ts`, `farmScoreEngine.ts`, `minigameLeaderboard.ts`, `candyHogwartsEngine.ts`, `puzzleArcadeEngine.ts`, `languageQuizEngine.ts`, `neighborSocial.ts`, `buildTransactions.ts`, `proofOfPlay.ts`)
+- **2.5D Engine & Sprites**: `src/engine/` (`spriteLoader.ts` — `606` `SPRITE_KEYS` + `19` HUD/overlay WebP = `625` WebP in `public/sprites/`, `renderBuildings.ts`, `groundBlend.ts`, `isometric.ts`, `audio.ts`, `juiceFx.ts`)
+- **WebGL2 Renderer & FX**: `src/render/` (`worldSnapshot.ts`, `webgl2/webgl2WorldRenderer.ts`, `fx/minigameGpuFx.ts`, `assets/atlasLoader.ts`)
 - **DOM HUD & Modals**: `src/ui/` (`hud.ts`, `hudShell.ts`, `hudShared.ts`, `hudInspector.ts`, `leaderboardModal.ts`, `growGardenHarvestMoonPanel.ts`, `match3Modal.ts`, `puzzleArcadeModal.ts`, `seedQuizModal.ts`)
-- **Static Data & Localization**: `src/data/` (`catalog.ts` — buildings, `FARM_CROPS`, `FARM_GOODS`, `PASTURE_ANIMALS`; `quests.ts`; `quizPacks/`)
-- **Styles**: `src/styles/` (`main.css` < 8,500 lines, domain CSS files)
-- **Visual Assets**: `public/sprites/*.webp` (100% Plinth-Free WebP ≤ 150 KB) and standalone minigames in `public/minigames/`
-- **Tests**: `src/**/__tests__/*.test.ts` (Vitest) and `tests/e2e/*.spec.ts` (Playwright)
+- **Static Data & Localization**: `src/data/` (`catalog.ts` — buildings, `FARM_CROPS`, `FARM_GOODS`, `PASTURE_ANIMALS`; `zones.ts` — `88×88` map; `levels.ts` — `MAX_LEVEL = 777_777`; `minigameRewardPricing.ts`; `minigameToolPricing.ts`; `quests.ts`; `quizPacks/`)
+- **Styles**: `src/styles/` (`main.css` < 8,500 lines, `hpvnPolishAndDialogs.css`, `hudAndMatch3.css`, `minigameHalls.css`, lazy `puzzleArcadeBonus.css`, `leaderboardModal.css`, `hayDayDiegetic.css`)
+- **Visual & Audio Assets**: `public/sprites/*.webp` (`625` Plinth-Free WebP ≤ 150 KB), `public/paintings/` (`303` WebP + 12 Spine/Floo support files = `315` files, zero PNG/JPG/GIF), `public/fonts/*.woff2` (`12` `Be Vietnam Pro` self-hosted files, zero serif), `public/audio/` (`5` BGM MP3 + `sfx_atlas.mp3`), and `3` standalone Bonus Arcades in `public/minigames/` (`block-blast.html`, `bubble-shooter.html`, `pvz.html`)
+- **Tests**: `src/**/__tests__/*.test.ts` (Vitest) and `tests/e2e/*.spec.ts` (Playwright — dev & `dist/` preview)
 - **Deterministic Gates & Tools**: `scripts/deterministic-gate.mjs`, `scripts/test-hpvn-core.mjs`, `tools/validate-sprites.mjs`, `.github/workflows/ci.yml`
 
 ## Mandatory Working Rules

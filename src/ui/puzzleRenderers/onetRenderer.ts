@@ -2,9 +2,6 @@ import {
   CREATURE_ONET_SPECIES,
   CreatureOnetEngine,
   getVisualOnetShiftSpec,
-  TILE_MATCH_SYMBOLS,
-  TILE_TRAY_CAPACITY,
-  TileMatchZenEngine,
 } from '../../sim/puzzleArcadeEngine';
 import { sharedMinigameViewport } from '../minigameViewControls';
 import {
@@ -12,15 +9,7 @@ import {
   clearPerfShadow,
   drawParlorTabletopBackdrop,
   drawRoundedRect,
-  PA_VIRTUAL_W,
   PuzzleArcadeRenderHost,
-  TILE_CARD_H,
-  TILE_CARD_W,
-  TILE_TRAY_H,
-  TILE_TRAY_SLOT_W,
-  TILE_TRAY_W,
-  TILE_TRAY_X,
-  TILE_TRAY_Y,
 } from './sharedCanvasHelpers';
 
 // --------------------------------------------------------------------------
@@ -450,180 +439,6 @@ export function drawCreatureOnetCard(
       dw,
       dh
     );
-  }
-
-  ctx.restore();
-}
-
-// --------------------------------------------------------------------------
-// RENDERER 3: 3D LAYERED TILE MATCH / WIZARDING MAHJONG ZEN
-// --------------------------------------------------------------------------
-
-export function drawTileMatchScene(
-  host: PuzzleArcadeRenderHost,
-  ctx: CanvasRenderingContext2D,
-  engine: TileMatchZenEngine
-): void {
-  // Subtle golden astrolabe rings on the warm oak table
-  ctx.save();
-  ctx.strokeStyle = 'rgba(92, 45, 18, 0.2)';
-  ctx.lineWidth = 1.6;
-  for (const rad of [95, 145, 195]) {
-    ctx.beginPath();
-    ctx.arc(PA_VIRTUAL_W * 0.5, 172, rad, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 1. Draw Pyramid Board Tiles bottom-to-top
-  const boardTiles = engine.tiles
-    .filter((t) => t.state === 'board')
-    .sort((a, b) => {
-      if (a.layer !== b.layer) return a.layer - b.layer;
-      if (a.gy !== b.gy) return a.gy - b.gy;
-      return a.gx - b.gx;
-    });
-
-  for (const tile of boardTiles) {
-    const isFree = engine.isTileFree(tile);
-    const isHover = isFree && tile.uid === host.hoveredTileUid;
-    const pos = host.getTileScreenCenter(tile);
-    drawMahjongTileCard(
-      host,
-      ctx,
-      pos.x,
-      pos.y - (isHover ? 4 : 0),
-      TILE_CARD_W,
-      TILE_CARD_H,
-      tile.symbolId,
-      isFree,
-      isHover
-    );
-  }
-
-  // 2. Draw 7-Slot Mahjong Collector Rail at bottom
-  const danger = engine.tray.length >= TILE_TRAY_CAPACITY - 1;
-  ctx.save();
-  drawRoundedRect(ctx, TILE_TRAY_X, TILE_TRAY_Y, TILE_TRAY_W, TILE_TRAY_H, 16);
-  const railGrad = ctx.createLinearGradient(0, TILE_TRAY_Y, 0, TILE_TRAY_Y + TILE_TRAY_H);
-  railGrad.addColorStop(0, '#78350f');
-  railGrad.addColorStop(0.5, '#451a03');
-  railGrad.addColorStop(1, '#290f02');
-  ctx.fillStyle = railGrad;
-  applyPerfShadow(ctx, 'rgba(0,0,0,0.55)', 12, 4);
-  ctx.fill();
-  clearPerfShadow(ctx);
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = danger ? '#f87171' : '#f59e0b';
-  ctx.stroke();
-  ctx.restore();
-
-  // Draw 7 recessed slots + tray cards
-  for (let i = 0; i < TILE_TRAY_CAPACITY; i++) {
-    const sx = TILE_TRAY_X + 12 + (i + 0.5) * TILE_TRAY_SLOT_W;
-    const sy = TILE_TRAY_Y + TILE_TRAY_H * 0.5;
-    drawRoundedRect(ctx, sx - 27, sy - 31, 54, 62, 9);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const trayCard = engine.tray[i];
-    if (trayCard) {
-      drawMahjongTileCard(host, ctx, sx, sy, 54, 62, trayCard.symbolId, true, false);
-    }
-  }
-
-  // Slot count pill
-  ctx.save();
-  drawRoundedRect(ctx, TILE_TRAY_X + TILE_TRAY_W - 96, TILE_TRAY_Y - 21, 90, 18, 9);
-  ctx.fillStyle = 'rgba(56, 27, 12, 0.85)';
-  ctx.fill();
-  ctx.fillStyle = danger ? '#fca5a5' : '#fde68a';
-  ctx.font = '800 11px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(
-    `Khay ${engine.tray.length}/${TILE_TRAY_CAPACITY}`,
-    TILE_TRAY_X + TILE_TRAY_W - 51,
-    TILE_TRAY_Y - 11.5
-  );
-  ctx.restore();
-
-  // 3. Flying Tile Animations
-  for (const f of host.flyingTiles) {
-    const t = Math.min(1, f.age / f.duration);
-    const ease = 1 - Math.pow(1 - t, 3);
-    const fx = f.fromX + (f.toX - f.fromX) * ease;
-    const fy = f.fromY + (f.toY - f.fromY) * ease - Math.sin(t * Math.PI) * 28;
-    drawMahjongTileCard(host, ctx, fx, fy, 56, 65, f.symbolId, true, true);
-  }
-}
-
-export function drawMahjongTileCard(
-  host: PuzzleArcadeRenderHost,
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  w: number,
-  h: number,
-  symbolId: string,
-  isFree: boolean,
-  isHighlighted: boolean
-): void {
-  const x = cx - w * 0.5;
-  const y = cy - h * 0.5;
-  const depth = 6;
-  const sym = TILE_MATCH_SYMBOLS.find((s) => s.id === symbolId) ?? TILE_MATCH_SYMBOLS[0];
-
-  ctx.save();
-  // Drop shadow
-  drawRoundedRect(ctx, x + 2, y + depth + 2, w, h - 2, 10);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
-  ctx.fill();
-
-  // 3D Ivory/Gold Mahjong base lip
-  drawRoundedRect(ctx, x, y + depth, w, h - depth, 10);
-  ctx.fillStyle = isFree ? '#d97706' : '#475569';
-  ctx.fill();
-
-  // Top Porcelain Card Face
-  drawRoundedRect(ctx, x, y, w, h - depth, 10);
-  const faceGrad = ctx.createLinearGradient(x, y, x, y + h - depth);
-  faceGrad.addColorStop(0, '#fffdf7');
-  faceGrad.addColorStop(0.75, '#fef3c7');
-  faceGrad.addColorStop(1, '#fde68a');
-  ctx.fillStyle = faceGrad;
-  ctx.fill();
-
-  ctx.lineWidth = isHighlighted ? 2.6 : 1.6;
-  ctx.strokeStyle = isHighlighted ? '#facc15' : '#b45309';
-  ctx.stroke();
-
-  // Subtle colored halo behind icon
-  ctx.beginPath();
-  ctx.arc(cx, cy - depth * 0.5, w * 0.31, 0, Math.PI * 2);
-  ctx.fillStyle = `${sym.accent}22`;
-  ctx.fill();
-
-  // Crisp 3D Sprite Icon
-  const spr = host.getSpriteImage(sym.spriteKey);
-  const iconSz = Math.min(w, h - depth) * 0.68;
-  if (spr) {
-    ctx.drawImage(spr, cx - iconSz * 0.5, cy - depth * 0.5 - iconSz * 0.5, iconSz, iconSz);
-  } else {
-    ctx.fillStyle = sym.accent;
-    ctx.beginPath();
-    ctx.arc(cx, cy - depth * 0.5, iconSz * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Dark twilight veil when occluded by upper tiles!
-  if (!isFree) {
-    drawRoundedRect(ctx, x, y, w, h, 10);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-    ctx.fill();
   }
 
   ctx.restore();

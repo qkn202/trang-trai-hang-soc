@@ -2,7 +2,6 @@ import './styles/fonts.css';
 import './styles/main.css';
 import './styles/hpvnPolishAndDialogs.css';
 import './styles/puzzleArcade.css';
-import './styles/puzzleArcadeBonus.css';
 import './styles/hudAndMatch3.css';
 import './styles/minigameHalls.css';
 import './styles/hayDayDiegetic.css';
@@ -4307,8 +4306,9 @@ async function bootstrap(): Promise<void> {
       }
     }
 
-    // Symphonic Celesta BGM & Spatial Weather Soundscape (throttled to 4 Hz to avoid 60fps 121-tile + building scans)
+    // Smooth 60fps BGM crossfade ramp (decoupled from the 4 Hz spatial water/building scan below)
     if (runSoundscapeNow) {
+      audio.tickBgmCrossfade(soundscapeDt);
       soundscapeAccumSec += soundscapeDt;
     }
     if (runSoundscapeNow && soundscapeAccumSec >= 0.25) {
@@ -4593,9 +4593,9 @@ async function bootstrap(): Promise<void> {
         mainRafId = 0;
       }
       stopFullscreenBgHeartbeat();
-      // phones rarely fire beforeunload: save as the page hides
+      // phones rarely fire beforeunload: save synchronously as the page hides
       sim.saveToStorage();
-      void flushFarmSave();
+      void flushFarmSave(true);
       audio.pause();
     } else {
       if (appHardStopped) return;
@@ -4609,7 +4609,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  const saveNow = () => { sim.saveToStorage(); void flushFarmSave(); };
+  const saveNow = () => { sim.saveToStorage(); void flushFarmSave(true); };
   window.addEventListener('pagehide', saveNow);
   window.addEventListener('pagehide', (ev) => {
     if (!ev.persisted) {

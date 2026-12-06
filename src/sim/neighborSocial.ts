@@ -220,7 +220,12 @@ function pruneTileOverridesForPersistence(
     if (!ov || typeof ov !== 'object' || !isValidGridCoordKey(key)) continue;
     const clean: TileOverrideData = {};
     if (ov.terrain) clean.terrain = ov.terrain;
-    if (ov.path && ov.path !== 'none') clean.path = ov.path;
+    if (ov.path && ov.path !== 'none') {
+      clean.path = ov.path;
+      if (typeof ov.paidSickle === 'number' && Number.isFinite(ov.paidSickle)) {
+        clean.paidSickle = Math.max(0, Math.min(999_999_999, Math.round(ov.paidSickle)));
+      }
+    }
     if (typeof ov.elevation === 'number' && Number.isFinite(ov.elevation) && ov.elevation > 0) {
       clean.elevation = Math.min(3, Math.round(ov.elevation));
     }

@@ -533,6 +533,7 @@ export interface CatalogItem {
 export interface TileOverrideData {
   terrain?: TerrainType;
   path?: PathType;
+  paidSickle?: number; // Exact Sickle spent placing a paid path (for fair 65% demolish refund)
   hasLitter?: boolean;
   elevation?: number; // 0..3
   coasterTrack?: boolean;
@@ -623,6 +624,7 @@ export interface PlacedBuilding {
   pastureAnimalId?: PastureAnimalId | null;
   pastureStockedAt?: number;
   pastureReadyAt?: number;
+  pasturePaidSickle?: number; // Exact Sickle spent stocking the current pasture animal (0 for free starter/tutorial gift)
   pastureFedBoost?: boolean;
   pastureGourmetBoost?: boolean; // Đã cho ăn Bữa Thượng Hạng từ nông sản ruộng (×2 sản lượng & +2 Phân Ủ)
   workshopQueue?: WorkshopQueueSlot[];
@@ -1833,6 +1835,8 @@ export interface FarmScoreState {
   dailyCommerceDayKey?: string;
   /** Số XP Thương Vụ đã tích trong ngày VN hiện tại (0..FARM_DAILY_COMMERCE_XP_CAP) */
   dailyCommerceXp?: number;
+  /** Trần con XP theo từng nguồn thương vụ trong ngày VN hiện tại (lưu bền qua F5, thay thế WeakMap RAM) */
+  dailyKindXp?: Partial<Record<FarmScoreActionKind, number>>;
   /** Tổng XP từ Trụ cột 1 — Nhiệm Vụ Derby trong tuần hiện tại (không chịu trần ngày) */
   weeklyDerbyXp?: number;
   /** Tổng XP từ Trụ cột 2 — Thương Vụ Xuất Hàng & hoạt động giá trị trong tuần hiện tại */

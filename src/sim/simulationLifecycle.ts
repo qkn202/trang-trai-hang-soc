@@ -130,6 +130,12 @@ export function lifecycleSyncPlayerPrimitivesToHomeState(sim: ParkSimulation): v
     h.hogwartsExpress = sim.state.hogwartsExpress;
     h.dobbyHelper = sim.state.dobbyHelper;
     h.riverFishing = sim.state.riverFishing;
+    h.growGarden = sim.state.growGarden;
+    h.harvestMoon = sim.state.harvestMoon;
+    h.quizStreakShields = sim.state.quizStreakShields;
+    h.owlRerollDaily = sim.state.owlRerollDaily;
+    h.collectedCards = sim.state.collectedCards;
+    h.activeMinigameResume = sim.state.activeMinigameResume;
     h.hpvnInboxSeq = sim.state.hpvnInboxSeq;
     h.sandboxTainted = Boolean(h.sandboxTainted || sim.state.sandboxTainted);
     h.ribbonPaidItems = sim.state.ribbonPaidItems;

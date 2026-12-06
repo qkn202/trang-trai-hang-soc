@@ -1,5 +1,6 @@
 import '../styles/puzzleArcadeModal.css';
 import '../styles/minigameFrameHpvn.css';
+import '../styles/puzzleArcadeBonus.css';
 import { MAX_MINIGAME_STAGE } from '../data/match3Levels';
 import { SpriteRegistry } from '../engine/spriteLoader';
 import {
@@ -9,14 +10,12 @@ import {
   JIGSAW_PIECE_BOARD,
   JigsawArtAssetProvider,
   JigsawAtlasBakeCache,
-  LayeredTileCard,
   MasterJigsawEngine,
   MinesweeperEngine,
   OnetPoint,
   stepJigsawAtlasBake,
   SudokuPuzzleEngine,
   syncLockedPiecesToLayer,
-  TileMatchZenEngine,
   TurningPointReview,
 } from '../sim/puzzleArcadeEngine';
 import {
@@ -48,7 +47,6 @@ import {
 } from './minigameViewControls';
 import {
   type ArcadeParticle,
-  type FlyingTileAnim,
   type JigsawTrayDragState,
   type OnetBeamAnim,
   type OnetBlockedFlash,
@@ -92,7 +90,6 @@ import {
 import {
   applySudokuDigitInput,
   drainOnetMatchVfxQueue,
-  drainTilePopVfxQueue,
   fireFishShooterShot,
   getMinesCellAtPoint,
   handleArcadePointerDrag,
@@ -128,9 +125,7 @@ import {
   computeOnetBoardMetricsPure,
   computeSudokuLayoutMetrics,
   computeVirtualCanvasSize,
-  findTopFreeTileAtPure,
   getJigsawMinHitRadiusNormPure,
-  getTileScreenCenterPure,
   onetPointToPixelPure,
   syncFishEngineArenaSize,
   virtualToJigsawNormPure,
@@ -163,7 +158,6 @@ export class PuzzleArcadeModalController {
   public fishEngine: FishShooterEngine | null = null;
   public onetEngine: CreatureOnetEngine | null = null;
   public jigsawEngine: MasterJigsawEngine | null = null;
-  public tileEngine: TileMatchZenEngine | null = null;
   private jigsawBakeCache: JigsawAtlasBakeCache | null = null;
   private jigsawAutoSaveAccumSec = 0;
   private jigsawWinRevealTimer = 0;
@@ -228,7 +222,6 @@ export class PuzzleArcadeModalController {
     this.onetEngine = null;
     this.jigsawEngine = null;
     this.jigsawBakeCache = null;
-    this.tileEngine = null;
     this.victoryClaimed = false;
     this.rescueContext = null;
     this.rescueVictoryOutcome = null;
@@ -257,7 +250,6 @@ export class PuzzleArcadeModalController {
   private rafId = 0;
   private lastFrameTs = 0;
   private particles: ArcadeParticle[] = [];
-  private flyingTiles: FlyingTileAnim[] = [];
 
   // Pointer interaction state
   private activePointerId: number | null = null;
@@ -275,7 +267,6 @@ export class PuzzleArcadeModalController {
   private onetWinRevealTimer = 0;
   private onetAutoSaveAccumSec = 0;
   private lastFishAutoSfxAt = 0;
-  private hoveredTileUid: number | null = null;
 
   constructor(
     root: HTMLElement,
@@ -1107,7 +1098,6 @@ export class PuzzleArcadeModalController {
     this.hitStopTimer = 0;
     this.inspectingTurningPoint = false;
     this.particles = [];
-    this.flyingTiles = [];
   }
 
   private getActiveTurningPointReview(): TurningPointReview | null {
@@ -1898,7 +1888,6 @@ export class PuzzleArcadeModalController {
         this.pointerDownPos = null;
       }
       this.forceImmediateRedraw = true;
-      this.hoveredTileUid = null;
       this.sudokuHoverCell = null;
       this.sudokuHoverPadDigit = null;
       this.sudokuHoverAction = null;
@@ -1925,7 +1914,6 @@ export class PuzzleArcadeModalController {
       get fishEngine() { return self.fishEngine; },
       get onetEngine() { return self.onetEngine; },
       get jigsawEngine() { return self.jigsawEngine; },
-      get tileEngine() { return self.tileEngine; },
       get sudokuPadRects() { return self.sudokuPadRects; },
       get sudokuActionRects() { return self.sudokuActionRects; },
       get onetBeams() { return self.onetBeams; },
@@ -2067,17 +2055,6 @@ export class PuzzleArcadeModalController {
     drainOnetMatchVfxQueue(this.getModeInputHost(), skipSlideAnims);
   }
 
-  private drainTilePopVfx(): void {
-    drainTilePopVfxQueue(this.getModeInputHost());
-  }
-  private getTileScreenCenter(t: LayeredTileCard): { x: number; y: number } {
-    return getTileScreenCenterPure(t);
-  }
-
-  private findTopFreeTileAt(vx: number, vy: number): LayeredTileCard | null {
-    return findTopFreeTileAtPure(this.tileEngine, vx, vy);
-  }
-
   // ==========================================================================
   // 60FPS ANIMATION & HIGH-DPI CANVAS RENDERING
   // ==========================================================================
@@ -2104,8 +2081,7 @@ export class PuzzleArcadeModalController {
       this.onetBlockedFlash !== null ||
       this.onetBeams.length > 0 ||
       this.onetSlideAnims.size > 0 ||
-      this.particles.length > 0 ||
-      this.flyingTiles.length > 0
+      this.particles.length > 0
     );
   }
 
@@ -2170,7 +2146,6 @@ export class PuzzleArcadeModalController {
       get activePointerId() { return self.activePointerId; },
       get pointerCurrPos() { return self.pointerCurrPos; },
       get particles() { return self.particles; },
-      get flyingTiles() { return self.flyingTiles; },
       get onetBeams() { return self.onetBeams; },
       get onetSlideAnims() { return self.onetSlideAnims; },
       get hitStopTimer() { return self.hitStopTimer; },
@@ -2328,8 +2303,6 @@ export class PuzzleArcadeModalController {
       get victoryClaimed() { return self.victoryClaimed; },
       get inspectingTurningPoint() { return self.inspectingTurningPoint; },
       get particles() { return self.particles; },
-      get flyingTiles() { return self.flyingTiles; },
-      get hoveredTileUid() { return self.hoveredTileUid; },
       get onetHoverCell() { return self.onetHoverCell; },
       get onetCursorCell() { return self.onetCursorCell; },
       get onetBlockedFlash() { return self.onetBlockedFlash; },
@@ -2385,7 +2358,6 @@ export class PuzzleArcadeModalController {
       getSudokuLayoutMetrics: () => self.getSudokuLayoutMetrics(),
       computeOnetBoardMetrics: (engine) => self.computeOnetBoardMetrics(engine),
       onetPointToPixel: (pt, engine, m) => self.onetPointToPixel(pt, engine, m),
-      getTileScreenCenter: (t) => self.getTileScreenCenter(t),
       computeMinesBoardMetrics: (engine) => self.computeMinesBoardMetrics(engine),
       getFishViewportMetrics: (virtW, virtH) => self.getFishViewportMetrics(virtW, virtH),
       computeJigsawBoardMetrics: (engine) => self.computeJigsawBoardMetrics(engine),
@@ -2431,15 +2403,6 @@ export class PuzzleArcadeModalController {
     const mod = getLoadedOnetRenderer();
     if (mod) {
       mod.drawCreatureOnetScene(this.getRenderHost(), ctx, engine);
-    } else {
-      this.preloadRendererForMode('blocks');
-    }
-  }
-
-  private drawTileMatchScene(ctx: CanvasRenderingContext2D, engine: TileMatchZenEngine): void {
-    const mod = getLoadedOnetRenderer();
-    if (mod) {
-      mod.drawTileMatchScene(this.getRenderHost(), ctx, engine);
     } else {
       this.preloadRendererForMode('blocks');
     }

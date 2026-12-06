@@ -1,6 +1,6 @@
 # Asset Brief — Trang Trại Hang Sóc & Thung Lũng Hogsmeade
 
-Hướng dẫn chuẩn mỹ thuật và danh mục đầy đủ **172 sprite** trong `public/sprites/` (do **Artist** sở hữu), cùng danh mục **13 tranh nền JPG & 23 PNG bàn cờ khảo thí pháp thuật** trong `public/paintings/` (do **Agent / Developer** quản lý). Toàn bộ `172/172` sprite đều đạt chuẩn **2.5D Plinth-Free 100%** (`PLINTH_KEYS` trong `groundBlend.ts` đã xoá rỗng `0` mục tồn đọng): bao gồm 21 công trình Hang Sóc – Hogsmeade (kèm 2 rotor cánh cối xay gió & guồng nước xoay động, giàn giáo công trường & nơ cắt băng khánh thành), 12 sprite đi dạo 2 tư thế (`idle`/`walk`) của 6 thành viên nhà Weasley & Hogsmeade, 8 chân dung nhân vật Đơn Cú / Đạo Tặc / Bà Molly Hướng Dẫn, bộ 22 bụi cây trồng – trái chín – khóm hoa 2.5D (`ui_icon_crop_*`), và bộ 5 khung đất/vườn/đồng cỏ ghép rào liền mạch (`mask12`).
+Hướng dẫn chuẩn mỹ thuật và danh mục đầy đủ **625 sprite WebP** trong `public/sprites/` (`606` `SPRITE_KEYS` + `19` icon HUD/world overlay như `ui_gift_box`, do **Artist** sở hữu), cùng danh mục **303 tệp WebP** (+ 12 tệp hỗ trợ Spine/Floo = 315 tệp) trong `public/paintings/` (do **Agent / Developer** quản lý). Toàn bộ **625/625** sprite đạt chuẩn **2.5D Plinth-Free WebP RGBA ≤ 150 KB** (`PLINTH_KEYS` trong `groundBlend.ts` chỉ giữ lại `2` ngoại lệ đế băng Yule: `yule_mini_hogwarts_castle`, `yule_hogwarts_boathouse_ice`; **0 file PNG/JPG/GIF** trong `public/` theo chính sách HPVN).
 
 ---
 
@@ -15,7 +15,7 @@ Kết hợp mô tả nguyên tác sách & phim *Harry Potter* về **Trang Trạ
 | **Viền & Độ nổi khối 2.5D** | Viền nâu gỗ sồi / espresso ấm (`#4a2c16` / `#3a2113`), **không dùng đen tuyền `#000000`**. Bề mặt vật liệu (ngói đất nung, gỗ sồi, đá rêu, kính nhà kính, bánh nướng, trái cây) được tô khối 2.5D mượt giàu chiều sâu. |
 | **Ánh sáng** | Nguồn nắng vàng mật ong cố định từ **trên-trước-trái**. Mặt nghiêng bên phải nhận bóng ấm dịu. |
 | **Khuôn dáng (Silhouette)** | Tỉ lệ ấm cúng, duyên dáng; nhà Hang Sóc nghiêng vẹo đặc trưng chống bằng phép thuật, ống khói/mái ngói/tán cây táo rõ nét để nhìn toàn cảnh vẫn nhận ra ngay từng xưởng. |
-| **Nền** | **Trong suốt 100% (PNG RGBA).** Không chừa quầng trắng (white halo) quanh rìa alpha; với vật phẩm Bùa Gặt Honeydukes (`m3_*`) không vẽ hào quang loang chạm sát biên `160×160`. |
+| **Nền** | **Trong suốt 100% (WebP RGBA xuất từ PNG nguồn).** Không chừa quầng trắng (white halo) quanh rìa alpha; với vật phẩm Bùa Gặt Honeydukes (`m3_*`) không vẽ hào quang loang chạm sát biên `160×160`. |
 
 ### Bảng màu chủ đạo Thung Lũng Hang Sóc & Hogsmeade
 
@@ -47,18 +47,18 @@ Vàng mật ong & đồng thau    #f5b301   #c98a00
 | **7. Icon 3D HUD, Nông Sản & Đặc Sản Xưởng** | `ui_icon_*` | **`160×160` px vuông bắt buộc** | Vật phẩm 3D nổi khối rõ nét ở cả 24px lẫn 52px, miễn trừ `toon.ts` & mipmap. |
 
 **Quy tắc chung:**
-- Xuất **PNG RGBA**, nền trong suốt, không alpha premultiply.
-- Dung lượng mỗi file ≤ **300 KB** (khuyến nghị nén bằng `pngquant -f 4 --strip`).
+- Xuất **WebP RGBA** (nền trong suốt, không alpha premultiply; không để file PNG/JPG/GIF trong `public/`).
+- Dung lượng mỗi file ≤ **150 KB** (chính sách HPVN `scripts/test-hpvn-core.mjs`).
 - Tên file = chính xác `key` trong `src/engine/spriteLoader.ts` và `tools/validate-sprites.mjs`.
 
 ### Kiểm tra trước khi bàn giao
 
 ```bash
 node tools/validate-sprites.mjs
-python3 tools/preview-toon.py public/sprites/burrow_house_canon.png out.png
+python3 tools/preview-toon.py public/sprites/burrow_house_canon.webp out.png
 ```
 
-Script `validate-sprites.mjs` kiểm tra đủ **172 sprite**, kích thước, tỉ lệ khung hình, biên trong suốt của ô vuông (`m3_*`, `ui_icon_*`), cảnh báo mảng trắng sót bên trong và dung lượng file.
+Script `validate-sprites.mjs` kiểm tra đủ **606 `SPRITE_KEYS`** (trong tổng **625 WebP** của `public/sprites/`), kích thước, tỉ lệ khung hình, biên trong suốt của ô vuông (`m3_*`, `ui_icon_*`), cảnh báo mảng trắng sót bên trong và dung lượng file ≤ 150 KB.
 
 ---
 
@@ -234,33 +234,33 @@ Script `validate-sprites.mjs` kiểm tra đủ **172 sprite**, kích thước, t
 ## 5. Giao tiếp tên file ↔ Engine
 
 ```
-public/sprites/<key>.png
+public/sprites/<key>.webp
         │
-        ├─► src/engine/spriteLoader.ts   ← SPRITE_KEYS (danh sách 288 key) & ghép rào liền mạch mask12
-        │      ├─► engine/groundBlend.ts ← hoà chân công trình tự nhiên vào cỏ (PLINTH_KEYS rỗng 0 mục)
+        ├─► src/engine/spriteLoader.ts   ← SPRITE_KEYS (606 key) + WORLD_OVERLAY_SPRITE_PATHS (ui_gift_box) & ghép rào liền mạch mask12
+        │      ├─► engine/groundBlend.ts ← hoà chân công trình tự nhiên vào cỏ (PLINTH_KEYS chỉ còn 2 mục đế băng Yule)
         │      ├─► engine/toon.ts        ← tuỳ chọn viền nâu Storybook (bỏ qua m3_*, ui_icon_*, yule_*)
         │      ├─► mipmap 0.5x           ← vẽ nét mịn khi thu nhỏ toàn thung lũng
         │      └─► alpha bitmask 1/4     ← click chọn chính xác theo hình dáng công trình
         │
         ├─► src/data/catalog.ts          ← spriteKey, connectableGroup, iconKey nông sản & đặc sản xưởng
-        ├─► src/ui/match3Modal.ts        ← gắn quân cờ m3_farm_* lên bàn cờ gỗ sồi 777 màn Bùa Gặt Honeydukes
+        ├─► src/ui/match3Modal.ts        ← gắn quân cờ m3_farm_* lên bàn cờ Bùa Gặt Honeydukes (7.777 màn)
         └─► src/ui/hud.ts                ← gắn icon 3D ui_icon_* lên HUD Township, Đơn Hàng Cú & Lò Bánh
 ```
 
-**Thêm asset mới:** thêm key vào `SPRITE_KEYS` trong `src/engine/spriteLoader.ts` **và** `REQUIRED` trong `tools/validate-sprites.mjs`, đặt file PNG vào `public/sprites/`, rồi chạy `node tools/validate-sprites.mjs`.
+**Thêm asset mới:** thêm key vào `SPRITE_KEYS` trong `src/engine/spriteLoader.ts` **và** `REQUIRED` trong `tools/validate-sprites.mjs`, đặt file WebP (≤ 150 KB) vào `public/sprites/`, rồi chạy `node tools/validate-sprites.mjs`.
 
 ---
 
 ## 6. Checklist bàn giao
 
-1. PNG RGBA, nền trong suốt 100%, **không vẽ đế thớt dưới chân công trình/sinh vật**, không để sót mảng trắng khép kín bên trong.
-2. Đúng tên file trong danh mục **288 sprite**.
+1. **WebP RGBA**, nền trong suốt 100%, **không vẽ đế thớt dưới chân công trình/sinh vật**, không để sót mảng trắng khép kín bên trong.
+2. Đúng tên file trong danh mục **625 sprite WebP** (`606` `SPRITE_KEYS` + `19` HUD/overlay).
 3. Đúng kích thước & tỉ lệ canvas theo nhóm (`160×160` vuông cho toàn bộ `m3_*` và `ui_icon_*`; `316×360` cho `npc_molly_*`).
-4. `node tools/validate-sprites.mjs` báo đủ `288` sprite, `0` lỗi, `0` cảnh báo.
-5. Nén ≤ 300KB (`pngquant -f 4 --strip`).
+4. `node tools/validate-sprites.mjs` và `node scripts/test-hpvn-core.mjs` báo `0` lỗi, `0` cảnh báo.
+5. Dung lượng từng tệp ≤ **150 KB** (bắt buộc bởi chính sách HPVN).
 
 ---
 
 ## 7. Trạng thái đồng bộ Plinth-Free 2.5D
 
-Toàn bộ `9` sprite thiên nhiên/bảo tồn cũ (`whomping_willow`, `unicorn_glade` và `7` sprite `env_*`) đã được vẽ lại hoàn toàn theo chuẩn **2.5D Playrix Township Plinth-Free**, đồng thời `burrow_windmill_canon` và `burrow_reed_pond_mill` đã tách riêng rotor quay động (`prop_windmill_sails`, `prop_waterwheel_rotor`). Danh sách vá tạm `PLINTH_KEYS` trong `src/engine/groundBlend.ts` hiện rỗng (`0` sprite).
+Toàn bộ `9` sprite thiên nhiên/bảo tồn cũ (`whomping_willow`, `unicorn_glade` và `7` sprite `env_*`) đã được vẽ lại hoàn toàn theo chuẩn **2.5D Playrix Township Plinth-Free**, đồng thời `burrow_windmill_canon` và `burrow_reed_pond_mill` đã tách riêng rotor quay động (`prop_windmill_sails`, `prop_waterwheel_rotor`). Danh sách `PLINTH_KEYS` trong `src/engine/groundBlend.ts` chỉ còn `2` ngoại lệ công trình đế băng lễ hội Giáng Sinh (`yule_mini_hogwarts_castle`, `yule_hogwarts_boathouse_ice`).

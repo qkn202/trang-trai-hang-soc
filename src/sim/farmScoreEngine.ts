@@ -21,14 +21,37 @@ import {
 import { getVietnamCalendarKey } from './neighborSocial';
 import type { ParkSimulation } from './simulation';
 
-export const MAX_FARM_MILESTONE = MAX_MINIGAME_STAGE; // 7777 — đồng bộ trần tháp 6 mini-game
-export const FARM_SCORE_MAX_SINGLE_ACTION_XP = 150;
-export const FARM_SCORE_MAX_MILESTONE_JUMP_PER_ACTION = 3;
+export const MAX_FARM_MILESTONE = MAX_MINIGAME_STAGE; // 7777 — đồng bộ trần tháp mini-game
+export const FARM_SCORE_MAX_SINGLE_ACTION_XP = 260;
+export const FARM_SCORE_MAX_MILESTONE_JUMP_PER_ACTION = 4;
 export const FARM_SCORE_RECENT_LOG_LIMIT = 6;
+/** Trụ cột 2 (Hướng 1 — Hay Day × Township): Trần tổng điểm Thương Vụ & hoạt động giá trị mỗi ngày VN (chống cày trâu 24/7). */
+export const FARM_DAILY_COMMERCE_XP_CAP = 400;
 export const ROADSIDE_SALE_DAILY_FARM_XP_CAP = 240;
 export const MINE_ORE_DAILY_FARM_XP_CAP = 320;
 export const SHIPPING_BIN_DAILY_FARM_XP_CAP = 260;
 export const GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP = 180;
+
+export const FARM_CARGO_DEPART_BASE_XP = 45;
+export const FARM_CARGO_DEPART_EARLY_BIRD_BONUS_XP = 25;
+export const FARM_OWL_ORDER_BASE_XP = 28;
+export const FARM_OWL_ORDER_FEAST_XP = 40;
+export const FARM_OWL_ORDER_STREAK_BONUS_XP = 12;
+
+/** Các thao tác canh tác thô (trồng/tưới/cho thú ăn) KHÔNG cộng điểm đua hạng BXH để chống spam lúa 45s. */
+export const NON_COMPETITIVE_FARM_ACTION_KINDS: ReadonlySet<FarmScoreActionKind> = new Set([
+  'harvest_crop',
+  'water_crop',
+  'pasture_feed',
+]);
+
+export type FarmScorePillar = 'derby' | 'commerce' | 'non_competitive';
+
+export function getFarmScorePillar(kind: FarmScoreActionKind): FarmScorePillar {
+  if (kind === 'derby_task') return 'derby';
+  if (NON_COMPETITIVE_FARM_ACTION_KINDS.has(kind)) return 'non_competitive';
+  return 'commerce';
+}
 
 const DAILY_FARM_XP_CAP_BY_KIND: Partial<Record<FarmScoreActionKind, number>> = {
   roadside_sale: ROADSIDE_SALE_DAILY_FARM_XP_CAP,
@@ -37,10 +60,29 @@ const DAILY_FARM_XP_CAP_BY_KIND: Partial<Record<FarmScoreActionKind, number>> = 
   goddess_and_seed_maker: GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP,
 };
 
-const dailyFarmXpCapTracker = new WeakMap<
-  GameState,
-  Partial<Record<FarmScoreActionKind, { dayKey: string; xp: number }>>
->();
+/** Chỉ reset hạn mức ngày khi ngày lịch thực sự tiến về phía trước (chống lùi đồng hồ máy 1 ngày để reset cap). */
+export function isCalendarDayAdvanced(savedKey: string | undefined, todayKey: string): boolean {
+  if (!savedKey || !/^\d{4}-\d{2}-\d{2}$/.test(savedKey)) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(todayKey)) return false;
+  return todayKey > savedKey;
+}
+
+function sanitizeDailyKindXp(
+  raw: unknown
+): Partial<Record<FarmScoreActionKind, number>> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Partial<Record<FarmScoreActionKind, number>> = {};
+  let hasAny = false;
+  for (const [k, cap] of Object.entries(DAILY_FARM_XP_CAP_BY_KIND)) {
+    if (!cap) continue;
+    const val = clampInt((raw as Record<string, unknown>)[k], 0, cap, 0);
+    if (val > 0) {
+      out[k as FarmScoreActionKind] = val;
+      hasAny = true;
+    }
+  }
+  return hasAny ? out : undefined;
+}
 
 export interface FarmScoreActionMeta {
   kind: FarmScoreActionKind;
@@ -51,52 +93,53 @@ export interface FarmScoreActionMeta {
 }
 
 /**
- * Bảng quy đổi Điểm Mùa Vụ Nông Trại cho mọi thao tác canh tác thực thụ.
- * Thiết kế đồng nhất chống spam: thao tác nhanh (tưới/thu lúa 45s) cộng nhẹ,
- * đơn hàng chuỗi giá trị cao (Xưởng, Đơn Cú, Tàu, Hội Chợ, Derby) cộng thưởng lớn.
+ * Bảng quy đổi Điểm Mùa Vụ Nông Trại (Hướng 1 — chuẩn Hay Day Derby × Township):
+ * - Trụ cột 1: Nhiệm Vụ Derby tuần (giới hạn cứng 7+1 suất/tuần, thưởng lớn 0.75× điểm Derby, không bị trần ngày).
+ * - Trụ cột 2: Thương Vụ Xuất Hàng & hoạt động giá trị (Đơn Cú, Tàu Tốc Hành thưởng xuất bến sớm, Hội Chợ, Xưởng, Giúp bạn… — trần chung 400 XP/ngày).
+ * - Thao tác thô (thu/tưới lúa thường, cho thú ăn) = 0 XP đua hạng để triệt tiêu spam lúa 45s và giữ công bằng cho tân thủ.
  */
 export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActionMeta> = {
   harvest_crop: {
     kind: 'harvest_crop',
     emoji: '🌾',
-    labelVi: 'Thu hoạch ruộng & hoa',
-    baseXp: 5,
-    rangeNoteVi: '+5–16 XP (tăng theo thời gian lớn & hoa)',
+    labelVi: 'Thu hoạch ruộng & hoa thường',
+    baseXp: 0,
+    rangeNoteVi: '0 XP đua hạng (làm nguyên liệu xưởng, Đơn Cú & Derby)',
   },
   water_crop: {
     kind: 'water_crop',
     emoji: '💧',
     labelVi: 'Tưới nước Aguamenti',
-    baseXp: 3,
-    rangeNoteVi: '+3 XP / thửa',
+    baseXp: 0,
+    rangeNoteVi: '0 XP đua hạng (giảm 25% thời gian chín)',
   },
   pasture_feed: {
     kind: 'pasture_feed',
     emoji: '🍀',
     labelVi: 'Cho thú đồng cỏ ăn',
-    baseXp: 5,
-    rangeNoteVi: '+5 XP / lượt',
+    baseXp: 0,
+    rangeNoteVi: '0 XP đua hạng (tính điểm khi thu thành phẩm)',
   },
   pasture_harvest: {
     kind: 'pasture_harvest',
     emoji: '🐾',
     labelVi: 'Thu hoạch đồng cỏ thú',
     baseXp: 10,
-    rangeNoteVi: '+10 XP / mẻ',
+    rangeNoteVi: '+10 XP / mẻ (Quỹ Thương Vụ)',
   },
   fruit_tree_revive: {
     kind: 'fruit_tree_revive',
     emoji: '🍎',
     labelVi: 'Hồi sinh vườn táo',
     baseXp: 12,
-    rangeNoteVi: '+12 XP / lần',
+    rangeNoteVi: '+12 XP / lần (Quỹ Thương Vụ)',
   },
   workshop_batch: {
     kind: 'workshop_batch',
     emoji: '🥧',
     labelVi: 'Ra lò mẻ xưởng chế biến',
     baseXp: 14,
-    rangeNoteVi: '+14–20 XP (thêm khi chế Chuỗi Nghệ Nhân)',
+    rangeNoteVi: '+14–20 XP / mẻ (thêm khi Chuỗi Nghệ Nhân)',
   },
   visitor_sale: {
     kind: 'visitor_sale',
@@ -110,49 +153,49 @@ export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActio
     emoji: '🪙',
     labelVi: 'Thu tiền Sạp Đầu Ngõ',
     baseXp: 12,
-    rangeNoteVi: '+1–12 XP / lô từ 15 Sickle (tối đa 240 XP/ngày)',
+    rangeNoteVi: '+1–12 XP / lô ≥15 Sickle (trần con 240 XP/ngày)',
   },
   owl_order: {
     kind: 'owl_order',
     emoji: '🦉',
     labelVi: 'Giao Đơn Hàng Cú',
-    baseXp: 26,
-    rangeNoteVi: '+26–36 XP (đơn Đại Tiệc +36 XP)',
+    baseXp: FARM_OWL_ORDER_BASE_XP,
+    rangeNoteVi: '+28–40 XP (Đại Tiệc +40 · thưởng Chuỗi 3 đơn +12 XP)',
   },
   cargo_crate: {
     kind: 'cargo_crate',
     emoji: '📦',
     labelVi: 'Đóng kiện Tàu Tốc Hành',
-    baseXp: 22,
-    rangeNoteVi: '+22 XP / kiện',
+    baseXp: 20,
+    rangeNoteVi: '+20 XP / kiện',
   },
   cargo_depart: {
     kind: 'cargo_depart',
     emoji: '🚂',
     labelVi: 'Xuất bến trọn chuyến Tàu',
-    baseXp: 35,
-    rangeNoteVi: '+35 XP / chuyến',
+    baseXp: FARM_CARGO_DEPART_BASE_XP,
+    rangeNoteVi: '+45 XP / chuyến (+70 XP khi Xuất Bến Sớm!)',
   },
   county_fair_basket: {
     kind: 'county_fair_basket',
     emoji: '🎀',
     labelVi: 'Giao Giỏ Hội Chợ Ruy-Băng',
-    baseXp: 28,
-    rangeNoteVi: '+28 XP / giỏ',
+    baseXp: 30,
+    rangeNoteVi: '+30 XP / giỏ',
   },
   multitask_claim: {
     kind: 'multitask_claim',
     emoji: '⭐',
     labelVi: 'Hoàn tất ô Bảng Đa Nhiệm',
-    baseXp: 24,
-    rangeNoteVi: '+24 XP / ô',
+    baseXp: 22,
+    rangeNoteVi: '+22 XP / ô',
   },
   derby_task: {
     kind: 'derby_task',
     emoji: '🏆',
     labelVi: 'Nộp Nhiệm Vụ Derby Nông Trại',
-    baseXp: 60,
-    rangeNoteVi: '+50–112 XP (35% điểm nhiệm vụ Derby)',
+    baseXp: 165,
+    rangeNoteVi: '+90–260 XP (75% điểm Derby · 7+1 suất/tuần, không bị trần ngày)',
   },
   building_unveil: {
     kind: 'building_unveil',
@@ -165,8 +208,8 @@ export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActio
     kind: 'neighbor_help',
     emoji: '🤝',
     labelVi: 'Giúp vườn bạn bè',
-    baseXp: 10,
-    rangeNoteVi: '+10 XP / lượt giúp',
+    baseXp: 12,
+    rangeNoteVi: '+12 XP / lượt giúp (+1 Danh Vọng Tương Trợ)',
   },
   garden_quest: {
     kind: 'garden_quest',
@@ -201,7 +244,7 @@ export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActio
     emoji: '⛏️',
     labelVi: 'Khai khoáng Mỏ Đá Quý',
     baseXp: 10,
-    rangeNoteVi: '+5–28 XP / lượt đập quặng (tối đa 320 XP/ngày)',
+    rangeNoteVi: '+5–28 XP / lượt đập quặng (trần con 320 XP/ngày)',
   },
   tool_forge: {
     kind: 'tool_forge',
@@ -215,14 +258,14 @@ export const FARM_SCORE_ACTION_TABLE: Record<FarmScoreActionKind, FarmScoreActio
     emoji: '📦',
     labelVi: 'Chốt sổ Thùng Xuất Hàng',
     baseXp: 16,
-    rangeNoteVi: '+4–36 XP / lần chốt từ 15 Sickle (tối đa 260 XP/ngày)',
+    rangeNoteVi: '+4–36 XP / lần chốt từ 15 Sickle (trần con 260 XP/ngày)',
   },
   goddess_and_seed_maker: {
     kind: 'goddess_and_seed_maker',
     emoji: '🪷',
     labelVi: 'Dâng Hồ Tiên & Máy Ép Hạt',
     baseXp: 12,
-    rangeNoteVi: '+6–35 XP (ép hạt Gen Tinh Tuyển & dâng lễ Hồ Sen, tối đa 180 XP/ngày)',
+    rangeNoteVi: '+6–35 XP (ép hạt Gen Tinh Tuyển & dâng lễ Hồ Sen, trần con 180 XP/ngày)',
   },
   harvest_contest: {
     kind: 'harvest_contest',
@@ -264,25 +307,27 @@ export function getFarmMilestoneXpRequired(milestoneNumber: number): number {
   return 185;
 }
 
-/** Tính điểm thưởng XP cho 1 lượt thu hoạch cây trồng dựa trên thời gian sinh trưởng & loại hoa. */
-export function computeCropHarvestFarmXp(growSec: number, isFlowerCrop = false): number {
-  const sec = Math.max(0, Number(growSec) || 0);
-  let xp = 5;
-  if (sec > 1200) {
-    xp = 14;
-  } else if (sec > 300) {
-    xp = 10;
-  } else if (sec > 90) {
-    xp = 7;
-  }
-  return isFlowerCrop ? xp + 2 : xp;
+/** Thu hoạch ruộng thường không cộng điểm đua hạng (Hướng 1 — chống spam lúa 45s; Trái Quý dùng `grow_garden_trophy`). */
+export function computeCropHarvestFarmXp(_growSec: number, _isFlowerCrop = false): number {
+  return 0;
 }
 
-/** Tính điểm thưởng XP Nông Trại khi hoàn thành nhiệm vụ Derby (cộng hưởng mạnh). */
+/** Tính điểm thưởng XP Nông Trại cho Trụ cột 1 — Nhiệm Vụ Derby tuần (0.75× điểm Derby, 90..260 XP, không chịu trần ngày). */
 export function computeDerbyTaskFarmXp(derbyPointsEarned: number): number {
   const pts = Math.max(0, Math.floor(Number(derbyPointsEarned) || 0));
   if (pts <= 0) return 0;
-  return Math.max(45, Math.min(FARM_SCORE_MAX_SINGLE_ACTION_XP, Math.round(pts * 0.35)));
+  return Math.max(90, Math.min(FARM_SCORE_MAX_SINGLE_ACTION_XP, Math.round(pts * 0.75)));
+}
+
+/** Tính điểm thưởng XP Nông Trại khi Xuất Bến Tàu Tốc Hành (thưởng Xuất Bến Sớm chuẩn Hay Day Boat Score). */
+export function computeCargoDepartFarmXp(isEarlyBird: boolean): number {
+  return FARM_CARGO_DEPART_BASE_XP + (isEarlyBird ? FARM_CARGO_DEPART_EARLY_BIRD_BONUS_XP : 0);
+}
+
+/** Tính điểm thưởng XP Nông Trại khi giao Đơn Hàng Cú (đơn Đại Tiệc + thưởng chuỗi 3 đơn liên tiếp). */
+export function computeOwlOrderFarmXp(isFeastMarquee: boolean, hitDeliveryStreak = false): number {
+  const base = isFeastMarquee ? FARM_OWL_ORDER_FEAST_XP : FARM_OWL_ORDER_BASE_XP;
+  return base + (hitDeliveryStreak ? FARM_OWL_ORDER_STREAK_BONUS_XP : 0);
 }
 
 /**
@@ -405,6 +450,12 @@ export function createInitialFarmScoreState(nowMs = Date.now()): FarmScoreState 
     weeklyWeightedScore: 0,
     weeklySeasonXp: 0,
     weeklyActions: 0,
+    weeklyDerbyXp: 0,
+    weeklyCommerceXp: 0,
+    dailyCommerceDayKey: getVietnamCalendarKey(nowMs),
+    dailyCommerceXp: 0,
+    earlyBoatDepartures: 0,
+    totalNeighborHelps: 0,
     streakDays: 0,
     updatedAt: 0,
     recentLog: [],
@@ -451,6 +502,21 @@ export function sanitizeFarmScoreState(
     typeof src.lastActiveDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(src.lastActiveDayKey)
       ? src.lastActiveDayKey
       : undefined;
+  const todayKey = getVietnamCalendarKey(nowMs);
+  const savedDailyDayKey =
+    typeof src.dailyCommerceDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(src.dailyCommerceDayKey)
+      ? src.dailyCommerceDayKey
+      : undefined;
+  const dayAdvanced = isCalendarDayAdvanced(savedDailyDayKey, todayKey);
+  const effectiveDailyDayKey = dayAdvanced ? todayKey : (savedDailyDayKey ?? todayKey);
+  const dailyCommerceXp = dayAdvanced
+    ? 0
+    : clampInt(src.dailyCommerceXp, 0, FARM_DAILY_COMMERCE_XP_CAP, 0);
+  const dailyKindXp = dayAdvanced ? undefined : sanitizeDailyKindXp(src.dailyKindXp);
+  const weeklyDerbyXp = sameWeek ? clampInt(src.weeklyDerbyXp, 0, 99_999_999, 0) : 0;
+  const weeklyCommerceXp = sameWeek ? clampInt(src.weeklyCommerceXp, 0, 99_999_999, 0) : 0;
+  const earlyBoatDepartures = clampInt(src.earlyBoatDepartures, 0, 9_999_999, 0);
+  const totalNeighborHelps = clampInt(src.totalNeighborHelps, 0, 9_999_999, 0);
   const streakDays = clampInt(src.streakDays, 0, 9999, 0);
   const updatedAt = clampInt(src.updatedAt, 0, 9_999_999_999_999, 0);
 
@@ -485,6 +551,13 @@ export function sanitizeFarmScoreState(
     weeklyWeightedScore,
     weeklySeasonXp,
     weeklyActions,
+    weeklyDerbyXp,
+    weeklyCommerceXp,
+    dailyCommerceDayKey: effectiveDailyDayKey,
+    dailyCommerceXp,
+    ...(dailyKindXp ? { dailyKindXp } : {}),
+    earlyBoatDepartures,
+    totalNeighborHelps,
     streakDays,
     ...(lastActiveDayKey ? { lastActiveDayKey } : {}),
     updatedAt,
@@ -494,6 +567,7 @@ export function sanitizeFarmScoreState(
 
 export function ensureFarmScoreState(state: GameState, nowMs = Date.now()): FarmScoreState {
   const activeWeekKey = resolveFarmScoreWeekKey(nowMs);
+  const todayKey = getVietnamCalendarKey(nowMs);
   if (!state.farmScore || typeof state.farmScore !== 'object') {
     state.farmScore = createInitialFarmScoreState(nowMs);
     return state.farmScore;
@@ -504,6 +578,17 @@ export function ensureFarmScoreState(state: GameState, nowMs = Date.now()): Farm
   fs.milestoneXp = clampInt(fs.milestoneXp, 0, Math.max(0, req - 1), 0);
   fs.totalSeasonXp = Math.max(fs.milestoneXp, clampInt(fs.totalSeasonXp, 0, 999_999_999, 0));
   fs.totalActions = clampInt(fs.totalActions, 0, 99_999_999, 0);
+  fs.earlyBoatDepartures = clampInt(fs.earlyBoatDepartures, 0, 9_999_999, 0);
+  fs.totalNeighborHelps = clampInt(fs.totalNeighborHelps, 0, 9_999_999, 0);
+
+  if (isCalendarDayAdvanced(fs.dailyCommerceDayKey, todayKey)) {
+    fs.dailyCommerceDayKey = todayKey;
+    fs.dailyCommerceXp = 0;
+    fs.dailyKindXp = undefined;
+  } else {
+    fs.dailyCommerceXp = clampInt(fs.dailyCommerceXp, 0, FARM_DAILY_COMMERCE_XP_CAP, 0);
+    fs.dailyKindXp = sanitizeDailyKindXp(fs.dailyKindXp);
+  }
 
   if (fs.weeklyWeekKey !== activeWeekKey) {
     fs.weeklyWeekKey = activeWeekKey;
@@ -511,11 +596,15 @@ export function ensureFarmScoreState(state: GameState, nowMs = Date.now()): Farm
     fs.weeklyWeightedScore = 0;
     fs.weeklySeasonXp = 0;
     fs.weeklyActions = 0;
+    fs.weeklyDerbyXp = 0;
+    fs.weeklyCommerceXp = 0;
   } else {
     fs.weeklyMilestonesCleared = clampInt(fs.weeklyMilestonesCleared, 0, MAX_FARM_MILESTONE, 0);
     fs.weeklyWeightedScore = clampInt(fs.weeklyWeightedScore, 0, MAX_FARM_MILESTONE * 35, 0);
     fs.weeklySeasonXp = clampInt(fs.weeklySeasonXp, 0, 99_999_999, 0);
     fs.weeklyActions = clampInt(fs.weeklyActions, 0, 9_999_999, 0);
+    fs.weeklyDerbyXp = clampInt(fs.weeklyDerbyXp, 0, 99_999_999, 0);
+    fs.weeklyCommerceXp = clampInt(fs.weeklyCommerceXp, 0, 99_999_999, 0);
   }
   return fs;
 }
@@ -532,6 +621,13 @@ export interface FarmScoreSummary {
   weeklyWeightedScore: number;
   weeklySeasonXp: number;
   weeklyActions: number;
+  weeklyDerbyXp: number;
+  weeklyCommerceXp: number;
+  dailyCommerceXp: number;
+  dailyCommerceCap: number;
+  dailyCommercePct: number;
+  earlyBoatDepartures: number;
+  totalNeighborHelps: number;
   minMilestonesForHouseCup: number;
   qualifiedForHouseCup: boolean;
   totalSeasonXp: number;
@@ -546,6 +642,7 @@ export function getFarmScoreSummary(state: GameState, nowMs = Date.now()): FarmS
   const req = getFarmMilestoneXpRequired(currentMilestone);
   const minMilestones = houseCupMinStagesForPoints();
   const stageBands = houseCupStageScoreBands();
+  const dailyCommerceXp = fs.dailyCommerceXp ?? 0;
   return {
     weekKey: fs.weeklyWeekKey,
     clearedMilestones: fs.clearedMilestones,
@@ -558,6 +655,13 @@ export function getFarmScoreSummary(state: GameState, nowMs = Date.now()): FarmS
     weeklyWeightedScore: fs.weeklyWeightedScore,
     weeklySeasonXp: fs.weeklySeasonXp,
     weeklyActions: fs.weeklyActions,
+    weeklyDerbyXp: fs.weeklyDerbyXp ?? 0,
+    weeklyCommerceXp: fs.weeklyCommerceXp ?? 0,
+    dailyCommerceXp,
+    dailyCommerceCap: FARM_DAILY_COMMERCE_XP_CAP,
+    dailyCommercePct: Math.min(100, Math.round((dailyCommerceXp / FARM_DAILY_COMMERCE_XP_CAP) * 100)),
+    earlyBoatDepartures: fs.earlyBoatDepartures ?? 0,
+    totalNeighborHelps: fs.totalNeighborHelps ?? 0,
     minMilestonesForHouseCup: minMilestones,
     qualifiedForHouseCup: fs.weeklyMilestonesCleared >= minMilestones,
     totalSeasonXp: fs.totalSeasonXp,
@@ -594,6 +698,7 @@ export function recordFarmScoreAction(
     labelOverrideVi?: string;
     nowMs?: number;
     silentToast?: boolean;
+    isEarlyBird?: boolean;
   }
 ): FarmScoreActionOutcome {
   const allowWhileVisiting = kind === 'neighbor_help';
@@ -622,23 +727,9 @@ export function recordFarmScoreAction(
   }
 
   const nowMs = opts?.nowMs ?? Date.now();
-  const meta = FARM_SCORE_ACTION_TABLE[kind];
-  const rawXp = opts?.pointsOverride !== undefined ? opts.pointsOverride : meta.baseXp;
-  let xpAdded = clampInt(rawXp, 0, FARM_SCORE_MAX_SINGLE_ACTION_XP, meta.baseXp);
-  const todayKey = getVietnamCalendarKey(nowMs);
-  const dailyCap = DAILY_FARM_XP_CAP_BY_KIND[kind];
-  if (dailyCap && xpAdded > 0) {
-    const tracker = dailyFarmXpCapTracker.get(targetState) ?? {};
-    const prevTrack = tracker[kind];
-    const usedToday = prevTrack?.dayKey === todayKey ? prevTrack.xp : 0;
-    const remaining = Math.max(0, dailyCap - usedToday);
-    xpAdded = Math.min(xpAdded, remaining);
-    if (xpAdded > 0) {
-      tracker[kind] = { dayKey: todayKey, xp: usedToday + xpAdded };
-      dailyFarmXpCapTracker.set(targetState, tracker);
-    }
-  }
-  if (xpAdded <= 0) {
+  const pillar = getFarmScorePillar(kind);
+  // Hướng 1: thao tác canh tác thô (thu/tưới lúa thường, cho thú ăn) luôn 0 XP đua hạng để chống spam lúa 45s.
+  if (pillar === 'non_competitive') {
     return {
       recorded: false,
       kind,
@@ -653,10 +744,65 @@ export function recordFarmScoreAction(
   }
 
   const fs = ensureFarmScoreState(targetState, nowMs);
+  // Ghi nhận Danh Vọng vĩnh viễn kể cả khi Quỹ Thương Vụ ngày đã chạm trần
+  if (kind === 'neighbor_help') {
+    fs.totalNeighborHelps = (fs.totalNeighborHelps ?? 0) + 1;
+  } else if (kind === 'cargo_depart' && opts?.isEarlyBird) {
+    fs.earlyBoatDepartures = (fs.earlyBoatDepartures ?? 0) + 1;
+  }
+
+  const meta = FARM_SCORE_ACTION_TABLE[kind];
+  const rawXp = opts?.pointsOverride !== undefined ? opts.pointsOverride : meta.baseXp;
+  let xpAdded = clampInt(rawXp, 0, FARM_SCORE_MAX_SINGLE_ACTION_XP, meta.baseXp);
+  const todayKey = getVietnamCalendarKey(nowMs);
+
+  // Trụ cột 2 (Thương Vụ & Hoạt Động Giá Trị): kẹp trần con theo loại + trần tổng ngày 400 XP/ngày (lưu bền qua F5).
+  // Trụ cột 1 (Derby Tuần): đã bị chặn cứng 7+1 suất/tuần nên KHÔNG bị trần ngày!
+  if (pillar === 'commerce' && xpAdded > 0) {
+    const dailySubCap = DAILY_FARM_XP_CAP_BY_KIND[kind];
+    let usedSubToday = 0;
+    if (dailySubCap) {
+      usedSubToday = clampInt(fs.dailyKindXp?.[kind], 0, dailySubCap, 0);
+      xpAdded = Math.min(xpAdded, Math.max(0, dailySubCap - usedSubToday));
+    }
+
+    const usedCommerceToday = fs.dailyCommerceXp ?? 0;
+    const remainingCommerce = Math.max(0, FARM_DAILY_COMMERCE_XP_CAP - usedCommerceToday);
+    xpAdded = Math.min(xpAdded, remainingCommerce);
+
+    if (xpAdded > 0) {
+      if (!fs.dailyCommerceDayKey || todayKey > fs.dailyCommerceDayKey) {
+        fs.dailyCommerceDayKey = todayKey;
+      }
+      fs.dailyCommerceXp = usedCommerceToday + xpAdded;
+      if (dailySubCap) {
+        if (!fs.dailyKindXp) fs.dailyKindXp = {};
+        fs.dailyKindXp[kind] = usedSubToday + xpAdded;
+      }
+    }
+  }
+
+  if (xpAdded <= 0) {
+    if (sim.homeStateWhileVisiting && targetState === sim.homeStateWhileVisiting) {
+      sim.state.farmScore = targetState.farmScore;
+    }
+    return {
+      recorded: false,
+      kind,
+      xpAdded: 0,
+      milestonesClearedDelta: 0,
+      newClearedMilestones: fs.clearedMilestones,
+      weeklyWeightedScoreDelta: 0,
+      rewardSickle: 0,
+      rewardSand: 0,
+      rewardStars: 0,
+    };
+  }
+
   const prevCleared = fs.clearedMilestones;
 
-  // Cập nhật chuỗi ngày chơi nông trại theo giờ Việt Nam
-  if (fs.lastActiveDayKey !== todayKey) {
+  // Cập nhật chuỗi ngày chơi nông trại theo giờ Việt Nam (chỉ tiến tới — chống quay lùi đồng hồ)
+  if (isCalendarDayAdvanced(fs.lastActiveDayKey, todayKey)) {
     const yesterdayKey = getPreviousVietnamDayKey(nowMs);
     fs.streakDays = fs.lastActiveDayKey === yesterdayKey ? fs.streakDays + 1 : 1;
     fs.lastActiveDayKey = todayKey;
@@ -664,11 +810,20 @@ export function recordFarmScoreAction(
     fs.streakDays = 1;
   }
 
+  const isBreakPhase = getHouseCupWeeklyCycle(nowMs).phase === 'break';
+
   fs.milestoneXp += xpAdded;
   fs.totalSeasonXp += xpAdded;
   fs.totalActions += 1;
-  fs.weeklySeasonXp += xpAdded;
-  fs.weeklyActions += 1;
+  if (!isBreakPhase) {
+    fs.weeklySeasonXp += xpAdded;
+    fs.weeklyActions += 1;
+    if (pillar === 'derby') {
+      fs.weeklyDerbyXp = (fs.weeklyDerbyXp ?? 0) + xpAdded;
+    } else {
+      fs.weeklyCommerceXp = (fs.weeklyCommerceXp ?? 0) + xpAdded;
+    }
+  }
   fs.updatedAt = nowMs;
 
   const logEntry: FarmScoreRecentEntry = {
@@ -697,8 +852,6 @@ export function recordFarmScoreAction(
   let rewardSand = 0;
   let rewardStars = 0;
   let leaderboardRankUp: LeaderboardRankChange | undefined;
-
-  const isBreakPhase = getHouseCupWeeklyCycle(nowMs).phase === 'break';
 
   if (milestonesClearedDelta > 0) {
     const stageBands = houseCupStageScoreBands();

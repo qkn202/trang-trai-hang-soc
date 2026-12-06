@@ -8,8 +8,6 @@ import {
   MinesweeperEngine,
   OnetPoint,
   SudokuPuzzleEngine,
-  TILE_MATCH_SYMBOLS,
-  TileMatchZenEngine,
 } from '../../sim/puzzleArcadeEngine';
 import { ParkSimulation } from '../../sim/simulation';
 import { PuzzleArcadeMode } from '../../types/game';
@@ -18,10 +16,6 @@ import {
   OnetBlockedFlash,
   OnetSlideAnim,
   SudokuQuickActionKey,
-  TILE_TRAY_H,
-  TILE_TRAY_SLOT_W,
-  TILE_TRAY_X,
-  TILE_TRAY_Y,
 } from '../puzzleRenderers/sharedCanvasHelpers';
 import {
   FishViewportMetrics,
@@ -39,7 +33,6 @@ export interface ArcadeModeInputHost {
   readonly fishEngine: FishShooterEngine | null;
   readonly onetEngine: CreatureOnetEngine | null;
   readonly jigsawEngine: MasterJigsawEngine | null;
-  readonly tileEngine: TileMatchZenEngine | null;
   readonly sudokuPadRects: Map<number, { x: number; y: number; w: number; h: number }>;
   readonly sudokuActionRects: Map<SudokuQuickActionKey, { x: number; y: number; w: number; h: number }>;
   readonly onetBeams: OnetBeamAnim[];
@@ -461,17 +454,6 @@ export function drainOnetMatchVfxQueue(
       age: 0,
       duration: 0.19,
     });
-  }
-}
-
-export function drainTilePopVfxQueue(host: ArcadeModeInputHost): void {
-  if (!host.tileEngine) return;
-  while (host.tileEngine.poppedSymbolVfx.length > 0) {
-    const ev = host.tileEngine.poppedSymbolVfx.shift()!;
-    const sym = TILE_MATCH_SYMBOLS.find((s) => s.id === ev.symbolId);
-    const sx = TILE_TRAY_X + 12 + (ev.slotIdx + 0.5) * TILE_TRAY_SLOT_W;
-    const sy = TILE_TRAY_Y + TILE_TRAY_H * 0.5;
-    host.spawnBurst(sx, sy, sym?.accent ?? '#facc15', 24);
   }
 }
 

@@ -361,6 +361,8 @@ export class MagicalAudio {
   private activeSlotId: 'A' | 'B' = 'A';
   private bgmCurrentMood: BgmMood | null = null;
   private bgmFileAvailable = false;
+  private bgmCrossfadeExternallyTicked = false;
+  private lastAppliedMusicBusGain = -1;
   private readonly bgmMasterVolume = 0.34;
   private readonly bgmCrossfadeDuration = 1.2; // 1.2s crossfade ramp
 
@@ -713,12 +715,38 @@ export class MagicalAudio {
   }
 
   /**
+   * Smoothly steps BGM deck crossfades at rAF cadence (60fps) without running the 4 Hz spatial tile scan.
+   */
+  public tickBgmCrossfade(dt: number): void {
+    this.bgmCrossfadeExternallyTicked = true;
+    const clampedDt = Math.min(0.1, Math.max(0, dt));
+    if (clampedDt <= 0) return;
+    this.ceiling.tick(clampedDt);
+    if (!this.bgmEnabled || !this.unlocked || this.externalBgmActive || !this.bgmFileAvailable) {
+      return;
+    }
+    const curMusicBus = this.ceiling.getEffectiveBusGain('music');
+    const musicBusChanged = Math.abs(curMusicBus - this.lastAppliedMusicBusGain) > 0.0005;
+    if (
+      musicBusChanged ||
+      this.slotA.gain !== this.slotA.targetGain ||
+      this.slotB.gain !== this.slotB.targetGain ||
+      (this.slotA.audio && this.slotA.audio.paused && this.slotA.targetGain > 0) ||
+      (this.slotB.audio && this.slotB.audio.paused && this.slotB.targetGain > 0)
+    ) {
+      this.updateCrossfade(clampedDt);
+    }
+  }
+
+  /**
    * Smoothly updates volume gains for both <audio> decks over 1.2s.
    * Any deck that reaches 0 gain is paused to conserve resources.
    */
   private updateCrossfade(dt: number): void {
     const rampStep = dt / this.bgmCrossfadeDuration;
     const slots = [this.slotA, this.slotB];
+    const musicBus = this.ceiling.getEffectiveBusGain('music');
+    this.lastAppliedMusicBusGain = musicBus;
 
     for (const slot of slots) {
       if (slot.gain < slot.targetGain) {
@@ -728,7 +756,6 @@ export class MagicalAudio {
       }
 
       if (slot.audio) {
-        const musicBus = this.ceiling.getEffectiveBusGain('music');
         const effectiveVol = softClipGain(
           Math.max(0, Math.min(1, slot.gain * this.bgmMasterVolume * musicBus))
         );
@@ -1114,6 +1141,9 @@ export class MagicalAudio {
     this.modalMuffled = Boolean(muffled);
     this.ceiling.setModalDucking(this.modalMuffled);
     this.applyMasterFilterTarget(0.16);
+    if (this.bgmEnabled && this.unlocked && !this.externalBgmActive && this.bgmFileAvailable) {
+      this.updateCrossfade(0);
+    }
   }
 
   public isModalMuffled(): boolean {
@@ -1122,6 +1152,15 @@ export class MagicalAudio {
 
   public setBusVolume(bus: AudioBusName, value: number): void {
     this.ceiling.setBusVolume(bus, value);
+    if (
+      (bus === 'music' || bus === 'master') &&
+      this.bgmEnabled &&
+      this.unlocked &&
+      !this.externalBgmActive &&
+      this.bgmFileAvailable
+    ) {
+      this.updateCrossfade(0);
+    }
   }
 
   /**
@@ -1208,7 +1247,9 @@ export class MagicalAudio {
       festiveDistPx?: number;
     }
   ): void {
-    this.ceiling.tick(dt);
+    if (!this.bgmCrossfadeExternallyTicked) {
+      this.ceiling.tick(dt);
+    }
     if (!this.unlocked) return;
     if (this.enabled && !this.sfxAtlasBuffer && !this.sfxAtlasLoading) {
       this.ensureSfxAtlasLoaded();
@@ -1233,7 +1274,9 @@ export class MagicalAudio {
       );
 
       this.switchBgmMood(mood);
-      this.updateCrossfade(dt);
+      if (!this.bgmCrossfadeExternallyTicked) {
+        this.updateCrossfade(dt);
+      }
 
       // Fallback procedural synthesis: used whenever rendered audio files cannot be decoded/played
       if (!this.bgmFileAvailable) {

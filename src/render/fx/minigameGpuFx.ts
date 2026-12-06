@@ -59,8 +59,30 @@ export class MinigameGpuFxBatcher {
   private canvas: HTMLCanvasElement | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private prog: WebGLProgram | null = null;
+  private uViewportLoc: WebGLUniformLocation | null = null;
   private vao: WebGLVertexArrayObject | null = null;
+  private quadBuf: WebGLBuffer | null = null;
   private instanceBuf: WebGLBuffer | null = null;
+  private readonly handleContextLost = (ev: Event): void => {
+    ev.preventDefault();
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.sparkActive.fill(0);
+    this.activeCount = 0;
+    this.prog = null;
+    this.uViewportLoc = null;
+    this.vao = null;
+    this.quadBuf = null;
+    this.instanceBuf = null;
+    this.gl = null;
+    if (this.canvas) {
+      this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
+      this.canvas.remove();
+      this.canvas = null;
+    }
+  };
 
   private readonly sparkPool = new Float32Array(MAX_FX_SPARKS * SPARK_STRIDE);
   private readonly sparkActive = new Uint8Array(MAX_FX_SPARKS);
@@ -143,8 +165,11 @@ export class MinigameGpuFxBatcher {
       this.canvas = canvas;
       this.gl = gl;
       this.prog = prog;
+      this.uViewportLoc = gl.getUniformLocation(prog, 'uViewport');
       this.vao = vao;
+      this.quadBuf = quadBuf;
       this.instanceBuf = instBuf;
+      canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
       return true;
     } catch {
       return false;
@@ -204,9 +229,9 @@ export class MinigameGpuFxBatcher {
 
     const vw = Math.max(1, window.innerWidth || 1280);
     const vh = Math.max(1, window.innerHeight || 720);
-    const dpr = 1;
-    const pw = vw;
-    const ph = vh;
+    const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const pw = Math.max(1, Math.round(vw * dpr));
+    const ph = Math.max(1, Math.round(vh * dpr));
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;
@@ -253,7 +278,9 @@ export class MinigameGpuFxBatcher {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(this.prog);
-      gl.uniform2f(gl.getUniformLocation(this.prog, 'uViewport'), vw, vh);
+      if (this.uViewportLoc) {
+        gl.uniform2f(this.uViewportLoc, vw, vh);
+      }
       gl.bindVertexArray(this.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.gpuData.subarray(0, out * GPU_INSTANCE_STRIDE));
@@ -290,10 +317,19 @@ export class MinigameGpuFxBatcher {
     if (this.gl) {
       if (this.prog) this.gl.deleteProgram(this.prog);
       if (this.vao) this.gl.deleteVertexArray(this.vao);
+      if (this.quadBuf) this.gl.deleteBuffer(this.quadBuf);
       if (this.instanceBuf) this.gl.deleteBuffer(this.instanceBuf);
       this.gl = null;
     }
-    this.canvas?.remove();
-    this.canvas = null;
+    this.prog = null;
+    this.uViewportLoc = null;
+    this.vao = null;
+    this.quadBuf = null;
+    this.instanceBuf = null;
+    if (this.canvas) {
+      this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
+      this.canvas.remove();
+      this.canvas = null;
+    }
   }
 }

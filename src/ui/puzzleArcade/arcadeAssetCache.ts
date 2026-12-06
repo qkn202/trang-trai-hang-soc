@@ -4,7 +4,6 @@ import { SpriteRegistry } from '../../engine/spriteLoader';
 import {
   CREATURE_ONET_SPECIES,
   JigsawArtAssetProvider,
-  TILE_MATCH_SYMBOLS,
 } from '../../sim/puzzleArcadeEngine';
 import { PORTRAIT_SPRITE_CROPS } from '../puzzleRenderers/sharedCanvasHelpers';
 
@@ -98,7 +97,6 @@ export class ArcadeAssetCache {
 
     const spriteKeys = new Set<string>([
       ...CREATURE_ONET_SPECIES.map((s) => s.spriteKey),
-      ...TILE_MATCH_SYMBOLS.map((s) => s.spriteKey),
       ...Object.values(PORTRAIT_SPRITE_CROPS)
         .map((v) => v.spriteKey)
         .filter((k): k is string => Boolean(k)),

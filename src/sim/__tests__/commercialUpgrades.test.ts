@@ -21,12 +21,12 @@ import {
   sanitizeLanguageQuizState,
 } from '../languageQuizEngine';
 import { Match3BoardEngine } from '../match3Engine';
+import { RunicBlockPuzzleEngine } from '../blocksEngine';
+import { CaroGameEngine } from '../caroEngine';
+import { WizardChessEngine } from '../chessEngine';
 import {
-  CaroGameEngine,
   CreatureOnetEngine,
-  RunicBlockPuzzleEngine,
   SudokuPuzzleEngine,
-  WizardChessEngine,
 } from '../puzzleArcadeEngine';
 import {
   MAX_PHOENIX_TALISMANS,

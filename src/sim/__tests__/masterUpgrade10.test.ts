@@ -17,12 +17,10 @@ import { ZONES } from '../../data/zones';
 import { MagicalAudio } from '../../engine/audio';
 import { SPRITE_KEYS } from '../../engine/spriteLoader';
 import { QuizLanguageId } from '../../types/game';
-import {
-  CaroGameEngine,
-  RunicBlockPuzzleEngine,
-  SudokuPuzzleEngine,
-  WizardChessEngine,
-} from '../puzzleArcadeEngine';
+import { RunicBlockPuzzleEngine } from '../blocksEngine';
+import { CaroGameEngine } from '../caroEngine';
+import { WizardChessEngine } from '../chessEngine';
+import { SudokuPuzzleEngine } from '../puzzleArcadeEngine';
 import { ParkSimulation } from '../simulation';
 
 const storageMap = new Map<string, string>();

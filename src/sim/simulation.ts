@@ -3387,6 +3387,7 @@ export class ParkSimulation {
       labelOverrideVi?: string;
       nowMs?: number;
       silentToast?: boolean;
+      isEarlyBird?: boolean;
     }
   ): FarmScoreActionOutcome {
     return recordFarmScoreAction(this, kind, opts);

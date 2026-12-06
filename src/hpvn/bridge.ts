@@ -587,10 +587,11 @@ export function extractFarmDerbySyncPayload(rawJson: string): FarmDerbySyncPaylo
 }
 
 let inFlightPayload: string | null = null;
+let pendingFlushCount = 0;
 
 const SLOW_RETRY_POLL_MS = 60_000;
 
-function flush(): Promise<void> {
+function flush(urgent = false): Promise<void> {
   clearTimeout(timer); timer = 0;
   clearTimeout(retryTimer); retryTimer = 0;
   if (stopped || latest === null || latest === sent || latest === inFlightPayload) return flight;
@@ -601,20 +602,27 @@ function flush(): Promise<void> {
   const farmProgress = extractFarmProgressSyncPayload(save);
   // [P1-A3] Capture proofsBatch INSIDE the serialized flight task (not before chaining!) so concurrent flush() never submits duplicate nonces
   let proofsBatch: ProofOfPlayEnvelope[] = [];
-  flight = flight
-    .then(() => {
-      if (stopped) return null;
-      proofsBatch = pendingProofOfPlays.slice(0, MAX_POPS_PER_SAVE);
-      const payload = {
-        op: 'save',
-        save,
-        cup: 2,
-        ...(proofsBatch.length > 0 ? { proofOfPlays: proofsBatch } : {}),
-        ...(farmProgress ? { farmProgress } : {}),
-        ...(farmDerby ? { farmDerby } : {}),
-      };
-      return request<{ inbox?: unknown[]; cup?: unknown }>('farm', payload);
-    })
+  const dispatchSave = (): Promise<{ inbox?: unknown[]; cup?: unknown } | null> => {
+    if (stopped) return Promise.resolve(null);
+    proofsBatch = pendingProofOfPlays.slice(0, MAX_POPS_PER_SAVE);
+    const payload = {
+      op: 'save',
+      save,
+      cup: 2,
+      ...(proofsBatch.length > 0 ? { proofOfPlays: proofsBatch } : {}),
+      ...(farmProgress ? { farmProgress } : {}),
+      ...(farmDerby ? { farmDerby } : {}),
+    };
+    return request<{ inbox?: unknown[]; cup?: unknown }>('farm', payload);
+  };
+  // Increment synchronously on EVERY enqueue so a same-tick flush(true) after flush(false)
+  // never races with the queued microtask or duplicates proofOfPlays nonces.
+  pendingFlushCount += 1;
+  const canDispatchSync = urgent && pendingFlushCount === 1;
+  const runPromise = canDispatchSync
+    ? dispatchSave()
+    : flight.then(() => dispatchSave());
+  flight = runPromise
     .then((result) => {
       if (inFlightPayload === save) inFlightPayload = null;
       if (!result || stopped) return;
@@ -664,6 +672,9 @@ function flush(): Promise<void> {
           }, delayMs);
         }
       }
+    })
+    .finally(() => {
+      pendingFlushCount = Math.max(0, pendingFlushCount - 1);
     });
   return flight;
 }

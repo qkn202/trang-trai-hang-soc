@@ -1,4 +1,5 @@
 import '../styles/seedQuizModal.css';
+import '../styles/puzzleArcadeBonus.css';
 import {
   FARM_CROPS,
   formatDurationCompactVi,

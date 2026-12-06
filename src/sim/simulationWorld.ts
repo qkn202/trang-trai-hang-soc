@@ -782,6 +782,7 @@ export function worldPlaceItem(sim: ParkSimulation, item: CatalogItem, gx: numbe
       sim.state.tileOverrides[key] = {
         ...sim.state.tileOverrides[key],
         path: item.pathType,
+        paidSickle: sim.state.sandboxMode ? 0 : Math.max(0, Math.round(item.cost)),
       };
       cell.path = item.pathType;
       worldRecomputeAllCoastersAndBiomes(sim, );
@@ -1339,10 +1340,24 @@ export function worldRemoveAtTile(sim: ParkSimulation, gx: number, gy: number): 
 
     if (cell.path !== 'none') {
       cell.path = 'none';
-      if (sim.state.tileOverrides[key]) {
-        sim.state.tileOverrides[key].path = 'none';
+      const prevOv = sim.state.tileOverrides[key];
+      const paidPath = prevOv?.paidSickle;
+      if (prevOv) {
+        prevOv.path = 'none';
+        delete prevOv.paidSickle;
       }
-      if (!sim.state.sandboxMode) sim.state.galleons += 3;
+      if (!sim.state.sandboxMode) {
+        const pathRefund =
+          typeof paidPath === 'number' && Number.isFinite(paidPath)
+            ? paidPath > 0
+              ? Math.max(3, Math.round(paidPath * 0.65))
+              : 0
+            : 3;
+        if (pathRefund > 0) {
+          sim.state.galleons += pathRefund;
+          sim.pendingDemolishRefundSickles += pathRefund;
+        }
+      }
       worldRecomputeAllCoastersAndBiomes(sim, );
       sim.audio.playPlace();
       sim.noteBuildMutation();

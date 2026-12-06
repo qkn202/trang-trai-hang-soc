@@ -644,6 +644,7 @@ export function villagersAdvanceTutorialStep(sim: ParkSimulation, expectedStepId
               emptyPasture.pastureAnimalId = 'burrow_hen';
               emptyPasture.pastureStockedAt = now - 30_000;
               emptyPasture.pastureReadyAt = now - 1000;
+              emptyPasture.pasturePaidSickle = 0;
             }
           }
         }
@@ -742,6 +743,7 @@ export function villagersRestartTutorial(sim: ParkSimulation): void {
           emptyPasture.pastureAnimalId = 'burrow_hen';
           emptyPasture.pastureStockedAt = now - 30_000;
           emptyPasture.pastureReadyAt = now - 1000;
+          emptyPasture.pasturePaidSickle = 0;
         }
       }
     }

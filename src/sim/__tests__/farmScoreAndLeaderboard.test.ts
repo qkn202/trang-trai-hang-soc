@@ -16,12 +16,15 @@ import {
 } from '../../hpvn/houseCup';
 import type { HouseName } from '../../types/game';
 import {
+  computeCargoDepartFarmXp,
   computeCropHarvestFarmXp,
   computeDerbyTaskFarmXp,
   computeFishingCatchFarmXp,
   computeGrowGardenTrophyFarmXp,
   computeMineOreFarmXp,
+  computeOwlOrderFarmXp,
   computeShippingBinFarmXp,
+  FARM_DAILY_COMMERCE_XP_CAP,
   FARM_MILESTONE_BANDS,
   getFarmMilestoneXpRequired,
   GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP,
@@ -62,6 +65,7 @@ import {
 } from '../minigameLeaderboard';
 import { ParkSimulation } from '../simulation';
 import { migrateLoadedState } from '../simulationData';
+import { questsCheckAndDepartCargoTrain } from '../simulationQuests';
 
 const storageMap = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -124,23 +128,32 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     expect(eligAfter.bestPlays).toBe(5);
   });
 
-  it('matches 4-band XP curve with Cách A difficulty bands (20/25/30/35 pts/milestone) and awards XP automatically from real farm actions', () => {
+  it('enforces Hướng 1 (Derby + Value-Chain Commerce with 400 XP/day cap): blocks raw crop/water/feed spam while rewarding Derby, Owl streak & Early Boat', () => {
     expect(FARM_MILESTONE_BANDS).toHaveLength(4);
     expect(getFarmMilestoneXpRequired(1)).toBe(80);
     expect(getFarmMilestoneXpRequired(15)).toBe(80);
     expect(getFarmMilestoneXpRequired(16)).toBe(110);
     expect(getFarmMilestoneXpRequired(41)).toBe(145);
     expect(getFarmMilestoneXpRequired(81)).toBe(185);
-    expect(computeCropHarvestFarmXp(45, false)).toBe(5);
-    expect(computeCropHarvestFarmXp(180, false)).toBe(7);
-    expect(computeCropHarvestFarmXp(600, false)).toBe(10);
-    expect(computeCropHarvestFarmXp(3600, true)).toBe(16);
-    expect(computeDerbyTaskFarmXp(300)).toBe(105);
+    // Raw crop harvest gives 0 competitive Farm Score XP (blocks 45s wheat spam)
+    expect(computeCropHarvestFarmXp(45, false)).toBe(0);
+    expect(computeCropHarvestFarmXp(180, false)).toBe(0);
+    expect(computeCropHarvestFarmXp(3600, true)).toBe(0);
+    // Pillar 1 (Derby) = 75% of Derby points (90..260), Pillar 2 bonuses (Early Boat & Owl Streak)
+    expect(computeDerbyTaskFarmXp(300)).toBe(225);
+    expect(computeDerbyTaskFarmXp(100)).toBe(90);
+    expect(computeDerbyTaskFarmXp(400)).toBe(260);
+    expect(computeCargoDepartFarmXp(false)).toBe(45);
+    expect(computeCargoDepartFarmXp(true)).toBe(70);
+    expect(computeOwlOrderFarmXp(false, false)).toBe(28);
+    expect(computeOwlOrderFarmXp(true, false)).toBe(40);
+    expect(computeOwlOrderFarmXp(false, true)).toBe(40);
+    expect(computeOwlOrderFarmXp(true, true)).toBe(52);
 
     const sim = createFarmSim();
     const now = Date.now();
 
-    // 1. Water & harvest a crop plot -> automatic farm XP without needing Derby
+    // 1. Water & harvest a regular crop plot -> 0 Farm Score XP (anti-spam Hướng 1!)
     const plot = sim.state.buildings.find((b) => getCatalogItem(b.itemId)?.isFarmlandPlot)!;
     plot.constructEndsAt = 0;
     plot.cropId = 'ottery_wheat';
@@ -148,42 +161,117 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     plot.cropReadyAt = now + 25_000;
     plot.cropWateredBoost = false;
     expect(sim.waterCropPlot(plot.uid).ok).toBe(true);
-    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(3);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(0);
 
     plot.cropReadyAt = now - 1000;
     expect(sim.harvestCropPlot(plot.uid).ok).toBe(true);
-    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(10); // 3 (water) + 7 (ottery_wheat 120s)
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp).toBe(0);
 
-    // 2. Fulfill Owl Order -> +26 XP (or +36 for Feast Marquee)
+    // 2. Fulfill Owl Order -> Pillar 2 Commerce XP (+28 normal / +40 Feast / +12 streak)
     const barn = sim.ensureFarmBarn();
     const order = barn.owlOrders[0];
     for (const req of order.requirements) {
       sim.addFarmItemToBarn(req.itemId, req.qty + 2);
     }
-    const beforeOwlXp = sim.getFarmScoreSummary().totalSeasonXp;
+    const beforeOwlXp = sim.getFarmScoreSummary(now).totalSeasonXp;
     expect(sim.fulfillFarmOwlOrder(order.id).ok).toBe(true);
-    const afterOwlXp = sim.getFarmScoreSummary().totalSeasonXp;
-    expect(afterOwlXp - beforeOwlXp).toBeGreaterThanOrEqual(26);
+    const afterOwl = sim.getFarmScoreSummary(now);
+    expect(afterOwl.totalSeasonXp - beforeOwlXp).toBeGreaterThanOrEqual(28);
+    expect(afterOwl.weeklyCommerceXp).toBe(afterOwl.totalSeasonXp);
+    expect(afterOwl.dailyCommerceXp).toBe(afterOwl.totalSeasonXp);
 
-    // 3. Sell to Gate Visitor -> +12 XP
+    // 3. Sell to Gate Visitor -> +12 Commerce XP
     const visitors = sim.getFarmVisitors(now);
     sim.addFarmItemToBarn(visitors[0].itemId, visitors[0].qty + 2);
-    const beforeVisXp = sim.getFarmScoreSummary().totalSeasonXp;
+    const beforeVisXp = sim.getFarmScoreSummary(now).totalSeasonXp;
     expect(sim.acceptFarmVisitorOffer(visitors[0].id, now).ok).toBe(true);
-    expect(sim.getFarmScoreSummary().totalSeasonXp - beforeVisXp).toBe(12);
+    expect(sim.getFarmScoreSummary(now).totalSeasonXp - beforeVisXp).toBe(12);
 
-    // 4. Complete a Derby task -> huge synergy XP boost into Farm Milestones (rolls over >= 1 milestone!)
+    // 4. Complete a Derby task -> Pillar 1 synergy XP (bypasses daily commerce cap & rolls over milestones!)
     const derby = sim.ensureWeeklyDerby(now);
     const hybrid = derby.boardTasks[6];
     expect(sim.acceptWeeklyDerbyTask(hybrid.id, now).ok).toBe(true);
     for (const o of derby.activeTask!.objectives) o.progress = o.target;
-    const beforeDerbyMilestones = sim.getFarmScoreSummary(now).clearedMilestones;
+    const beforeDerby = sim.getFarmScoreSummary(now);
     expect(sim.completeWeeklyDerbyActiveTask(now).ok).toBe(true);
     const afterDerby = sim.getFarmScoreSummary(now);
-    expect(afterDerby.clearedMilestones).toBeGreaterThan(beforeDerbyMilestones);
+    expect(afterDerby.clearedMilestones).toBeGreaterThan(beforeDerby.clearedMilestones);
+    expect(afterDerby.weeklyDerbyXp).toBeGreaterThanOrEqual(90);
+    expect(afterDerby.dailyCommerceXp).toBe(beforeDerby.dailyCommerceXp); // Derby never consumes daily commerce quota
     expect(afterDerby.weeklyMilestonesCleared).toBe(afterDerby.clearedMilestones);
     expect(afterDerby.weeklyWeightedScore).toBe(afterDerby.clearedMilestones * 20);
     expect(sim.state.minigamePlays?.farm).toBe(afterDerby.clearedMilestones);
+  });
+
+  it('caps Pillar 2 daily commerce at 400 XP/day across reloads while keeping Pillar 1 Derby uncapped by day and tracking permanent Reputation', () => {
+    const day1 = Date.UTC(2026, 10, 21, 10, 0, 0); // Saturday active phase
+    const day2 = day1 + 86_400_000; // Sunday active phase
+    vi.useFakeTimers();
+    vi.setSystemTime(day1);
+    try {
+      const sim = createFarmSim();
+
+      // Spam 15 Owl Orders on Day 1 -> capped cleanly at FARM_DAILY_COMMERCE_XP_CAP (400 XP)
+      for (let i = 0; i < 15; i++) {
+        sim.recordFarmScoreAction('owl_order', {
+          pointsOverride: 40,
+          nowMs: day1 + i * 1000,
+          silentToast: true,
+        });
+      }
+      const day1AfterCommerce = sim.getFarmScoreSummary(day1);
+      expect(day1AfterCommerce.dailyCommerceXp).toBe(FARM_DAILY_COMMERCE_XP_CAP);
+      expect(day1AfterCommerce.weeklyCommerceXp).toBe(FARM_DAILY_COMMERCE_XP_CAP);
+      expect(day1AfterCommerce.totalSeasonXp).toBe(FARM_DAILY_COMMERCE_XP_CAP);
+
+      // Reloading from saved JSON on the SAME Vietnam day preserves dailyCommerceXp (cannot bypass cap by refreshing!)
+      const reloaded = migrateLoadedState(JSON.parse(JSON.stringify(sim.state)));
+      sim.state = reloaded;
+      const blockedCommerce = sim.recordFarmScoreAction('owl_order', {
+        pointsOverride: 40,
+        nowMs: day1 + 60_000,
+        silentToast: true,
+      });
+      expect(blockedCommerce.recorded).toBe(false);
+      expect(blockedCommerce.xpAdded).toBe(0);
+
+      // Permanent reputation counters (earlyBoatDepartures, totalNeighborHelps) STILL record even when daily commerce cap is full
+      sim.recordFarmScoreAction('cargo_depart', {
+        pointsOverride: 70,
+        isEarlyBird: true,
+        nowMs: day1 + 65_000,
+        silentToast: true,
+      });
+      sim.recordFarmScoreAction('neighbor_help', { nowMs: day1 + 70_000, silentToast: true });
+      expect(sim.getFarmScoreSummary(day1).earlyBoatDepartures).toBe(1);
+      expect(sim.getFarmScoreSummary(day1).totalNeighborHelps).toBe(1);
+
+      // Pillar 1 (Derby) STILL awards full XP on the SAME day even after daily commerce hits 400/400!
+      const derbyOut = sim.recordFarmScoreAction('derby_task', {
+        pointsOverride: 225,
+        nowMs: day1 + 75_000,
+        silentToast: true,
+      });
+      expect(derbyOut.recorded).toBe(true);
+      expect(derbyOut.xpAdded).toBe(225);
+      expect(sim.getFarmScoreSummary(day1).weeklyDerbyXp).toBe(225);
+      expect(sim.getFarmScoreSummary(day1).dailyCommerceXp).toBe(FARM_DAILY_COMMERCE_XP_CAP);
+
+      // Next Vietnam day resets dailyCommerceXp to 0 and allows Early Bird Boat (+70 XP) again
+      vi.setSystemTime(day2);
+      const day2Boat = sim.recordFarmScoreAction('cargo_depart', {
+        pointsOverride: computeCargoDepartFarmXp(true),
+        isEarlyBird: true,
+        nowMs: day2,
+        silentToast: true,
+      });
+      expect(day2Boat.recorded).toBe(true);
+      expect(day2Boat.xpAdded).toBe(70);
+      expect(sim.getFarmScoreSummary(day2).dailyCommerceXp).toBe(70);
+      expect(sim.getFarmScoreSummary(day2).earlyBoatDepartures).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('scores weekly rankings, House Cup contribution (+100/+80/+65 at >=5 milestones), overall Top 3, and resets cleanly on new week', () => {
@@ -401,7 +489,7 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     sim.state.unlockedZones.push('ho_sen_ngoc', 'vinh_bien_cornish');
     const now = Date.now();
 
-    // 1. Grow a Garden Trophy Harvest awards both harvest_crop AND grow_garden_trophy XP
+    // 1. Grow a Garden Trophy Harvest awards grow_garden_trophy XP (raw harvest_crop is 0 XP under Hướng 1 anti-spam)
     const plot = sim.state.buildings.find((b) => getCatalogItem(b.itemId)?.isFarmlandPlot)!;
     plot.constructEndsAt = 0;
     plot.cropId = 'garden_pumpkin';
@@ -526,5 +614,95 @@ describe('Unified Farm Scoring System (Mốc Vụ Mùa — Môn #7 like the 6 Mi
     expect(capGoddessSim.getFarmScoreSummary(now).totalSeasonXp).toBe(
       GODDESS_SEED_MAKER_DAILY_FARM_XP_CAP
     );
+  });
+
+  it('guards 4-milestone Band-1 Derby jump (79 + 260 XP), Friday break-hour zero-leak, legacy save migration, Owl streak (+12 XP), and early Cargo Train (+70 XP)', () => {
+    // 1) 79 + 260 = 339 XP at Band 1 (80 XP/milestone) must roll over all 4 milestones cleanly with 19 XP remainder (zero silent clamp loss)
+    const jumpSim = createFarmSim();
+    const activeMs = Date.UTC(2026, 10, 21, 10, 0, 0);
+    jumpSim.recordFarmScoreAction('owl_order', { pointsOverride: 79, nowMs: activeMs, silentToast: true });
+    expect(jumpSim.getFarmScoreSummary(activeMs).milestoneXp).toBe(79);
+    const bigDerby = jumpSim.recordFarmScoreAction('derby_task', {
+      pointsOverride: 260,
+      nowMs: activeMs + 1000,
+      silentToast: true,
+    });
+    expect(bigDerby.milestonesClearedDelta).toBe(4);
+    expect(bigDerby.newClearedMilestones).toBe(4);
+    const afterJump = jumpSim.getFarmScoreSummary(activeMs + 2000);
+    expect(afterJump.milestoneXp).toBe(19);
+    expect(afterJump.totalSeasonXp).toBe(339);
+
+    // 2) Friday 16:00-17:00 ICT break phase must NOT leak weeklySeasonXp / weeklyActions / weeklyDerbyXp / weeklyCommerceXp into next week
+    storageMap.clear();
+    const breakSim = createFarmSim();
+    const fri1605Vn = Date.UTC(2026, 10, 27, 9, 5, 0); // 16:05 ICT Fri 27/11/2026
+    expect(getHouseCupWeeklyCycle(fri1605Vn).phase).toBe('break');
+    const breakDerby = breakSim.recordFarmScoreAction('derby_task', {
+      pointsOverride: 180,
+      nowMs: fri1605Vn,
+      silentToast: true,
+    });
+    const breakOwl = breakSim.recordFarmScoreAction('owl_order', {
+      pointsOverride: 40,
+      nowMs: fri1605Vn + 1000,
+      silentToast: true,
+    });
+    expect(breakDerby.recorded).toBe(true);
+    expect(breakOwl.recorded).toBe(true);
+    const breakSummary = breakSim.getFarmScoreSummary(fri1605Vn + 2000);
+    expect(breakSummary.totalSeasonXp).toBe(220); // all-time progress still advances
+    expect(breakSummary.weeklySeasonXp).toBe(0);
+    expect(breakSummary.weeklyActions).toBe(0);
+    expect(breakSummary.weeklyDerbyXp).toBe(0);
+    expect(breakSummary.weeklyCommerceXp).toBe(0);
+    expect(breakSummary.weeklyMilestonesCleared).toBe(0);
+    expect(breakSummary.weeklyWeightedScore).toBe(0);
+
+    // 3) Legacy save omitting all 6 Hướng-1 optional fields migrates cleanly to safe zero defaults
+    const legacyRaw = JSON.parse(JSON.stringify(jumpSim.state));
+    delete legacyRaw.farmScore.dailyCommerceDayKey;
+    delete legacyRaw.farmScore.dailyCommerceXp;
+    delete legacyRaw.farmScore.weeklyDerbyXp;
+    delete legacyRaw.farmScore.weeklyCommerceXp;
+    delete legacyRaw.farmScore.earlyBoatDepartures;
+    delete legacyRaw.farmScore.totalNeighborHelps;
+    const migratedLegacy = migrateLoadedState(legacyRaw);
+    expect(migratedLegacy.farmScore?.dailyCommerceXp).toBe(0);
+    expect(migratedLegacy.farmScore?.weeklyDerbyXp).toBe(0);
+    expect(migratedLegacy.farmScore?.weeklyCommerceXp).toBe(0);
+    expect(migratedLegacy.farmScore?.earlyBoatDepartures).toBe(0);
+    expect(migratedLegacy.farmScore?.totalNeighborHelps).toBe(0);
+
+    // 4) End-to-end Owl Order delivery streak (3rd order awards +12 XP streak bonus)
+    storageMap.clear();
+    const owlSim = createFarmSim();
+    const barn = owlSim.ensureFarmBarn();
+    barn.deliveryStreak = 2; // next fulfilled order is #3 -> hitDeliveryStreak = true
+    const order = barn.owlOrders[0];
+    order.isFeastMarquee = false;
+    order.trashedUntilAt = undefined;
+    for (const req of order.requirements) {
+      owlSim.addFarmItemToBarn(req.itemId, req.qty + 2);
+    }
+    const xpBeforeOwl = owlSim.getFarmScoreSummary().totalSeasonXp;
+    expect(owlSim.fulfillFarmOwlOrder(order.id).ok).toBe(true);
+    const owlDelta = owlSim.getFarmScoreSummary().totalSeasonXp - xpBeforeOwl;
+    expect(owlDelta).toBe(computeOwlOrderFarmXp(false, true)); // 28 + 12 = 40 XP
+
+    // 5) End-to-end Early-Bird Cargo Train departure awards 70 XP and increments earlyBoatDepartures
+    storageMap.clear();
+    const cargoSim = createFarmSim();
+    const cargoNow = Date.now();
+    cargoSim.state.supply.boatArrivedAt = cargoNow - 60_000; // within early-bird window
+    for (const crate of cargoSim.state.supply.cargoCrates) {
+      crate.fulfilled = true;
+    }
+    const xpBeforeCargo = cargoSim.getFarmScoreSummary(cargoNow).totalSeasonXp;
+    const dep = questsCheckAndDepartCargoTrain(cargoSim);
+    expect(dep.departed).toBe(true);
+    const afterCargo = cargoSim.getFarmScoreSummary();
+    expect(afterCargo.totalSeasonXp - xpBeforeCargo).toBe(computeCargoDepartFarmXp(true)); // 45 + 25 = 70 XP
+    expect(afterCargo.earlyBoatDepartures).toBe(1);
   });
 });

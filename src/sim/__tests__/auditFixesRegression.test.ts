@@ -227,13 +227,13 @@ describe('Full-Game Audit Regression Fixes (P0 / P1 / P2)', () => {
       rewardXp: 12,
     };
 
-    // 1st stock & feed -> normal reward granted
+    // 1st stock & feed -> normal XP + Multitask granted; Farm Score stays 0 under Hướng 1 anti-spam
     expect(sim.stockAnimalOnPasture(pasture.uid, 'burrow_hen').ok).toBe(true);
     const xpBefore1 = sim.state.xp;
     const farmXpBefore1 = sim.state.farmScore?.totalSeasonXp ?? 0;
     expect(sim.feedAnimalPasture(pasture.uid).ok).toBe(true);
     expect(sim.state.xp).toBe(xpBefore1 + 5);
-    expect(sim.state.farmScore?.totalSeasonXp).toBe(farmXpBefore1 + 5);
+    expect(sim.state.farmScore?.totalSeasonXp ?? 0).toBe(farmXpBefore1);
     expect(board.slots[0].progress).toBe(1);
 
     // Clear, re-stock, and immediately feed again -> timer boost works, but 0 Farm Score XP / 0 XP / 0 Multitask
@@ -245,7 +245,7 @@ describe('Full-Game Audit Regression Fixes (P0 / P1 / P2)', () => {
     expect(sim.feedAnimalPasture(pasture.uid).ok).toBe(true);
     expect(pasture.pastureReadyAt!).toBeLessThan(readyBeforeBoost);
     expect(sim.state.xp).toBe(xpBefore2);
-    expect(sim.state.farmScore?.totalSeasonXp).toBe(farmXpBefore2);
+    expect(sim.state.farmScore?.totalSeasonXp ?? 0).toBe(farmXpBefore2);
     expect(board.slots[0].progress).toBe(1);
   });
 
@@ -408,10 +408,13 @@ describe('Full-Game Audit Regression Fixes (P0 / P1 / P2)', () => {
     sim.exchangeInFlight = false;
     expect(sim.buyCropSeedWithGold('ottery_wheat', 1).ok).toBe(true);
 
-    // sandboxTainted blocks Farm Score & Derby even when sandboxMode is turned off
+    // sandboxTainted blocks competitive Farm Score (both Derby & Commerce + reputation counters) & Derby even when sandboxMode is turned off
     sim.state.sandboxTainted = true;
     sim.state.sandboxMode = false;
-    expect(sim.recordFarmScoreAction('harvest_crop').recorded).toBe(false);
+    expect(sim.recordFarmScoreAction('owl_order').recorded).toBe(false);
+    expect(sim.recordFarmScoreAction('derby_task', { pointsOverride: 180 }).recorded).toBe(false);
+    expect(sim.recordFarmScoreAction('neighbor_help').recorded).toBe(false);
+    expect(sim.state.farmScore?.totalNeighborHelps ?? 0).toBe(0);
     expect(sim.completeWeeklyDerbyActiveTask().ok).toBe(false);
 
     // House Cup week key falls back to local weekly cycle once nowMs >= view.endsAt

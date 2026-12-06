@@ -3,7 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173/game/trang-trai-hang-soc/';
+const IS_DIST_MODE = process.env.E2E_DIST === '1';
+const DIST_PORT = Number(process.env.E2E_DIST_PORT || 4179);
+const SERVER_PORT = IS_DIST_MODE ? DIST_PORT : 5173;
+const BASE_URL =
+  process.env.E2E_BASE_URL ||
+  `http://127.0.0.1:${SERVER_PORT}/game/trang-trai-hang-soc/`;
 
 function detectChromiumExecutable(): { channel?: string; executablePath?: string } {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
@@ -98,9 +103,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'npm run dev:sandbox -- --port 5173 --strictPort',
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    command: IS_DIST_MODE
+      ? `npm run preview -- --host 127.0.0.1 --port ${DIST_PORT} --strictPort`
+      : 'npm run dev:sandbox -- --host 127.0.0.1 --port 5173 --strictPort',
+    port: SERVER_PORT,
+    reuseExistingServer: !process.env.CI && !IS_DIST_MODE,
     timeout: 30_000,
   },
   projects: [

@@ -892,8 +892,8 @@ export function farmStockAnimalOnPasture(sim: ParkSimulation,
       };
     }
 
-    if (!sim.state.sandboxMode) {
-      sim.state.galleons = isMollyTutorialHenSubsidy ? 0 : sim.state.galleons - animal.cost;
+    if (!sim.state.sandboxMode && !isMollyTutorialHenSubsidy) {
+      sim.state.galleons -= animal.cost;
     }
 
     const now = Date.now();
@@ -902,6 +902,7 @@ export function farmStockAnimalOnPasture(sim: ParkSimulation,
     b.pastureAnimalId = animalId;
     b.pastureStockedAt = now;
     b.pastureReadyAt = now + cycleMs;
+    b.pasturePaidSickle = sim.state.sandboxMode || isMollyTutorialHenSubsidy ? 0 : animal.cost;
     b.pastureFedBoost = false;
     b.readyBubbles = 0;
     b.storedSickle = 0;
@@ -1185,10 +1186,15 @@ export function farmClearAnimalFromPasture(sim: ParkSimulation, uid: string): { 
       return { ok: false, msg: 'Đồng cỏ đang trống sẵn rồi!' };
     }
     const animal = PASTURE_ANIMALS[b.pastureAnimalId];
-    const refund = Math.round((animal?.cost ?? 0) * 0.5);
+    const paidBasis =
+      typeof b.pasturePaidSickle === 'number' && Number.isFinite(b.pasturePaidSickle)
+        ? Math.max(0, b.pasturePaidSickle)
+        : (animal?.cost ?? 0);
+    const refund = Math.round(paidBasis * 0.5);
     b.pastureAnimalId = null;
     b.pastureStockedAt = undefined;
     b.pastureReadyAt = undefined;
+    b.pasturePaidSickle = undefined;
     b.pastureFedBoost = false;
     b.pastureGourmetBoost = false;
     b.readyBubbles = 0;
@@ -1196,6 +1202,7 @@ export function farmClearAnimalFromPasture(sim: ParkSimulation, uid: string): { 
     b.storedXp = 0;
     if (!sim.state.sandboxMode && refund > 0) {
       sim.state.galleons += refund;
+      sim.pendingDemolishRefundSickles += refund;
     }
     sim.audio.playClick();
     if (!sim.batchOperationActive) {
