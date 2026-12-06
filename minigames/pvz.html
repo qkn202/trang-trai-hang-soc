@@ -7492,6 +7492,7 @@
           combo: wavesCleared,
           isBoss: Boolean(state.stageHadBoss),
           runId: `pvz_${currentStageNum}_${Date.now()}`,
+          elapsedMs: Math.max(0, Math.round((state.time || 0) * 1000)),
         });
       } else {
         postToParent({
@@ -10449,8 +10450,16 @@
         return;
       }
 
-      if (msg.type === 'molly-boost' && msg.boostKind === 'sun_surge') {
-        applyMollySunSurge();
+      if (msg.type === 'molly-boost') {
+        if (msg.boostKind === 'sun_surge') {
+          applyMollySunSurge();
+        } else {
+          postToParent({
+            type: 'boost-applied',
+            ok: false,
+            msgVi: 'Vật phẩm hỗ trợ không phù hợp với Vườn Thủ Hang Sóc!',
+          });
+        }
       }
     }
 

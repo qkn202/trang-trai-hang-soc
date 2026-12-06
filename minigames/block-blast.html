@@ -2671,6 +2671,7 @@
       state.hoverCell = null;
       state.drag = null;
       state.status = 'playing';
+      state.startedAtMs = Date.now();
       state.curtainProgress = 0;
       state.hitStopTimer = 0;
       state.shakeTime = 0;
@@ -3234,11 +3235,9 @@
           safeSet(STORAGE_KEYS.unlockedStage, state.unlockedStage);
         }
         postToParent('victory', {
-          stage: state.stage,
-          score: state.score,
-          combo: Math.max(1, state.maxCombo),
-          isBoss: state.stage % 5 === 0,
-          runId: `bb_${state.stage}_${Date.now()}`,
+          stage: state.stage, score: state.score, combo: Math.max(1, state.maxCombo),
+          isBoss: state.stage % 5 === 0, runId: `bb_${state.stage}_${Date.now()}`,
+          elapsedMs: Math.max(0, Date.now() - (state.startedAtMs || Date.now())),
         });
         if (unlockedAdvanced) {
           emitScoreSync();
