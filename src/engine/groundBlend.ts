@@ -202,6 +202,21 @@ const GROUND_BLEND_KEYS = new Set([
   'house_pumpkin_harvest',
   'house_clockwork_workshop',
   'house_crystal_observatory',
+  // V11 Hogwarts & Coastal Landmark Buildings (14 sprites)
+  'hp_ollivanders_wand_shop',
+  'hp_weasleys_wizard_wheezes',
+  'hp_hogwarts_express_station',
+  'hp_gringotts_vault_hall',
+  'hp_potions_apothecary_tower',
+  'hp_quidditch_pitch_pavilion',
+  'hp_astronomy_observatory_tower',
+  'hp_hogwarts_grand_castle',
+  'hp_cornish_lighthouse',
+  'hp_seaside_harbor_pier',
+  'hp_lotus_koi_pavilion',
+  'hp_mineral_mine_entrance',
+  'hp_shipping_bin_stall',
+  'hp_beach_tiki_smoothie_bar',
 ]);
 
 /**
@@ -237,7 +252,10 @@ export function shouldGroundBlend(key: string): boolean {
     GROUND_BLEND_KEYS.has(key) ||
     key.startsWith('yule_') ||
     key.startsWith('house_') ||
-    key.startsWith('crop_plot_')
+    key.startsWith('crop_plot_') ||
+    key.startsWith('hp_') ||
+    key.startsWith('fence_') ||
+    key.startsWith('env_tree_')
   );
 }
 

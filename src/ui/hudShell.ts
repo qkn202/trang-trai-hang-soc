@@ -870,10 +870,12 @@ export function shellBindEvents(hud: GameHUD): void {
     };
     hud.root.querySelector('#btnCornerPlayPuzzle')?.addEventListener('click', handleOpenLastGame);
     hud.root.querySelector('#chipHudSickle')?.addEventListener('click', handleOpenFinance);
-    hud.root.querySelector('#xpBarShell')?.addEventListener('click', () => {
+    hud.root.querySelector('#xpBarShell')?.addEventListener('click', (e) => {
+      e.stopPropagation();
       hud.closeHudPopovers();
       hud.renderRoadmapDialog();
-      (hud.root.querySelector('#roadmapDialog') as HTMLDialogElement)?.showModal();
+      const roadmapDlg = hud.root.querySelector('#roadmapDialog') as HTMLDialogElement | null;
+      if (roadmapDlg && !roadmapDlg.open) roadmapDlg.showModal();
     });
     hud.root.querySelector('#btnOpenMenuSeedQuiz')?.addEventListener('click', () => {
       hud.closeHudPopovers();
@@ -945,8 +947,11 @@ export function shellBindEvents(hud: GameHUD): void {
     hud.root.querySelector('#btnToggleQuestTrackerHud')?.addEventListener('click', () => {
       hud.closeHudPopovers();
       const qPanel = hud.root.querySelector('#questTrackerPanel') as HTMLElement | null;
-      qPanel?.classList.toggle('hidden');
-      hud.root.querySelector('#btnToggleQuestTrackerHud')?.setAttribute('aria-pressed', String(!!qPanel && !qPanel.classList.contains('hidden')));
+      const isNowVisible = qPanel ? !qPanel.classList.toggle('hidden') : false;
+      hud.root.querySelector('#btnToggleQuestTrackerHud')?.setAttribute('aria-pressed', String(isNowVisible));
+      if (isNowVisible) {
+        hud.refreshQuestTracker();
+      }
     });
     hud.root.querySelector('#btnHudActiveBuilds')?.addEventListener('click', () => {
       hud.closeHudPopovers();

@@ -73,7 +73,21 @@
 }
 #tutorialCoachCard [data-tutorial-focus] {
   animation: none;
-  outline: none;
+}
+#tutorialCoachCard [data-tutorial-focus]:focus-visible {
+  outline: var(--ring-outline) solid var(--focus-color);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  #tutorialCoachCard .tutorial-ghost-btn {
+    inline-size: 44px;
+    min-inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+  #tutorialCoachCard .tutorial-primary-cta {
+    min-block-size: 44px;
+  }
 }
 
 /* #inspectorPanel & #seedBrushTray / #pastureBrushTray: compact 1-frame Paper sheets, zero nested boxes */
@@ -189,7 +203,7 @@ body:has(#visitorDockBar:not(.hidden)) .owl-toast-stack[popover] {
 }
 body:has(#bottomDockWrap.ts-dock-open) .owl-toast-stack[popover],
 body:has(#tutorialCoachCard:not(.docked-top):popover-open) .owl-toast-stack[popover] {
-  inset: calc(max(10px, env(safe-area-inset-top)) + 64px) auto auto 50%;
+  inset: calc(max(10px, var(--host-inset-top, 0px)) + 64px) auto auto 50%;
 }
 
 /* Match-3 Rainbow Blast meter (upstream 0640abb): 40px touch floor, 11/700 token scale & portrait Floo clearance */
@@ -1191,27 +1205,27 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
    HUD Arrival Pop, Progressive Disclosure & Glance Chips
    ============================================================ */
 /* 1. Native <dialog> Top-Layer Entry/Exit (animate-to-from-top-layer) */
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) {
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 180ms, 220ms, 220ms, 220ms;
   transition-timing-function: ease-out, cubic-bezier(0.22, 1.12, 0.36, 1), ease-out, ease-out;
   transition-behavior: allow-discrete;
 }
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { opacity: 1; }
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open] { opacity: 1; }
 @starting-style {
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { opacity: 0; }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open] { opacity: 0; }
 }
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)::backdrop {
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)::backdrop {
   background-color: rgba(58, 36, 23, 0);
   transition-property: background-color, display, overlay;
   transition-duration: 200ms;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0.6); }
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0.6); }
 @starting-style {
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0); }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open]::backdrop { background-color: rgba(58, 36, 23, 0); }
 }
 
 /* 2. HUD Arrival Pop Keyframe (volume-preserving elastic scale) */
@@ -1225,10 +1239,10 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
 
 /* 3. Motion Opt-In: Dialog Spring Scale, Tactile 3D Button Compress & Arrival Pop */
 @media (prefers-reduced-motion: no-preference) {
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) { transform: translateY(8px) scale(0.94); }
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { transform: translateY(0) scale(1); }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) { transform: translateY(8px) scale(0.94); }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open] { transform: translateY(0) scale(1); }
   @starting-style {
-    :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)[open] { transform: translateY(8px) scale(0.94); }
+    :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)[open] { transform: translateY(8px) scale(0.94); }
   }
   .hs-hud-arrival-pop { animation: hsHudArrivalPop 280ms cubic-bezier(0.22, 1.12, 0.36, 1); will-change: transform; }
   :is(.brass-btn, .ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn),
@@ -1245,8 +1259,8 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
   .hud-shell-root .ts-corner-right.hg-play-corner #btnCornerPlayPuzzle:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog),
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog)::backdrop { transition-duration: 0.1s; transition-timing-function: ease-out; }
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog),
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog)::backdrop { transition-duration: 0.1s; transition-timing-function: ease-out; }
   :is(.brass-btn, .ts-dock-card, .hud-icon-btn, .hg-round-btn, .hg-level-btn, .owl-green-send-btn, .hg-dock-card, #btnCornerPlayPuzzle):is(:hover, :active) { transform: none; }
 }
 
@@ -1285,7 +1299,7 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
 }
 
 /* 6. Pillar 5 — Diegetic Carved Oak & Brass 9-Slice Storybook Frame + Warm Parchment Grain */
-:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+:is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .parchment-panel.modal-inner {
   border: 13px solid transparent;
   border-image: url('/game/trang-trai-hang-soc/paintings/ui/dialog_oak_frame_9s.webp') 62 fill / 18px / 0px stretch;
   background-color: transparent;
@@ -1295,11 +1309,11 @@ body:has(#managePopoverMenu:not(.hidden)) .ts-corner-right {
   border-radius: 18px;
   box-shadow: 0 14px 34px rgba(38, 22, 10, 0.42);
 }
-html[data-high-contrast='true'] :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+html[data-high-contrast='true'] :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .parchment-panel.modal-inner {
   border-image: none; background-image: none; background-color: var(--hs-paper); border: var(--ring-outline) solid var(--hs-brass);
 }
 @media (forced-colors: active) {
-  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog) > .parchment-panel.modal-inner {
+  :is(#questDialog, #roadmapDialog, #financeDialog, #albumDialog, #settingsDialog, #offlineDialog, #confirmDialog, #workshopDialog, #suitcaseDialog, #neighborDialog, #harvestFeastDialog, #houseCupIntroDialog, #dailyProphetDialog, #hogwartsExpressDialog, #dobbyHelperDialog, #riverFishingDialog) > .parchment-panel.modal-inner {
     border-image: none; background-image: none; background: Canvas; color: CanvasText; border: 2px solid CanvasText;
   }
 }

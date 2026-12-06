@@ -1619,10 +1619,10 @@
   max-height: 100%;
   border-radius: 0;
   padding:
-    max(6px, env(safe-area-inset-top, 0px))
-    max(7px, env(safe-area-inset-right, 0px))
-    max(6px, env(safe-area-inset-bottom, 0px))
-    max(7px, env(safe-area-inset-left, 0px));
+    max(6px, var(--host-inset-top, 0px))
+    max(7px, var(--host-inset-right, 0px))
+    max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+    max(7px, var(--host-inset-left, 0px));
 }
 
 #seedQuizDialog[data-mg-layout='portrait'] .sq-options-layout {

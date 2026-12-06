@@ -1362,6 +1362,7 @@ export class IsometricRenderer {
     if (!preserveExistingHotspots) {
       this.hotspots = [];
     }
+    const preservedHotspotCount = preserveExistingHotspots ? this.hotspots.length : 0;
 
     const now = Date.now();
     this.buildingMap.clear();
@@ -1862,7 +1863,7 @@ export class IsometricRenderer {
       true
     );
 
-    // 4b. Post-rain wet sheen & 4-Season Particle Pool in WebGL2 mode (mobile-capped & reducedMotion aware)
+    // 4b. Post-rain wet sheen in WebGL2 mode (GPU Pass 6 already draws seasonal snow/petals/leaves/fireflies — no duplicate Canvas2D particle pool!)
     const wetStrength = this.presentation.getWetSurfaceStrength(now, weather.kind);
     if (wetStrength > 0.01 && typeof ctx.createLinearGradient === 'function') {
       ctx.save();
@@ -1874,30 +1875,18 @@ export class IsometricRenderer {
       ctx.fillRect(0, 0, viewW, viewH);
       ctx.restore();
     }
-    if (!this.reducedMotion) {
-      const isWinterWebgl =
-        typeof sim.isWinterMainMapActive === 'function' && sim.isWinterMainMapActive();
-      const seasonWebgl = resolveSeasonFromDayCount(
-        sim.state.level ?? 1,
-        isWinterWebgl ? 'winter' : this.presentation.seasonOverride
-      );
-      const tabHidden = typeof document !== 'undefined' && Boolean(document.hidden);
-      this.presentation.particlePool.tick(dtSec, viewW, viewH, {
-        reducedMotion: this.reducedMotion,
-        tabHidden,
-        maxActive: isTouchOrIOSDevice() ? 28 : 96,
-        ambientKind: seasonWebgl.ambientParticleKind,
-        isNightLike,
-        festivalActive: isWinterWebgl || festival !== 'none',
-      });
-      this.presentation.particlePool.render(ctx, this.reducedMotion);
-    }
 
     this.drawHarvestBloom(now, cam.zoom);
     if (hasWorldShake) {
       ctx.restore();
     }
     this.juiceFx.applyTo(ctx, viewW, viewH);
+
+    // Deduplicate only hotspots already emitted by WebGL2 (by kind+id), preserving Canvas2D-only hotspots
+    // such as neighbor 'visitor_gift', 'roaming_pet', 'field_micro_event', 'home_visitor_gift', and ripe-crop bubbles.
+    if (preserveExistingHotspots && preservedHotspotCount > 0) {
+      dedupePreservedHotspots(this.hotspots, preservedHotspotCount);
+    }
   }
 
   public drawSeamlessWaterDetails(
@@ -2726,4 +2715,28 @@ export class IsometricRenderer {
 
   // Interactive Isometric Minimap Radar Renderer (rotation-aware)!
   public renderMinimap(minimapCanvas: HTMLCanvasElement, sim: ParkSimulation, cam: Camera): void { return entitiesRenderMinimap(this, minimapCanvas, sim, cam); }
+}
+
+/**
+ * Removes Canvas2D overlay hotspots appended at `>= existingCount` whose `(kind, id)` pair
+ * was already populated by `WebGL2WorldRenderer.syncInteractiveHotspots`, while preserving
+ * all Canvas2D-only hotspots (`visitor_gift`, `roaming_pet`, `field_micro_event`, `home_visitor_gift`,
+ * or ripe-crop bubbles not present in WebGL2's list).
+ */
+export function dedupePreservedHotspots(
+  hotspots: ScreenHotspot[],
+  existingCount: number
+): void {
+  if (existingCount <= 0 || hotspots.length <= existingCount) return;
+  const existingKeys = new Set<string>();
+  for (let i = 0; i < existingCount; i++) {
+    const h = hotspots[i];
+    existingKeys.add(`${h.kind}:${h.id}`);
+  }
+  for (let i = hotspots.length - 1; i >= existingCount; i--) {
+    const h = hotspots[i];
+    if (existingKeys.has(`${h.kind}:${h.id}`)) {
+      hotspots.splice(i, 1);
+    }
+  }
 }

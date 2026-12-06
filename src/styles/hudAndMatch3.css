@@ -734,11 +734,11 @@
 }
 
 .ts-corner-left {
-  left: max(14px, env(safe-area-inset-left));
+  left: max(14px, var(--host-inset-left, 0px));
 }
 
 .ts-corner-right {
-  right: max(14px, env(safe-area-inset-right));
+  right: max(14px, var(--host-inset-right, 0px));
 }
 
 .ts-card-btn {
@@ -986,11 +986,11 @@
   }
 
   .ts-corner-left {
-    left: max(8px, env(safe-area-inset-left));
+    left: max(8px, var(--host-inset-left, 0px));
   }
 
   .ts-corner-right {
-    right: max(8px, env(safe-area-inset-right));
+    right: max(8px, var(--host-inset-right, 0px));
   }
 
   .ts-card-lg,

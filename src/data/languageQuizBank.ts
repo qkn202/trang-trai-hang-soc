@@ -1157,7 +1157,7 @@ export const QUIZ_LEXICON_BANK: QuizLexiconEntry[] = [
   ]),
   ...makeLex('en', 4, 'intermediate', [
     ['fertile', 'fertile', '/ˈfɜːrtəl/', 'tính từ', 'màu mỡ, phì nhiêu', 'River valleys usually have fertile soil.', '/ˈrɪvər ˈvæliz ˈjuːʒuəli hæv ˈfɜːrtəl sɔɪl/', 'Thung lũng ven sông thường có đất đai màu mỡ.'],
-    ['fragrant', 'fragrant', '/ˈfreɪɡrənt/', 'tính từ', 'thơm ngát', 'Dried lavender keeps thelinen cupboard fragrant.', '/draɪd ˈlævəndər kiːps ðə ˈkʌbərd ˈfreɪɡrənt/', 'Oải hương khô giữ cho tủ vải luôn thơm ngát.'],
+    ['fragrant', 'fragrant', '/ˈfreɪɡrənt/', 'tính từ', 'thơm ngát', 'Dried lavender keeps the linen cupboard fragrant.', '/draɪd ˈlævəndər kiːps ðə ˈlɪnɪn ˈkʌbərd ˈfreɪɡrənt/', 'Oải hương khô giữ cho tủ vải luôn thơm ngát.'],
     ['ingredient', 'ingredient', '/ɪnˈɡriːdiənt/', 'danh từ', 'nguyên liệu nấu ăn', 'Cinnamon is the secret ingredient in this pie.', '/ˈsɪnəmən ɪz ðə ˈsiːkrət ɪnˈɡriːdiənt ɪn ðɪs paɪ/', 'Quế là nguyên liệu bí quyết trong chiếc bánh này.'],
   ]),
   ...makeLex('en', 5, 'intermediate', [

@@ -781,22 +781,30 @@ export function placeShellNav(hud: Element) {
     }, () => {});
   };
   const soon = () => { if (!navFrame) navFrame = requestAnimationFrame(() => send()); };
+  const isIgnoredNavTarget = (node: Node | null): boolean => {
+    const el = node instanceof Element ? node : node?.parentElement ?? null;
+    if (!el) return false;
+    return Boolean(
+      el.closest('#a11y-farm-status, #a11y-announcer, [id$="DialogContent"], .pa-board-wrap, .m3-board-wrap')
+    );
+  };
   const onMutation = (records: MutationRecord[]) => {
     for (let i = 0; i < records.length; i++) {
       const rec = records[i];
+      if (isIgnoredNavTarget(rec.target)) continue;
       if (rec.type === 'attributes') {
         soon();
         return;
       }
       if (rec.type === 'childList') {
         for (let j = 0; j < rec.addedNodes.length; j++) {
-          if (rec.addedNodes[j].nodeType === 1) {
+          if (rec.addedNodes[j].nodeType === 1 && !isIgnoredNavTarget(rec.addedNodes[j])) {
             soon();
             return;
           }
         }
         for (let j = 0; j < rec.removedNodes.length; j++) {
-          if (rec.removedNodes[j].nodeType === 1) {
+          if (rec.removedNodes[j].nodeType === 1 && !isIgnoredNavTarget(rec.removedNodes[j])) {
             soon();
             return;
           }

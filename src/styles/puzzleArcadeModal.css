@@ -819,10 +819,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding:
-    max(12px, env(safe-area-inset-top, 0px))
-    max(12px, env(safe-area-inset-right, 0px))
-    max(12px, env(safe-area-inset-bottom, 0px))
-    max(12px, env(safe-area-inset-left, 0px));
+    max(12px, var(--host-inset-top, 0px))
+    max(12px, var(--host-inset-right, 0px))
+    max(12px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+    max(12px, var(--host-inset-left, 0px));
 }
 
 .pa-victory-card {
@@ -881,10 +881,10 @@
   #match3Dialog .m3-modal-inner {
     overflow: hidden;
     padding:
-      max(2px, env(safe-area-inset-top, 0px))
-      max(2px, env(safe-area-inset-right, 0px))
-      max(3px, env(safe-area-inset-bottom, 0px))
-      max(2px, env(safe-area-inset-left, 0px));
+      max(2px, var(--host-inset-top, 0px))
+      max(2px, var(--host-inset-right, 0px))
+      max(3px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+      max(2px, var(--host-inset-left, 0px));
     border-radius: 0;
   }
 
@@ -1136,10 +1136,10 @@
   #puzzleArcadeDialog .pa-modal-inner,
   #match3Dialog .m3-modal-inner {
     padding:
-      max(4px, env(safe-area-inset-top, 0px))
-      max(6px, env(safe-area-inset-right, 0px))
-      max(4px, env(safe-area-inset-bottom, 0px))
-      max(6px, env(safe-area-inset-left, 0px));
+      max(4px, var(--host-inset-top, 0px))
+      max(6px, var(--host-inset-right, 0px))
+      max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+      max(6px, var(--host-inset-left, 0px));
     overflow: hidden;
     border-radius: 0;
   }
@@ -2262,10 +2262,10 @@
   :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-modal-inner,
   :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .m3-modal-inner {
     padding:
-      max(3px, env(safe-area-inset-top, 0px))
-      max(4px, env(safe-area-inset-right, 0px))
-      max(3px, env(safe-area-inset-bottom, 0px))
-      max(4px, env(safe-area-inset-left, 0px));
+      max(3px, var(--host-inset-top, 0px))
+      max(4px, var(--host-inset-right, 0px))
+      max(3px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+      max(4px, var(--host-inset-left, 0px));
   }
 
   :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] #puzzleArcadeDialogContent,
@@ -2334,10 +2334,10 @@
        Slimmer outer padding, compact side-dock & compact portrait bars so the painting frame fills maximum stage area --- */
 #puzzleArcadeDialog[data-pa-active-mode='jigsaw'] .pa-modal-inner {
   padding:
-    max(3px, env(safe-area-inset-top, 0px))
-    max(5px, env(safe-area-inset-right, 0px))
-    max(4px, env(safe-area-inset-bottom, 0px))
-    max(5px, env(safe-area-inset-left, 0px));
+    max(3px, var(--host-inset-top, 0px))
+    max(5px, var(--host-inset-right, 0px))
+    max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+    max(5px, var(--host-inset-left, 0px));
 }
 
 #puzzleArcadeDialog[data-mg-layout='landscape'][data-pa-active-mode='jigsaw'] .pa-layout-shell {

@@ -367,6 +367,7 @@ export class MagicalAudio {
   private noiseBuffer: AudioBuffer | null = null;
   private rainSource: AudioBufferSourceNode | null = null;
   private rainGain: GainNode | null = null;
+  private bgmPlayBackoffUntil = 0;
   private lastRainLevel = -1;
   private pendingRainLevel: number | null = null;
   private riverSource: AudioBufferSourceNode | null = null;
@@ -486,6 +487,7 @@ export class MagicalAudio {
     };
     const unlockHandler = () => {
       this.unlocked = true;
+      this.bgmPlayBackoffUntil = 0;
       const ctx = this.ensureCtx();
       if (ctx && (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted')) {
         this.resumeCtxSafely(ctx);
@@ -743,8 +745,17 @@ export class MagicalAudio {
             slot.audio.pause();
             slot.audio.currentTime = 0;
           }
-        } else if (slot.gain > 0 && slot.audio.paused && this.unlocked && this.bgmEnabled) {
-          slot.audio.play().catch(() => {});
+        } else if (
+          slot.gain > 0 &&
+          slot.audio.paused &&
+          this.unlocked &&
+          this.bgmEnabled &&
+          Date.now() >= this.bgmPlayBackoffUntil
+        ) {
+          slot.audio.play().catch(() => {
+            // Back off 5s on autoplay/network rejection instead of spamming play() 4 times/sec
+            this.bgmPlayBackoffUntil = Date.now() + 5000;
+          });
         }
       }
     }
@@ -1884,6 +1895,7 @@ export class MagicalAudio {
 
   public pause(): void {
     this.setRiverAmbienceIntensity(0);
+    this.setRainIntensity(0);
     if (this.slotA.audio && !this.slotA.audio.paused) {
       this.slotA.audio.pause();
     }
@@ -1896,6 +1908,7 @@ export class MagicalAudio {
   }
 
   public resume(): void {
+    this.bgmPlayBackoffUntil = 0;
     if (
       this.ctx &&
       (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') &&

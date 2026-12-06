@@ -1078,7 +1078,7 @@ html[data-yule-theme='true'] #seedQuizDialog .modal-header .modal-title {
 
 #puzzleArcadeDialog[data-mg-layout='portrait'] .pa-modal-inner:has(.pa-layout-shell[data-pa-bonus-active='true']) {
   padding-inline: 0;
-  padding-block-start: max(2px, env(safe-area-inset-top, 0px));
+  padding-block-start: max(2px, var(--host-inset-top, 0px));
   padding-block-end: max(2px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
 }
 

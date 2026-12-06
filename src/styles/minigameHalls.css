@@ -255,8 +255,8 @@
 
 .hud-round-orb-btn {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: calc(134px + max(10px, env(safe-area-inset-bottom, 0px)));
+  right: max(14px, var(--host-inset-right, 0px));
+  bottom: calc(134px + max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   z-index: 32;
   pointer-events: auto;
   display: flex;
@@ -336,8 +336,8 @@
 
 @media (max-width: 720px) {
   .hud-round-orb-btn {
-    right: max(8px, env(safe-area-inset-right, 0px));
-    bottom: calc(96px + max(8px, env(safe-area-inset-bottom, 0px)));
+    right: max(8px, var(--host-inset-right, 0px));
+    bottom: calc(96px + max(8px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   }
 
   .hud-round-orb-disc {
@@ -348,8 +348,8 @@
 
 @media ((max-width: 560px) and (max-height: 780px)), (orientation: portrait) {
   .hud-round-orb-btn {
-    right: max(6px, env(safe-area-inset-right, 0px));
-    bottom: calc(74px + max(6px, env(safe-area-inset-bottom, 0px)));
+    right: max(6px, var(--host-inset-right, 0px));
+    bottom: calc(74px + max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   }
 
   .hud-round-orb-disc {
@@ -405,8 +405,8 @@ body:has(.hud-shell-root.hud-compact-rolled) .legal-trigger-btn {
     flex-wrap: nowrap;
     gap: 3px;
     padding: 0;
-    left: max(6px, env(safe-area-inset-left));
-    bottom: max(6px, env(safe-area-inset-bottom));
+    left: max(6px, var(--host-inset-left, 0px));
+    bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   }
 
   .ts-corner-right {
@@ -415,8 +415,8 @@ body:has(.hud-shell-root.hud-compact-rolled) .legal-trigger-btn {
     flex-wrap: nowrap;
     gap: 3px;
     padding: 0;
-    right: max(6px, env(safe-area-inset-right));
-    bottom: max(6px, env(safe-area-inset-bottom));
+    right: max(6px, var(--host-inset-right, 0px));
+    bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   }
 
   .ts-corner-left .ts-card-btn,
@@ -595,8 +595,8 @@ body:has(.hud-shell-root) .legal-trigger-btn {
 
 /* Keep the roll-up restore orb in the top-right corner only when HUD is rolled up */
 .hud-shell-root .hud-round-orb-btn {
-  top: max(10px, env(safe-area-inset-top, 0px));
-  right: max(10px, env(safe-area-inset-right, 0px));
+  top: max(10px, var(--host-inset-top, 0px));
+  right: max(10px, var(--host-inset-right, 0px));
   bottom: auto;
   left: auto;
 }
@@ -610,10 +610,10 @@ body:has(.hud-shell-root) .legal-trigger-btn {
   gap: 8px;
   min-height: 0;
   padding:
-    max(6px, env(safe-area-inset-top, 0px))
-    max(10px, env(safe-area-inset-right, 0px))
+    max(6px, var(--host-inset-top, 0px))
+    max(10px, var(--host-inset-right, 0px))
     4px
-    max(10px, env(safe-area-inset-left, 0px));
+    max(10px, var(--host-inset-left, 0px));
 }
 
 .hud-shell-root .ts-hud-topleft.hg-top-left {
@@ -1120,8 +1120,8 @@ body:has(.hud-shell-root) .legal-trigger-btn {
 
 /* 3. Bottom-Left Unified 4-Card Farm & Build Dock (#tsCornerLeft.hg-farm-dock) */
 .hud-shell-root .ts-corner-left.hg-farm-dock {
-  left: max(12px, env(safe-area-inset-left, 0px));
-  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  left: max(12px, var(--host-inset-left, 0px));
+  bottom: max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   display: flex;
   flex-direction: row;
   align-items: stretch;
@@ -1164,8 +1164,8 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
 
 /* 4. Bottom-Right Giant Hero Play Button (#tsCornerRight.hg-play-corner) */
 .hud-shell-root .ts-corner-right.hg-play-corner {
-  right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  right: max(12px, var(--host-inset-right, 0px));
+  bottom: max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   display: flex;
   align-items: flex-end;
 }
@@ -1279,12 +1279,12 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
 
 /* Keep floating trays cleanly above the 4-card dock and giant Play CTA */
 .hud-shell-root:not(.hud-building-focus) .seed-brush-tray {
-  bottom: calc(116px + max(10px, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(116px + max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
   width: min(820px, calc(100dvw - 24px));
 }
 
 .bottom-dock-wrap.ts-build-sheet {
-  bottom: calc(126px + max(10px, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(126px + max(10px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)));
 }
 
 /* Mobile & Portrait Responsive Tuning: Single-Row Top Bar + 4-Card Left Dock + Giant Right Play Button */
@@ -1292,10 +1292,10 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
   .hud-shell-root .ts-top-hud.hg-top-hud {
     gap: 5px;
     padding:
-      max(5px, env(safe-area-inset-top, 0px))
-      max(6px, env(safe-area-inset-right, 0px))
+      max(5px, var(--host-inset-top, 0px))
+      max(6px, var(--host-inset-right, 0px))
       3px
-      max(6px, env(safe-area-inset-left, 0px));
+      max(6px, var(--host-inset-left, 0px));
   }
 
   .hud-shell-root .ts-hud-topleft.hg-top-left {
@@ -1362,8 +1362,8 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
 
   /* Unified 4-card bottom-left dock on mobile */
   .hud-shell-root .ts-corner-left.hg-farm-dock {
-    left: max(6px, env(safe-area-inset-left, 0px));
-    bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    left: max(6px, var(--host-inset-left, 0px));
+    bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
     gap: 4px;
     padding: 4px;
     border-radius: 17px;
@@ -1388,8 +1388,8 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
 
   /* Giant Hero Play Button at bottom-right on mobile */
   .hud-shell-root .ts-corner-right.hg-play-corner {
-    right: max(6px, env(safe-area-inset-right, 0px));
-    bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    right: max(6px, var(--host-inset-right, 0px));
+    bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px));
   }
 
   .hud-shell-root .ts-corner-right.hg-play-corner .ts-card-btn.hg-hero-play-btn {

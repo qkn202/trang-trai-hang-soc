@@ -5,7 +5,7 @@
 //   Forward 2.5D Normal Lighting + Đũa phép Lumos động + Dual-Pass Kawase HDR Bloom.
 
 import { getCatalogItem } from '../../data/catalog';
-import { ZONES } from '../../data/zones';
+import { GRID_SIZE, ZONES } from '../../data/zones';
 import { shouldGroundBlend } from '../../engine/groundBlend';
 import {
   Camera,
@@ -2399,6 +2399,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   private fpsFrames = 0;
   private currentFps = 60;
   private lastFrameTs = 0;
+  private atlasLoadEpoch = 0;
+  private bakedAtlasLoading = false;
+  private destroyed = false;
+  private readonly requestedAuthoredMaterials = new Set<string>();
 
   public stats: GpuFrameStats = {
     backend: 'webgl2',
@@ -2445,7 +2449,11 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       this.uploadAuthoredMaterialForKey(key);
     };
     void this.materialMaps.preloadManifest();
-    void this.tryPreloadKtx2AtlasBundle();
+    if (this.sprites.isToonEnabled()) {
+      void this.sprites.loadDeferredWorldSprites();
+    } else {
+      void this.tryPreloadKtx2AtlasBundle();
+    }
     this.preloadParticleAtlas();
 
     this.uploadScratchCanvas = document.createElement('canvas');
@@ -2485,6 +2493,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
 
   private handleContextRestored(): void {
     this.contextRestoreCount += 1;
+    this.atlasLoadEpoch += 1;
+    this.bakedAtlasLoading = false;
     this.uniformLocs = new WeakMap();
     this.fboW = 0;
     this.fboH = 0;
@@ -2499,11 +2509,21 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     this.particleAtlasReady = false;
     this.ktx2ActiveFamily = null;
     this.invalidateSpriteAtlas();
-    this.initGpuResources();
+    try {
+      this.initGpuResources();
+    } catch {
+      return;
+    }
     if (this.particleAtlasImg) {
       this.uploadParticleAtlasTexture(this.particleAtlasImg);
     }
     this.spineAdapter.rebuildGpuResources();
+    // Re-preload dense offline baked atlas after restore so mobile 4-layer budget is preserved (skip when toon is active)
+    if (this.sprites.isToonEnabled()) {
+      void this.sprites.loadDeferredWorldSprites();
+    } else {
+      void this.tryPreloadKtx2AtlasBundle();
+    }
   }
 
   private initGpuResources(): void {
@@ -2709,8 +2729,17 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
    */
   private async tryPreloadKtx2AtlasBundle(): Promise<void> {
     if (typeof fetch === 'undefined') {
+      void this.sprites.loadDeferredWorldSprites();
       return;
     }
+    if (this.sprites.isToonEnabled()) {
+      void this.sprites.loadDeferredWorldSprites();
+      return;
+    }
+    const epoch = this.atlasLoadEpoch;
+    const isStale = () => this.destroyed || this.gpuDevice.contextLost || this.atlasLoadEpoch !== epoch;
+    let bakedAtlasUploaded = false;
+    this.bakedAtlasLoading = true;
     try {
       const envBase =
         typeof import.meta !== 'undefined' &&
@@ -2724,9 +2753,9 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         getRuntimeAtlasBuildHash()
       );
       const res = await fetch(manifestUrl, { cache: 'no-cache' });
-      if (!res.ok) return;
+      if (!res.ok || isStale()) return;
       const manifest = (await res.json()) as OfflineAtlasManifest;
-      if (manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
+      if (isStale() || manifest.layers <= 0 || manifest.atlasSize !== ATLAS_SIZE) return;
 
       const gl = this.gl;
       let loadedEntries:
@@ -2749,6 +2778,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
             return r.ok ? r.arrayBuffer() : null;
           })
         );
+        if (isStale()) return;
         if (!buffers.some((b) => !b)) {
           const mipLevels = Math.max(1, Math.min(manifest.ktx2MipLevels ?? ALBEDO_MIP_LEVELS, 12));
           const compressedTex = gl.createTexture();
@@ -2792,6 +2822,10 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         if (manifest.layers > this.atlasBudget.atlasLayers) return;
         const baked = await loadBakedAtlasPages({ manifest, baseUrl: base });
         if (!baked) return;
+        if (isStale()) {
+          baked.dispose();
+          return;
+        }
         const { uploadedLayers, entries } = uploadBakedAtlasToWebGL2Array(
           gl,
           this.albedoArrayTex,
@@ -2840,6 +2874,7 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
       this.spriteHandles.clear();
       this.spriteAtlasRects.clear();
       this.overflowedSpriteKeys.clear();
+      this.requestedAuthoredMaterials.clear();
       this.uvTableData.fill(0);
       this.nextSpriteId = 0;
 
@@ -2917,8 +2952,17 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         gl.disable(gl.SCISSOR_TEST);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
+      bakedAtlasUploaded = true;
     } catch {
       // Seamless fallback to dynamic WebP atlas packing
+    } finally {
+      if (this.atlasLoadEpoch === epoch) {
+        this.bakedAtlasLoading = false;
+      }
+      if (!bakedAtlasUploaded && !isStale()) {
+        // Baked atlas failed or exceeded GPU layer budget — stream individual world sprites for dynamic shelf packing
+        void this.sprites.loadDeferredWorldSprites();
+      }
     }
   }
 
@@ -2968,9 +3012,12 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   }
 
   public invalidateSpriteAtlas(): void {
+    this.atlasLoadEpoch += 1;
+    this.bakedAtlasLoading = false;
     this.spriteHandles.clear();
     this.spriteAtlasRects.clear();
     this.overflowedSpriteKeys.clear();
+    this.requestedAuthoredMaterials.clear();
     this.dynamicShelfExhausted = false;
     this.shelf.layer = 0;
     this.shelf.curX = ATLAS_PAD;
@@ -2987,7 +3034,21 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
 
   public resolve(key: string): SpriteAtlasHandle | undefined {
     const existing = this.spriteHandles.get(key);
-    if (existing) return existing;
+    if (existing) {
+      // Lazily upgrade visible baked-atlas hero landmarks with authored PBR normal/mask maps on demand
+      // (re-uploads immediately from CPU cache after WebGL context restore before requesting network load)
+      if (!this.requestedAuthoredMaterials.has(key) && this.materialMaps.hasAuthoredEntry(key)) {
+        this.requestedAuthoredMaterials.add(key);
+        if (!this.uploadAuthoredMaterialForKey(key)) {
+          this.materialMaps.requestLoad(key);
+        }
+      }
+      return existing;
+    }
+    if (this.bakedAtlasLoading && this.sprites.isKeyInBakedAtlas(key)) {
+      // Wait for in-flight baked atlas download instead of redundantly shelf-packing on Frame 1
+      return undefined;
+    }
     if (this.overflowedSpriteKeys.has(key)) return undefined;
     if (this.nextSpriteId >= MAX_PACKED_SPRITES) {
       this.overflowedSpriteKeys.add(key);
@@ -3330,12 +3391,23 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
           : item.isFarmlandPlot
             ? resolveFarmlandPlotSpritePair(item.spriteKey).tilled
             : resolveCatalogPropSpriteKey(item.id, item.spriteKey);
-      const rawSp = activeKey ? this.sprites.get(activeKey) : undefined;
+      const atlasHandle = activeKey ? this.spriteHandles.get(activeKey) : undefined;
+      const rawSp =
+        !atlasHandle && activeKey && !(this.bakedAtlasLoading && this.sprites.isKeyInBakedAtlas(activeKey))
+          ? this.sprites.get(activeKey)
+          : undefined;
+      const aspectRatio =
+        atlasHandle && atlasHandle.width > 0 && atlasHandle.height > 0
+          ? atlasHandle.height / atlasHandle.width
+          : rawSp && rawSp.width > 0 && rawSp.height > 0
+            ? rawSp.height / rawSp.width
+            : null;
       const boxW = Math.max(28, footprintPx * scaleMult);
       const isGroundPlot = Boolean(item.connectableGroup || item.isFarmlandPlot);
-      const boxH = rawSp
-        ? boxW * (rawSp.height / rawSp.width)
-        : Math.max(26, (isGroundPlot ? 0.55 : 1.05) * footprintPx);
+      const boxH =
+        aspectRatio !== null
+          ? boxW * aspectRatio
+          : Math.max(26, (isGroundPlot ? 0.55 : 1.05) * footprintPx);
       const centerSy = syBottom - boxH * 0.45;
       const flipX = shouldFlipBuildingSprite(
         b.rotation,
@@ -3414,8 +3486,8 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     // 3. Walking Villagers
     for (const v of sim.villagers) {
       const iso = worldIso(v.gx, v.gy, viewRot);
-      const vGx = Math.max(0, Math.min(71, Math.floor(v.gx)));
-      const vGy = Math.max(0, Math.min(71, Math.floor(v.gy)));
+      const vGx = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(v.gx)));
+      const vGy = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(v.gy)));
       const elev = sim.grid[vGy]?.[vGx]?.elevation ?? 0;
       const sx = cssW * 0.5 + (iso.wx - cam.x) * zoom;
       const sy = cssH * 0.5 + (iso.wy - elev * ELEV_PX - 24 - cam.y) * zoom;
@@ -3769,7 +3841,9 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
     const renderCamX = cam.x - (overlay?.shakeX ?? 0) * invZoomSafe;
     const renderCamY = cam.y - (overlay?.shakeY ?? 0) * invZoomSafe;
 
-    const useBloom = profile.bloomEnabled && settings.bloomIntensity > 0.02;
+    // Only run 4-pass Kawase HDR bloom when RGBA16F half-float FBO is active.
+    // On mobile/touch RGBA8 FBOs, values clamp to <= 1.0 so BLOOM_EXTRACT_FS (threshold 1.12) outputs pure black.
+    const useBloom = this.useHalfFloatFbo && profile.bloomEnabled && settings.bloomIntensity > 0.02;
     if (useBloom) {
       this.ensureRenderTargets(pixelW, pixelH);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFbo);
@@ -4109,6 +4183,9 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
   }
 
   public destroy(): void {
+    this.destroyed = true;
+    this.atlasLoadEpoch += 1;
+    this.bakedAtlasLoading = false;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.reducedMotionMq?.removeEventListener?.('change', this.handleReducedMotionChange);

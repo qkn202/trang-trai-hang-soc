@@ -828,6 +828,48 @@ export function resolveCatalogPropSpriteKey(
   return undefined;
 }
 
+/**
+ * World sprites drawn directly by Canvas2D overlays (`renderWorldUiOverlays`, `hayDayWorldOverlay`)
+ * on top of WebGL2, or needed to synthesize connectable mask12 plots, even when the baked atlas is active.
+ */
+export const WEBGL2_OVERLAY_REQUIRED_KEYS: ReadonlySet<string> = new Set([
+  // Connectable plot base SPRITE_KEYS
+  'burrow_chicken_coop',
+  'burrow_pumpkin_gnomes',
+  'burrow_flower_garden',
+  'burrow_animal_pasture',
+  // Stroll avatar, Neville visitor & gift box overlay
+  'staff_wizard',
+  'ui_gift_box',
+  // Sạp Đầu Ngõ roadside stalls rendered on Canvas2D overlay
+  'butterbeer_cart',
+  'yule_roasted_chestnut_stand',
+  'yule_vn_banh_mi_soymilk_cart',
+  'yule_vn_grilled_corn_stall',
+  // Placed Garden Gear & Marine/Lotus world props rendered on Canvas2D overlay
+  'prop_sprinkler_magic',
+  'prop_lightning_rod',
+  'prop_lotus_lily_cluster',
+  'prop_crab_pot_buoy',
+  'prop_beach_seashell_cluster',
+]);
+
+/**
+ * Returns true if an individual `.webp` must still be streamed eagerly even when WebGL2's baked atlas is active.
+ */
+export function shouldLoadIndividualSpriteInWebGL2(
+  key: string,
+  bakedAtlasKeys: ReadonlySet<string>
+): boolean {
+  return (
+    !bakedAtlasKeys.has(key) ||
+    key.startsWith('crop_plot_') ||
+    key.startsWith('fence_') ||
+    key.startsWith('beast_') ||
+    WEBGL2_OVERLAY_REQUIRED_KEYS.has(key)
+  );
+}
+
 export type SpriteSource = HTMLImageElement | HTMLCanvasElement;
 
 interface AlphaBitmask {
@@ -1019,9 +1061,46 @@ export class SpriteRegistry {
   }
 
   private offlineHitmasksLoaded = 0;
+  private readonly bakedAtlasWorldKeys = new Set<string>();
+  private readonly deferredWorldSpecMap = new Map<string, { key: string; url: string }>();
+  private readonly inFlightDeferredKeys = new Set<string>();
+  private deferredWorldLoadPromise: Promise<void> | null = null;
+  private deferredWorldStreamFn: ((specs: Array<{ key: string; url: string }>) => Promise<void>) | null = null;
 
   public getOfflineHitmaskCount(): number {
     return this.offlineHitmasksLoaded;
+  }
+
+  public getDeferredWorldSpriteCount(): number {
+    return this.deferredWorldSpecMap.size;
+  }
+
+  public isKeyInBakedAtlas(key: string): boolean {
+    return this.bakedAtlasWorldKeys.has(key);
+  }
+
+  public loadDeferredWorldSprites(): Promise<void> {
+    if (this.deferredWorldLoadPromise) return this.deferredWorldLoadPromise;
+    if (this.deferredWorldSpecMap.size === 0 || !this.deferredWorldStreamFn) {
+      return Promise.resolve();
+    }
+    const specs = Array.from(this.deferredWorldSpecMap.values()).filter(
+      (s) => !this.images.has(s.key) && !this.inFlightDeferredKeys.has(s.key)
+    );
+    this.deferredWorldSpecMap.clear();
+    if (specs.length === 0) return Promise.resolve();
+    for (const s of specs) this.inFlightDeferredKeys.add(s.key);
+    this.deferredWorldLoadPromise = this.deferredWorldStreamFn(specs).finally(() => {
+      for (const s of specs) {
+        this.inFlightDeferredKeys.delete(s.key);
+        // Preserve any spec that failed due to transient network error so a later retry can recover
+        if (!this.images.has(s.key)) {
+          this.deferredWorldSpecMap.set(s.key, s);
+        }
+      }
+      this.deferredWorldLoadPromise = null;
+    });
+    return this.deferredWorldLoadPromise;
   }
 
   public applyOfflineHitmasks(
@@ -1055,6 +1134,12 @@ export class SpriteRegistry {
       const mRes = await fetch(manifestUrl, { cache: 'no-cache' });
       if (!mRes.ok) return;
       const manifest = (await mRes.json()) as OfflineAtlasManifest;
+      if (Array.isArray(manifest.entries)) {
+        for (let i = 0; i < manifest.entries.length; i++) {
+          const entryKey = manifest.entries[i]?.key;
+          if (entryKey) this.bakedAtlasWorldKeys.add(entryKey);
+        }
+      }
       const hitmaskVer = manifest.buildHash?.trim() || runtimeHash;
       const hitmaskUrl = appendAssetVersion(`${base}hitmasks.bin`, hitmaskVer);
       const hRes = await fetch(hitmaskUrl, { cache: hitmaskVer ? 'default' : 'no-cache' });
@@ -1066,7 +1151,7 @@ export class SpriteRegistry {
     }
   }
 
-  async loadAll(): Promise<void> {
+  async loadAll(opts?: { deferBakedAtlasKeys?: boolean }): Promise<void> {
     const hitmaskPreloadPromise = this.preloadOfflineHitmasks();
     const loadSingleWithRetry = (
       key: string,
@@ -1173,16 +1258,10 @@ export class SpriteRegistry {
     ]);
     await processDecodedList(phase1Loaded);
 
-    if (phase2Specs.length === 0) {
-      this.bgLoadPromise = Promise.resolve();
-      return;
-    }
-
-    // Stream remaining ~200+ sprites in background batches tuned to device tier without delaying first paint!
-    this.bgLoadPromise = (async () => {
+    const streamSpecsInBatches = async (specs: Array<{ key: string; url: string }>) => {
       const BATCH_SIZE = perfProfile.tier === 'low' ? 12 : perfProfile.tier === 'mid' ? 18 : 24;
-      for (let i = 0; i < phase2Specs.length; i += BATCH_SIZE) {
-        const slice = phase2Specs.slice(i, i + BATCH_SIZE);
+      for (let i = 0; i < specs.length; i += BATCH_SIZE) {
+        const slice = specs.slice(i, i + BATCH_SIZE);
         const loaded = await loadWithConcurrency(slice, netConcurrency);
         if (loaded.length > 0) {
           await processDecodedList(loaded);
@@ -1196,9 +1275,34 @@ export class SpriteRegistry {
         }
         await yieldToMainThread();
       }
-    })();
+    };
+    this.deferredWorldStreamFn = streamSpecsInBatches;
+
+    const shouldDeferBaked = Boolean(opts?.deferBakedAtlasKeys && this.bakedAtlasWorldKeys.size > 0);
+    const immediateBgSpecs = shouldDeferBaked
+      ? phase2Specs.filter((s) => shouldLoadIndividualSpriteInWebGL2(s.key, this.bakedAtlasWorldKeys))
+      : phase2Specs;
+    this.deferredWorldSpecMap.clear();
+    if (shouldDeferBaked) {
+      for (const { key, url } of phase2Specs) {
+        if (!shouldLoadIndividualSpriteInWebGL2(key, this.bakedAtlasWorldKeys)) {
+          this.deferredWorldSpecMap.set(key, { key, url });
+        }
+      }
+    }
+
+    if (immediateBgSpecs.length === 0) {
+      this.bgLoadPromise = Promise.resolve();
+      return;
+    }
+
+    // Stream remaining non-baked sprites in background batches tuned to device tier without delaying first paint!
+    this.bgLoadPromise = streamSpecsInBatches(immediateBgSpecs);
   }
 
+  /**
+   * Pure read-only lookup (never triggers side-effect network fetches — avoids Frame-1 WebGL2 stampedes).
+   */
   get(key?: string): SpriteSource | undefined {
     if (!key) return undefined;
     return this.images.get(key);

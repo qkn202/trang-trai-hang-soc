@@ -1366,6 +1366,8 @@ function resolveQidConceptKey(
 export interface NextQuizChallengeOptions {
   excludeIds?: Iterable<string>;
   formatOffset?: number;
+  /** When true, surfaces due Leitner Box 1–4 review cards immediately (2-turn anti-back-to-back guard instead of 150-turn recentIds block). */
+  prioritizeDueSrs?: boolean;
 }
 
 export function generateNextQuizChallenge(
@@ -1472,24 +1474,27 @@ export function generateNextQuizChallenge(
     return scored[0].c;
   };
 
-  // Due Leitner SRS / reviewQueue cards outside recentIds surface on schedule (respecting active format/topic filters without forcing early repeats)
+  // Due Leitner SRS / reviewQueue cards (Boxes 1–4) surface on schedule.
+  // In standard endless flow, recentIds cooldown prevents early repeats; when `prioritizeDueSrs` is set,
+  // due Box 1–4 cards surface immediately after a 2-turn anti-back-to-back buffer.
+  const prioritizeDueSrs = Boolean(options?.prioritizeDueSrs);
+  const lastTwoRecent = new Set(profile.recentIds.slice(-2));
+  const isBlockedForDue = (qId: string): boolean =>
+    sessionExcludedIds.has(qId) ||
+    (prioritizeDueSrs ? lastTwoRecent.has(qId) : recentIndexMap.has(qId));
+
   const dueReviewCandidates: Array<{ qId: string; priority: number }> = [];
   for (const rev of profile.reviewQueue) {
-    if (
-      rev.dueAtTurn <= profile.totalAnswered &&
-      !recentIndexMap.has(rev.qId) &&
-      !sessionExcludedIds.has(rev.qId)
-    ) {
+    if (rev.dueAtTurn <= profile.totalAnswered && !isBlockedForDue(rev.qId)) {
       dueReviewCandidates.push({ qId: rev.qId, priority: rev.dueAtTurn });
     }
   }
   for (const [qId, boxRec] of Object.entries(srsBoxes)) {
     if (
-      boxRec.box <= 2 &&
+      boxRec.box < 5 &&
       boxRec.dueAtTurn <= profile.totalAnswered &&
       !reviewMap.has(qId) &&
-      !recentIndexMap.has(qId) &&
-      !sessionExcludedIds.has(qId)
+      !isBlockedForDue(qId)
     ) {
       dueReviewCandidates.push({ qId, priority: boxRec.dueAtTurn + 1 });
     }
@@ -1502,6 +1507,7 @@ export function generateNextQuizChallenge(
     }
     const rebuilt = reconstructChallengeById(due.qId, lang, true);
     if (rebuilt && (pref === 'all' || rebuilt.format === pref)) {
+      rebuilt.srsBox = srsBoxes[due.qId]?.box ?? reviewMap.get(due.qId)?.box;
       return rebuilt;
     }
   }
@@ -1699,6 +1705,10 @@ export function recordQuizAttempt(
   prof.masteryScore = Math.max(1, prof.masteryScore - 7);
 
   const prevSrs = prof.srsBoxes[challenge.qId];
+  if (prevSrs && prevSrs.box >= 5) {
+    const pExt = prof as ProfileWithTotalMastered;
+    pExt.totalMastered = Math.max(0, Math.floor(pExt.totalMastered ?? 0) - 1);
+  }
   prof.srsBoxes[challenge.qId] = {
     box: 1,
     dueAtTurn: prof.totalAnswered + LEITNER_INTERVALS[1],
@@ -1734,6 +1744,45 @@ export function recordQuizAttempt(
   };
 }
 
+let cachedSpeechVoices: SpeechSynthesisVoice[] = [];
+let speechVoicesListenerBound = false;
+
+function getSpeechVoicesSafe(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  try {
+    const synth = window.speechSynthesis;
+    if (!speechVoicesListenerBound && typeof synth.addEventListener === 'function') {
+      speechVoicesListenerBound = true;
+      synth.addEventListener('voiceschanged', () => {
+        try {
+          const next = synth.getVoices();
+          if (next.length > 0) cachedSpeechVoices = next;
+        } catch {
+          // Ignore voice refresh errors
+        }
+      });
+    }
+    const live = synth.getVoices();
+    if (live.length > 0) {
+      cachedSpeechVoices = live;
+    }
+    return cachedSpeechVoices;
+  } catch {
+    return [];
+  }
+}
+
+export function hasQuizTtsVoice(lang: QuizLanguageId): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  const voices = getSpeechVoicesSafe();
+  if (voices.length === 0) return false;
+  const targetBcp = QUIZ_LANGUAGES[lang].ttsLang.toLowerCase();
+  const prefix = targetBcp.split('-')[0];
+  return voices.some(
+    (v) => v.lang.toLowerCase() === targetBcp || v.lang.toLowerCase().startsWith(prefix)
+  );
+}
+
 export function speakQuizText(text: string, lang: QuizLanguageId, rate = 0.96): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
@@ -1748,7 +1797,7 @@ export function speakQuizText(text: string, lang: QuizLanguageId, rate = 0.96): 
     utter.rate = rate;
     utter.pitch = 1.0;
 
-    const voices = synth.getVoices();
+    const voices = getSpeechVoicesSafe();
     const prefix = targetBcp.split('-')[0].toLowerCase();
     const matched =
       voices.find((v) => v.lang.toLowerCase() === targetBcp.toLowerCase() && v.localService) ??

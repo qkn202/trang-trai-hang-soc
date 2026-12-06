@@ -578,7 +578,7 @@ function setSickleText(lbl: HTMLElement, n: number, final = true): void {
     lbl.textContent = window.matchMedia('(max-width: 599px)').matches ? compactSickle(n) : full;
     if (!final) return;
     lbl.title = `${full} Sickle`;
-    lbl.closest('button')?.setAttribute('aria-label', `${full} Sickle — Chạm để chơi kiếm thêm Sickle`);
+    lbl.closest('button')?.setAttribute('aria-label', `${full} Sickle — Mở Sổ Cái & Quầy Gringotts`);
 }
 
 export function headerAnimateSickleTo(hud: GameHUD, target: number): void {
@@ -1689,6 +1689,8 @@ export function headerSyncProgressiveHudVisibility(hud: GameHUD): void {
 }
 
 export function headerRefreshQuestTracker(hud: GameHUD): void {
+    const panel = hud.root.querySelector('#questTrackerPanel') as HTMLElement | null;
+    if (panel?.classList.contains('hidden')) return;
     const body = hud.root.querySelector('#questTrackerBody') as HTMLElement;
     if (!body) return;
 

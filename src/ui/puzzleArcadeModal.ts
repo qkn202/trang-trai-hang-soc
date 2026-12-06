@@ -474,23 +474,25 @@ export class PuzzleArcadeModalController {
       if (!openDlg?.open || this.victoryClaimed || this.activeBonusGame) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        sharedMinigameViewport.stepZoom(this.mode, MINIGAME_ZOOM_STEP);
-        this.syncArcadeViewportTransform();
-        return;
-      }
-      if (e.key === '-' || e.key === '_') {
-        e.preventDefault();
-        sharedMinigameViewport.stepZoom(this.mode, -MINIGAME_ZOOM_STEP);
-        this.syncArcadeViewportTransform();
-        return;
-      }
-      if (e.key === '0' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        sharedMinigameViewport.resetView(this.mode);
-        this.syncArcadeViewportTransform();
-        return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          sharedMinigameViewport.stepZoom(this.mode, MINIGAME_ZOOM_STEP);
+          this.syncArcadeViewportTransform();
+          return;
+        }
+        if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          sharedMinigameViewport.stepZoom(this.mode, -MINIGAME_ZOOM_STEP);
+          this.syncArcadeViewportTransform();
+          return;
+        }
+        if ((e.key === '0' || e.key === ')' || e.code === 'Digit0') && e.shiftKey) {
+          e.preventDefault();
+          sharedMinigameViewport.resetView(this.mode);
+          this.syncArcadeViewportTransform();
+          return;
+        }
       }
       this.forceImmediateRedraw = true;
 

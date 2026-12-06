@@ -145,7 +145,7 @@ html[data-yule-theme='true'] :is(#match3Dialog, #puzzleArcadeDialog) .pa-mode-ta
 :is(#match3Dialog, #puzzleArcadeDialog)[data-mg-layout='portrait'] .pa-layout-shell > .pa-controls-bar :is(button, .pa-tool-btn) :is(.m3-booster-qty, .pa-cost-pill) { font-size: var(--hs-text-11); }
 /* portrait: no side padding on the screen, so the stage (board, jigsaw tray) spans the whole width; the dock and the tool
    row keep 4px from the edges */
-:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] :is(.pa-modal-inner, .m3-modal-inner) { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+:is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] :is(.pa-modal-inner, .m3-modal-inner) { padding-inline: var(--host-inset-left, 0px) var(--host-inset-right, 0px); }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] :is(.pa-modal-inner, .m3-modal-inner) .pa-layout-shell > :is(.pa-side-dock, .pa-controls-bar) { padding-inline: var(--hs-space-1); }
 /* jigsaw tray (§3.3): a wood band, one row of 56px squares scrolling sideways (upstream's thin brass bar on desktop; a
    sideways swipe on a piece scrolls, an upward drag lifts it — pointercancel ends the drag); its chips and toggle are 40px */

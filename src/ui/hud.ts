@@ -418,6 +418,7 @@ export class GameHUD {
     const arcadeDlg = this.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null;
     const seedQuizDlg = this.root.querySelector('#seedQuizDialog') as HTMLDialogElement | null;
     window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       this.match3Modal?.tickLiveHeaderTimer();
       if (match3Dlg?.open || arcadeDlg?.open || seedQuizDlg?.open) {
         return;

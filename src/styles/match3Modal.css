@@ -582,10 +582,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding:
-    max(12px, env(safe-area-inset-top, 0px))
-    max(12px, env(safe-area-inset-right, 0px))
-    max(12px, env(safe-area-inset-bottom, 0px))
-    max(12px, env(safe-area-inset-left, 0px));
+    max(12px, var(--host-inset-top, 0px))
+    max(12px, var(--host-inset-right, 0px))
+    max(12px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+    max(12px, var(--host-inset-left, 0px));
   animation: m3OverlayIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -704,10 +704,10 @@
 @media (max-width: 979px) and (orientation: portrait), (max-width: 979px) and (min-height: 621px) {
   #match3Dialog .m3-modal-inner {
     padding:
-      max(4px, env(safe-area-inset-top, 0px))
-      max(4px, env(safe-area-inset-right, 0px))
-      max(4px, env(safe-area-inset-bottom, 0px))
-      max(4px, env(safe-area-inset-left, 0px));
+      max(4px, var(--host-inset-top, 0px))
+      max(4px, var(--host-inset-right, 0px))
+      max(4px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px))
+      max(4px, var(--host-inset-left, 0px));
     border-radius: 0;
     overflow: hidden;
   }

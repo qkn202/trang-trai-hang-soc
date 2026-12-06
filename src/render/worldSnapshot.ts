@@ -813,6 +813,12 @@ export class WorldRenderSnapshotCollector {
           g = 0.74 + (seed - 0.5) * 0.03;
           b = 0.61 + (seed - 0.5) * 0.025;
           terrainKindCode = 2;
+        } else if (effectiveTerrain === 'volcanic') {
+          // Dark volcanic basalt matching Canvas2D TERRAIN_PALETTE.volcanic
+          r = 0.28 + (seed - 0.5) * 0.025;
+          g = 0.24 + (seed - 0.5) * 0.02;
+          b = 0.23 + (seed - 0.5) * 0.02;
+          terrainKindCode = 2;
         } else if (effectiveTerrain === 'forest') {
           r = 0.26;
           g = 0.55;

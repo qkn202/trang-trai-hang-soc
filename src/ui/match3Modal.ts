@@ -522,6 +522,7 @@ export class Match3ModalController {
         if (!this.isOpen()) return;
         const tag = (ev.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
         if (ev.key === '+' || ev.key === '=') {
           ev.preventDefault();
           sharedMinigameViewport.stepZoom('match3', MINIGAME_ZOOM_STEP);
@@ -530,7 +531,7 @@ export class Match3ModalController {
           ev.preventDefault();
           sharedMinigameViewport.stepZoom('match3', -MINIGAME_ZOOM_STEP);
           this.syncMatch3ViewportTransform();
-        } else if (ev.key === '0' && (ev.ctrlKey || ev.metaKey)) {
+        } else if ((ev.key === '0' || ev.key === ')' || ev.code === 'Digit0') && ev.shiftKey) {
           ev.preventDefault();
           sharedMinigameViewport.resetView('match3');
           this.syncMatch3ViewportTransform();

@@ -149,6 +149,9 @@ export function getHangSocRuntimeHealth(): HangSocRuntimeHealthSnapshot {
   };
 }
 
+let appHardStopped = false;
+let activeMainLoopStopper: (() => void) | null = null;
+
 async function bootstrap(): Promise<void> {
   const bootStartMs = performance.now();
   if (import.meta.env.DEV && typeof window !== 'undefined') {
@@ -181,14 +184,17 @@ async function bootstrap(): Promise<void> {
   if (!identity) throw Object.assign(new Error('Hãy mở Trang Trại Hang Sóc từ Phòng Sinh Hoạt Chung trên HPVN.'), { hpvn: true });
   const audio = new MagicalAudio();
   const sprites = new SpriteRegistry();
-  // Song song hoá tải dữ liệu nông trại và nạp sprite WebP để cắt 200-600ms thời gian khởi động (TTI)
-  const [farmJson] = await Promise.all([loadFarm(), sprites.loadAll()]);
+  // Song song hoá tải dữ liệu nông trại và nạp sprite WebP (trì hoãn ~420 sprite đã nằm trong world_atlas_*.webp khi chạy WebGL2)
+  const [farmJson] = await Promise.all([loadFarm(), sprites.loadAll({ deferBakedAtlasKeys: true })]);
   if (!isStandaloneLocal) {
     setFarmStore({ read: () => farmJson, write: queueFarmSave });
   }
 
   const sim = new ParkSimulation(audio);
   if (typeof sim.state.settings.toonEnabled === 'boolean') sprites.setToonEnabled(sim.state.settings.toonEnabled); // HPVN: «Viền nâu» survives a reload
+  if (sim.state.settings.toonEnabled || (sim.state.settings.rendererMode ?? 'webgl2') === 'canvas') {
+    void sprites.loadDeferredWorldSprites();
+  }
   // HPVN: the in-game house is the member's HPVN house (hidden Sorting Hat, no changes); 'none' keeps upstream behaviour
   const hpvnHouse = ({ gryffindor: 'Gryffindor', slytherin: 'Slytherin', ravenclaw: 'Ravenclaw', hufflepuff: 'Hufflepuff' } as const)[
     String(identity.house).toLowerCase() as 'gryffindor'
@@ -202,6 +208,7 @@ async function bootstrap(): Promise<void> {
     renderer.groundCacheKey = '';
   });
   const hud = new GameHUD(app, sim, cam, canvas, sprites);
+  document.getElementById('hangsoc-boot-shell')?.remove();
   const hudTopLeft = app.querySelector('.ts-hud-topleft');
   if (hudTopLeft && !isStandaloneLocal) placeShellNav(hudTopLeft);
 
@@ -312,76 +319,101 @@ async function bootstrap(): Promise<void> {
     gpuPointerTrackingEnabled = true;
   };
 
-  try {
-    const { WebGL2WorldRenderer } = await import('./render/webgl2/webgl2WorldRenderer');
-    const gpuCanvas = document.createElement('canvas');
-    gpuCanvas.id = 'gpuWorldCanvas';
-    gpuCanvas.setAttribute('aria-hidden', 'true');
-    gpuCanvas.style.cssText =
-      'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;display:block;';
-    canvas.insertAdjacentElement('beforebegin', gpuCanvas);
-    gpuWorldRenderer = new WebGL2WorldRenderer(gpuCanvas, sprites);
-    directGpuCanvas = gpuCanvas;
-    gpuCanvas.addEventListener(
-      'webglcontextlost',
-      () => {
-        runtimeWebglContextLossCount += 1;
-        runtimeRendererMode = 'canvas';
-      },
-      false
-    );
-    directGpuSettings = {
-      mode: (sim.state.settings.rendererMode ?? 'webgl2') === 'canvas' ? 'canvas' : 'webgl2',
-      splitRatio: 0.5,
-      qualityTier: isTouchOrIOSDevice() ? 'medium' : 'high',
-      lumosWandEnabled: false,
-      windStrength: 1.15,
-      bloomIntensity: 0.72,
-      normalStrength: 1.12,
-    };
-    runtimeRendererMode = directGpuSettings.mode === 'webgl2' ? 'webgl2' : 'canvas';
-    if (directGpuSettings.mode === 'webgl2') {
-      canvas.style.position = 'relative';
-      canvas.style.zIndex = '1';
-      canvas.style.background = 'transparent';
-    } else {
-      gpuCanvas.style.display = 'none';
+  let gpuInitInFlight: Promise<void> | null = null;
+
+  // Bind outside ensureWebGL2Renderer so Canvas2D-only boots also invalidate ground cache when toggling toon
+  window.addEventListener('hangsoc:toon-changed', () => {
+    renderer.groundCacheKey = '';
+    if (sim.state.settings.toonEnabled) {
+      void sprites.loadDeferredWorldSprites();
     }
-    bindGpuPointerTracking();
-    window.addEventListener('hangsoc:toon-changed', () => {
-      renderer.groundCacheKey = '';
-      gpuWorldRenderer?.invalidateSpriteAtlas();
-    });
-    // Ensure screenshots & Floo postcards capture a fresh WebGL2 frame even with preserveDrawingBuffer: false
-    registerGpuBeforeCaptureHook(() => {
-      if (
-        gpuWorldRenderer &&
-        directGpuSettings &&
-        directGpuSettings.mode === 'webgl2' &&
-        !gpuWorldRenderer.gpuDevice.contextLost
-      ) {
-        gpuWorldRenderer.renderFrame(
-          sim,
-          cam,
-          directGpuSettings,
-          ptrWorldScratch,
-          Date.now(),
-          {
-            adaptiveDprCap: renderer.adaptiveDprCap,
-            skipReadyBubbleSprites: true,
-          }
+    gpuWorldRenderer?.invalidateSpriteAtlas();
+  });
+
+  const ensureWebGL2Renderer = (): Promise<void> => {
+    if (gpuWorldRenderer || gpuInitFailed) return Promise.resolve();
+    if (gpuInitInFlight) return gpuInitInFlight;
+    gpuInitInFlight = (async () => {
+      try {
+        const { WebGL2WorldRenderer } = await import('./render/webgl2/webgl2WorldRenderer');
+        const gpuCanvas = document.createElement('canvas');
+        gpuCanvas.id = 'gpuWorldCanvas';
+        gpuCanvas.setAttribute('aria-hidden', 'true');
+        gpuCanvas.style.cssText =
+          'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;display:block;';
+        canvas.insertAdjacentElement('beforebegin', gpuCanvas);
+        gpuWorldRenderer = new WebGL2WorldRenderer(gpuCanvas, sprites);
+        directGpuCanvas = gpuCanvas;
+        gpuCanvas.addEventListener(
+          'webglcontextlost',
+          () => {
+            runtimeWebglContextLossCount += 1;
+            runtimeRendererMode = 'canvas';
+            void sprites.loadDeferredWorldSprites();
+          },
+          false
         );
+        directGpuSettings = {
+          mode: (sim.state.settings.rendererMode ?? 'webgl2') === 'canvas' ? 'canvas' : 'webgl2',
+          splitRatio: 0.5,
+          qualityTier: isTouchOrIOSDevice() ? 'medium' : 'high',
+          lumosWandEnabled: false,
+          windStrength: 1.15,
+          bloomIntensity: 0.72,
+          normalStrength: 1.12,
+        };
+        runtimeRendererMode = directGpuSettings.mode === 'webgl2' ? 'webgl2' : 'canvas';
+        if (directGpuSettings.mode === 'webgl2') {
+          canvas.style.position = 'relative';
+          canvas.style.zIndex = '1';
+          canvas.style.background = 'transparent';
+        } else {
+          gpuCanvas.style.display = 'none';
+        }
+        bindGpuPointerTracking();
+        // Ensure screenshots & Floo postcards capture a fresh WebGL2 frame even with preserveDrawingBuffer: false
+        registerGpuBeforeCaptureHook(() => {
+          if (
+            gpuWorldRenderer &&
+            directGpuSettings &&
+            directGpuSettings.mode === 'webgl2' &&
+            !gpuWorldRenderer.gpuDevice.contextLost
+          ) {
+            gpuWorldRenderer.renderFrame(
+              sim,
+              cam,
+              directGpuSettings,
+              ptrWorldScratch,
+              Date.now(),
+              {
+                adaptiveDprCap: renderer.adaptiveDprCap,
+                skipReadyBubbleSprites: true,
+              }
+            );
+          }
+        });
+      } catch (err) {
+        console.warn('[WebGL2 Engine] Thiết bị không hỗ trợ WebGL2, tự động fallback về Canvas2D:', err);
+        directGpuCanvas?.remove();
+        directGpuCanvas = null;
+        gpuWorldRenderer = null;
+        directGpuSettings = null;
+        gpuInitFailed = true;
+        runtimeRendererMode = 'canvas';
+        sim.state.settings.rendererMode = 'canvas';
+        void sprites.loadDeferredWorldSprites();
+      } finally {
+        gpuInitInFlight = null;
       }
-    });
-  } catch (err) {
-    console.warn('[WebGL2 Engine] Thiết bị không hỗ trợ WebGL2, tự động fallback về Canvas2D:', err);
-    directGpuCanvas?.remove();
-    directGpuCanvas = null;
-    gpuWorldRenderer = null;
-    directGpuSettings = null;
-    gpuInitFailed = true;
+    })();
+    return gpuInitInFlight;
+  };
+
+  // Gate WebGL2 init behind saved rendererMode so Canvas2D users don't allocate 58–117 MB GPU VRAM at boot
+  if ((sim.state.settings.rendererMode ?? 'webgl2') !== 'canvas') {
+    await ensureWebGL2Renderer();
+  } else {
     runtimeRendererMode = 'canvas';
-    sim.state.settings.rendererMode = 'canvas';
   }
   const previewParam = params.get('preview');
   const isPreviewModeParam =
@@ -1053,6 +1085,7 @@ async function bootstrap(): Promise<void> {
     !dlgParam &&
     !tourOrVisitParam &&
     !params.get('tutorial') &&
+    !sim.isTutorialActive() &&
     !sim.isVisitingNeighbor &&
     !sim.isHeadmasterPreview &&
     !sim.state.activeMinigameResume &&
@@ -3999,11 +4032,11 @@ async function bootstrap(): Promise<void> {
   };
 
   const startFullscreenBgHeartbeat = (): void => {
-    if (fullscreenBgTimer || document.hidden) return;
+    if (appHardStopped || fullscreenBgTimer || document.hidden) return;
     // Hibernate the 60fps world rAF completely while a fullscreen minigame hall is active,
     // ticking farm timers gently at 1 Hz instead (-98% background main-thread wakeups).
     fullscreenBgTimer = window.setInterval(() => {
-      if (document.hidden || !cachedFullscreenModalOpen) {
+      if (appHardStopped || document.hidden || !cachedFullscreenModalOpen) {
         stopFullscreenBgHeartbeat();
         return;
       }
@@ -4030,7 +4063,7 @@ async function bootstrap(): Promise<void> {
       startFullscreenBgHeartbeat();
     } else {
       stopFullscreenBgHeartbeat();
-      if (prevFullscreen && !document.hidden && !mainRafId) {
+      if (prevFullscreen && !document.hidden && !mainRafId && !appHardStopped) {
         lastTime = performance.now();
         mainRafId = requestAnimationFrame(frame);
       }
@@ -4055,6 +4088,7 @@ async function bootstrap(): Promise<void> {
 
   function frame(now: number): void {
     mainRafId = 0;
+    if (appHardStopped) return;
     if (document.hidden) {
       lastTime = now;
       return;
@@ -4378,6 +4412,14 @@ async function bootstrap(): Promise<void> {
         }
       }
 
+      if (
+        !gpuWorldRenderer &&
+        !gpuInitFailed &&
+        !gpuInitInFlight &&
+        (sim.state.settings.rendererMode ?? 'webgl2') !== 'canvas'
+      ) {
+        void ensureWebGL2Renderer();
+      }
       if (directGpuSettings) {
         const wantWebgl2 =
           !gpuInitFailed &&
@@ -4395,6 +4437,7 @@ async function bootstrap(): Promise<void> {
             canvas.style.zIndex = '1';
             canvas.style.background = 'transparent';
           } else {
+            void sprites.loadDeferredWorldSprites();
             canvas.style.position = '';
             canvas.style.zIndex = '';
             canvas.style.background = '';
@@ -4526,6 +4569,16 @@ async function bootstrap(): Promise<void> {
     mainRafId = requestAnimationFrame(frame);
   }
 
+  activeMainLoopStopper = () => {
+    if (mainRafId) {
+      cancelAnimationFrame(mainRafId);
+      mainRafId = 0;
+    }
+    stopFullscreenBgHeartbeat();
+    keysPressed.clear();
+    audio.pause();
+  };
+
   if (!cachedFullscreenModalOpen && !document.hidden) {
     mainRafId = requestAnimationFrame(frame);
   } else if (cachedFullscreenModalOpen && !document.hidden) {
@@ -4545,6 +4598,7 @@ async function bootstrap(): Promise<void> {
       void flushFarmSave();
       audio.pause();
     } else {
+      if (appHardStopped) return;
       lastTime = performance.now();
       audio.resume();
       if (cachedFullscreenModalOpen) {
@@ -4576,13 +4630,22 @@ async function bootstrap(): Promise<void> {
 }
 
 function showStop(title: string, text: string): void {
-  const box = document.createElement('div');
+  appHardStopped = true;
+  activeMainLoopStopper?.();
+  document.getElementById('hangsoc-boot-shell')?.remove();
+  const existing = document.querySelector('.hpvn-stop') as HTMLDivElement | null;
+  const box = existing ?? document.createElement('div');
   box.className = 'hpvn-stop';
+  box.setAttribute('role', 'alertdialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', title);
   box.innerHTML = '<div><h2></h2><p></p><button type="button">Tải lại</button></div>';
   box.querySelector('h2')!.textContent = title;
   box.querySelector('p')!.textContent = text;
-  box.querySelector('button')!.addEventListener('click', () => window.location.reload());
-  document.body.appendChild(box);
+  const reloadBtn = box.querySelector('button')!;
+  reloadBtn.addEventListener('click', () => window.location.reload());
+  if (!existing) document.body.appendChild(box);
+  reloadBtn.focus();
 }
 
 bootstrap().catch((err) => {

@@ -10,6 +10,7 @@ let currentSim: ParkSimulation | null = null;
 let statusRegionEl: HTMLDivElement | null = null;
 let announcerEl: HTMLDivElement | null = null;
 let statusInterval: ReturnType<typeof setInterval> | null = null;
+let lastStatusSig = '';
 
 /**
  * Announces a message to assistive technology via a polite ARIA live-region.
@@ -73,6 +74,9 @@ export function refreshFarmStatus(sim?: ParkSimulation): void {
   const owlOrdersText = `${owlOrders.length} đơn hàng (${readyOrders} đơn đủ nông sản sẵn sàng giao)`;
 
   const bakeryText = getBakeryStatus(activeSim);
+  const sig = `${level}|${galleons}|${stars}|${sand}|${owlOrdersText}|${bakeryText}`;
+  if (sig === lastStatusSig) return;
+  lastStatusSig = sig;
 
   statusRegionEl.innerHTML = `
     <h2>Trạng Thái Trang Trại Hang Sóc</h2>
@@ -84,8 +88,8 @@ export function refreshFarmStatus(sim?: ParkSimulation): void {
       <tbody>
         <tr><th scope="row">Cấp độ trang trại</th><td>Cấp ${level}</td></tr>
         <tr><th scope="row">Sickle</th><td>${galleons} Sickle</td></tr>
-        <tr><th scope="row">Sao Phép Thuật (🌟)</th><td>${stars}</td></tr>
-        <tr><th scope="row">Cát Xoay Thời Gian (⏳)</th><td>${sand}</td></tr>
+        <tr><th scope="row">Sao Phép Thuật</th><td>${stars}</td></tr>
+        <tr><th scope="row">Cát Xoay Thời Gian</th><td>${sand}</td></tr>
         <tr><th scope="row">Đơn Hàng Cú Đưa Thư</th><td>${owlOrdersText}</td></tr>
         <tr><th scope="row">Lò Bánh Bà Molly</th><td>${bakeryText}</td></tr>
       </tbody>
@@ -129,11 +133,12 @@ export function initAccessibility(sim: ParkSimulation): void {
   // Initial render
   refreshFarmStatus(sim);
 
-  // Refresh every 5 seconds
+  // Refresh every 5 seconds while tab is visible (dirty-checked above)
   if (statusInterval) {
     clearInterval(statusInterval);
   }
   statusInterval = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     refreshFarmStatus();
   }, 5000);
 }

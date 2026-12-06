@@ -130,6 +130,7 @@ export class SeedQuizModalController {
         if (!this.isOpen()) return;
         const tag = (ev.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
         if (ev.key === '+' || ev.key === '=') {
           ev.preventDefault();
           sharedMinigameViewport.stepZoom('seedquiz', MINIGAME_ZOOM_STEP);
@@ -138,7 +139,7 @@ export class SeedQuizModalController {
           ev.preventDefault();
           sharedMinigameViewport.stepZoom('seedquiz', -MINIGAME_ZOOM_STEP);
           this.syncSeedQuizViewportTransform();
-        } else if (ev.key === '0' && (ev.ctrlKey || ev.metaKey)) {
+        } else if ((ev.key === '0' || ev.key === ')' || ev.code === 'Digit0') && ev.shiftKey) {
           ev.preventDefault();
           sharedMinigameViewport.resetView('seedquiz');
           this.syncSeedQuizViewportTransform();
@@ -279,7 +280,11 @@ export class SeedQuizModalController {
           ) {
             const textToRead = this.challenge.ttsPromptText || this.challenge.fullSentence;
             if (textToRead) {
-              speakQuizText(textToRead, this.challenge.lang, 0.94);
+              const spoken = speakQuizText(textToRead, this.challenge.lang, 0.94);
+              if (!spoken && this.challenge.format === 'listening_comprehension' && !this.listeningHintRevealed) {
+                this.listeningHintRevealed = true;
+                this.render();
+              }
             }
           }
           return;
@@ -308,7 +313,11 @@ export class SeedQuizModalController {
       ) {
         const textToRead = this.challenge.ttsPromptText || this.challenge.fullSentence;
         if (textToRead) {
-          speakQuizText(textToRead, this.challenge.lang, 0.94);
+          const spoken = speakQuizText(textToRead, this.challenge.lang, 0.94);
+          if (!spoken && this.challenge.format === 'listening_comprehension' && !this.listeningHintRevealed) {
+            this.listeningHintRevealed = true;
+            this.render();
+          }
         }
       }
     });
@@ -363,7 +372,11 @@ export class SeedQuizModalController {
     if (packReady && autoSpeakIfEnabled && quiz.autoSpeak && this.challenge) {
       const textToRead = this.challenge.ttsPromptText || this.challenge.fullSentence;
       if (textToRead) {
-        speakQuizText(textToRead, this.challenge.lang, 0.94);
+        const spoken = speakQuizText(textToRead, this.challenge.lang, 0.94);
+        if (!spoken && this.challenge.format === 'listening_comprehension' && !this.listeningHintRevealed) {
+          this.listeningHintRevealed = true;
+          this.render();
+        }
       }
     }
   }
@@ -1334,19 +1347,29 @@ export class SeedQuizModalController {
       this.bindCodexRowSpeakEvents(codexMount, quiz.activeLang);
     }
 
-    // TTS buttons
+    // TTS buttons (auto-reveal listening script & notify if device lacks speech synthesis)
+    const speakOrRevealFallback = (txt: string, lang: QuizLanguageId, rate: number): void => {
+      const spoken = speakQuizText(txt, lang, rate);
+      if (!spoken) {
+        if (!this.listeningHintRevealed) {
+          this.listeningHintRevealed = true;
+          this.render();
+        }
+        this.onToast('Thiết bị chưa hỗ trợ phát âm — đã tự hiện chữ để bạn tiếp tục!', '📖');
+      }
+    };
     container.querySelector('#btnSqHeroAudio')?.addEventListener('click', () => {
       if (!this.challenge) return;
-      speakQuizText(this.challenge.ttsPromptText || this.challenge.fullSentence, this.challenge.lang, 0.94);
+      speakOrRevealFallback(this.challenge.ttsPromptText || this.challenge.fullSentence, this.challenge.lang, 0.94);
     });
     container.querySelector('#btnSqSpeakSlow')?.addEventListener('click', () => {
       if (!this.challenge) return;
       const txt = this.answeredOutcome ? this.challenge.fullSentence : this.challenge.ttsPromptText;
-      speakQuizText(txt, this.challenge.lang, 0.72);
+      speakOrRevealFallback(txt, this.challenge.lang, 0.72);
     });
     container.querySelector('#btnSqSpeakFull')?.addEventListener('click', () => {
       if (!this.challenge) return;
-      speakQuizText(this.challenge.fullSentence, this.challenge.lang, 0.96);
+      speakOrRevealFallback(this.challenge.fullSentence, this.challenge.lang, 0.96);
     });
     container.querySelectorAll<HTMLButtonElement>('[data-sq-speak-word]').forEach((btn) => {
       btn.addEventListener('click', () => {

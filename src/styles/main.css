@@ -9,6 +9,10 @@
    ============================================================ */
 :root {
   color-scheme: light;
+  --host-inset-top: env(safe-area-inset-top, 0px);
+  --host-inset-right: env(safe-area-inset-right, 0px);
+  --host-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --host-inset-left: env(safe-area-inset-left, 0px);
 
   /* Surfaces */
   --surface-parchment: #fdf4dc;
@@ -610,9 +614,9 @@ progress {
 /* Unified Non-Overlapping HUD Frame */
 .hud-frame-top {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  top: max(10px, var(--host-inset-top, 0px));
+  left: max(12px, var(--host-inset-left, 0px));
+  right: max(12px, var(--host-inset-right, 0px));
   bottom: calc(78px + var(--hpvn-bottom));
   display: flex;
   flex-direction: column;
@@ -1157,8 +1161,8 @@ body:has(#layoutEditBar:not(.hidden)) #floatingModeBanner {
 .bottom-dock-wrap {
   position: fixed;
   bottom: max(10px, var(--hpvn-bottom));
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  left: max(12px, var(--host-inset-left, 0px));
+  right: max(12px, var(--host-inset-right, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1329,7 +1333,7 @@ body:has(#layoutEditBar:not(.hidden)) #floatingModeBanner {
 /* Toast Notification (anchored at top-center clear of corner HUDs, drawers & victory CTAs) */
 .owl-toast-stack {
   position: fixed;
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 56px);
+  top: calc(max(10px, var(--host-inset-top, 0px)) + 56px);
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
@@ -1344,7 +1348,7 @@ body:has(#layoutEditBar:not(.hidden)) #floatingModeBanner {
 }
 
 dialog[open] > .owl-toast-stack {
-  top: max(8px, env(safe-area-inset-top, 0px));
+  top: max(8px, var(--host-inset-top, 0px));
   bottom: auto;
   max-width: min(460px, calc(100dvw - 24px));
   z-index: 120;
@@ -1802,9 +1806,9 @@ body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
 /* Mobile & Tablet Responsive Layout (Phone Portrait 390x844 & Phone Landscape 844x390) */
 @media (max-width: 960px), (max-height: 520px) {
   .hud-frame-top {
-    top: max(6px, env(safe-area-inset-top));
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
+    top: max(6px, var(--host-inset-top, 0px));
+    left: max(8px, var(--host-inset-left, 0px));
+    right: max(8px, var(--host-inset-right, 0px));
     bottom: calc(64px + var(--hpvn-bottom));
     gap: 5px;
   }
@@ -1891,8 +1895,8 @@ body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
 
   .bottom-dock-wrap {
     bottom: max(6px, var(--hpvn-bottom));
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
+    left: max(8px, var(--host-inset-left, 0px));
+    right: max(8px, var(--host-inset-right, 0px));
     gap: 6px;
   }
 
@@ -2159,7 +2163,7 @@ body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
   /* 1. TOP-LEFT CLUSTER */
   .ts-top-hud {
     min-height: auto;
-    padding-top: max(4px, env(safe-area-inset-top));
+    padding-top: max(4px, var(--host-inset-top, 0px));
   }
 
   .ts-hud-topleft {
@@ -2275,7 +2279,7 @@ body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
     flex-direction: row;
     align-items: flex-end;
     gap: 3px;
-    left: max(6px, env(safe-area-inset-left));
+    left: max(6px, var(--host-inset-left, 0px));
     bottom: max(6px, var(--hpvn-bottom));
   }
 
@@ -2314,7 +2318,7 @@ body:has(#weatherPopoverMenu:not(.hidden)) #yuleEventBanner {
     flex-direction: row;
     align-items: flex-end;
     gap: 3px;
-    right: max(6px, env(safe-area-inset-right));
+    right: max(6px, var(--host-inset-right, 0px));
     bottom: max(6px, var(--hpvn-bottom));
   }
 
@@ -3627,8 +3631,8 @@ html[data-yule-theme='true'] .build-drawer {
 @media (max-width: 680px) {
   .bottom-dock-wrap.ts-build-sheet {
     gap: 5px;
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
+    left: max(8px, var(--host-inset-left, 0px));
+    right: max(8px, var(--host-inset-right, 0px));
   }
 
   .secondary-map-tools-bar:not(.hidden) {
@@ -3978,7 +3982,7 @@ body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrus
 /* ---- HPVN Game Zone ---- */
 /* bottom controls stay above the home bar: env() reads 0 inside the site's frame, so the bridge `nav` reply sends the
    inset as --hpvn-safe-bottom (and a shell phone dock's height as --hpvn-dock, 0 since the Floo chat-head replaced it) */
-:root { --hpvn-bottom: max(env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
+:root { --hpvn-bottom: max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
 /* narrow phones: the top-right pills stack, the hub pill shortens with an ellipsis, and the build/map cards take
    a second row (eight 54px cards need 460px) */
 @media (max-width: 480px) {
@@ -3991,8 +3995,8 @@ body:has(#bottomDockWrap.ts-dock-open, #seedBrushTray:not(.hidden), #pastureBrus
   .ts-currency-row { flex-direction: column; align-items: flex-end; }
   .ts-res-pill, .ts-res-pill.ts-res-gem, .ts-res-pill.ts-res-barn { min-width: 96px; }
   /* the second card row lifts everything that sits above the cards (trays, sheets, minimap, coach) with it */
-  :root { --hpvn-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 66px); }
-  .ts-corner-left { bottom: max(6px, env(safe-area-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
+  :root { --hpvn-bottom: calc(max(var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)) + 66px); }
+  .ts-corner-left { bottom: max(6px, var(--host-inset-bottom, 0px), var(--hpvn-safe-bottom, 0px), var(--hpvn-dock, 0px)); }
   /* the seed / pasture tray stops under the HUD and the shell's ☰ (~160px) and scrolls inside */
   .seed-brush-tray { max-height: calc(100dvh - var(--hpvn-bottom) - 92px - 160px); overflow-y: auto; overscroll-behavior: contain; }
 }
@@ -4937,8 +4941,8 @@ b {
 /* #btnHudRoundOrb: hidden when HUD is visible; compact top-right Rừng restore pill when HUD is rolled up */
 #btnHudRoundOrb.hud-round-orb-btn {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top, 0px));
-  right: max(12px, env(safe-area-inset-right, 0px));
+  top: max(10px, var(--host-inset-top, 0px));
+  right: max(12px, var(--host-inset-right, 0px));
   bottom: auto;
   z-index: 32;
   display: inline-flex;

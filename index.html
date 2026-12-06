@@ -28,10 +28,48 @@
         height: 100%;
         background-color: #241912;
       }
+      #hangsoc-boot-shell {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: radial-gradient(circle at 50% 42%, #3a2417 0%, #241912 75%);
+        color: #fff6dc;
+        font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+        z-index: 9990;
+      }
+      #hangsoc-boot-shell .boot-spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid rgba(251, 227, 138, 0.28);
+        border-top-color: #f5b301;
+        border-radius: 50%;
+        animation: hsBootSpin 0.85s linear infinite;
+      }
+      #hangsoc-boot-shell p {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      @keyframes hsBootSpin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #hangsoc-boot-shell .boot-spinner { animation: none; }
+      }
     </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div id="hangsoc-boot-shell" role="status" aria-live="polite">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <p>Đang mở cổng Trang Trại Hang Sóc…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
