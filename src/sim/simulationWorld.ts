@@ -1205,7 +1205,7 @@ function computeBuildingBulldozeRefund(
   }
   const sameItemCount = sim.state.buildings.filter((x) => x.itemId === b.itemId).length;
   const baseStars =
-    (item.connectableGroup || item.isFlooPortal) && sameItemCount > 1
+    (item.connectableGroup || item.isFarmlandPlot || item.isFlooPortal) && sameItemCount > 1
       ? 0
       : getItemPuzzleStarCost(item);
   let totalStarsInvested = baseStars;

@@ -1,6 +1,13 @@
 // Tách tự động từ src/sim/puzzleArcadeEngine.ts (P0.5 — tách puzzle engine theo môn).
 import { SavedCaroSession } from "../types/game";
 import {
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from "../data/minigameToolPricing";
+import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
   PuzzleRewardSpec,
@@ -112,8 +119,6 @@ export class CaroGameEngine {
   public readonly milestoneBoss: MilestoneBossMeta | null;
   public readonly opponent: CaroOpponentProfile;
   public readonly reward: PuzzleRewardSpec;
-  public readonly hintGoldCost: number;
-  public readonly undoGoldCost: number;
   public grid: CaroStone[][];
   public moveHistory: Array<{ r: number; c: number; stone: 1 | 2 }> = [];
   public initialHistoryLen = 0;
@@ -121,9 +126,33 @@ export class CaroGameEngine {
   public winningLine: Array<{ r: number; c: number }> | null = null;
   public hintCell: { r: number; c: number } | null = null;
   public freeUndosLeft: number;
-  public paidUndosLeft: number;
+  private readonly paidUndoCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
   public freeHintsLeft: number;
-  public paidHintsLeft: number;
+  private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidUndosLeft(): number {
+    return this.paidUndoCounter.left;
+  }
+  public set paidUndosLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidUndoCounter, val);
+  }
+  public get paidUndosBought(): number {
+    return this.paidUndoCounter.bought;
+  }
+  public get undoGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidUndoCounter.bought);
+  }
+  public get paidHintsLeft(): number {
+    return this.paidHintCounter.left;
+  }
+  public set paidHintsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHintCounter, val);
+  }
+  public get paidHintsBought(): number {
+    return this.paidHintCounter.bought;
+  }
+  public get hintGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidHintCounter.bought);
+  }
   public talismanUsed = false;
   public status: 'playing' | 'ai_thinking' | 'won' | 'lost' | 'draw' = 'playing';
   private rng: () => number;
@@ -163,11 +192,7 @@ export class CaroGameEngine {
     this.rng = mulberry32(this.stage * 65537 + 1337);
 
     this.freeUndosLeft = this.stage <= 5 ? 1 : 0;
-    this.paidUndosLeft = this.stage <= 50 ? 1 : 0;
     this.freeHintsLeft = this.stage <= 4 ? 1 : 0;
-    this.paidHintsLeft = this.stage <= 80 ? 1 : 0;
-    this.hintGoldCost = Math.min(26_000, (90 + Math.floor(this.stage / 5)) * 100);
-    this.undoGoldCost = Math.min(22_000, (65 + Math.floor(this.stage / 7)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =
@@ -930,8 +955,10 @@ export class CaroGameEngine {
       hintCell: this.hintCell ? { r: this.hintCell.r, c: this.hintCell.c } : null,
       freeUndosLeft: this.freeUndosLeft,
       paidUndosLeft: this.paidUndosLeft,
+      paidUndosBought: this.paidUndosBought,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
+      paidHintsBought: this.paidHintsBought,
       talismanUsed: this.talismanUsed,
       status: this.status,
       companionCharge: extra?.companionCharge,
@@ -1012,9 +1039,9 @@ export class CaroGameEngine {
         ? { r: snap.hintCell.r, c: snap.hintCell.c }
         : null;
     this.freeUndosLeft = Math.max(0, Math.min(10, Math.floor(snap.freeUndosLeft ?? 0)));
-    this.paidUndosLeft = Math.max(0, Math.min(10, Math.floor(snap.paidUndosLeft ?? 0)));
+    restoreMinigamePaidToolCounter(this.paidUndoCounter, snap.paidUndosLeft, snap.paidUndosBought);
     this.freeHintsLeft = Math.max(0, Math.min(10, Math.floor(snap.freeHintsLeft ?? 0)));
-    this.paidHintsLeft = Math.max(0, Math.min(10, Math.floor(snap.paidHintsLeft ?? 0)));
+    restoreMinigamePaidToolCounter(this.paidHintCounter, snap.paidHintsLeft, snap.paidHintsBought);
     this.talismanUsed = Boolean(snap.talismanUsed);
     this.status = snap.status;
     this.humanTurnReviews = [];

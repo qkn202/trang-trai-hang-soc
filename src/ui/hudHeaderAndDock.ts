@@ -2079,6 +2079,10 @@ export function headerRefreshDock(hud: GameHUD): void {
 
     const PROD_PLOT_PRIORITY: ReadonlyArray<string> = [
       'farmland_plot',
+      'farmland_plot_organic_meadow',
+      'farmland_plot_rice_paddy',
+      'farmland_plot_storybook_fairy',
+      'farmland_plot_raised_lantern',
       'farmland_plot_stone',
       'farmland_plot_brick',
       'farmland_plot_herb',

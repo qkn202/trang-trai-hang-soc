@@ -2801,12 +2801,30 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
         baked.dispose();
         if (uploadedLayers <= 0 || entries.length === 0) return;
         if (uploadedLayers >= this.atlasBudget.atlasLayers) {
-          // Never allow dynamic shelf packing to overwrite baked GPU atlas layers
-          this.dynamicShelfExhausted = true;
-          this.shelf.layer = this.atlasBudget.atlasLayers - 1;
-          this.shelf.curX = ATLAS_SIZE;
-          this.shelf.curY = ATLAS_SIZE;
-          this.shelf.rowH = 0;
+          // Resume dynamic shelf packing in any remaining free vertical band of the last uploaded layer
+          // instead of prematurely disabling dynamic crop / conn:* packing when the final layer is mostly empty.
+          const lastLayer = uploadedLayers - 1;
+          let maxLastLayerBottomY = ATLAS_PAD;
+          for (const e of entries) {
+            if (e.layer === lastLayer) {
+              const bottom = e.y + e.h;
+              if (bottom > maxLastLayerBottomY) maxLastLayerBottomY = bottom;
+            }
+          }
+          const resumeY = maxLastLayerBottomY + ATLAS_PAD;
+          if (resumeY + 128 < ATLAS_SIZE) {
+            this.dynamicShelfExhausted = false;
+            this.shelf.layer = lastLayer;
+            this.shelf.curX = ATLAS_PAD;
+            this.shelf.curY = resumeY;
+            this.shelf.rowH = 0;
+          } else {
+            this.dynamicShelfExhausted = true;
+            this.shelf.layer = this.atlasBudget.atlasLayers - 1;
+            this.shelf.curX = ATLAS_SIZE;
+            this.shelf.curY = ATLAS_SIZE;
+            this.shelf.rowH = 0;
+          }
         } else {
           this.dynamicShelfExhausted = false;
           this.shelf.layer = uploadedLayers;
@@ -3314,15 +3332,16 @@ export class WebGL2WorldRenderer implements SpriteIdResolver {
             : resolveCatalogPropSpriteKey(item.id, item.spriteKey);
       const rawSp = activeKey ? this.sprites.get(activeKey) : undefined;
       const boxW = Math.max(28, footprintPx * scaleMult);
+      const isGroundPlot = Boolean(item.connectableGroup || item.isFarmlandPlot);
       const boxH = rawSp
         ? boxW * (rawSp.height / rawSp.width)
-        : Math.max(26, (item.connectableGroup ? 0.55 : 1.05) * footprintPx);
+        : Math.max(26, (isGroundPlot ? 0.55 : 1.05) * footprintPx);
       const centerSy = syBottom - boxH * 0.45;
       const flipX = shouldFlipBuildingSprite(
         b.rotation,
         viewRot,
         item.width !== item.height,
-        Boolean(item.connectableGroup)
+        isGroundPlot
       );
 
       out.push({

@@ -24,6 +24,10 @@ import {
   MAX_MATCH3_STAGE,
   MAX_MINIGAME_STAGE,
 } from '../data/match3Levels';
+import {
+  clampMinigameToolCount,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+} from '../data/minigameToolPricing';
 import { getZoneAt, GRID_SIZE, ZONES } from '../data/zones';
 import { EXTRA_HP_VILLAGER_PROFILES } from '../data/villagerSpritesMeta';
 import { MagicalAudio } from '../engine/audio';
@@ -1154,7 +1158,10 @@ export function sanitizeSavedSudokuSession(
     mistakesCount: Math.round(clampFinite(rec.mistakesCount, 0, maxMistakes + 3, 0)),
     maxMistakes,
     freeHintsLeft: Math.round(clampFinite(rec.freeHintsLeft, 0, 20, 1)),
-    paidHintsLeft: Math.round(clampFinite(rec.paidHintsLeft, 0, 20, 2)),
+    paidHintsLeft: clampMinigameToolCount(rec.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidHintsBought === 'number' && Number.isFinite(rec.paidHintsBought)
+      ? { paidHintsBought: clampMinigameToolCount(rec.paidHintsBought, 0) }
+      : {}),
     talismanUsed: Boolean(rec.talismanUsed),
     pencilMode: Boolean(rec.pencilMode),
     eraseMode: Boolean(rec.eraseMode),
@@ -1242,9 +1249,15 @@ export function sanitizeSavedCaroSession(
       : null,
     hintCell: validPt(rec.hintCell),
     freeUndosLeft: Math.round(clampFinite(rec.freeUndosLeft, 0, 10, 0)),
-    paidUndosLeft: Math.round(clampFinite(rec.paidUndosLeft, 0, 10, 1)),
+    paidUndosLeft: clampMinigameToolCount(rec.paidUndosLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidUndosBought === 'number' && Number.isFinite(rec.paidUndosBought)
+      ? { paidUndosBought: clampMinigameToolCount(rec.paidUndosBought, 0) }
+      : {}),
     freeHintsLeft: Math.round(clampFinite(rec.freeHintsLeft, 0, 10, 0)),
-    paidHintsLeft: Math.round(clampFinite(rec.paidHintsLeft, 0, 10, 1)),
+    paidHintsLeft: clampMinigameToolCount(rec.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidHintsBought === 'number' && Number.isFinite(rec.paidHintsBought)
+      ? { paidHintsBought: clampMinigameToolCount(rec.paidHintsBought, 0) }
+      : {}),
     talismanUsed: Boolean(rec.talismanUsed),
     status: rec.status,
     companionCharge: Math.round(clampFinite(rec.companionCharge, 0, 20, 0)),
@@ -1407,9 +1420,15 @@ export function sanitizeSavedChessSession(
     halfMoveClock: Math.round(clampFinite(rec.halfMoveClock, 0, 200, 0)),
     moveCount: Math.round(clampFinite(rec.moveCount, 0, 500, 0)),
     freeUndosLeft: Math.round(clampFinite(rec.freeUndosLeft, 0, 10, 0)),
-    paidUndosLeft: Math.round(clampFinite(rec.paidUndosLeft, 0, 10, 1)),
+    paidUndosLeft: clampMinigameToolCount(rec.paidUndosLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidUndosBought === 'number' && Number.isFinite(rec.paidUndosBought)
+      ? { paidUndosBought: clampMinigameToolCount(rec.paidUndosBought, 0) }
+      : {}),
     freeHintsLeft: Math.round(clampFinite(rec.freeHintsLeft, 0, 10, 0)),
-    paidAssistsLeft: Math.round(clampFinite(rec.paidAssistsLeft, 0, 5, 1)),
+    paidAssistsLeft: clampMinigameToolCount(rec.paidAssistsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidAssistsBought === 'number' && Number.isFinite(rec.paidAssistsBought)
+      ? { paidAssistsBought: clampMinigameToolCount(rec.paidAssistsBought, 0) }
+      : {}),
     talismanUsed: Boolean(rec.talismanUsed),
     status: rec.status,
     history,
@@ -1503,8 +1522,14 @@ export function sanitizeSavedOnetSession(
     autoShufflesCount: Math.round(clampFinite(rec.autoShufflesCount, 0, 999, 0)),
     lives: Math.round(clampFinite(rec.lives, 0, 30, 10)),
     freeHintsLeft: Math.round(clampFinite(rec.freeHintsLeft, 0, 15, 0)),
-    paidHintsLeft: Math.round(clampFinite(rec.paidHintsLeft, 0, 15, 1)),
-    paidShufflesLeft: Math.round(clampFinite(rec.paidShufflesLeft, 0, 15, 1)),
+    paidHintsLeft: clampMinigameToolCount(rec.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidHintsBought === 'number' && Number.isFinite(rec.paidHintsBought)
+      ? { paidHintsBought: clampMinigameToolCount(rec.paidHintsBought, 0) }
+      : {}),
+    paidShufflesLeft: clampMinigameToolCount(rec.paidShufflesLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof rec.paidShufflesBought === 'number' && Number.isFinite(rec.paidShufflesBought)
+      ? { paidShufflesBought: clampMinigameToolCount(rec.paidShufflesBought, 0) }
+      : {}),
     talismanUsed: Boolean(rec.talismanUsed),
     ...(typeof rec.timeLimitSec === 'number' && Number.isFinite(rec.timeLimitSec)
       ? {
@@ -1705,6 +1730,18 @@ export function sanitizeSavedMatch3Session(
       color_bomb: Math.round(clampFinite(rec.specialStats?.color_bomb, 0, 9999, 0)),
     },
     movesMadeThisAttempt: Math.round(clampFinite(rec.movesMadeThisAttempt, 0, 999, 0)),
+    ...(rec.stageBoosterPurchases && typeof rec.stageBoosterPurchases === 'object'
+      ? {
+          stageBoosterPurchases: {
+            reparo_hammer: clampMinigameToolCount(rec.stageBoosterPurchases.reparo_hammer, 0),
+            row_col_cannon: clampMinigameToolCount(rec.stageBoosterPurchases.row_col_cannon, 0),
+            alohomora_shuffle: clampMinigameToolCount(rec.stageBoosterPurchases.alohomora_shuffle, 0),
+          },
+        }
+      : {}),
+    ...(typeof rec.stageExtraMovesPurchases === 'number' && Number.isFinite(rec.stageExtraMovesPurchases)
+      ? { stageExtraMovesPurchases: clampMinigameToolCount(rec.stageExtraMovesPurchases, 0) }
+      : {}),
     companionCharge: Math.round(clampFinite(rec.companionCharge, 0, 20, 0)),
     snackPieUsed: Boolean(rec.snackPieUsed),
     savedAt: Math.round(clampFinite(rec.savedAt, 0, Number.MAX_SAFE_INTEGER, Date.now())),

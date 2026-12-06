@@ -666,6 +666,16 @@ export const SPRITE_KEYS = [
   'house_pumpkin_harvest',
   'house_clockwork_workshop',
   'house_crystal_observatory',
+  // 4 Distinct Farmland Plot Style Variants (8 New World Sprites -> 606 Total!):
+  // Style A (Organic Unframed), Style B (Wet Rice Paddy), Style C (3D Raised Lantern Planter), Style D (Rounded Storybook Fairy Bed)
+  'crop_plot_organic_meadow_tilled',
+  'crop_plot_organic_meadow_sprouts',
+  'crop_plot_rice_paddy_tilled',
+  'crop_plot_rice_paddy_sprouts',
+  'crop_plot_raised_lantern_tilled',
+  'crop_plot_raised_lantern_sprouts',
+  'crop_plot_storybook_fairy_tilled',
+  'crop_plot_storybook_fairy_sprouts',
 ] as const;
 
 export const EXTRA_FARMLAND_PLOT_SLUGS = [
@@ -692,6 +702,10 @@ export const EXTRA_FARMLAND_PLOT_SLUGS = [
   'candy_wafer',
   'volcanic',
   'clover_hedge',
+  'organic_meadow',
+  'rice_paddy',
+  'raised_lantern',
+  'storybook_fairy',
 ] as const;
 
 export type ExtraFarmlandPlotSlug = (typeof EXTRA_FARMLAND_PLOT_SLUGS)[number];

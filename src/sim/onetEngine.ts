@@ -1,6 +1,13 @@
 // Tách tự động từ src/sim/puzzleArcadeEngine.ts (P0.5 — tách puzzle engine theo môn).
 import { SavedOnetSession } from '../types/game';
 import {
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from '../data/minigameToolPricing';
+import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
   PuzzleRewardSpec,
@@ -449,8 +456,6 @@ export class CreatureOnetEngine {
   public readonly milestoneBoss: MilestoneBossMeta | null;
   public readonly title: string;
   public readonly reward: PuzzleRewardSpec;
-  public readonly hintGoldCost: number;
-  public readonly shuffleGoldCost: number;
 
   /** Progressive grid [r][c]: speciesId string or null if cleared */
   public grid: (string | null)[][] = [];
@@ -473,8 +478,32 @@ export class CreatureOnetEngine {
   /** Classic Pikachu Lives / Shuffle counter */
   public lives: number;
   public freeHintsLeft: number;
-  public paidHintsLeft: number;
-  public paidShufflesLeft: number;
+  private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  private readonly paidShuffleCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidHintsLeft(): number {
+    return this.paidHintCounter.left;
+  }
+  public set paidHintsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHintCounter, val);
+  }
+  public get paidHintsBought(): number {
+    return this.paidHintCounter.bought;
+  }
+  public get hintGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidHintCounter.bought);
+  }
+  public get paidShufflesLeft(): number {
+    return this.paidShuffleCounter.left;
+  }
+  public set paidShufflesLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidShuffleCounter, val);
+  }
+  public get paidShufflesBought(): number {
+    return this.paidShuffleCounter.bought;
+  }
+  public get shuffleGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidShuffleCounter.bought);
+  }
   public talismanUsed = false;
   public status: 'playing' | 'won' | 'lost' = 'playing';
 
@@ -525,10 +554,6 @@ export class CreatureOnetEngine {
 
     this.lives = this.maxLives;
     this.freeHintsLeft = this.stage <= 8 ? 2 : this.stage <= 45 ? 1 : 0;
-    this.paidHintsLeft = 3;
-    this.paidShufflesLeft = 3;
-    this.hintGoldCost = Math.min(19_000, (45 + Math.floor(this.stage / 7)) * 100);
-    this.shuffleGoldCost = Math.min(21_000, (55 + Math.floor(this.stage / 7)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =
@@ -1506,7 +1531,9 @@ export class CreatureOnetEngine {
       lives: this.lives,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
+      paidHintsBought: this.paidHintsBought,
       paidShufflesLeft: this.paidShufflesLeft,
+      paidShufflesBought: this.paidShufflesBought,
       talismanUsed: this.talismanUsed,
       timeLimitSec: this.timeLimitSec,
       timeRemainingSec: Math.round(Math.max(0, this.timeRemainingSec) * 100) / 100,
@@ -1596,8 +1623,8 @@ export class CreatureOnetEngine {
     this.autoShufflesCount = Math.max(0, Math.floor(snap.autoShufflesCount || 0));
     this.lives = Math.max(0, Math.min(30, Math.floor(snap.lives ?? this.maxLives)));
     this.freeHintsLeft = Math.max(0, Math.min(15, Math.floor(snap.freeHintsLeft ?? 0)));
-    this.paidHintsLeft = Math.max(0, Math.min(15, Math.floor(snap.paidHintsLeft ?? 0)));
-    this.paidShufflesLeft = Math.max(0, Math.min(15, Math.floor(snap.paidShufflesLeft ?? 0)));
+    restoreMinigamePaidToolCounter(this.paidHintCounter, snap.paidHintsLeft, snap.paidHintsBought);
+    restoreMinigamePaidToolCounter(this.paidShuffleCounter, snap.paidShufflesLeft, snap.paidShufflesBought);
     this.talismanUsed = Boolean(snap.talismanUsed);
 
     if (typeof snap.timeRemainingSec === 'number' && Number.isFinite(snap.timeRemainingSec)) {

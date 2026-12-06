@@ -21,6 +21,10 @@ import {
   REFILL_HEARTS_GOLD_COST,
   TOTAL_MINIGAME_STAGES,
 } from '../data/match3Levels';
+import {
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+} from '../data/minigameToolPricing';
 import { MagicalAudio } from '../engine/audio';
 import {
   BuildReductionResult,
@@ -335,9 +339,21 @@ export function trialsRefillMatch3Hearts(sim: ParkSimulation): { ok: boolean; ms
     return { ok: true, msg: '❤️ Đã hồi đầy 5/5 Tim Phép Thuật — Sẵn sàng chinh phục tháp!' };
 }
 
-export function trialsBuyMatch3ExtraMoves(sim: ParkSimulation, levelOverride?: number): { ok: boolean; msg: string; cost: number } {
+export function trialsBuyMatch3ExtraMoves(
+    sim: ParkSimulation,
+    levelOverride?: number,
+    stagePurchasesMade = 0
+  ): { ok: boolean; msg: string; cost: number } {
     const lv = levelOverride ?? sim.state.match3.currentLevel;
-    const cost = getExtraMovesGoldCost(lv);
+    const boughtCount = Math.max(0, Math.floor(Number.isFinite(stagePurchasesMade) ? stagePurchasesMade : 0));
+    const cost = getExtraMovesGoldCost(lv, boughtCount);
+    if (!sim.state.sandboxMode && boughtCount >= MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE) {
+      return {
+        ok: false,
+        cost,
+        msg: `Màn này đã mua tối đa ${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE} lượt +5 Lượt Đi!`,
+      };
+    }
     if (!sim.state.sandboxMode && sim.exchangeInFlight && cost > 0) {
       return { ok: false, cost, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
     }
@@ -345,7 +361,7 @@ export function trialsBuyMatch3ExtraMoves(sim: ParkSimulation, levelOverride?: n
       return {
         ok: false,
         cost,
-        msg: `Cần ${cost} Sickle từ Điền Trang để mua thêm +5 Lượt Đi!`,
+        msg: `Cần ${cost.toLocaleString('vi-VN')} Sickle từ Điền Trang để mua thêm +5 Lượt Đi!`,
       };
     }
     if (!sim.state.sandboxMode) {
@@ -354,36 +370,61 @@ export function trialsBuyMatch3ExtraMoves(sim: ParkSimulation, levelOverride?: n
     sim.audio.playSpell();
     sim.saveToStorage();
     sim.onUiChange?.();
-    return { ok: true, cost, msg: `🪄 Đã cộng thêm +5 Lượt Đi (-${cost} Sickle) & giữ vững Chuỗi Thắng!` };
+    return {
+      ok: true,
+      cost,
+      msg: `🪄 Đã cộng thêm +5 Lượt Đi (-${cost.toLocaleString('vi-VN')} Sickle) & giữ vững Chuỗi Thắng!`,
+    };
 }
 
-export function trialsSpendOrBuyMatch3Booster(sim: ParkSimulation, boosterId: Match3BoosterId): { ok: boolean; msg: string } {
+export function trialsSpendOrBuyMatch3Booster(
+    sim: ParkSimulation,
+    boosterId: Match3BoosterId,
+    stagePurchasesMade = 0
+  ): { ok: boolean; msg: string; purchasedWithGold?: boolean; cost?: number } {
     const def = MATCH3_BOOSTERS.find((b) => b.id === boosterId);
     if (!def) return { ok: false, msg: 'Bùa không hợp lệ.' };
 
     const curQty = sim.state.match3.boosters[boosterId] ?? 0;
     if (sim.state.sandboxMode) {
-      return { ok: true, msg: `Đã kích hoạt ${def.name}!` };
+      return { ok: true, purchasedWithGold: false, cost: 0, msg: `Đã kích hoạt ${def.name}!` };
     }
     if (curQty > 0) {
       sim.state.match3.boosters[boosterId] = curQty - 1;
       sim.saveToStorage();
       sim.onUiChange?.();
-      return { ok: true, msg: `Đã dùng 1 ${def.emoji} ${def.name}!` };
+      return { ok: true, purchasedWithGold: false, cost: 0, msg: `Đã dùng 1 ${def.emoji} ${def.name}!` };
     }
-    if (sim.exchangeInFlight && def.goldCost > 0) {
-      return { ok: false, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
-    }
-    if (sim.state.galleons < def.goldCost) {
+    const boughtCount = Math.max(0, Math.floor(Number.isFinite(stagePurchasesMade) ? stagePurchasesMade : 0));
+    if (boughtCount >= MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE) {
       return {
         ok: false,
-        msg: `Hết ${def.shortLabel} — Cần ${def.goldCost} Sickle từ Công Viên để mua & dùng ngay!`,
+        purchasedWithGold: false,
+        cost: 0,
+        msg: `Màn này đã mua tối đa ${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE} lượt ${def.name}!`,
       };
     }
-    sim.state.galleons -= def.goldCost;
+    const cost = getMinigameToolSickleCost(boughtCount);
+    if (sim.exchangeInFlight && cost > 0) {
+      return { ok: false, purchasedWithGold: false, cost, msg: 'Đang giao dịch Gringotts — vui lòng chờ hoàn tất!' };
+    }
+    if (sim.state.galleons < cost) {
+      return {
+        ok: false,
+        purchasedWithGold: false,
+        cost,
+        msg: `Hết ${def.shortLabel} — Cần ${cost.toLocaleString('vi-VN')} Sickle từ Công Viên để mua & dùng ngay!`,
+      };
+    }
+    sim.state.galleons -= cost;
     sim.saveToStorage();
     sim.onUiChange?.();
-    return { ok: true, msg: `Đã mua & kích hoạt ${def.emoji} ${def.name} (-${def.goldCost} Sickle)!` };
+    return {
+      ok: true,
+      purchasedWithGold: true,
+      cost,
+      msg: `Đã mua & kích hoạt ${def.emoji} ${def.name} (-${cost.toLocaleString('vi-VN')} Sickle)!`,
+    };
 }
 
 export function trialsEnsureMinigameLeaderboard(sim: ParkSimulation): MinigameLeaderboardState {
@@ -753,7 +794,7 @@ export function trialsSpendPuzzleHelperGold(sim: ParkSimulation, goldCost: numbe
     if (sim.state.galleons < cost) {
       return {
         ok: false,
-        msg: `Cần ${cost} Sickle từ Trang Trại (Đơn Hàng Cú & Thu Hoạch) để dùng thêm trợ giúp!`,
+        msg: `Cần ${cost.toLocaleString('vi-VN')} Sickle từ Trang Trại (Đơn Hàng Cú & Thu Hoạch) để dùng thêm trợ giúp!`,
       };
     }
     sim.state.galleons -= cost;

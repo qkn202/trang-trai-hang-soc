@@ -1,4 +1,8 @@
 import { CatalogItem, Match3BoosterId, Match3ProgressionState, ZoneDef, ZoneId } from '../types/game';
+import {
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_BASE_SICKLE_COST,
+} from './minigameToolPricing';
 import { ZONES } from './zones';
 
 export const MATCH3_BOARD_SIZE = 8;
@@ -19,7 +23,7 @@ export function getMaxStageForDiscipline(kind: string): number {
 export const HEART_REGEN_MS = 5 * 60 * 1000; // 5 minutes per heart
 export const MATCH3_STAGE_MOVES_MULTIPLIER = 1.5;
 export const EXTRA_MOVES_COUNT = 5;
-export const EXTRA_MOVES_GOLD_COST = 12_000;
+export const EXTRA_MOVES_GOLD_COST = MINIGAME_TOOL_BASE_SICKLE_COST;
 export const REFILL_HEARTS_GOLD_COST = 15_000;
 
 export interface MinigameDifficultyTier {
@@ -246,9 +250,8 @@ export function getStageStarReward(rawStage: number): number {
   return 2;
 }
 
-export function getExtraMovesGoldCost(rawLevel: number): number {
-  const lv = Math.max(1, Math.min(MAX_MATCH3_STAGE, Math.floor(rawLevel)));
-  return Math.min(68_000, EXTRA_MOVES_GOLD_COST + Math.floor(lv / 20) * 1_200);
+export function getExtraMovesGoldCost(_rawLevel: number, purchasesMade = 0): number {
+  return getMinigameToolSickleCost(purchasesMade);
 }
 
 export type GemColor = 'ruby' | 'sapphire' | 'emerald' | 'topaz' | 'amethyst' | 'candy_pink';
@@ -347,7 +350,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Búa Kẹo Đũa Phép',
     shortLabel: 'Búa Kẹo',
     emoji: '🔨',
-    goldCost: 6_500,
+    goldCost: MINIGAME_TOOL_BASE_SICKLE_COST,
     requiresCellTarget: true,
     description:
       'Vung Búa Kẹo Đũa Phép đập vỡ ngay 1 viên kẹo, gỡ Bom, phá Khiên Linh Giá hoặc 1 lớp Vật Cản (không tốn lượt).',
@@ -357,7 +360,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Đũa Phép Đổi Kẹo',
     shortLabel: 'Đổi Kẹo',
     emoji: '🪄',
-    goldCost: 9_500,
+    goldCost: MINIGAME_TOOL_BASE_SICKLE_COST,
     requiresCellTarget: true,
     description:
       'Vẫy Đũa Phép Đổi Kẹo hoán đổi tự do 2 viên Kẹo Bertie hoặc Ếch Sô-cô-la liền kề mà không tốn lượt đi.',
@@ -367,7 +370,7 @@ export const MATCH3_BOOSTERS: Match3BoosterDef[] = [
     name: 'Kẹo Xoáy Thời Gian',
     shortLabel: 'Xoáy Kẹo',
     emoji: '🍬',
-    goldCost: 5_500,
+    goldCost: MINIGAME_TOOL_BASE_SICKLE_COST,
     requiresCellTarget: false,
     description:
       'Xoay Đồng Hồ Đường Vàng xáo trộn mới toàn bộ kẹo trên bàn cờ để mở chuỗi Combo mới (không tốn lượt).',

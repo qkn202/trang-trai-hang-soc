@@ -1186,7 +1186,7 @@ export class IsometricRenderer {
           const zLift = item.isAnimalPasturePlot
             ? 52
             : item.isFarmlandPlot || item.connectableGroup === 'flower_garden'
-              ? 26
+              ? 26 + (item.cropBedLiftRatio ? Math.round(item.cropBedLiftRatio * 140) : 0)
               : 48 + Math.max(bw, bh) * 18;
           const topPt = gridToScreen(
             b.gx + bw * 0.5,
@@ -1529,10 +1529,19 @@ export class IsometricRenderer {
         );
         const footprintW = (bw + bh) * (TILE_W * 0.5) * cam.zoom;
         const drawW = footprintW * (item.spriteScale ?? 1.05);
-        const drawH = drawW * 0.6;
+        const plotSp = item.spriteKey ? this.sprites.get(item.spriteKey) : undefined;
+        const drawH = plotSp ? drawW * (plotSp.height / plotSp.width) : drawW * 0.6;
         ctx.save();
         ctx.translate((pLeft.sx + pRight.sx) * 0.5, pBottom.sy + 4 * cam.zoom);
         if (wantsSeedCue) {
+          const liftPx = item.cropBedLiftRatio ? -drawH * item.cropBedLiftRatio : 0;
+          const spread = item.cropBedSpreadScale ?? 1;
+          if (liftPx !== 0 || spread !== 1) {
+            const bedCy = -drawH * 0.4888;
+            ctx.translate(0, bedCy + liftPx);
+            ctx.scale(spread, spread);
+            ctx.translate(0, -bedCy);
+          }
           this.drawEmptyPlotSeedCue(drawW, drawH);
         } else {
           this.drawEmptyPastureAnimalCue(drawW, drawH);
@@ -1649,7 +1658,7 @@ export class IsometricRenderer {
           const zLift = item.isAnimalPasturePlot
             ? 52
             : item.isFarmlandPlot || item.connectableGroup === 'flower_garden'
-              ? 26
+              ? 26 + (item.cropBedLiftRatio ? Math.round(item.cropBedLiftRatio * 140) : 0)
               : 48 + Math.max(bw, bh) * 18;
           const topPt = gridToScreen(
             b.gx + bw * 0.5,

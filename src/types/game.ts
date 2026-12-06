@@ -521,6 +521,8 @@ export interface CatalogItem {
   spriteScale?: number; // Custom visual footprint multiplier for landmark fidelity
   isRuralFarmstead?: boolean; // Rural Burrow building (never shows urban road warning)
   isFarmlandPlot?: boolean; // Unified 4-stage interactive farmland plot (Swipe-to-Plant & Swipe-to-Harvest)
+  cropBedLiftRatio?: number; // Optional vertical lift fraction of drawH for elevated 3D planter crop beds
+  cropBedSpreadScale?: number; // Optional inner soil-bed spread scale (0..1) for walled 3D planter boxes
   isAnimalPasturePlot?: boolean; // Unified connectable 2x2 animal pasture plot (Swipe-to-Stock & Swipe-to-Harvest)
   connectableGroup?: ConnectablePlotGroup; // Auto-merges shared wooden borders with same-group 2x2 neighbors
   workshopGroupId?: string; // Canon workshop recipe family ('molly_kitchen', 'knitting_loom', etc.)
@@ -1000,6 +1002,7 @@ export interface SavedSudokuSession {
   maxMistakes: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
+  paidHintsBought?: number;
   talismanUsed: boolean;
   pencilMode: boolean;
   eraseMode: boolean;
@@ -1024,8 +1027,10 @@ export interface SavedCaroSession {
   hintCell: { r: number; c: number } | null;
   freeUndosLeft: number;
   paidUndosLeft: number;
+  paidUndosBought?: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
+  paidHintsBought?: number;
   talismanUsed: boolean;
   status: 'playing' | 'ai_thinking' | 'lost' | 'draw';
   companionCharge?: number;
@@ -1073,8 +1078,10 @@ export interface SavedChessSession {
   moveCount: number;
   freeUndosLeft: number;
   paidUndosLeft: number;
+  paidUndosBought?: number;
   freeHintsLeft: number;
   paidAssistsLeft: number;
+  paidAssistsBought?: number;
   talismanUsed: boolean;
   status: 'playing' | 'ai_thinking' | 'lost' | 'draw';
   history: SavedChessHistoryItem[];
@@ -1100,7 +1107,9 @@ export interface SavedOnetSession {
   lives: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
+  paidHintsBought?: number;
   paidShufflesLeft: number;
+  paidShufflesBought?: number;
   talismanUsed: boolean;
   timeLimitSec?: number;
   timeRemainingSec?: number;
@@ -1177,6 +1186,8 @@ export interface SavedMatch3Session {
     color_bomb: number;
   };
   movesMadeThisAttempt: number;
+  stageBoosterPurchases?: Partial<Record<Match3BoosterId, number>>;
+  stageExtraMovesPurchases?: number;
   companionCharge?: number;
   snackPieUsed?: boolean;
   savedAt: number;
@@ -1202,6 +1213,7 @@ export interface SavedJigsawSession {
   score: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
+  paidHintsBought?: number;
   talismanUsed: boolean;
   lossReason?: 'timeout' | null;
   status: 'playing' | 'lost';
@@ -1227,6 +1239,7 @@ export interface SavedMinesweeperSession {
   movesCount: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
+  paidHintsBought?: number;
   talismanUsed: boolean;
   status: 'playing' | 'won' | 'lost';
   companionCharge?: number;
@@ -1256,6 +1269,7 @@ export interface SavedFishShooterSession {
   shotsFired: number;
   freeSkillsLeft: number;
   paidSkillsLeft: number;
+  paidSkillsBought?: number;
   freezeTimer: number;
   talismanUsed: boolean;
   status: 'playing' | 'won' | 'lost';

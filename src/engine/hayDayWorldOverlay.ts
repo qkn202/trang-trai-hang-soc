@@ -2463,10 +2463,14 @@ function drawFarmlandSoilAndWaterVisuals(
     if (!isOnScreen(centerPt.sx, centerPt.sy, viewW, viewH, 90)) continue;
     processed++;
 
-    const rx = (fp.bw + fp.bh) * 0.25 * TILE_W * 0.44 * z;
-    const ry = (fp.bw + fp.bh) * 0.25 * TILE_H * 0.44 * z;
+    const bedSpread = item.cropBedSpreadScale ?? 1;
+    const rx = (fp.bw + fp.bh) * 0.25 * TILE_W * 0.44 * z * bedSpread;
+    const ry = (fp.bw + fp.bh) * 0.25 * TILE_H * 0.44 * z * bedSpread;
     const cx = centerPt.sx;
-    const cy = centerPt.sy;
+    const plotSp = item.spriteKey ? self.sprites.get(item.spriteKey) : undefined;
+    const approxDrawH =
+      (fp.bw + fp.bh) * (TILE_W * 0.5) * z * (item.spriteScale ?? 1.0) * (plotSp ? plotSp.height / plotSp.width : 0.6);
+    const cy = centerPt.sy - (item.cropBedLiftRatio ? approxDrawH * item.cropBedLiftRatio : 0);
 
     const isGrowing = Boolean(b.cropId && b.cropReadyAt && now < b.cropReadyAt);
 

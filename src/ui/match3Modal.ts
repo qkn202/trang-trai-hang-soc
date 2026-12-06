@@ -23,6 +23,15 @@ import {
   MAX_MATCH3_STAGE,
   REFILL_HEARTS_GOLD_COST,
 } from '../data/match3Levels';
+import {
+  clampMinigameToolCount,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+} from '../data/minigameToolPricing';
+import {
+  trialsBuyMatch3ExtraMoves,
+  trialsSpendOrBuyMatch3Booster,
+} from '../sim/simulationTrials';
 import { SpriteRegistry } from '../engine/spriteLoader';
 import {
   CandyAudioAdapter,
@@ -358,6 +367,12 @@ export class Match3ModalController {
   private prevObjectiveRemaining: number[] = [];
   private companionCharge = 0;
   private snackPieUsedThisAttempt = false;
+  private stageBoosterPurchases: Record<Match3BoosterId, number> = {
+    reparo_hammer: 0,
+    row_col_cannon: 0,
+    alohomora_shuffle: 0,
+  };
+  private stageExtraMovesPurchases = 0;
   private stageLossMap = new Map<number, number>();
   private devJumpReturnLevel: number | null = null;
   private popRecorder: ProofOfPlayRecorder | null = null;
@@ -622,6 +637,8 @@ export class Match3ModalController {
       snackPieUsed: this.snackPieUsedThisAttempt,
     });
     if (!snap) return;
+    snap.stageBoosterPurchases = { ...this.stageBoosterPurchases };
+    snap.stageExtraMovesPurchases = this.stageExtraMovesPurchases;
     m3.activeSession = snap;
     if (saveToDisk) {
       this.cancelDeferredSave();
@@ -702,6 +719,12 @@ export class Match3ModalController {
     this.movesMadeThisAttempt = 0;
     this.companionCharge = 0;
     this.snackPieUsedThisAttempt = false;
+    this.stageBoosterPurchases = {
+      reparo_hammer: 0,
+      row_col_cannon: 0,
+      alohomora_shuffle: 0,
+    };
+    this.stageExtraMovesPurchases = 0;
     this.victoryClaimed = false;
     this.victorySummary = null;
     this.lastGameEndPayload = null;
@@ -851,10 +874,23 @@ export class Match3ModalController {
             : boosterKind === 'swap'
               ? 'row_col_cannon'
               : 'alohomora_shuffle';
-        const pay = this.sim.spendOrBuyMatch3Booster(simId);
+        const boughtCount = this.stageBoosterPurchases[simId] ?? 0;
+        const pay = trialsSpendOrBuyMatch3Booster(this.sim, simId, boughtCount);
         if (!pay.ok) {
           this.showToast(pay.msg, '🪙');
           return false;
+        }
+        if (pay.purchasedWithGold) {
+          this.stageBoosterPurchases[simId] = Math.min(
+            MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+            boughtCount + 1
+          );
+          if (!this.rescueContext && this.sim.state.match3.activeSession) {
+            this.sim.state.match3.activeSession.stageBoosterPurchases = {
+              ...this.stageBoosterPurchases,
+            };
+            this.sim.saveToStorage();
+          }
         }
         this.onParentRefresh();
         return true;
@@ -943,6 +979,12 @@ export class Match3ModalController {
     this.movesMadeThisAttempt = 0;
     this.companionCharge = 0;
     this.snackPieUsedThisAttempt = false;
+    this.stageBoosterPurchases = {
+      reparo_hammer: 0,
+      row_col_cannon: 0,
+      alohomora_shuffle: 0,
+    };
+    this.stageExtraMovesPurchases = 0;
     this.victoryClaimed = false;
     this.victorySummary = null;
     this.lastGameEndPayload = null;
@@ -977,6 +1019,12 @@ export class Match3ModalController {
       );
       this.companionCharge = Math.max(0, Math.round(saved.companionCharge ?? 0));
       this.snackPieUsedThisAttempt = Boolean(saved.snackPieUsed);
+      this.stageBoosterPurchases = {
+        reparo_hammer: clampMinigameToolCount(saved.stageBoosterPurchases?.reparo_hammer, 0),
+        row_col_cannon: clampMinigameToolCount(saved.stageBoosterPurchases?.row_col_cannon, 0),
+        alohomora_shuffle: clampMinigameToolCount(saved.stageBoosterPurchases?.alohomora_shuffle, 0),
+      };
+      this.stageExtraMovesPurchases = clampMinigameToolCount(saved.stageExtraMovesPurchases, 0);
       const restoredMoves = Math.min(12, Math.max(this.movesMadeThisAttempt, Math.round(eng.movesUsed || 0)));
       if (restoredMoves > 0) {
         const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -1302,22 +1350,34 @@ export class Match3ModalController {
       this.prevObjectiveRemaining[idx] = g.remaining;
     });
 
-    // Update booster buttons only when qty / sandbox / armed state actually changes
+    // Update booster buttons only when qty / sandbox / armed / purchase tier actually changes
     MATCH3_BOOSTERS.forEach((bDef) => {
       const qty = st.match3.boosters[bDef.id] ?? 0;
+      const bought = this.stageBoosterPurchases[bDef.id] ?? 0;
+      const paidLeft = Math.max(0, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE - bought);
+      const nextCost = getMinigameToolSickleCost(bought);
       const media = BOOSTER_MEDIA[bDef.id];
       const armed = snap.activeBooster === media.engineKind;
-      const sig = `${st.sandboxMode ? 1 : 0}|${qty}|${armed ? 1 : 0}`;
+      const sig = `${st.sandboxMode ? 1 : 0}|${qty}|${bought}|${armed ? 1 : 0}`;
       if (this.lastBoosterSig[bDef.id] === sig) return;
       this.lastBoosterSig[bDef.id] = sig;
 
       const btn = box.querySelector(`[data-m3-booster="${bDef.id}"]`) as HTMLButtonElement | null;
       if (!btn) return;
+      const exhausted = !st.sandboxMode && qty <= 0 && paidLeft <= 0;
+      btn.disabled = exhausted;
       btn.setAttribute('data-active', String(armed));
       btn.setAttribute('aria-pressed', String(armed));
+      btn.title = `${bDef.description} (Mua Sickle màn này: ${bought}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}${paidLeft > 0 ? ` · Kế tiếp: ${nextCost.toLocaleString('vi-VN')} Sickle` : ''})`;
       const badge = btn.querySelector('.m3-booster-qty') as HTMLElement | null;
       if (badge) {
-        const label = st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost.toLocaleString('vi-VN')}`;
+        const label = st.sandboxMode
+          ? '∞'
+          : qty > 0
+            ? `×${qty}`
+            : paidLeft > 0
+              ? `🪙${nextCost.toLocaleString('vi-VN')} · ${paidLeft}`
+              : '0/20';
         if (badge.textContent !== label) {
           badge.textContent = label;
         }
@@ -1333,7 +1393,11 @@ export class Match3ModalController {
     const m3Rank = this.sim.getPlayerMinigameRank('match3', 'valley');
     const talismanQty = this.sim.getPhoenixTalismanCount();
     const talismanUsed = this.engine.talismanUsed || this.sim.isPhoenixTalismanUsedToday('match3');
-    const extraMovesCost = getExtraMovesGoldCost(lv.id);
+    const extraMovesCost = getExtraMovesGoldCost(lv.id, this.stageExtraMovesPurchases);
+    const extraMovesLeft = Math.max(
+      0,
+      MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE - this.stageExtraMovesPurchases
+    );
 
     const socialState = this.sim.ensureNeighborSocial();
     const mySosMatch3 =
@@ -1434,8 +1498,12 @@ export class Match3ModalController {
             <div class="pa-victory-title">${isBombFail ? 'Bom Hắc Ám nổ' : 'Hết lượt'}</div>
             ${isBombFail ? '<p>Tiếp sức sẽ lùi nhịp đếm Bom</p>' : ''}
             <div class="pa-victory-actions">
-              <button id="btnM3BuyExtraMoves" type="button" class="brass-btn${!this.rescueContext && mySosMatch3?.rescuedAt ? '' : ' gold-cta'}">
-                +${EXTRA_MOVES_COUNT} lượt · ${st.sandboxMode ? '0' : extraMovesCost.toLocaleString('vi-VN')} Sickle
+              <button id="btnM3BuyExtraMoves" type="button" class="brass-btn${!this.rescueContext && mySosMatch3?.rescuedAt ? '' : ' gold-cta'}" ${!st.sandboxMode && extraMovesLeft <= 0 ? 'disabled' : ''}>
+                ${
+                  !st.sandboxMode && extraMovesLeft <= 0
+                    ? `Hết lượt +${EXTRA_MOVES_COUNT} (${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE})`
+                    : `+${EXTRA_MOVES_COUNT} lượt · ${st.sandboxMode ? '0' : extraMovesCost.toLocaleString('vi-VN')} Sickle${st.sandboxMode ? '' : ` (${extraMovesLeft}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE})`}`
+                }
               </button>
               ${
                 canRescueTalisman
@@ -1781,9 +1849,13 @@ export class Match3ModalController {
 
     const boostersHtml = MATCH3_BOOSTERS.map((bDef) => {
       const qty = m3.boosters[bDef.id] ?? 0;
+      const bought = this.stageBoosterPurchases[bDef.id] ?? 0;
+      const paidLeft = Math.max(0, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE - bought);
+      const nextCost = getMinigameToolSickleCost(bought);
       const media = BOOSTER_MEDIA[bDef.id];
       const armed = snap.activeBooster === media.engineKind;
       const isBuy = !st.sandboxMode && qty <= 0;
+      const exhausted = isBuy && paidLeft <= 0;
       return `
         <button
           type="button"
@@ -1791,11 +1863,12 @@ export class Match3ModalController {
           data-m3-booster="${bDef.id}"
           data-active="${armed}"
           aria-pressed="${armed}"
-          title="${escapeHtml(bDef.description)}"
+          ${exhausted ? 'disabled' : ''}
+          title="${escapeHtml(`${bDef.description} (Mua Sickle màn này: ${bought}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}${paidLeft > 0 ? ` · Kế tiếp: ${nextCost.toLocaleString('vi-VN')} Sickle` : ''})`)}"
         >
           ${pictureSpriteHtml(media.webp, media.png, 'm3-booster-sprite')}
           <span class="m3-booster-lbl">${escapeHtml(bDef.shortLabel)}</span>
-          <span class="m3-booster-qty ${isBuy ? 'buy' : ''}">${st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : `🪙${bDef.goldCost.toLocaleString('vi-VN')}`}</span>
+          <span class="m3-booster-qty ${isBuy ? 'buy' : ''}">${st.sandboxMode ? '∞' : qty > 0 ? `×${qty}` : paidLeft > 0 ? `🪙${nextCost.toLocaleString('vi-VN')} · ${paidLeft}` : '0/20'}</span>
         </button>
       `;
     }).join('');
@@ -1982,10 +2055,21 @@ export class Match3ModalController {
 
     box.querySelector('#btnM3BuyExtraMoves')?.addEventListener('click', () => {
       if (!this.engine || !this.engine.level) return;
-      const res = this.sim.buyMatch3ExtraMoves(this.engine.level.id);
+      const res = trialsBuyMatch3ExtraMoves(
+        this.sim,
+        this.engine.level.id,
+        this.stageExtraMovesPurchases
+      );
       this.showToast(res.msg, res.ok ? '🪄' : '🪙');
       if (res.ok) {
+        if (!this.sim.state.sandboxMode) {
+          this.stageExtraMovesPurchases = Math.min(
+            MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+            this.stageExtraMovesPurchases + 1
+          );
+        }
         this.engine.addExtraMoves(EXTRA_MOVES_COUNT);
+        this.persistMatch3Session(true);
         this.onParentRefresh();
         this.mountOverlayOnly();
         this.syncHudSnapshot(this.engine.getHudSnapshot());
@@ -2113,11 +2197,23 @@ export class Match3ModalController {
 
         const st = this.sim.state;
         const qty = st.match3.boosters[bId] ?? 0;
+        const bought = this.stageBoosterPurchases[bId] ?? 0;
+        const nextCost = getMinigameToolSickleCost(bought);
         const alreadyArmed = this.engine.activeBooster === media.engineKind;
-        if (!alreadyArmed && !st.sandboxMode && qty <= 0 && st.galleons < bDef.goldCost) {
-          this.sim.audio.playCheekyAlert();
-          this.showToast(`Cần ${bDef.goldCost.toLocaleString('vi-VN')} Sickle để mua ${bDef.name}!`, '🪙');
-          return;
+        if (!alreadyArmed && !st.sandboxMode && qty <= 0) {
+          if (bought >= MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE) {
+            this.sim.audio.playCheekyAlert();
+            this.showToast(
+              `Màn này đã mua tối đa ${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE} lượt ${bDef.name}!`,
+              '🪙'
+            );
+            return;
+          }
+          if (st.galleons < nextCost) {
+            this.sim.audio.playCheekyAlert();
+            this.showToast(`Cần ${nextCost.toLocaleString('vi-VN')} Sickle để mua ${bDef.name}!`, '🪙');
+            return;
+          }
         }
 
         this.sim.audio.playClick();

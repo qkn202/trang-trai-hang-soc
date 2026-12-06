@@ -1,6 +1,13 @@
 // Classic 9×9 Sudoku Engine (Unique-Solution Symmetric Generator, Multi-Step Undo, Notes & Timer)
 import { SavedSudokuSession } from '../types/game';
 import {
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from '../data/minigameToolPricing';
+import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
   PuzzleRewardSpec,
@@ -119,7 +126,6 @@ export class SudokuPuzzleEngine {
   public readonly milestoneBoss: MilestoneBossMeta | null;
   public readonly reward: PuzzleRewardSpec;
   public maxMistakes: number;
-  public readonly hintGoldCost: number;
   /** Pure Classic 9×9 Sudoku — no non-classic diagonal or odd/even rules */
   public readonly diagonalRule = false;
   public readonly parityRule = false;
@@ -142,7 +148,19 @@ export class SudokuPuzzleEngine {
   public highlightDigit = 0;
   public elapsedSec = 0;
   public freeHintsLeft: number;
-  public paidHintsLeft: number;
+  private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidHintsLeft(): number {
+    return this.paidHintCounter.left;
+  }
+  public set paidHintsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHintCounter, val);
+  }
+  public get paidHintsBought(): number {
+    return this.paidHintCounter.bought;
+  }
+  public get hintGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidHintCounter.bought);
+  }
   public mistakesCount = 0;
   /** Bật khi người chơi đã điền kín 81/81 ô nhưng bảng chưa khớp nghiệm đúng (không tiết lộ ô sai) */
   public fullBoardMismatch = false;
@@ -180,8 +198,6 @@ export class SudokuPuzzleEngine {
     // Tăng độ khó: chỉ chấm lỗi khi điền kín 81 ô (tối đa 3 lần nộp sai) & siết lượt gợi ý miễn phí
     this.maxMistakes = 3;
     this.freeHintsLeft = this.stage <= 10 ? 1 : 0;
-    this.paidHintsLeft = 1;
-    this.hintGoldCost = Math.min(32_000, (120 + Math.floor(this.stage / 4)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =
@@ -797,6 +813,7 @@ export class SudokuPuzzleEngine {
       maxMistakes: this.maxMistakes,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
+      paidHintsBought: this.paidHintsBought,
       talismanUsed: this.talismanUsed,
       pencilMode: this.pencilMode,
       eraseMode: this.eraseMode,
@@ -875,7 +892,7 @@ export class SudokuPuzzleEngine {
     this.maxMistakes = Math.max(3, Math.min(12, Math.round(snap.maxMistakes || 3)));
     this.mistakesCount = Math.max(0, Math.min(this.maxMistakes + 3, Math.round(snap.mistakesCount || 0)));
     this.freeHintsLeft = Math.max(0, Math.round(snap.freeHintsLeft ?? 0));
-    this.paidHintsLeft = Math.max(0, Math.round(snap.paidHintsLeft ?? 0));
+    restoreMinigamePaidToolCounter(this.paidHintCounter, snap.paidHintsLeft, snap.paidHintsBought);
     this.talismanUsed = Boolean(snap.talismanUsed);
     this.pencilMode = Boolean(snap.pencilMode);
     this.eraseMode = Boolean(snap.eraseMode);

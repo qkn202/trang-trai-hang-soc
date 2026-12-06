@@ -91,4 +91,34 @@ describe('Sprint 1 — P0 WebGL2 Mobile VRAM, DPR & Capture Invariants', () => {
     // Must fit comfortably in 4 layers (layer index 0..3) with headroom for conn:* variants
     expect(layer).toBeLessThan(mobile.atlasLayers);
   });
+
+  it('keeps baked public/atlases/atlas-manifest.json strictly under mobile 4-layer cap with zero HUD-only prefixes so runtime crops & conn:* never exhaust Layer 3', async () => {
+    const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
+      readFileSync: (p: string, enc: string) => string;
+    };
+    const path = (await import(/* @vite-ignore */ 'node:' + 'path')) as {
+      join: (...parts: string[]) => string;
+      resolve: (...parts: string[]) => string;
+    };
+    const proc = (globalThis as unknown as { process: { cwd: () => string } }).process;
+    const manifestPath = path.join(path.resolve(proc.cwd()), 'public', 'atlases', 'atlas-manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+      layers: number;
+      atlasSize: number;
+      entries: Array<{ key: string; layer: number; x: number; y: number; w: number; h: number }>;
+    };
+
+    const mobile = computeWebGL2AtlasBudget(true, true);
+    // Baked world sheets must fit in <= 3 layers, keeping Layer 3 (2048×2048) 100% free for runtime ui_icon_crop_* & conn:* sprites!
+    expect(manifest.layers).toBeLessThan(mobile.atlasLayers);
+    expect(manifest.entries.length).toBeGreaterThanOrEqual(450);
+
+    const forbiddenPrefixes = ['m3_', 'ui_icon_', 'ui_', 'res_', 'crest-', 'item_'];
+    for (const entry of manifest.entries) {
+      expect(entry.layer).toBeLessThan(manifest.layers);
+      for (const prefix of forbiddenPrefixes) {
+        expect(entry.key.startsWith(prefix), `DOM-only sprite ${entry.key} leaked into baked world atlas`).toBe(false);
+      }
+    }
+  });
 });

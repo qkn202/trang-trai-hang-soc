@@ -1,5 +1,11 @@
 // Tách tự động từ src/sim/puzzleArcadeEngine.ts (P0.5 — tách puzzle engine theo môn).
 import {
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  setMinigamePaidToolLeft,
+} from "../data/minigameToolPricing";
+import {
   JIGSAW_PAINTINGS,
   JigsawPaintingDef,
   MAX_MINIGAME_STAGE,
@@ -433,7 +439,6 @@ export class RunicBlockPuzzleEngine {
   public readonly milestoneBoss: MilestoneBossMeta | null;
   public readonly title: string;
   public readonly reward: PuzzleRewardSpec;
-  public readonly assistGoldCost: number;
 
   /** 8x8 grid: null = empty, BlockColorKey = occupied */
   public grid: (BlockColorKey | null)[][] = [];
@@ -452,7 +457,19 @@ export class RunicBlockPuzzleEngine {
   public totalRunes = 0;
   public score = 0;
   public freeHelpsLeft: number;
-  public paidHelpsLeft: number;
+  private readonly paidHelpCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidHelpsLeft(): number {
+    return this.paidHelpCounter.left;
+  }
+  public set paidHelpsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHelpCounter, val);
+  }
+  public get paidHelpsBought(): number {
+    return this.paidHelpCounter.bought;
+  }
+  public get assistGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidHelpCounter.bought);
+  }
   public talismanUsed = false;
   public status: 'playing' | 'won' | 'stuck' = 'playing';
   public clearedCellsVfx: { r: number; c: number; color: BlockColorKey }[] = [];
@@ -473,8 +490,6 @@ export class RunicBlockPuzzleEngine {
       ? `👑 Đại Trùm Mốc ${this.stage}`
       : `${tier.badgeEmoji} ${tier.label}`;
     this.freeHelpsLeft = this.stage <= 12 ? 1 : 0;
-    this.paidHelpsLeft = this.stage <= 60 ? 2 : 1;
-    this.assistGoldCost = Math.min(26_000, (85 + Math.floor(this.stage / 6)) * 100);
 
     const stars = getStageStarReward(this.stage);
     const effectiveCap =

@@ -56,6 +56,12 @@ const EMISSIVE_HOUSE_KEYS: ReadonlySet<string> = new Set([
 /** Classify a sprite key for smart normal-map baking and nocturnal emissive gating. */
 export function getSpriteLightingProfile(key: string): SpriteLightingProfile {
   if (
+    key.startsWith('crop_plot_raised_lantern_') ||
+    key.startsWith('crop_plot_storybook_fairy_')
+  ) {
+    return 2;
+  }
+  if (
     key.startsWith('beast_') ||
     key.startsWith('crop_') ||
     key.startsWith('farmland_plot') ||

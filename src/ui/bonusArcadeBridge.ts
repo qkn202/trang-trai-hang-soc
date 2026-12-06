@@ -9,10 +9,20 @@ import type { BonusArcadeGameId } from '../types/game';
 import { submitBonusArcadeOverallRecord } from '../hpvn/bridge';
 import { compactSickle } from '../hpvn/toolIcons';
 import { levelBarHtml } from '../hpvn/levelBar';
+import {
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+} from '../data/minigameToolPricing';
 
 export const BONUS_ARCADE_CHANNEL = 'hs-bonus-arcade';
 
 const MOLLY_BOOST_ACK_TIMEOUT_MS = 3000;
+const BUBBLE_SHOOTER_SHOP_ITEM_IDS: ReadonlySet<string> = new Set([
+  'rainbow',
+  'fire',
+  'bolt',
+  'shots5',
+]);
 
 export interface BonusArcadeBridgeCallbacks {
   onParentRefresh: () => void;
@@ -260,6 +270,7 @@ export class BonusArcadeBridgeController {
   private pendingMollyBoost = false;
   private pendingMollyTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly seenDefeatRunIds = new Set<string>();
+  private readonly stageToolPurchases = new Map<string, number>();
 
   constructor(
     root: HTMLElement,
@@ -373,6 +384,24 @@ export class BonusArcadeBridgeController {
         gameId: gid,
         token: this.bridgeToken,
         boostKind: supply.boostKind ?? meta.mollyBoostKind,
+      },
+      getBonusTargetOrigin()
+    );
+  }
+
+  public syncWallet(): void {
+    const gid = this.activeGame;
+    if (!gid || !this.bridgeToken || !this.iframeReady) return;
+    const frame = this.getActiveIframe();
+    if (!frame?.contentWindow) return;
+    frame.contentWindow.postMessage(
+      {
+        channel: BONUS_ARCADE_CHANNEL,
+        type: 'wallet-sync',
+        gameId: gid,
+        token: this.bridgeToken,
+        galleons: this.sim.state.galleons,
+        sandboxMode: Boolean(this.sim.state.sandboxMode),
       },
       getBonusTargetOrigin()
     );
@@ -518,6 +547,8 @@ export class BonusArcadeBridgeController {
           token: this.bridgeToken,
           state: rec,
           record: rec,
+          galleons: this.sim.state.galleons,
+          sandboxMode: Boolean(this.sim.state.sandboxMode),
           soundEnabled: Boolean(this.sim.audio.enabled),
           reducedMotion,
         },
@@ -545,6 +576,7 @@ export class BonusArcadeBridgeController {
           }
         }
         this.refreshHeaderAndControls(gameId, true);
+        this.syncWallet();
         this.callbacks.showToast(outcome.msg, meta.icon);
         this.callbacks.onParentRefresh();
       }
@@ -589,6 +621,93 @@ export class BonusArcadeBridgeController {
       if (typeof data.request === 'boolean' && data.request) {
         this.syncAudio();
       }
+      return;
+    }
+
+    if (type === 'buy-tool') {
+      const requestId = typeof data.requestId === 'string' ? data.requestId.slice(0, 80) : '';
+      const itemId = typeof data.itemId === 'string' ? data.itemId : '';
+      const rawRunId = typeof data.runId === 'string' ? data.runId.trim().slice(0, 120) : '';
+      const reply = (payload: {
+        ok: boolean;
+        purchasesMade: number;
+        cost: number;
+        msg: string;
+      }): void => {
+        frame.contentWindow?.postMessage(
+          {
+            channel: BONUS_ARCADE_CHANNEL,
+            type: 'buy-tool-result',
+            gameId,
+            token: this.bridgeToken,
+            requestId,
+            itemId,
+            ok: payload.ok,
+            purchasesMade: payload.purchasesMade,
+            cost: payload.cost,
+            msg: payload.msg,
+            galleons: this.sim.state.galleons,
+            sandboxMode: Boolean(this.sim.state.sandboxMode),
+          },
+          getBonusTargetOrigin()
+        );
+      };
+
+      if (gameId !== 'bubble_shooter' || !BUBBLE_SHOOTER_SHOP_ITEM_IDS.has(itemId) || !rawRunId) {
+        reply({ ok: false, purchasesMade: 0, cost: 0, msg: 'Vật phẩm hỗ trợ không hợp lệ.' });
+        return;
+      }
+
+      const key = `${gameId}:${rawRunId}:${itemId}`;
+      const serverCount = this.stageToolPurchases.get(key) ?? 0;
+      const clientCount =
+        typeof data.purchasesMade === 'number' && Number.isFinite(data.purchasesMade)
+          ? Math.max(0, Math.min(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE, Math.floor(data.purchasesMade)))
+          : 0;
+      const boughtCount = Math.max(serverCount, clientCount);
+
+      if (!this.sim.state.sandboxMode && boughtCount >= MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE) {
+        const msg = `Màn này đã mua tối đa ${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE} lượt vật phẩm này!`;
+        this.callbacks.showToast(msg, '🪙');
+        reply({
+          ok: false,
+          purchasesMade: boughtCount,
+          cost: getMinigameToolSickleCost(boughtCount),
+          msg,
+        });
+        return;
+      }
+
+      const authoritativeCost = getMinigameToolSickleCost(boughtCount);
+      const pay = this.sim.spendPuzzleHelperGold(authoritativeCost);
+      if (!pay.ok) {
+        this.callbacks.showToast(pay.msg, '🪙');
+        this.refreshHeaderAndControls(gameId);
+        reply({
+          ok: false,
+          purchasesMade: boughtCount,
+          cost: authoritativeCost,
+          msg: pay.msg,
+        });
+        return;
+      }
+
+      const nextCount = this.sim.state.sandboxMode ? boughtCount : boughtCount + 1;
+      if (!this.sim.state.sandboxMode) {
+        this.stageToolPurchases.set(key, nextCount);
+        if (this.stageToolPurchases.size > 128) {
+          const oldest = this.stageToolPurchases.keys().next().value;
+          if (oldest !== undefined) this.stageToolPurchases.delete(oldest);
+        }
+      }
+      this.refreshHeaderAndControls(gameId);
+      this.callbacks.onParentRefresh();
+      reply({
+        ok: true,
+        purchasesMade: nextCount,
+        cost: this.sim.state.sandboxMode ? 0 : authoritativeCost,
+        msg: pay.msg,
+      });
       return;
     }
 

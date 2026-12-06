@@ -1,5 +1,13 @@
 import { SavedMinesweeperSession } from '../types/game';
 import {
+  clampMinigameToolCount,
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from '../data/minigameToolPricing';
+import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
   PuzzleRewardSpec,
@@ -159,7 +167,10 @@ export function sanitizeSavedMinesweeperSession(
     flagMode: Boolean(r.flagMode),
     movesCount: Math.max(0, Math.round(Number(r.movesCount ?? 0)) || 0),
     freeHintsLeft: Math.max(0, Math.min(9, Math.round(Number(r.freeHintsLeft ?? 0)) || 0)),
-    paidHintsLeft: Math.max(0, Math.min(9, Math.round(Number(r.paidHintsLeft ?? 0)) || 0)),
+    paidHintsLeft: clampMinigameToolCount(r.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof r.paidHintsBought === 'number' && Number.isFinite(r.paidHintsBought)
+      ? { paidHintsBought: clampMinigameToolCount(r.paidHintsBought, 0) }
+      : {}),
     talismanUsed: Boolean(r.talismanUsed),
     status,
     companionCharge:
@@ -188,8 +199,19 @@ export class MinesweeperEngine {
   public movesCount = 0;
 
   public freeHintsLeft: number;
-  public paidHintsLeft: number;
-  public readonly hintGoldCost = 4_500;
+  private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidHintsLeft(): number {
+    return this.paidHintCounter.left;
+  }
+  public set paidHintsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHintCounter, val);
+  }
+  public get paidHintsBought(): number {
+    return this.paidHintCounter.bought;
+  }
+  public get hintGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidHintCounter.bought);
+  }
   public talismanUsed = false;
   public lastHintCell: { r: number; c: number } | null = null;
 
@@ -209,7 +231,6 @@ export class MinesweeperEngine {
 
     const isBoss = Boolean(this.milestoneBoss);
     this.freeHintsLeft = isBoss ? 3 : 2;
-    this.paidHintsLeft = 3;
 
     this.reward = {
       stars: getStageStarReward(this.stage),
@@ -742,6 +763,7 @@ export class MinesweeperEngine {
       movesCount: this.movesCount,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
+      paidHintsBought: this.paidHintsBought,
       talismanUsed: this.talismanUsed,
       status: this.status,
       companionCharge: extra?.companionCharge ?? 0,
@@ -801,7 +823,7 @@ export class MinesweeperEngine {
     this.flagMode = s.flagMode;
     this.movesCount = s.movesCount;
     this.freeHintsLeft = s.freeHintsLeft;
-    this.paidHintsLeft = s.paidHintsLeft;
+    restoreMinigamePaidToolCounter(this.paidHintCounter, s.paidHintsLeft, s.paidHintsBought);
     this.talismanUsed = s.talismanUsed;
     this.status = s.status;
     this.lastHintCell = null;

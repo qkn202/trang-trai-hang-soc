@@ -1,6 +1,13 @@
 // Tách tự động từ src/sim/puzzleArcadeEngine.ts (P0.5 — tách puzzle engine theo môn).
 import { SavedChessHistoryItem, SavedChessPiece, SavedChessSession } from "../types/game";
 import {
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from "../data/minigameToolPricing";
+import {
   MAX_MINIGAME_STAGE,
   MilestoneBossMeta,
   PuzzleRewardSpec,
@@ -51,8 +58,6 @@ export class WizardChessEngine {
   public readonly opponentEmoji: string;
   public readonly opponentPortrait: WizardingPortraitKey;
   public readonly reward: PuzzleRewardSpec;
-  public readonly assistGoldCost: number;
-  public readonly undoGoldCost: number;
 
   public board: (ChessPiece | null)[][] = [];
   public turn: ChessColor = 'w';
@@ -66,9 +71,33 @@ export class WizardChessEngine {
   public halfMoveClock = 0;
   public moveCount = 0;
   public freeUndosLeft: number;
-  public paidUndosLeft: number;
+  private readonly paidUndoCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
   public freeHintsLeft: number;
-  public paidAssistsLeft: number;
+  private readonly paidAssistCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidUndosLeft(): number {
+    return this.paidUndoCounter.left;
+  }
+  public set paidUndosLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidUndoCounter, val);
+  }
+  public get paidUndosBought(): number {
+    return this.paidUndoCounter.bought;
+  }
+  public get undoGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidUndoCounter.bought);
+  }
+  public get paidAssistsLeft(): number {
+    return this.paidAssistCounter.left;
+  }
+  public set paidAssistsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidAssistCounter, val);
+  }
+  public get paidAssistsBought(): number {
+    return this.paidAssistCounter.bought;
+  }
+  public get assistGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidAssistCounter.bought);
+  }
   public loadedFen = '';
   public talismanUsed = false;
   public status: 'playing' | 'ai_thinking' | 'won' | 'lost' | 'draw' = 'playing';
@@ -104,11 +133,7 @@ export class WizardChessEngine {
       ? `👑 Đại Trùm Mốc ${this.stage}`
       : `${tier.badgeEmoji} ${tier.label}`;
     this.freeUndosLeft = this.stage <= 5 ? 1 : 0;
-    this.paidUndosLeft = this.stage <= 60 ? 1 : 0;
     this.freeHintsLeft = this.stage <= 3 ? 1 : 0;
-    this.paidAssistsLeft = 1; // Strictly max 1 paid assist per stage — no auto-play spamming!
-    this.assistGoldCost = Math.min(28_000, (110 + Math.floor(this.stage / 5)) * 100);
-    this.undoGoldCost = Math.min(22_000, (65 + Math.floor(this.stage / 7)) * 100);
 
     if (this.subMode === 'tactics') {
       const ord = getChessTacticalOrdinal(this.stage);
@@ -1509,8 +1534,10 @@ export class WizardChessEngine {
       moveCount: this.moveCount,
       freeUndosLeft: this.freeUndosLeft,
       paidUndosLeft: this.paidUndosLeft,
+      paidUndosBought: this.paidUndosBought,
       freeHintsLeft: this.freeHintsLeft,
       paidAssistsLeft: this.paidAssistsLeft,
+      paidAssistsBought: this.paidAssistsBought,
       talismanUsed: this.talismanUsed,
       status: this.status,
       history: historyTail,
@@ -1629,9 +1656,9 @@ export class WizardChessEngine {
     this.halfMoveClock = Math.max(0, Math.min(200, Math.floor(snap.halfMoveClock || 0)));
     this.moveCount = Math.max(0, Math.min(500, Math.floor(snap.moveCount || 0)));
     this.freeUndosLeft = Math.max(0, Math.min(10, Math.floor(snap.freeUndosLeft ?? 0)));
-    this.paidUndosLeft = Math.max(0, Math.min(10, Math.floor(snap.paidUndosLeft ?? 0)));
+    restoreMinigamePaidToolCounter(this.paidUndoCounter, snap.paidUndosLeft, snap.paidUndosBought);
     this.freeHintsLeft = Math.max(0, Math.min(10, Math.floor(snap.freeHintsLeft ?? 0)));
-    this.paidAssistsLeft = Math.max(0, Math.min(5, Math.floor(snap.paidAssistsLeft ?? 0)));
+    restoreMinigamePaidToolCounter(this.paidAssistCounter, snap.paidAssistsLeft, snap.paidAssistsBought);
     this.talismanUsed = Boolean(snap.talismanUsed);
     this.status = snap.status;
 

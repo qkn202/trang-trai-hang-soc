@@ -222,6 +222,13 @@ Script `validate-sprites.mjs` kiểm tra đủ **172 sprite**, kích thước, t
 - **20 Kiến Trúc Nhà Đẹp Đa Phong Cách `2×2` (`20` sprite `house_<slug>`, 100% Plinth-Free, max side ≤ 360px, cap 160px trên mobile atlas, phủ tuyết mùa đông, hiển thị đồng thời ở tab `Công Trình` và `Trang Trí → Nhà cửa`):**
   - `house_english_thatch`, `house_half_timber_tudor`, `house_japanese_machiya` *(đèn đêm profile 2)*, `house_mediterranean_villa`, `house_fairy_mushroom` *(đèn đêm profile 2)*, `house_hobbit_hill`, `house_alpine_chalet`, `house_coastal_boathouse`, `house_wizard_spire` *(ánh phép profile 2)*, `house_victorian_conservatory` *(kính bóng cao)*, `house_windmill_cottage`, `house_gingerbread_bakery`, `house_treehouse_oak`, `house_adobe_pueblo`, `house_nordic_red_cabin`, `house_french_provence`, `house_bamboo_stilt_viet`, `house_pumpkin_harvest` *(đèn đêm profile 2)*, `house_clockwork_workshop` *(đồng bóng cao)*, `house_crystal_observatory` *(pha lê bóng cao + ánh sao profile 2)*.
 
+### 4.12 4 Phong Cách Thửa Ruộng Đặc Biệt (`8` world sprite WebP → `606` `SPRITE_KEYS` / `625` tổng WebP)
+
+- `crop_plot_organic_meadow_tilled`, `crop_plot_organic_meadow_sprouts` (`372×223`, `mask12`) — *Thửa Ruộng Đất Mùn Tự Nhiên* (`farmland_plot_organic_meadow`, phong cách hữu cơ không khung hộp cứng).
+- `crop_plot_rice_paddy_tilled`, `crop_plot_rice_paddy_sprouts` (`372×254`, mặt nước bóng `0.78`) — *Thửa Ruộng Nước Bậc Thang Tre* (`farmland_plot_rice_paddy`, ruộng nước 4 luống kèm ống tre shishi-odoshi).
+- `crop_plot_storybook_fairy_tilled`, `crop_plot_storybook_fairy_sprouts` (`372×236`, nấm phát sáng profile 2) — *Luống Cổ Tích Nấm & Hoa Rừng* (`farmland_plot_storybook_fairy`, dáng bo tròn viền đá rêu & hoa oải hương).
+- `crop_plot_raised_lantern_tilled`, `crop_plot_raised_lantern_sprouts` (`372×312`, đèn lồng góc profile 2, `cropBedLiftRatio: 0.088`, `cropBedSpreadScale: 0.66`) — *Bồn Ruộng Đá Nâng Đèn Lồng* (`farmland_plot_raised_lantern`, bồn đá mật ong 3D khối dày kèm dây leo).
+
 ---
 
 ## 5. Giao tiếp tên file ↔ Engine

@@ -2027,11 +2027,30 @@
       },
     ];
 
+    const MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE = 20;
+    const MINIGAME_TOOL_BASE_SICKLE_COST = 5000;
+    const MINIGAME_TOOL_COST_MULTIPLIER = 1.25;
+
+    function getMinigameToolSickleCost(purchasesMade) {
+      const idx = Math.max(
+        0,
+        Math.min(
+          MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE - 1,
+          Math.floor(Number.isFinite(purchasesMade) ? purchasesMade : 0)
+        )
+      );
+      return (
+        Math.round(
+          (MINIGAME_TOOL_BASE_SICKLE_COST * Math.pow(MINIGAME_TOOL_COST_MULTIPLIER, idx)) / 100
+        ) * 100
+      );
+    }
+
     const SHOP_ITEMS = [
       {
         id: 'rainbow',
         name: 'Bóng Cầu Vồng ×2',
-        cost: 55,
+        cost: MINIGAME_TOOL_BASE_SICKLE_COST,
         qtyAdd: 2,
         img: '../paintings/bubble-shooter/orb_rainbow.webp',
         fallbackImg: '../paintings/candy-hogwarts/powerup-rainbow.webp',
@@ -2040,7 +2059,7 @@
       {
         id: 'fire',
         name: 'Cầu Lửa Phượng Hoàng ×2',
-        cost: 70,
+        cost: MINIGAME_TOOL_BASE_SICKLE_COST,
         qtyAdd: 2,
         img: '../paintings/bubble-shooter/orb_bomb.webp',
         fallbackImg: '../paintings/candy-hogwarts/candy-fiendfyre.webp',
@@ -2049,7 +2068,7 @@
       {
         id: 'bolt',
         name: 'Sét Ngang Fulmen ×2',
-        cost: 65,
+        cost: MINIGAME_TOOL_BASE_SICKLE_COST,
         qtyAdd: 2,
         img: '../paintings/bubble-shooter/orb_lightning.webp',
         fallbackImg: '../sprites/m3_sp_rocket_h.webp',
@@ -2058,13 +2077,30 @@
       {
         id: 'shots5',
         name: 'Túi +5 Bóng Dự Phòng',
-        cost: 45,
+        cost: MINIGAME_TOOL_BASE_SICKLE_COST,
         qtyAdd: 5,
         img: '../sprites/m3_sp_snitch.webp',
         fallbackImg: '../sprites/m3_sp_snitch.webp',
         desc: 'Cộng ngay +5 viên bóng cho màn hiện tại (dùng được khi đang chơi)!',
       },
     ];
+
+    const farmWallet = {
+      linked: false,
+      galleons: 0,
+      sandboxMode: false,
+    };
+    let pendingShopBuyReq = null;
+    let pendingShopBuyTimer = null;
+    let shopBuySeq = 0;
+
+    function getActiveSickles() {
+      return IS_EMBED && farmWallet.linked ? farmWallet.galleons : progress.sickles;
+    }
+
+    function isFarmSandbox() {
+      return IS_EMBED && farmWallet.linked && farmWallet.sandboxMode;
+    }
 
     function loadProgress() {
       try {
@@ -2564,6 +2600,7 @@
       status: 'ready', // 'ready' | 'playing' | 'paused' | 'bonus' | 'ended'
       pausedBeforeDialog: false,
       runId: '',
+      stageShopPurchases: { rainbow: 0, fire: 0, bolt: 0, shots5: 0 },
       startedAtMs: 0,
       worldTime: 0,
       themeIdx: 0,
@@ -2922,6 +2959,7 @@
     function resetStage(nextStatus = 'ready') {
       game.status = nextStatus;
       game.runId = `bs_stage_${game.stage}_${Date.now()}`;
+      game.stageShopPurchases = { rainbow: 0, fire: 0, bolt: 0, shots5: 0 };
       game.startedAtMs = performance.now();
       game.score = 0;
       game.streak = 0;
@@ -3620,7 +3658,9 @@
 
       const sickleEarned = won ? 28 + stars * 14 + Math.min(35, game.stage * 2) : 10;
 
-      progress.sickles += sickleEarned;
+      if (!(IS_EMBED && farmWallet.linked)) {
+        progress.sickles += sickleEarned;
+      }
       if (game.score > progress.bestScore) progress.bestScore = game.score;
       if (won && game.stage >= progress.unlockedStage) {
         progress.unlockedStage = Math.min(777, game.stage + 1);
@@ -5750,7 +5790,12 @@
        ===================================================================== */
     function syncHud() {
       const theme = CHAMBER_THEMES[game.themeIdx];
-      ui.uiSickleVal.textContent = progress.sickles.toLocaleString('vi-VN');
+      ui.uiSickleVal.textContent =
+        IS_EMBED && !farmWallet.linked
+          ? '…'
+          : isFarmSandbox()
+            ? '∞'
+            : getActiveSickles().toLocaleString('vi-VN');
       ui.uiStageBadge.textContent = `Màn ${game.stage}`;
       ui.btnPrevStage.disabled = game.stage <= 1;
       ui.btnNextStage.disabled = game.stage >= progress.unlockedStage;
@@ -5804,10 +5849,55 @@
           : `✨ Dọn sạch đỉnh trần (${game.goalTarget} bóng) · ${game.maxShots} viên`;
     }
 
+    function clearPendingShopBuy() {
+      pendingShopBuyReq = null;
+      if (pendingShopBuyTimer !== null) {
+        clearTimeout(pendingShopBuyTimer);
+        pendingShopBuyTimer = null;
+      }
+    }
+
+    function applyShopPurchaseGrant(itemId, nextBoughtCount) {
+      const item = SHOP_ITEMS.find((x) => x.id === itemId);
+      if (!item) return;
+      if (!isFarmSandbox()) {
+        const cur = game.stageShopPurchases[itemId] || 0;
+        game.stageShopPurchases[itemId] = Math.min(
+          MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+          typeof nextBoughtCount === 'number' && Number.isFinite(nextBoughtCount)
+            ? Math.max(cur, Math.floor(nextBoughtCount))
+            : cur + 1
+        );
+      }
+      if (item.id === 'shots5') {
+        game.shotsLeft += item.qtyAdd;
+      } else {
+        progress[item.id] += item.qtyAdd;
+      }
+      saveProgress();
+      playSfx('build_complete');
+      syncHud();
+      renderShop();
+    }
+
     function renderShop() {
-      ui.uiShopPurse.textContent = `S ${progress.sickles.toLocaleString('vi-VN')}`;
+      const activeSickles = getActiveSickles();
+      const sandbox = isFarmSandbox();
+      ui.uiShopPurse.textContent =
+        IS_EMBED && !farmWallet.linked
+          ? 'S …'
+          : sandbox
+            ? 'S ∞'
+            : `S ${activeSickles.toLocaleString('vi-VN')}`;
       ui.shopGrid.textContent = '';
       for (const item of SHOP_ITEMS) {
+        const bought = game.stageShopPurchases[item.id] || 0;
+        const left = Math.max(0, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE - bought);
+        const itemCost = getMinigameToolSickleCost(bought);
+        const exhausted = !sandbox && left <= 0;
+        const shotsBlocked =
+          item.id === 'shots5' && (game.status === 'ended' || game.status === 'bonus');
+
         const card = document.createElement('div');
         card.className = 'bs-shop-card';
 
@@ -5822,10 +5912,11 @@
         const title = document.createElement('strong');
         title.textContent = item.name;
         const owned = document.createElement('span');
-        owned.textContent =
+        const ownedPrefix =
           item.id === 'shots5'
             ? `Đang có: ${game.shotsLeft} viên`
             : `Trong túi: ${progress[item.id]}`;
+        owned.textContent = `${ownedPrefix} · Màn này: ${bought}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}`;
         info.append(title, owned);
         top.append(img, info);
 
@@ -5833,23 +5924,55 @@
         desc.className = 'bs-shop-desc';
         desc.textContent = item.desc;
 
+        const waitingWallet = IS_EMBED && !farmWallet.linked;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'hs-bs-btn is-gold';
-        btn.textContent = `Mua · ${item.cost} S`;
-        btn.disabled = progress.sickles < item.cost;
+        if (waitingWallet) {
+          btn.textContent = 'Đang đồng bộ ví...';
+          btn.disabled = true;
+        } else if (exhausted) {
+          btn.textContent = `Hết lượt (${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE}/${MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE})`;
+          btn.disabled = true;
+        } else if (shotsBlocked) {
+          btn.textContent = 'Chỉ dùng khi đang chơi';
+          btn.disabled = true;
+        } else if (pendingShopBuyReq) {
+          btn.textContent = 'Đang mua...';
+          btn.disabled = true;
+        } else {
+          btn.textContent = sandbox
+            ? `Mua · 0 S`
+            : `Mua · ${itemCost.toLocaleString('vi-VN')} S`;
+          btn.disabled = !sandbox && activeSickles < itemCost;
+        }
         btn.addEventListener('click', () => {
-          if (progress.sickles < item.cost) return;
-          progress.sickles -= item.cost;
-          if (item.id === 'shots5') {
-            game.shotsLeft += 5;
-          } else {
-            progress[item.id] += item.qtyAdd;
+          if (waitingWallet || exhausted || shotsBlocked || pendingShopBuyReq) return;
+          if (!sandbox && getActiveSickles() < itemCost) return;
+          if (IS_EMBED && farmWallet.linked) {
+            const reqId = `bs_buy_${++shopBuySeq}_${Date.now()}`;
+            pendingShopBuyReq = reqId;
+            pendingShopBuyTimer = setTimeout(() => {
+              if (pendingShopBuyReq === reqId) {
+                clearPendingShopBuy();
+                renderShop();
+              }
+            }, 4000);
+            renderShop();
+            postToParent({
+              type: 'buy-tool',
+              requestId: reqId,
+              itemId: item.id,
+              runId: game.runId || `bs_stage_${game.stage}`,
+              purchasesMade: bought,
+              cost: itemCost,
+            });
+            return;
           }
-          saveProgress();
-          playSfx('build_complete');
-          syncHud();
-          renderShop();
+          if (!sandbox) {
+            progress.sickles -= itemCost;
+          }
+          applyShopPurchaseGrant(item.id, bought + 1);
         });
 
         card.append(top, desc, btn);
@@ -6122,12 +6245,47 @@
         if (typeof data.reducedMotion === 'boolean') {
           REDUCED_MOTION = REDUCED_MOTION || data.reducedMotion;
         }
+        if (typeof data.galleons === 'number' && Number.isFinite(data.galleons)) {
+          farmWallet.linked = true;
+          farmWallet.galleons = Math.max(0, Math.floor(data.galleons));
+          farmWallet.sandboxMode = Boolean(data.sandboxMode);
+        }
         saveProgress();
         if (game.status === 'ready' && game.stage !== progress.unlockedStage) {
           game.stage = Math.min(777, progress.unlockedStage);
           resetStage('ready');
         } else {
           syncHud();
+          if (ui.shopDialog.open) renderShop();
+        }
+      } else if (data.type === 'wallet-sync') {
+        if (typeof data.galleons === 'number' && Number.isFinite(data.galleons)) {
+          farmWallet.linked = true;
+          farmWallet.galleons = Math.max(0, Math.floor(data.galleons));
+          farmWallet.sandboxMode = Boolean(data.sandboxMode);
+          syncHud();
+          if (ui.shopDialog.open) renderShop();
+        }
+      } else if (data.type === 'buy-tool-result') {
+        if (typeof data.galleons === 'number' && Number.isFinite(data.galleons)) {
+          farmWallet.linked = true;
+          farmWallet.galleons = Math.max(0, Math.floor(data.galleons));
+          farmWallet.sandboxMode = Boolean(data.sandboxMode);
+        }
+        if (!pendingShopBuyReq || data.requestId === pendingShopBuyReq) {
+          clearPendingShopBuy();
+        }
+        if (data.ok === true && typeof data.itemId === 'string') {
+          applyShopPurchaseGrant(data.itemId, data.purchasesMade);
+        } else {
+          if (typeof data.itemId === 'string' && typeof data.purchasesMade === 'number') {
+            game.stageShopPurchases[data.itemId] = Math.min(
+              MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+              Math.max(0, Math.floor(data.purchasesMade))
+            );
+          }
+          syncHud();
+          if (ui.shopDialog.open) renderShop();
         }
       } else if (data.type === 'visibility-pause') {
         setVisibilityPaused(Boolean(data.paused));

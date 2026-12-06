@@ -26,7 +26,7 @@ import {
   canSpriteReceiveWinterSnowCap,
   resolveWebGL2SpriteMaxDim,
 } from '../../render/webgl2/webgl2WorldRenderer';
-import { WorldRenderSnapshotCollector } from '../../render/worldSnapshot';
+import { LIGHT_STRIDE, SCENE_STRIDE, WorldRenderSnapshotCollector } from '../../render/worldSnapshot';
 import { headerRefreshDock } from '../../ui/hudHeaderAndDock';
 import {
   classifyClassicDecorSubFilter,
@@ -139,11 +139,11 @@ describe('Mega Expansion Phase 2 (5 Remaining Farmland Plots + 20 Architectural 
     });
   });
 
-  it('registers all 30 new world sprites cleanly in SPRITE_KEYS (598 total), groundBlend, toon, lighting, materials, snow caps & mobile atlas caps', () => {
+  it('registers all 30 new world sprites cleanly in SPRITE_KEYS (606 total incl. 4 specialty plot styles), groundBlend, toon, lighting, materials, snow caps & mobile atlas caps', () => {
     const keySet = new Set<string>(SPRITE_KEYS);
-    expect(SPRITE_KEYS.length).toBe(598);
-    expect(keySet.size).toBe(598);
-    expect(EXTRA_FARMLAND_PLOT_SLUGS.length).toBe(23);
+    expect(SPRITE_KEYS.length).toBe(606);
+    expect(keySet.size).toBe(606);
+    expect(EXTRA_FARMLAND_PLOT_SLUGS.length).toBe(27);
 
     for (const key of NEW_30_WORLD_SPRITE_KEYS) {
       expect(keySet.has(key), `SPRITE_KEYS missing ${key}`).toBe(true);
@@ -534,6 +534,284 @@ describe('Mega Expansion Phase 2 (5 Remaining Farmland Plots + 20 Architectural 
       const filePath = path.join(spritesDir, `${key}.webp`);
       expect(fs.existsSync(filePath), `Missing WebP on disk: ${filePath}`).toBe(true);
       expect(fs.statSync(filePath).size).toBeLessThanOrEqual(150 * 1024);
+    }
+  });
+
+  it('ships all 4 specialty farmland plot styles (organic_meadow, rice_paddy, storybook_fairy, raised_lantern) with x100 pricing, lighting/specular profiles, elevated crop bed alignment & full crop lifecycle', async () => {
+    const { fs, path, rootDir } = await loadNodeFsAndPath();
+    const spritesDir = path.join(rootDir, 'public', 'sprites');
+    const keySet = new Set<string>(SPRITE_KEYS);
+
+    const SPECIALTY_4_PLOTS = [
+      {
+        slug: 'organic_meadow',
+        unlockLevel: 1,
+        cost: 420_000,
+        connectable: true,
+        profile: 0,
+        minSpec: 0.05,
+        maxSpec: 0.16,
+        lift: undefined,
+        spread: undefined,
+      },
+      {
+        slug: 'rice_paddy',
+        unlockLevel: 2,
+        cost: 640_000,
+        connectable: false,
+        profile: 0,
+        minSpec: 0.72,
+        maxSpec: 0.85,
+        lift: undefined,
+        spread: undefined,
+      },
+      {
+        slug: 'storybook_fairy',
+        unlockLevel: 3,
+        cost: 680_000,
+        connectable: false,
+        profile: 2,
+        minSpec: 0.6,
+        maxSpec: 0.9,
+        lift: undefined,
+        spread: undefined,
+      },
+      {
+        slug: 'raised_lantern',
+        unlockLevel: 4,
+        cost: 780_000,
+        connectable: false,
+        profile: 2,
+        minSpec: 0.6,
+        maxSpec: 0.9,
+        lift: 0.088,
+        spread: 0.66,
+      },
+    ] as const;
+
+    setFarmStore({ read: () => null, write: () => {} });
+    const sim = new ParkSimulation(createMockAudio());
+    sim.state.level = 10;
+    sim.state.galleons = 500_000_000;
+
+    for (const spec of SPECIALTY_4_PLOTS) {
+      const id = `farmland_plot_${spec.slug}`;
+      const tilled = `crop_plot_${spec.slug}_tilled`;
+      const sprouts = `crop_plot_${spec.slug}_sprouts`;
+      expect(keySet.has(tilled)).toBe(true);
+      expect(keySet.has(sprouts)).toBe(true);
+      expect(shouldGroundBlend(tilled)).toBe(true);
+      expect(shouldGroundBlend(sprouts)).toBe(true);
+      expect(shouldOutline(tilled)).toBe(false);
+      expect(canSpriteReceiveWinterSnowCap(tilled)).toBe(false);
+      expect(resolveWebGL2SpriteMaxDim(tilled, 256)).toBe(160);
+      expect(getSpriteLightingProfile(tilled)).toBe(spec.profile);
+      expect(getSpriteLightingProfile(sprouts)).toBe(spec.profile);
+      const specW = computeSurfaceSpecularWeight(tilled, spec.profile as 0 | 1 | 2);
+      expect(specW).toBeGreaterThanOrEqual(spec.minSpec);
+      expect(specW).toBeLessThanOrEqual(spec.maxSpec);
+      expect(resolveFarmlandPlotSpritePair(tilled)).toEqual({ tilled, sprouts });
+      expect(isFarmlandSproutsSpriteKey(sprouts)).toBe(true);
+
+      for (const k of [tilled, sprouts]) {
+        const fp = path.join(spritesDir, `${k}.webp`);
+        expect(fs.existsSync(fp), `Missing WebP: ${fp}`).toBe(true);
+        expect(fs.statSync(fp).size).toBeLessThanOrEqual(150 * 1024);
+      }
+
+      const item = getCatalogItem(id)!;
+      expect(item).toBeDefined();
+      expect(item.isFarmlandPlot).toBe(true);
+      expect(item.cost).toBe(spec.cost);
+      expect(item.unlockLevel).toBe(spec.unlockLevel);
+      expect(item.buildDurationSec).toBe(0);
+      expect(getItemPuzzleStarCost(item)).toBe(0);
+      expect(item.connectableGroup).toBe(spec.connectable ? 'farmland' : undefined);
+      expect(item.cropBedLiftRatio).toBe(spec.lift);
+      expect(item.cropBedSpreadScale).toBe(spec.spread);
+      expect(isRepeatableCatalogItem(item)).toBe(true);
+      expect(classifyClassicDecorSubFilter(item)).toBe('nature');
+
+      const beforeGold = sim.state.galleons;
+      const spot = findFreeSpot(sim, id);
+      expect(sim.placeItem(item, spot.gx, spot.gy, 0)).toBe(true);
+      expect(sim.state.galleons).toBe(beforeGold - spec.cost);
+      const placed = sim.state.buildings.at(-1)!;
+      expect(placed.paidSickle).toBe(spec.cost);
+      expect(sim.buyCropSeedWithGold('ottery_wheat', 1).ok).toBe(true);
+      expect(sim.plantCropOnPlot(placed.uid, 'ottery_wheat').ok).toBe(true);
+      expect(sim.waterCropPlot(placed.uid).ok).toBe(true);
+      placed.cropReadyAt = Date.now() - 1000;
+      expect(sim.harvestCropPlot(placed.uid).ok).toBe(true);
+    }
+  });
+
+  it('preserves cutaway opacity, flat/raised ground-plot shadows, no-flip orientation, emissive & nocturnal point-light parity, and exact Canvas2D/WebGL2 crop cluster scaling across all 4 specialty plots', () => {
+    setFarmStore({ read: () => null, write: () => {} });
+    const sim = new ParkSimulation(createMockAudio());
+    sim.state.level = 10;
+    sim.state.galleons = 500_000_000;
+    sim.state.settings.cutawayMode = true;
+    const nightSpy = vi.spyOn(sim, 'getRealTimePeriod').mockReturnValue('night');
+
+    try {
+      const now = Date.now();
+      const baseGx = 32;
+      const baseGy = 34;
+      sim.state.buildings = sim.state.buildings.filter(
+        (b) => b.gx < baseGx - 2 || b.gx > baseGx + 10 || b.gy < baseGy - 4 || b.gy > baseGy + 8
+      );
+      const makePlot = (uid: string, itemId: string, gx: number, gy: number, withWheat: boolean) => ({
+        uid,
+        itemId,
+        gx,
+        gy,
+        rotation: 1 as const, // non-zero rotation verifies standalone plots never flip horizontally
+        stars: 1,
+        placedAt: now - 120_000,
+        constructEndsAt: 0,
+        lastTickAt: now,
+        storedSickle: 0,
+        storedXp: 0,
+        readyBubbles: 0,
+        durability: 100,
+        visitorsServed: 0,
+        ...(withWheat
+          ? { cropId: 'ottery_wheat' as const, cropPlantedAt: now - 60_000, cropReadyAt: now - 1_000 }
+          : {}),
+      });
+
+      sim.state.buildings.push(
+        makePlot('spec_organic', 'farmland_plot_organic_meadow', baseGx, baseGy - 2, false),
+        makePlot('spec_paddy', 'farmland_plot_rice_paddy', baseGx + 4, baseGy - 2, true),
+        makePlot('spec_fairy', 'farmland_plot_storybook_fairy', baseGx, baseGy + 2, true),
+        makePlot('spec_lantern', 'farmland_plot_raised_lantern', baseGx + 4, baseGy + 2, true)
+      );
+      sim.rebuildGrid();
+
+      const idToKey = new Map<number, string>();
+      const keyToId = new Map<string, number>();
+      let nextId = 10;
+      const collector = new WorldRenderSnapshotCollector();
+      const cam: Camera = { x: 0, y: 0, zoom: 1.0, viewRot: 0 };
+      centerCameraOnGrid(cam, baseGx + 3, baseGy + 1);
+
+      collector.collect(
+        sim,
+        cam,
+        1280,
+        800,
+        now,
+        {
+          resolve: (k: string) => {
+            let id = keyToId.get(k);
+            if (id === undefined) {
+              id = nextId++;
+              keyToId.set(k, id);
+              idToKey.set(id, k);
+            }
+            const h = k.includes('raised_lantern') ? 312 : k.includes('rice_paddy') ? 254 : 223;
+            return { id, width: 372, height: h };
+          },
+        },
+        2000,
+        16,
+        { wx: 0, wy: 0, active: false },
+        false,
+        { skipReadyBubbleSprites: true }
+      );
+
+      type SceneInst = {
+        key: string;
+        wx: number;
+        wy: number;
+        drawW: number;
+        drawH: number;
+        alpha: number;
+        shadowScale: number;
+        emissiveBoost: number;
+      };
+      const instances: SceneInst[] = [];
+      for (let i = 0; i < collector.sceneCount; i++) {
+        const o = i * SCENE_STRIDE;
+        const spriteId = collector.sceneData[o + 4];
+        const key = idToKey.get(spriteId) ?? '';
+        instances.push({
+          key,
+          wx: collector.sceneData[o],
+          wy: collector.sceneData[o + 1],
+          drawW: collector.sceneData[o + 2],
+          drawH: collector.sceneData[o + 3],
+          alpha: collector.sceneData[o + 8],
+          shadowScale: collector.sceneData[o + 9],
+          emissiveBoost: collector.sceneData[o + 10],
+        });
+      }
+
+      const organic = instances.find((x) => x.key.includes('crop_plot_organic_meadow_tilled'))!;
+      const paddy = instances.find((x) => x.key === 'crop_plot_rice_paddy_tilled')!;
+      const fairy = instances.find((x) => x.key === 'crop_plot_storybook_fairy_tilled')!;
+      const lantern = instances.find((x) => x.key === 'crop_plot_raised_lantern_tilled')!;
+      expect(organic).toBeDefined();
+      expect(paddy).toBeDefined();
+      expect(fairy).toBeDefined();
+      expect(lantern).toBeDefined();
+
+      // 1. Cutaway mode must NEVER fade flat or raised farmland plots (alpha === 1.0)
+      for (const inst of [organic, paddy, fairy, lantern]) {
+        expect(inst.alpha, `${inst.key} should stay opaque in cutaway mode`).toBe(1.0);
+        // 2. Ground plots must NEVER mirror horizontally even when rotation === 1
+        expect(inst.drawW, `${inst.key} should not flip horizontally`).toBeGreaterThan(0);
+      }
+
+      // 3. Ground-plot shadow scale & emissive boost parity
+      expect(organic.shadowScale).toBe(0.0);
+      expect(organic.emissiveBoost).toBe(0.0);
+      expect(paddy.shadowScale).toBe(0.0);
+      expect(paddy.emissiveBoost).toBe(0.0);
+      expect(fairy.shadowScale).toBe(0.0);
+      expect(fairy.emissiveBoost).toBeCloseTo(0.92, 4);
+      expect(lantern.shadowScale).toBeCloseTo(0.32, 4);
+      expect(lantern.emissiveBoost).toBeCloseTo(0.92, 4);
+
+      // 4. WebGL2 crop cluster scaling on raised_lantern matches Canvas2D exact cropBedSpreadScale (0.66)
+      const wheatKey = FARM_CROPS.ottery_wheat.iconKey;
+      const paddyCrops = instances.filter(
+        (x) => x.key === wheatKey && Math.hypot(x.wx - paddy.wx, x.wy - (paddy.wy - paddy.drawH * 0.48)) < 90
+      );
+      const lanternCrops = instances.filter(
+        (x) => x.key === wheatKey && Math.hypot(x.wx - lantern.wx, x.wy - (lantern.wy - lantern.drawH * 0.56)) < 90
+      );
+      expect(paddyCrops.length).toBe(9);
+      expect(lanternCrops.length).toBe(9);
+      const avgPaddyCropW = paddyCrops.reduce((a, b) => a + b.drawW, 0) / paddyCrops.length;
+      const avgLanternCropW = lanternCrops.reduce((a, b) => a + b.drawW, 0) / lanternCrops.length;
+      expect(avgLanternCropW / avgPaddyCropW).toBeCloseTo(0.66, 1);
+
+      // 5. Nocturnal GPU point lights persist on raised_lantern (warm amber) & storybook_fairy (violet) even with non-glowing wheat
+      const lights: Array<{ wx: number; wy: number; r: number; g: number; b: number; intensity: number }> = [];
+      for (let i = 0; i < collector.lightCount; i++) {
+        const lo = i * LIGHT_STRIDE;
+        lights.push({
+          wx: collector.lightData[lo],
+          wy: collector.lightData[lo + 1],
+          r: collector.lightData[lo + 4],
+          g: collector.lightData[lo + 5],
+          b: collector.lightData[lo + 6],
+          intensity: collector.lightData[lo + 7],
+        });
+      }
+      const lanternLight = lights.find((l) => Math.hypot(l.wx - lantern.wx, l.wy - (lantern.wy - lantern.drawH * 0.3)) < 75);
+      const fairyLight = lights.find((l) => Math.hypot(l.wx - fairy.wx, l.wy - (fairy.wy - fairy.drawH * 0.45)) < 75);
+      const paddyLight = lights.find((l) => Math.hypot(l.wx - paddy.wx, l.wy - (paddy.wy - paddy.drawH * 0.45)) < 45);
+      expect(lanternLight, 'raised_lantern missing warm amber night point light').toBeDefined();
+      expect(lanternLight!.r).toBeGreaterThanOrEqual(0.95);
+      expect(lanternLight!.g).toBeGreaterThanOrEqual(0.6);
+      expect(fairyLight, 'storybook_fairy missing fairy violet night point light').toBeDefined();
+      expect(fairyLight!.b).toBeGreaterThanOrEqual(0.85);
+      expect(paddyLight, 'rice_paddy with plain wheat must not emit false night point light').toBeUndefined();
+    } finally {
+      nightSpy.mockRestore();
     }
   });
 });

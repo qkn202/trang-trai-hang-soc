@@ -1,4 +1,12 @@
 import { FishWeaponId, SavedFishShooterSession } from '../types/game';
+import {
+  clampMinigameToolCount,
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from '../data/minigameToolPricing';
 export type { FishWeaponId };
 import {
   MAX_MINIGAME_STAGE,
@@ -594,7 +602,10 @@ export function sanitizeSavedFishShooterSession(
     caughtCount: Math.max(0, Math.round(Number(r.caughtCount ?? 0)) || 0),
     shotsFired: Math.max(0, Math.round(Number(r.shotsFired ?? 0)) || 0),
     freeSkillsLeft: Math.max(0, Math.min(9, Math.round(Number(r.freeSkillsLeft ?? 0)) || 0)),
-    paidSkillsLeft: Math.max(0, Math.min(9, Math.round(Number(r.paidSkillsLeft ?? 0)) || 0)),
+    paidSkillsLeft: clampMinigameToolCount(r.paidSkillsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof r.paidSkillsBought === 'number' && Number.isFinite(r.paidSkillsBought)
+      ? { paidSkillsBought: clampMinigameToolCount(r.paidSkillsBought, 0) }
+      : {}),
     freezeTimer: Math.max(0, Math.min(15, Number(r.freezeTimer) || 0)),
     talismanUsed: Boolean(r.talismanUsed),
     status,
@@ -643,8 +654,19 @@ export class FishShooterEngine {
   public lastBonusSecAdded = 0;
 
   public freeSkillsLeft: number;
-  public paidSkillsLeft: number;
-  public readonly skillGoldCost = 5_500;
+  private readonly paidSkillCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidSkillsLeft(): number {
+    return this.paidSkillCounter.left;
+  }
+  public set paidSkillsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidSkillCounter, val);
+  }
+  public get paidSkillsBought(): number {
+    return this.paidSkillCounter.bought;
+  }
+  public get skillGoldCost(): number {
+    return getMinigameToolSickleCost(this.paidSkillCounter.bought);
+  }
   public talismanUsed = false;
 
   public autoFire = true;
@@ -839,7 +861,6 @@ export class FishShooterEngine {
     this.ammo = Math.min(88, 46 + Math.floor(this.stage / 32) * 2 + (isBoss ? 14 : 0));
 
     this.freeSkillsLeft = isBoss ? 2 : 1;
-    this.paidSkillsLeft = 2;
 
     if (this.hasIncompleteWeaponMission) {
       this.ammoDropSpawnTimer = 1.6;
@@ -1941,6 +1962,7 @@ export class FishShooterEngine {
       shotsFired: this.shotsFired,
       freeSkillsLeft: this.freeSkillsLeft,
       paidSkillsLeft: this.paidSkillsLeft,
+      paidSkillsBought: this.paidSkillsBought,
       freezeTimer: Math.round(this.freezeTimer * 10) / 10,
       talismanUsed: this.talismanUsed,
       status: this.status,
@@ -1976,7 +1998,7 @@ export class FishShooterEngine {
     this.caughtCount = s.caughtCount;
     this.shotsFired = s.shotsFired;
     this.freeSkillsLeft = s.freeSkillsLeft;
-    this.paidSkillsLeft = s.paidSkillsLeft;
+    restoreMinigamePaidToolCounter(this.paidSkillCounter, s.paidSkillsLeft, s.paidSkillsBought);
     this.freezeTimer = s.freezeTimer;
     this.talismanUsed = s.talismanUsed;
     this.status = s.status;

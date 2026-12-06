@@ -148,15 +148,16 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
           item.id.endsWith('_tree') ||
           item.id.startsWith('tree_')
       );
-      const shadowScale = isConnectablePlot ? 0.45 : isTreeLike ? 1.08 : 1.0;
-      const lenScale = isConnectablePlot ? 1.0 : sunShadow.lengthScale;
+      const isGroundPlot = isConnectablePlot || Boolean(item.isFarmlandPlot);
+      const shadowScale = isGroundPlot ? 0.45 : isTreeLike ? 1.08 : 1.0;
+      const lenScale = isGroundPlot ? 1.0 : sunShadow.lengthScale;
       const alphaMult = cutaway
         ? isNight
           ? 0.35
           : isWinter
             ? 0.28
             : 0.32
-        : isConnectablePlot
+        : isGroundPlot
           ? isWinter
             ? 0.44
             : 0.52
@@ -169,9 +170,9 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       const sb = isWinter ? Math.round(sunShadow.cssB * 0.42 + 106 * 0.58) : sunShadow.cssB;
       const shOffsetX = sunShadow.dx * cam.zoom * shadowScale * (0.72 + lenScale * 0.28);
       const shOffsetY = sunShadow.dy * cam.zoom * shadowScale;
-      const shRx = footprintW * (isConnectablePlot ? 0.39 : isTreeLike ? 0.41 : 0.43) * (0.64 + lenScale * 0.38);
-      const shRy = footprintW * (isConnectablePlot ? 0.19 : 0.21) * (0.86 + lenScale * 0.14);
-      const shRot = isConnectablePlot ? 0 : sunShadow.skewX * 0.18;
+      const shRx = footprintW * (isGroundPlot ? 0.39 : isTreeLike ? 0.41 : 0.43) * (0.64 + lenScale * 0.38);
+      const shRy = footprintW * (isGroundPlot ? 0.19 : 0.21) * (0.86 + lenScale * 0.14);
+      const shRot = isGroundPlot ? 0 : sunShadow.skewX * 0.18;
 
       ctx.save();
       ctx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${effAlpha.toFixed(3)})`;
@@ -188,7 +189,7 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
       ctx.fill();
 
       // Subtle elongated soft directional penumbra for tall buildings & trees at low dawn/dusk sun angles
-      if (!cutaway && !isConnectablePlot && lenScale > 1.06) {
+      if (!cutaway && !isGroundPlot && lenScale > 1.06) {
         const penAlpha = effAlpha * Math.min(0.55, (lenScale - 1.0) * 0.95);
         ctx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${penAlpha.toFixed(3)})`;
         ctx.beginPath();
@@ -519,6 +520,11 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
 
       const cropNocturnalGlow =
         item.isFarmlandPlot && b.cropId ? FARM_CROPS[b.cropId]?.nocturnalGlowColor : undefined;
+      const isEmissiveFarmlandPlot = Boolean(
+        item.isFarmlandPlot &&
+          (item.id === 'farmland_plot_raised_lantern' || item.id === 'farmland_plot_storybook_fairy')
+      );
+      const isGroundPlotRender = isConnectablePlot || Boolean(item.isFarmlandPlot);
       if (item.isFlooPortal) {
         self.drawRadialGlow(
           centerX,
@@ -548,21 +554,33 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
           drawW * (isNight ? 0.78 : 0.45),
           `rgba(186, 230, 253, ${isNight ? 0.62 : 0.34})`
         );
-      } else if (cropNocturnalGlow) {
-        self.drawRadialGlow(
-          centerX,
-          bottomY - drawH * 0.48,
-          drawW * (isNight ? 0.64 : 0.42),
-          cropNocturnalGlow
-        );
-      } else if (isNight && (!isConnectablePlot || b.cropId === 'glow_mushroom')) {
+      } else if (cropNocturnalGlow || (isNight && isEmissiveFarmlandPlot)) {
+        if (cropNocturnalGlow) {
+          self.drawRadialGlow(
+            centerX,
+            bottomY - drawH * 0.48,
+            drawW * (isNight ? 0.64 : 0.42),
+            cropNocturnalGlow
+          );
+        }
+        if (isNight && isEmissiveFarmlandPlot) {
+          self.drawRadialGlow(
+            centerX,
+            bottomY - drawH * 0.48,
+            drawW * 0.54,
+            item.id === 'farmland_plot_storybook_fairy'
+              ? 'rgba(192, 132, 252, 0.26)'
+              : 'rgba(251, 191, 36, 0.28)'
+          );
+        }
+      } else if (isNight && (!isGroundPlotRender || b.cropId === 'glow_mushroom')) {
         self.drawRadialGlow(
           centerX,
           bottomY - drawH * 0.42,
           drawW * 0.55,
           item.isFarmlandPlot ? 'rgba(56, 189, 248, 0.22)' : 'rgba(251, 191, 36, 0.24)'
         );
-      } else if (!isNight && !fadeInCutaway && !isConnectablePlot && (bw >= 2 || bh >= 2)) {
+      } else if (!isNight && !fadeInCutaway && !isGroundPlotRender && (bw >= 2 || bh >= 2)) {
         // Warm Golden Hour sunlit rooftop & gable rim bounce (Mockup 1)
         self.drawRadialGlow(
           centerX + drawW * 0.12,
@@ -576,7 +594,7 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
         b.rotation,
         cam.viewRot ?? 0,
         isNonSquare,
-        isConnectablePlot
+        isGroundPlotRender
       );
       const squash = self.getSquashScale(b.uid, now);
       const completion = self.getCompletionPop(b.uid, now);
@@ -659,6 +677,14 @@ export function buildingsDrawPlacedBuilding(self: IsometricRenderer,
         // Flip back horizontally inside local space so crops & sign details stay crisp
         if (flipSprite) {
           ctx.scale(-1, 1);
+        }
+        const cropLiftPx = item.cropBedLiftRatio ? -drawH * item.cropBedLiftRatio : 0;
+        const cropSpread = item.cropBedSpreadScale ?? 1;
+        if (cropLiftPx !== 0 || cropSpread !== 1) {
+          const bedCy = -drawH * 0.4888;
+          ctx.translate(0, bedCy + cropLiftPx);
+          ctx.scale(cropSpread, cropSpread);
+          ctx.translate(0, -bedCy);
         }
         if (!b.cropId && self.activeSeedBrushCropId) {
           self.drawEmptyPlotSeedCue(drawW, drawH);

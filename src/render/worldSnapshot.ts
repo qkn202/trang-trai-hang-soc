@@ -1315,10 +1315,11 @@ export class WorldRenderSnapshotCollector {
       const drawH = drawW * (spHandle.height / spHandle.width);
       const wsKin = computeWorkshopKineticState(item, b, nowMs, reducedMotion, hasSupplyBrew);
 
-      const flipX = shouldFlipBuildingSprite(b.rotation, viewRot, isNonSquare, isConnectable);
+      const isGroundPlot = isConnectable || Boolean(item.isFarmlandPlot);
+      const flipX = shouldFlipBuildingSprite(b.rotation, viewRot, isNonSquare, isGroundPlot);
 
       const isFoliage = Boolean(activeKey.startsWith('env_')) && activeKey !== 'env_mossy_rock';
-      const isTallForCutaway = cutaway && !isConnectable && (bw >= 2 || bh >= 2 || drawH > 95);
+      const isTallForCutaway = cutaway && !isGroundPlot && (bw >= 2 || bh >= 2 || drawH > 95);
 
       const isBeingMoved = overlay?.movingBuildingUid === b.uid;
       const buildingTint: SceneTintFlag =
@@ -1403,15 +1404,21 @@ export class WorldRenderSnapshotCollector {
       s.tintFlag = buildingTint;
       s.skeletalPoseIdx = -1;
       const yuleLight = resolveYuleMagicalLightProfile(item.id);
-      s.shadowScale = isConnectable ? 0.0 : 1.0;
+      const isEmissiveFarmlandPlot = Boolean(
+        item.isFarmlandPlot &&
+          (item.id === 'farmland_plot_raised_lantern' || item.id === 'farmland_plot_storybook_fairy')
+      );
+      s.shadowScale = isGroundPlot ? (item.cropBedLiftRatio ? 0.32 : 0.0) : 1.0;
       s.emissiveBoost =
         (item.isFlooPortal
           ? 1.35
           : yuleLight
             ? yuleLight.emissiveBoost
-            : isConnectable
-              ? 0.0
-              : 0.85) + wsKin.furnaceGlowBoost;
+            : isEmissiveFarmlandPlot
+              ? 0.92
+              : isGroundPlot
+                ? 0.0
+                : 0.85) + wsKin.furnaceGlowBoost;
       s.phaseSeed = b.gx * 1.7 + b.gy * 2.3;
       s.extraStart = extraCountTotal;
       s.extraCount = 0;
@@ -1648,8 +1655,10 @@ export class WorldRenderSnapshotCollector {
           } else if (b.cropId === 'baby_mandrake') {
             baseScaleMult = 0.275;
           }
+          const cropSpread = item.cropBedSpreadScale ?? 1;
+          const cropLiftPx = item.cropBedLiftRatio ? drawH * item.cropBedLiftRatio : 0;
           const lodScaleBoost = useDenseCluster ? 1.0 : 1.12;
-          const baseClW = drawW * baseScaleMult * growthScale * lodScaleBoost;
+          const baseClW = drawW * baseScaleMult * growthScale * lodScaleBoost * cropSpread;
           const aspect = cropHandle.height / Math.max(1, cropHandle.width);
           const isHeavyGroundCrop =
             b.cropId === 'garden_pumpkin' ||
@@ -1658,7 +1667,7 @@ export class WorldRenderSnapshotCollector {
             b.cropId === 'glow_mushroom';
           const clusterSway = reducedMotion ? 0 : isHeavyGroundCrop ? 0.95 : 2.85;
           const seedHash = b.gx * 7 + b.gy * 13;
-          const baseBottomY = worldBottomY + 4.0;
+          const baseBottomY = worldBottomY + 4.0 - cropLiftPx;
 
           for (let cIdx = 0; cIdx < clusterGrid.length && extraCountTotal < this.extras.length; cIdx++) {
             const pt = clusterGrid[cIdx];
@@ -1670,8 +1679,12 @@ export class WorldRenderSnapshotCollector {
             const jy = (hash2d(b.gx * 5 + 11, b.gy * 17 + pIdx) - 0.5) * 2.0;
 
             const ex = this.extras[extraCountTotal++];
-            ex.wx = worldCx + pt[0] * drawW + jx;
-            ex.wy = baseBottomY + pt[1] * drawH + clH * 0.1 + jy;
+            ex.wx = worldCx + pt[0] * drawW * cropSpread + jx;
+            ex.wy =
+              baseBottomY +
+              (-0.4888 + (pt[1] + 0.4888) * cropSpread) * drawH +
+              clH * 0.1 +
+              jy;
             ex.drawW = clW * squashSx * (isRipe ? readyBreathX : 1);
             ex.drawH = clH * squashSy * (isRipe ? readyBreathY : 1);
             ex.spriteId = cropHandle.id;
@@ -2061,8 +2074,8 @@ export class WorldRenderSnapshotCollector {
             0.64,
             (isNightLike ? 1.65 : 0.95) * flicker
           );
-        } else if (item.isFarmlandPlot && b.cropId) {
-          const glowCss = FARM_CROPS[b.cropId]?.nocturnalGlowColor;
+        } else if (item.isFarmlandPlot) {
+          const glowCss = b.cropId ? FARM_CROPS[b.cropId]?.nocturnalGlowColor : undefined;
           if (glowCss) {
             const [lr, lg, lb] = parseRgbaRgb(glowCss, [0.35, 0.82, 0.98]);
             pushLightCandidate(
@@ -2074,6 +2087,20 @@ export class WorldRenderSnapshotCollector {
               lg,
               lb,
               isNightLike ? 1.15 : 0.45
+            );
+          }
+          if (isNightLike && isEmissiveFarmlandPlot) {
+            const flicker = 0.94 + Math.sin(nowMs * 0.005 + b.gx * 2.1 + b.gy * 1.3) * 0.06;
+            const isFairy = item.id === 'farmland_plot_storybook_fairy';
+            pushLightCandidate(
+              worldCx,
+              worldBottomY - (isFairy ? 10 : 18),
+              isFairy ? 22 : 34,
+              isFairy ? 115 : 145,
+              isFairy ? 0.82 : 1.0,
+              isFairy ? 0.66 : 0.76,
+              isFairy ? 1.0 : 0.32,
+              (isFairy ? 0.88 : 1.05) * flicker
             );
           }
         } else if (yuleLight) {
@@ -2248,11 +2275,11 @@ export class WorldRenderSnapshotCollector {
           const worldCx = ((rx0 - ry0) + (rbw - rbh) * 0.5) * (TILE_W * 0.5);
           const worldBottomY = (rx0 + rbw + ry0 + rbh) * (TILE_H * 0.5) - elev * ELEV_PX;
           const isNonSquare = ghostItem.width !== ghostItem.height;
-          const isConnectable = Boolean(ghostItem.connectableGroup);
+          const isGroundPlotGhost = Boolean(ghostItem.connectableGroup || ghostItem.isFarmlandPlot);
           const scaleMult = getHarmonizedSpriteScale(ghostItem);
           const drawW = (bw + bh) * (TILE_W * 0.5) * scaleMult;
           const drawH = drawW * (gHandle.height / gHandle.width);
-          const flipX = shouldFlipBuildingSprite(gRot, viewRot, isNonSquare, isConnectable);
+          const flipX = shouldFlipBuildingSprite(gRot, viewRot, isNonSquare, isGroundPlotGhost);
           const canPlace = sim.canPlaceItem(
             ghostItem,
             gx,

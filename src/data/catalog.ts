@@ -1943,7 +1943,8 @@ function megaFarmlandPlot(
   unlockLevel: number,
   baseCost: number,
   description: string,
-  loreTip: string
+  loreTip: string,
+  overrides?: Partial<Pick<CatalogItem, 'connectableGroup' | 'cropBedLiftRatio' | 'cropBedSpreadScale'>>
 ): CatalogItem {
   return {
     id: `farmland_plot_${slug}`,
@@ -1969,6 +1970,7 @@ function megaFarmlandPlot(
     wonder: Number((2.5 + (baseCost - 40) * 0.03).toFixed(1)),
     thrill: 0,
     comfort: Number((2.8 + (baseCost - 40) * 0.025).toFixed(1)),
+    ...overrides,
   };
 }
 
@@ -2757,6 +2759,39 @@ export const CATALOG: CatalogItem[] = [
     'Thửa đất tơi xốp viền bờ cỏ ba lá xanh mướt điểm hoa trắng nhỏ xinh — mở khoá ngay Cấp 1 cho vườn quê thêm tươi mát!',
     'Rất hợp xếp cạnh Nhà Đồi Cỏ Cửa Tròn Cổ Tích và Đồng Cỏ Chăn Thả.'
   ),
+  // ==================== 4 PHONG CÁCH THỬA RUỘNG ĐẶC BIỆT (ORGANIC / RUỘNG NƯỚC / BỒN ĐÈN 3D / CỔ TÍCH) ====================
+  megaFarmlandPlot(
+    'organic_meadow',
+    'Thửa Ruộng Đất Mùn Tự Nhiên',
+    1,
+    42,
+    'Thửa đất cày hữu cơ không khung hộp cứng, luống đất mùn mềm lượn tự nhiên điểm cỏ ba lá và cúc trắng — ghép liền mạch mask12 thành cánh đồng rộng thoáng!',
+    'Mở khoá ngay Cấp 1 — tạo cánh đồng nông thôn tự nhiên mềm mại chuẩn Hay Day trên thảm cỏ Hang Sóc.'
+  ),
+  megaFarmlandPlot(
+    'rice_paddy',
+    'Thửa Ruộng Nước Bậc Thang Tre',
+    2,
+    64,
+    'Ô ruộng nước trong xanh lấp lánh ánh nắng với 4 luống đất đắp rêu, bờ đê buộc tre mộc và ống nước tre shishi-odoshi chảy róc rách quanh năm!',
+    'Giữ trọn hồ nước và ống dẫn tre nguyên vẹn ngay cả khi xếp cạnh ruộng đất khô — trồng đủ 22 giống cây & hoa!'
+  , { connectableGroup: undefined }),
+  megaFarmlandPlot(
+    'storybook_fairy',
+    'Luống Cổ Tích Nấm & Hoa Rừng',
+    3,
+    68,
+    'Luống trồng dáng bo tròn mềm mại với nền đất mùn tím rêu cổ tích, viền đá cuội rêu, nấm rừng phát sáng dịu về đêm cùng khóm oải hương và hoa dại.',
+    'Tỏa ánh sáng nấm cổ tích êm dịu khi trời tối — đẹp mê ly cạnh Nhà Nấm Đỏ và Nhà Đồi Cỏ!'
+  , { connectableGroup: undefined }),
+  megaFarmlandPlot(
+    'raised_lantern',
+    'Bồn Ruộng Đá Nâng Đèn Lồng',
+    4,
+    78,
+    'Bồn trồng cây kiến trúc 3D xây khối đá mật ong cao dày, bốn góc thắp đèn lồng đồng thau phát sáng ấm áp và dây thường xuân ra hoa rủ mềm dọc thành đá.',
+    'Tạo điểm nhấn điền trang quý tộc sang trọng — toàn bộ 22 giống cây & hoa lớn xanh mướt ngay trên mặt bồn đá nâng cao!'
+  , { connectableGroup: undefined, cropBedLiftRatio: 0.088, cropBedSpreadScale: 0.66 }),
   {
     id: 'burrow_animal_pasture',
     name: 'Đồng Cỏ Chăn Thả',

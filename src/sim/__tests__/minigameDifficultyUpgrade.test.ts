@@ -26,7 +26,8 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
     const s1 = new SudokuPuzzleEngine(1);
     expect(s1.maxMistakes).toBe(3);
     expect(s1.freeHintsLeft).toBe(1);
-    expect(s1.paidHintsLeft).toBe(1);
+    expect(s1.paidHintsLeft).toBe(20);
+    expect(s1.hintGoldCost).toBe(5_000);
     expect(s1.classicDifficultyVi).toBe('Khó Vừa');
     expect(countBlanks(s1)).toBe(41);
 
@@ -116,8 +117,10 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
     expect(c25.runeSealCount).toBeGreaterThanOrEqual(1);
 
     const c90 = new CaroGameEngine(90);
-    expect(c90.paidUndosLeft).toBe(0);
-    expect(c90.paidHintsLeft).toBe(0);
+    expect(c90.paidUndosLeft).toBe(20);
+    expect(c90.paidHintsLeft).toBe(20);
+    expect(c90.undoGoldCost).toBe(5_000);
+    expect(c90.hintGoldCost).toBe(5_000);
 
     // Open-Four immediate block verification on stage 1
     const forkTest = new CaroGameEngine(1);
@@ -143,7 +146,8 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
     expect(ch6.freeHintsLeft).toBe(0);
 
     const ch70 = new WizardChessEngine(70);
-    expect(ch70.paidUndosLeft).toBe(0);
+    expect(ch70.paidUndosLeft).toBe(20);
+    expect(ch70.paidAssistsLeft).toBe(20);
 
     // Play 1. e4 on stage 2 match mode and verify AI responds promptly
     const chMatch = new WizardChessEngine(2); // even stages default to match
@@ -218,7 +222,8 @@ describe('Minigame Difficulty Upgrade (except Sudoku)', () => {
 
     const j10 = new MasterJigsawEngine(10);
     expect(j10.freeHintsLeft).toBe(0);
-    expect(j10.paidHintsLeft).toBe(2);
+    expect(j10.paidHintsLeft).toBe(20);
+    expect(j10.hintGoldCost).toBe(5_000);
 
     const j777 = new MasterJigsawEngine(777);
     expect(j777.freeHintsLeft).toBe(2);

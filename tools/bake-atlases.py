@@ -380,10 +380,12 @@ def main() -> None:
         if p.is_file() and p.suffix.lower() in (".webp", ".png")
     )
 
+    # HUD / DOM-only sprites (matching tools/validate-sprites.mjs DOM_ONLY_PREFIXES) never enter WebGL2 world atlas
+    DOM_ONLY_PREFIXES = ("m3_", "ui_icon_", "ui_", "res_", "crest-", "item_")
     items = []
     for p in files:
         key = p.stem
-        if key.startswith("m3_") or key.startswith("ui_icon_"):
+        if key.startswith(DOM_ONLY_PREFIXES):
             continue
         with Image.open(p) as im:
             orig_w, orig_h = im.size

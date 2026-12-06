@@ -3,6 +3,14 @@ import {
   SavedJigsawSession,
 } from '../types/game';
 import {
+  clampMinigameToolCount,
+  createMinigamePaidToolCounter,
+  getMinigameToolSickleCost,
+  MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
+  restoreMinigamePaidToolCounter,
+  setMinigamePaidToolLeft,
+} from '../data/minigameToolPricing';
+import {
   MAX_MINIGAME_STAGE,
   PuzzleRewardSpec,
   TurningPointReview,
@@ -464,7 +472,16 @@ export class MasterJigsawEngine {
   public maxCombo = 0;
   public score = 0;
   public freeHintsLeft: number;
-  public paidHintsLeft = 2;
+  private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
+  public get paidHintsLeft(): number {
+    return this.paidHintCounter.left;
+  }
+  public set paidHintsLeft(val: number) {
+    setMinigamePaidToolLeft(this.paidHintCounter, val);
+  }
+  public get paidHintsBought(): number {
+    return this.paidHintCounter.bought;
+  }
   public talismanUsed = false;
   public lossReason: 'timeout' | null = null;
   public status: 'playing' | 'won' | 'lost' = 'playing';
@@ -521,7 +538,7 @@ export class MasterJigsawEngine {
   }
 
   public get hintGoldCost(): number {
-    return this.totalPieces >= 500 ? 6_500 : 4_500;
+    return getMinigameToolSickleCost(this.paidHintCounter.bought);
   }
 
   public get remainingPieces(): number {
@@ -1448,6 +1465,7 @@ export class MasterJigsawEngine {
       score: this.score,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
+      paidHintsBought: this.paidHintsBought,
       talismanUsed: this.talismanUsed,
       lossReason: this.lossReason,
       status: this.status === 'lost' ? 'lost' : 'playing',
@@ -1530,7 +1548,7 @@ export class MasterJigsawEngine {
     this.maxCombo = Math.max(this.combo, Math.round(saved.maxCombo || 0));
     this.score = Math.max(0, Math.round(saved.score || 0));
     this.freeHintsLeft = Math.max(0, Math.min(20, Math.round(saved.freeHintsLeft ?? 1)));
-    this.paidHintsLeft = Math.max(0, Math.min(20, Math.round(saved.paidHintsLeft ?? 3)));
+    restoreMinigamePaidToolCounter(this.paidHintCounter, saved.paidHintsLeft, saved.paidHintsBought);
     this.talismanUsed = Boolean(saved.talismanUsed);
 
     if (saved.status === 'lost' || this.timeRemainingSec <= 0) {
@@ -1766,7 +1784,10 @@ export function sanitizeSavedJigsawSession(
     maxCombo: Math.max(0, Math.min(9999, Math.round(Number(obj.maxCombo) || 0))),
     score: Math.max(0, Math.min(99999999, Math.round(Number(obj.score) || 0))),
     freeHintsLeft: Math.max(0, Math.min(20, Math.round(Number(obj.freeHintsLeft ?? 1)))),
-    paidHintsLeft: Math.max(0, Math.min(20, Math.round(Number(obj.paidHintsLeft ?? 3)))),
+    paidHintsLeft: clampMinigameToolCount(obj.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
+    ...(typeof obj.paidHintsBought === 'number' && Number.isFinite(obj.paidHintsBought)
+      ? { paidHintsBought: clampMinigameToolCount(obj.paidHintsBought, 0) }
+      : {}),
     talismanUsed: Boolean(obj.talismanUsed),
     lossReason: obj.lossReason === 'timeout' ? 'timeout' : null,
     status: obj.status === 'lost' ? 'lost' : 'playing',

@@ -50,6 +50,9 @@ export function computeSurfaceSpecularWeight(
   if (lightingProfile === 2) {
     return HIGH_GLOSS_RE.test(key) ? 0.84 : 0.66;
   }
+  if (key.includes('rice_paddy')) {
+    return 0.78;
+  }
   if (key.includes('red_lacquer')) {
     return 0.72;
   }

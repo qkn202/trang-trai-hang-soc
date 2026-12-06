@@ -506,7 +506,7 @@ export function cropsDrawInWorldWaitTimers(self: IsometricRenderer,
         zLift = 52;
       } else if (hasFloatingBubble) {
         zLift = 16 + Math.max(bw, bh) * 5;
-      } else if (item.connectableGroup) {
+      } else if (item.connectableGroup || item.isFarmlandPlot) {
         zLift = 20;
       } else {
         zLift = 38 + Math.max(bw, bh) * 14;
@@ -1191,7 +1191,7 @@ export function cropsDrawGhostPlacement(self: IsometricRenderer,
         rotation,
         cam.viewRot ?? 0,
         isNonSquare,
-        Boolean(item.connectableGroup)
+        Boolean(item.connectableGroup || item.isFarmlandPlot)
       );
       ctx.globalAlpha = item.connectableGroup && check.ok ? 0.88 : 0.72;
       if (flipGhost) {

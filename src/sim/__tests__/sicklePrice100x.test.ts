@@ -142,78 +142,72 @@ describe('100x Sickle Purchase Price Scaling (Farm + Shops + Upgrades + All Mini
     expect(yuleAssetPrice(sampleYule.id)).toBeGreaterThanOrEqual(2_000_000);
   });
 
-  it('scales every minigame Sickle purchase cost by 100x (Match-3 + all 8 Puzzle Arcade engines)', () => {
-    // Match-3 boosters, extra moves, heart refill
-    expect(EXTRA_MOVES_GOLD_COST).toBe(12_000);
+  it('scales every minigame Sickle tool purchase to 20 uses/stage with ×1.25 geometric pricing starting at 5,000 Sickle (Match-3 + all 8 Puzzle Arcade engines)', () => {
+    // Match-3 boosters, extra moves (5,000 -> 6,300 -> 7,800 -> ... -> 346,900), heart refill (unchanged 15,000)
+    expect(EXTRA_MOVES_GOLD_COST).toBe(5_000);
     expect(REFILL_HEARTS_GOLD_COST).toBe(15_000);
-    expect(getExtraMovesGoldCost(1)).toBe(12_000);
-    expect(getExtraMovesGoldCost(777)).toBe(57_600);
-    expect(getExtraMovesGoldCost(2000)).toBe(68_000);
-    expect(MATCH3_BOOSTERS.find((b) => b.id === 'reparo_hammer')?.goldCost).toBe(6_500);
-    expect(MATCH3_BOOSTERS.find((b) => b.id === 'row_col_cannon')?.goldCost).toBe(9_500);
-    expect(MATCH3_BOOSTERS.find((b) => b.id === 'alohomora_shuffle')?.goldCost).toBe(5_500);
+    expect(getExtraMovesGoldCost(1, 0)).toBe(5_000);
+    expect(getExtraMovesGoldCost(1, 1)).toBe(6_300);
+    expect(getExtraMovesGoldCost(777, 2)).toBe(7_800);
+    expect(getExtraMovesGoldCost(2000, 19)).toBe(346_900);
+    expect(MATCH3_BOOSTERS.find((b) => b.id === 'reparo_hammer')?.goldCost).toBe(5_000);
+    expect(MATCH3_BOOSTERS.find((b) => b.id === 'row_col_cannon')?.goldCost).toBe(5_000);
+    expect(MATCH3_BOOSTERS.find((b) => b.id === 'alohomora_shuffle')?.goldCost).toBe(5_000);
 
-    // Sudoku
+    // Sudoku (20 paid uses, geometric 5,000 -> 6,300 -> 7,800)
     const sudoku1 = new SudokuPuzzleEngine(1);
-    expect(sudoku1.hintGoldCost).toBe(12_000);
-    const sudoku777 = new SudokuPuzzleEngine(777);
-    expect(sudoku777.hintGoldCost).toBe(31_400);
-    const sudoku900 = new SudokuPuzzleEngine(900);
-    expect(sudoku900.hintGoldCost).toBe(32_000);
+    expect(sudoku1.paidHintsLeft).toBe(20);
+    expect(sudoku1.hintGoldCost).toBe(5_000);
+    sudoku1.paidHintsLeft -= 1;
+    expect(sudoku1.hintGoldCost).toBe(6_300);
+    sudoku1.paidHintsLeft -= 1;
+    expect(sudoku1.hintGoldCost).toBe(7_800);
 
     // Minesweeper
     const mine = new MinesweeperEngine(1);
-    expect(mine.hintGoldCost).toBe(4_500);
+    expect(mine.paidHintsLeft).toBe(20);
+    expect(mine.hintGoldCost).toBe(5_000);
 
     // Fish Shooter
     const fish = new FishShooterEngine(1);
-    expect(fish.skillGoldCost).toBe(5_500);
+    expect(fish.paidSkillsLeft).toBe(20);
+    expect(fish.skillGoldCost).toBe(5_000);
 
-    // Creature Onet
+    // Creature Onet (independent per tool)
     const onet1 = new CreatureOnetEngine(1);
-    expect(onet1.hintGoldCost).toBe(4_500);
-    expect(onet1.shuffleGoldCost).toBe(5_500);
-    const onet777 = new CreatureOnetEngine(777);
-    expect(onet777.hintGoldCost).toBe(15_600);
-    expect(onet777.shuffleGoldCost).toBe(16_600);
-    const onetCap = new CreatureOnetEngine(2000);
-    expect(onetCap.hintGoldCost).toBe(19_000);
-    expect(onetCap.shuffleGoldCost).toBe(21_000);
+    expect(onet1.paidHintsLeft).toBe(20);
+    expect(onet1.paidShufflesLeft).toBe(20);
+    expect(onet1.hintGoldCost).toBe(5_000);
+    expect(onet1.shuffleGoldCost).toBe(5_000);
+    onet1.paidHintsLeft -= 1;
+    expect(onet1.hintGoldCost).toBe(6_300);
+    expect(onet1.shuffleGoldCost).toBe(5_000);
 
     // Master Jigsaw
     const jigsaw1 = new MasterJigsawEngine(1);
-    expect(jigsaw1.hintGoldCost).toBe(4_500);
+    expect(jigsaw1.paidHintsLeft).toBe(20);
+    expect(jigsaw1.hintGoldCost).toBe(5_000);
     const jigsawBig = new MasterJigsawEngine(777);
-    expect(jigsawBig.hintGoldCost).toBe(jigsawBig.totalPieces >= 500 ? 6_500 : 4_500);
+    expect(jigsawBig.paidHintsLeft).toBe(20);
+    expect(jigsawBig.hintGoldCost).toBe(5_000);
 
     // Caro
     const caro1 = new CaroGameEngine(1);
-    expect(caro1.hintGoldCost).toBe(9_000);
-    expect(caro1.undoGoldCost).toBe(6_500);
-    const caro777 = new CaroGameEngine(777);
-    expect(caro777.hintGoldCost).toBe(24_500);
-    expect(caro777.undoGoldCost).toBe(17_600);
-    const caroCap = new CaroGameEngine(2000);
-    expect(caroCap.hintGoldCost).toBe(26_000);
-    expect(caroCap.undoGoldCost).toBe(22_000);
+    expect(caro1.paidHintsLeft).toBe(20);
+    expect(caro1.paidUndosLeft).toBe(20);
+    expect(caro1.hintGoldCost).toBe(5_000);
+    expect(caro1.undoGoldCost).toBe(5_000);
 
     // Runic Blocks
     const blocks1 = new RunicBlockPuzzleEngine(1);
-    expect(blocks1.assistGoldCost).toBe(8_500);
-    const blocks777 = new RunicBlockPuzzleEngine(777);
-    expect(blocks777.assistGoldCost).toBe(21_400);
-    const blocksCap = new RunicBlockPuzzleEngine(2000);
-    expect(blocksCap.assistGoldCost).toBe(26_000);
+    expect(blocks1.paidHelpsLeft).toBe(20);
+    expect(blocks1.assistGoldCost).toBe(5_000);
 
     // Wizard Chess
     const chess1 = new WizardChessEngine(1);
-    expect(chess1.assistGoldCost).toBe(11_000);
-    expect(chess1.undoGoldCost).toBe(6_500);
-    const chess777 = new WizardChessEngine(777);
-    expect(chess777.assistGoldCost).toBe(26_500);
-    expect(chess777.undoGoldCost).toBe(17_600);
-    const chessCap = new WizardChessEngine(2000);
-    expect(chessCap.assistGoldCost).toBe(28_000);
-    expect(chessCap.undoGoldCost).toBe(22_000);
+    expect(chess1.paidAssistsLeft).toBe(20);
+    expect(chess1.paidUndosLeft).toBe(20);
+    expect(chess1.assistGoldCost).toBe(5_000);
+    expect(chess1.undoGoldCost).toBe(5_000);
   });
 });
