@@ -513,6 +513,7 @@ import {
   questsSpeedUpBrewing,
   questsUseCraftedGood,
   questsGetCargoCrateStockInfo,
+  questsCheckAndDepartCargoTrain,
   questsFulfillCargoCrate,
   questsUnveilBuilding,
   questsEnsureHarvestFeast,
@@ -1225,6 +1226,10 @@ export class ParkSimulation {
 
   public fulfillCargoCrate(crateId: string): { ok: boolean; msg: string } { return questsFulfillCargoCrate(this, crateId); }
 
+  public checkAndDepartCargoTrain(): { departed: boolean; msg?: string } {
+    return questsCheckAndDepartCargoTrain(this);
+  }
+
   public requestCargoCrateHelp(crateId: string): { ok: boolean; msg: string } {
     return socialRequestCargoCrateHelp(this, crateId);
   }
@@ -1341,6 +1346,16 @@ export class ParkSimulation {
         tickRoadsideStandBuyers(this, now, false);
         tickFarmHelperAutoTend(this, now, false);
         tickHogwartsExpress(this, now, false);
+        if (
+          this.state.supply.cargoCrates.length > 0 &&
+          this.state.supply.cargoCrates.every((c) => c.fulfilled)
+        ) {
+          const dep = this.checkAndDepartCargoTrain();
+          if (dep.departed) {
+            this.saveToStorage();
+            this.onUiChange?.();
+          }
+        }
         tickGrowGardenWeatherMutations(this, now, false);
         tickDobbyHelper(this, now, false);
         maybeSpawnHomeVisitorGift(this, now);

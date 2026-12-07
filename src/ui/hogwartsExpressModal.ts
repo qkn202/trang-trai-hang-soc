@@ -8,6 +8,7 @@ import {
   getHogwartsExpressTreasurePreview,
   loadExpressCrate,
   requestExpressCrateHelp,
+  tickHogwartsExpress,
 } from '../sim/hogwartsExpressEngine';
 import type { GameHUD } from './hud';
 import { escapeHtml } from './hudShared';
@@ -98,9 +99,7 @@ export function renderHogwartsExpressHtml(hud: GameHUD, nowMs = Date.now()): str
     })
     .join('');
 
-  const bodySectionHtml =
-    exp.phase === 'docked'
-      ? `
+  const cratesSectionHtml = `
         <section class="hs-mega-section" aria-label="3 Kiện Hàng Toa Tàu">
           <div class="hs-mega-sec-head">
             <h4 class="hs-mega-sec-title">3 Kiện Tiếp Tế Chuyến #${exp.trainNumber}</h4>
@@ -108,7 +107,8 @@ export function renderHogwartsExpressHtml(hud: GameHUD, nowMs = Date.now()): str
           </div>
           <div class="hs-mega-grid-3">${cratesHtml}</div>
         </section>
-
+  `;
+  const treasureSectionHtml = `
         <section class="hs-mega-card hs-express-treasure ${allLoaded ? 'is-ready' : ''}" aria-label="Rương Bảo Vật Hogsmeade">
           <div class="hs-mega-card-head">
             <strong class="hs-mega-card-title">Rương Bảo Vật Hogsmeade</strong>
@@ -131,7 +131,13 @@ export function renderHogwartsExpressHtml(hud: GameHUD, nowMs = Date.now()): str
             </button>
           </div>
         </section>
-      `
+  `;
+
+  const bodySectionHtml =
+    exp.phase === 'docked'
+      ? allLoaded
+        ? `${treasureSectionHtml}${cratesSectionHtml}`
+        : `${cratesSectionHtml}${treasureSectionHtml}`
       : `
         <section class="hs-mega-card hs-express-restock" aria-label="Tàu đang tiếp hàng">
           <div class="hs-express-restock-copy">
@@ -195,11 +201,18 @@ function stopExpressLiveTimer(box: HTMLElement): void {
   }
 }
 
-function syncExpressLiveCountdown(box: HTMLElement, rerender: () => void): void {
+function getExpressUiSig(hud: GameHUD): string {
+  const exp = hud.sim.state.hogwartsExpress;
+  if (!exp) return '';
+  return `${exp.trainNumber}|${exp.phase}|${exp.crates.map((c) => `${c.loaded ? 1 : 0}${c.helpRequested ? 1 : 0}`).join('')}`;
+}
+
+function syncExpressLiveCountdown(box: HTMLElement, hud: GameHUD, rerender: () => void): void {
   if (typeof window === 'undefined' || typeof window.setInterval !== 'function') return;
   stopExpressLiveTimer(box);
 
   if (!box.querySelector('[data-express-countdown-end]')) return;
+  const initialSig = getExpressUiSig(hud);
 
   const id = window.setInterval(() => {
     const dlg = box.closest('dialog') as HTMLDialogElement | null;
@@ -208,7 +221,7 @@ function syncExpressLiveCountdown(box: HTMLElement, rerender: () => void): void 
       return;
     }
     const now = Date.now();
-    let shouldRefresh = false;
+    let shouldRefresh = getExpressUiSig(hud) !== initialSig;
     box.querySelectorAll<HTMLElement>('[data-express-countdown-end]').forEach((el) => {
       const endMs = Number(el.dataset.expressCountdownEnd);
       if (!Number.isFinite(endMs)) return;
@@ -233,8 +246,14 @@ export function bindHogwartsExpressEvents(
   box.querySelectorAll<HTMLButtonElement>('[data-express-load]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.expressLoad);
-      const res = loadExpressCrate(hud.sim, idx);
-      if (!res.ok) hud.showToast(res.msg, '📦');
+      const now = Date.now();
+      const res = loadExpressCrate(hud.sim, idx, now);
+      if (!res.ok) {
+        hud.showToast(res.msg, '📦');
+      } else if (res.allCratesLoaded) {
+        // Chất đủ 3/3 kiện -> tự động cho Tàu Hogwarts Express khởi hành & mở Rương Hogsmeade ngay
+        dispatchHogwartsExpress(hud.sim, now);
+      }
       hud.refreshHeader();
       rerender();
     });
@@ -272,7 +291,7 @@ export function bindHogwartsExpressEvents(
     rerender();
   });
 
-  syncExpressLiveCountdown(box, rerender);
+  syncExpressLiveCountdown(box, hud, rerender);
 }
 
 export function openHogwartsExpressModal(
@@ -288,6 +307,7 @@ export function openHogwartsExpressModal(
   if (!dlg || !box) return false;
 
   const rerender = () => {
+    tickHogwartsExpress(hud.sim, Date.now(), false);
     box.innerHTML = renderHogwartsExpressHtml(hud);
     bindHogwartsExpressEvents(box, hud, rerender);
   };

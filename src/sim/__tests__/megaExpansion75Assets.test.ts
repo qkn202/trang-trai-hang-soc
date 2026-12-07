@@ -249,6 +249,7 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
     sim.state.galleons = 500_000_000;
+    sim.ensureFarmBarn().capacity = 200;
 
     expect(NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER).toBe(100);
     // Classic pre-existing path prices must stay untouched
@@ -327,6 +328,7 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
     sim.state.galleons = 500_000_000;
+    sim.ensureFarmBarn().capacity = 200;
 
     for (const slug of NEW_20_FENCE_SLUGS) {
       const id = `fence_${slug}`;
@@ -402,6 +404,7 @@ describe('Mega Expansion Phase 1 (75 Buildable Farm Items & 70 New World Sprites
     const sim = new ParkSimulation(createMockAudio());
     sim.state.level = 10;
     sim.state.galleons = 500_000_000;
+    sim.ensureFarmBarn().capacity = 200;
 
     const placedPlots: Array<{ id: string; uid: string }> = [];
 

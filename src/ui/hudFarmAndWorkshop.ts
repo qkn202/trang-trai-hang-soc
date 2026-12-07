@@ -988,6 +988,16 @@ function ensureWorkshopDelegatedEvents(box: HTMLElement, hud: GameHUD): void {
       activeHud.refreshHeader();
       return;
     }
+    if (btn.dataset.departCargoTrain) {
+      const dep = activeHud.sim.checkAndDepartCargoTrain();
+      if (dep.departed) {
+        activeHud.sim.saveToStorage();
+        activeHud.sim.onUiChange?.();
+      }
+      farmUiRenderWorkshopDialog(activeHud);
+      activeHud.refreshHeader();
+      return;
+    }
     if (btn.dataset.helpCargoCrate) {
       const res = activeHud.sim.requestCargoCrateHelp(btn.dataset.helpCargoCrate);
       activeHud.showToast(res.msg, res.ok ? '🤝' : '🚂');
@@ -1252,12 +1262,25 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     const box = hud.root.querySelector('#workshopDialogContent') as HTMLElement | null;
     if (!box) return;
     ensureWorkshopDelegatedEvents(box, hud);
+    const st = hud.sim.state;
+    // Tự gỡ kẹt nếu cả 3/3 kiện Tàu Hàng đã đầy từ bản lưu/trợ giúp nhưng chưa kịp xuất bến
+    // (chạy trước cả patchWorkshopBarnInPlace để badge #wsTabCargo và header Sickle/XP cập nhật ngay)
+    if (
+      !hud.sim.isVisitingNeighbor &&
+      st.supply.cargoCrates.length > 0 &&
+      st.supply.cargoCrates.every((c) => c.fulfilled)
+    ) {
+      const dep = hud.sim.checkAndDepartCargoTrain();
+      if (dep.departed) {
+        hud.sim.saveToStorage();
+        hud.refreshHeader();
+      }
+    }
     if (patchWorkshopBarnInPlace(box, hud)) {
       return;
     }
     const prevTab = box.dataset.activeWsTab ?? '';
     const scrollSnap = captureModalScrollSnapshot(box);
-    const st = hud.sim.state;
     const now = Date.now();
     hud.lastWsBrewId = st.supply.activeBrew?.goodId ?? null;
     const activeSynCount = hud.sim.activeSynergies.activeIds.size;
@@ -2091,6 +2114,8 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
         </div>
       `;
     } else if (hud.activeWorkshopTab === 'cargo') {
+      const allCargoDone =
+        st.supply.cargoCrates.length > 0 && st.supply.cargoCrates.every((c) => c.fulfilled);
       const bonusG = Math.max(1, Math.round((240 + st.level * 40) / 5));
       const bonusXp = Math.round(160 + st.level * 25);
       const anyHelpUsedOnTrain = st.supply.cargoCrates.some((c) =>
@@ -2110,6 +2135,11 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
             </div>
           </div>
           ${earlyBirdBannerHtml}
+          ${
+            allCargoDone
+              ? `<button type="button" data-depart-cargo-train="1" class="brass-btn gold-cta" style="width:100%;margin-top:8px;">🚂 Cho Tàu Xuất Bến Ngay</button>`
+              : ''
+          }
         </div>
 
         <div class="crate-grid">

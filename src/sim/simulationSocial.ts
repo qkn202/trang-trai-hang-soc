@@ -13,6 +13,10 @@ import { CRAFTED_TO_BARN_EQUIV } from '../data/synergiesAndSupply';
 import { MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from '../data/match3Levels';
 import { MagicalAudio } from '../engine/audio';
 import {
+  dispatchHogwartsExpress,
+  fulfillExpressHelpFromNeighbor,
+} from './hogwartsExpressEngine';
+import {
   BuildReductionResult,
   FarmCropId,
   FlooVisitDirectoryRow,
@@ -1169,37 +1173,62 @@ export function socialTickNeighborSocialBackground(sim: ParkSimulation, now = Da
       }
     }
 
-    // 2b. Hàng xóm đóng hộ kiện hàng Tàu Tốc Hành sau ~5 giây
-    for (const crate of sim.state.supply.cargoCrates) {
-      if (
-        !crate.fulfilled &&
-        crate.helpRequestedAt &&
-        now - crate.helpRequestedAt >= 5000 &&
-        social.neighbors.length > 0
-      ) {
-        const pickIdx = Math.abs(Math.floor(crate.helpRequestedAt / 1000)) % social.neighbors.length;
-        const helper = social.neighbors[pickIdx];
-        const bId = crate.farmItemId ?? CRAFTED_TO_BARN_EQUIV[crate.goodId];
-        const meta = getFarmItemMeta(bId);
-        const halfXp = Math.max(8, Math.round(crate.rewardXp * 0.5));
-        crate.fulfilled = true;
-        crate.helpedByNeighborName = helper.name;
-        crate.helpedByNeighborEmoji = helper.avatarEmoji;
-        sim.addXp(halfXp);
-        sim.audio.playOwlHoot(0.04);
-        socialPushSocialActivity(
-          sim,
-          helper.avatarEmoji,
-          `${helper.name} đã đóng hộ kiện Tàu #${sim.state.supply.cargoTrainIndex} (${crate.qtyRequired} ${meta.emoji} ${meta.name}) giúp bạn!`,
-          now
-        );
-        sim.onToast?.(
-          `🚂 ${helper.avatarEmoji} ${helper.name} vừa đóng hộ kiện ${crate.qtyRequired} ${meta.emoji} ${meta.name} trên Tàu Tốc Hành!`,
-          '📦'
-        );
-        questsCheckAndDepartCargoTrain(sim);
-        changed = true;
-        break;
+    // 2b. Hàng xóm (hoặc Bác Hagrid khi chưa có bạn) đóng hộ kiện hàng Tàu Tốc Hành sau ~5 giây
+    if (!sim.isVisitingNeighbor) {
+      for (const crate of sim.state.supply.cargoCrates) {
+        if (
+          !crate.fulfilled &&
+          crate.helpRequestedAt &&
+          now - crate.helpRequestedAt >= 5000
+        ) {
+          const helper =
+            social.neighbors.length > 0
+              ? social.neighbors[Math.abs(Math.floor(crate.helpRequestedAt / 1000)) % social.neighbors.length]
+              : { name: 'Bác Hagrid', avatarEmoji: '🧔' };
+          const bId = crate.farmItemId ?? CRAFTED_TO_BARN_EQUIV[crate.goodId];
+          const meta = getFarmItemMeta(bId);
+          const halfXp = Math.max(8, Math.round(crate.rewardXp * 0.5));
+          crate.fulfilled = true;
+          crate.helpedByNeighborName = helper.name;
+          crate.helpedByNeighborEmoji = helper.avatarEmoji;
+          sim.addXp(halfXp);
+          sim.audio.playOwlHoot(0.04);
+          socialPushSocialActivity(
+            sim,
+            helper.avatarEmoji,
+            `${helper.name} đã đóng hộ kiện Tàu #${sim.state.supply.cargoTrainIndex} (${crate.qtyRequired} ${meta.emoji} ${meta.name}) giúp bạn!`,
+            now
+          );
+          sim.onToast?.(
+            `🚂 ${helper.avatarEmoji} ${helper.name} vừa đóng hộ kiện ${crate.qtyRequired} ${meta.emoji} ${meta.name} trên Tàu Tốc Hành!`,
+            '📦'
+          );
+          questsCheckAndDepartCargoTrain(sim);
+          changed = true;
+          break;
+        }
+      }
+    }
+
+    // 2c. Hàng xóm (hoặc Bác Hagrid) đóng hộ kiện cầu cứu trên Tàu Hỏa Tốc Hogwarts Express sau ~5 giây
+    const express = sim.state.hogwartsExpress;
+    if (!sim.isVisitingNeighbor && !sim.isHeadmasterPreview && express && express.phase === 'docked') {
+      for (const ec of express.crates) {
+        const reqAt = ec.helpRequestedAt ?? 0;
+        if (!ec.loaded && ec.helpRequested && (reqAt === 0 || now - reqAt >= 5000)) {
+          const helperName =
+            social.neighbors.length > 0
+              ? social.neighbors[Math.abs(Math.floor((reqAt || now) / 1000)) % social.neighbors.length].name
+              : 'Bác Hagrid';
+          const helpRes = fulfillExpressHelpFromNeighbor(sim, ec.index, helperName, now);
+          if (helpRes.ok) {
+            if (helpRes.allCratesLoaded) {
+              dispatchHogwartsExpress(sim, now);
+            }
+            changed = true;
+          }
+          break;
+        }
       }
     }
 

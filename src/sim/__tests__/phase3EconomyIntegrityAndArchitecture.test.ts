@@ -142,7 +142,8 @@ describe('Phase 3 — Economy Integrity, Save Hardening, Clock Rollback & Archit
       expect(sim.state.farmScore?.dailyKindXp?.roadside_sale).toBe(240);
       expect(sim.state.farmScore?.dailyCommerceXp).toBe(240);
 
-      // Simulate full JSON save + reload into a fresh ParkSimulation via migrateLoadedState
+      // Simulate full JSON save + reload into a fresh ParkSimulation via migrateLoadedState on the same calendar day
+      vi.spyOn(Date, 'now').mockReturnValue(day6);
       const reloadedSim = new ParkSimulation(createMockAudio());
       reloadedSim.state = migrateLoadedState(JSON.parse(JSON.stringify(sim.state)));
       expect(reloadedSim.state.farmScore?.dailyKindXp?.roadside_sale).toBe(240);

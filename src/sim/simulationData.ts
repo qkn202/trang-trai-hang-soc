@@ -67,6 +67,9 @@ import {
   type CropEnvMutationId,
 } from './growGardenEngine';
 import { createInitialHarvestMoonState, sanitizeHarvestMoonState } from './harvestMoonEngine';
+import { sanitizeDailyProphetEditionState } from './dailyProphetEngine';
+import { sanitizeDobbyHelperState } from './dobbyHelperEngine';
+import { sanitizeHogwartsExpressState } from './hogwartsExpressEngine';
 import { sanitizeRiverFishingState } from './riverFishingEngine';
 import {
   CatalogItem,
@@ -3259,6 +3262,13 @@ export function migrateLoadedState(parsed: GameState): GameState {
         purchasedAssetIds: Array.from(new Set(list('purchasedAssetIds').filter((x): x is string => typeof x === 'string'))),
       };
     })(),
+    dailyProphetEdition: parsed.dailyProphetEdition
+      ? sanitizeDailyProphetEditionState(parsed.dailyProphetEdition, Date.now())
+      : undefined,
+    hogwartsExpress: parsed.hogwartsExpress
+      ? sanitizeHogwartsExpressState(parsed.hogwartsExpress, safeLevel, Date.now())
+      : undefined,
+    dobbyHelper: parsed.dobbyHelper ? sanitizeDobbyHelperState(parsed.dobbyHelper) : undefined,
     riverFishing: parsed.riverFishing ? sanitizeRiverFishingState(parsed.riverFishing) : undefined,
     growGarden: parsed.growGarden ? sanitizeGrowGardenState(parsed.growGarden) : createInitialGrowGardenState(),
     harvestMoon: parsed.harvestMoon ? sanitizeHarvestMoonState(parsed.harvestMoon) : createInitialHarvestMoonState(),

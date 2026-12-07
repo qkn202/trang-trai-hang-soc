@@ -2143,7 +2143,12 @@ export function questsCheckAndDepartCargoTrain(sim: ParkSimulation): {
   departed: boolean;
   msg?: string;
 } {
-  const allDone = sim.state.supply.cargoCrates.every((c) => c.fulfilled);
+  if (sim.isVisitingNeighbor) {
+    return { departed: false };
+  }
+  const allDone =
+    sim.state.supply.cargoCrates.length > 0 &&
+    sim.state.supply.cargoCrates.every((c) => c.fulfilled);
   if (!allDone) return { departed: false };
   const now = Date.now();
   const baseBonusG = Math.max(1, Math.round((240 + sim.state.level * 40) / 5));

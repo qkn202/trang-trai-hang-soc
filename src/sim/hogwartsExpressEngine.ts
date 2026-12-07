@@ -19,6 +19,7 @@ export interface HogwartsExpressCrate {
   rewardXp: number;
   rewardFeastPoints: number;
   helpRequested: boolean;
+  helpRequestedAt?: number;
   helpFulfilled: boolean;
   helperName?: string;
   helperEmoji?: string;
@@ -249,6 +250,10 @@ export function sanitizeHogwartsExpressState(
         Math.min(100, Math.floor(Number(c.rewardFeastPoints) || fb.rewardFeastPoints))
       ),
       helpRequested: Boolean(c.helpRequested),
+      helpRequestedAt:
+        typeof c.helpRequestedAt === 'number' && Number.isFinite(c.helpRequestedAt) && c.helpRequestedAt > 0
+          ? Math.round(c.helpRequestedAt)
+          : undefined,
       helpFulfilled: Boolean(c.helpFulfilled),
       helperName: typeof c.helperName === 'string' ? c.helperName.slice(0, 48) : undefined,
       helperEmoji: typeof c.helperEmoji === 'string' ? c.helperEmoji.slice(0, 8) : undefined,
@@ -333,10 +338,35 @@ export function tickHogwartsExpress(
   silent = true
 ): { transitioned: boolean; phase: HogwartsExpressPhase; trainNumber: number } {
   const state = resolveState(sim);
-  if (!state.hogwartsExpress) {
-    ensureHogwartsExpressState(sim, nowMs);
+  if (!state.hogwartsExpress || typeof state.hogwartsExpress !== 'object') {
+    state.hogwartsExpress = createInitialHogwartsExpressState(state.level, nowMs);
+  } else if (
+    !Array.isArray(state.hogwartsExpress.crates) ||
+    state.hogwartsExpress.crates.length !== EXPRESS_CRATE_COUNT
+  ) {
+    state.hogwartsExpress = sanitizeHogwartsExpressState(state.hogwartsExpress, state.level, nowMs);
   }
-  const prevPhase = state.hogwartsExpress!.phase;
+  const prevPhase = state.hogwartsExpress.phase;
+  const expBefore = state.hogwartsExpress;
+  // Nếu tàu đang đỗ ga đã chất đủ 3/3 kiện và đến giờ khởi hành, tự trao Rương Hogsmeade và đồng bộ lịch nguyên tử
+  if (
+    expBefore.phase === 'docked' &&
+    nowMs >= expBefore.phaseEndsAt &&
+    expBefore.crates.every((c) => c.loaded) &&
+    !sim.isVisitingNeighbor &&
+    !sim.isHeadmasterPreview
+  ) {
+    const departAt = expBefore.phaseEndsAt;
+    const disp = dispatchHogwartsExpressInternal(sim, departAt, {
+      skipScheduleAdvance: true,
+      catchUpNowMs: nowMs,
+      silent,
+    });
+    const expAfter = state.hogwartsExpress!;
+    if (disp.ok) {
+      return { transitioned: true, phase: expAfter.phase, trainNumber: expAfter.trainNumber };
+    }
+  }
   const transitioned = advanceHogwartsExpressSchedule(state, nowMs);
   const exp = state.hogwartsExpress!;
   if (transitioned && !silent && !sim.isVisitingNeighbor && !sim.isHeadmasterPreview) {
@@ -353,6 +383,7 @@ export function getHogwartsExpressReadyBadgeCount(
   sim: ParkSimulation,
   nowMs = Date.now()
 ): number {
+  tickHogwartsExpress(sim, nowMs, true);
   const exp = ensureHogwartsExpressState(sim, nowMs);
   if (exp.phase !== 'docked') return 0;
   if (exp.crates.every((c) => c.loaded)) return 1;
@@ -491,6 +522,7 @@ export function requestExpressCrateHelp(
   }
 
   crate.helpRequested = true;
+  crate.helpRequestedAt = nowMs;
   exp.helpRequestsUsedThisTrain = usedHelp + 1;
 
   const meta = getFarmItemMeta(crate.itemId);
@@ -576,9 +608,16 @@ export function fulfillExpressHelpFromNeighbor(
   return { ok: true, msg, allCratesLoaded };
 }
 
-export function dispatchHogwartsExpress(
+interface DispatchExpressInternalOptions {
+  skipScheduleAdvance?: boolean;
+  catchUpNowMs?: number;
+  silent?: boolean;
+}
+
+function dispatchHogwartsExpressInternal(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs: number,
+  opts: DispatchExpressInternalOptions = {}
 ): {
   ok: boolean;
   msg: string;
@@ -598,7 +637,12 @@ export function dispatchHogwartsExpress(
       trainsDispatched: 0,
     };
   }
-  const exp = ensureHogwartsExpressState(sim, nowMs);
+  const state = resolveState(sim);
+  const exp = opts.skipScheduleAdvance
+    ? state.hogwartsExpress ?? createInitialHogwartsExpressState(state.level, nowMs)
+    : ensureHogwartsExpressState(sim, nowMs);
+  state.hogwartsExpress = exp;
+
   if (exp.phase !== 'docked') {
     return {
       ok: false,
@@ -625,6 +669,18 @@ export function dispatchHogwartsExpress(
   const treasure = getHogwartsExpressTreasurePreview(sim.state.level, exp.trainNumber);
   const dispatchedTrainNo = exp.trainNumber;
 
+  // Chốt chuyển pha & bắt kịp lịch trình TRƯỚC mọi lời gọi side-effect (addXp/recordFarmScoreAction/saveToStorage/onUiChange)
+  // để ngăn re-entrancy ghi đè lên chuyến tàu mới vừa cập ga.
+  exp.trainsDispatched += 1;
+  const dispatchedTotal = exp.trainsDispatched;
+  sim.state.stats.cargoTrainsSent = (sim.state.stats.cargoTrainsSent ?? 0) + 1;
+  exp.phase = 'restocking';
+  exp.phaseStartedAt = nowMs;
+  exp.phaseEndsAt = nowMs + EXPRESS_RESTOCK_DURATION_MS;
+  if (typeof opts.catchUpNowMs === 'number') {
+    advanceHogwartsExpressSchedule(state, opts.catchUpNowMs);
+  }
+
   if (sim.state.match3) {
     sim.state.match3.stars += treasure.rewardStars;
     sim.state.match3.totalStarsEarned += treasure.rewardStars;
@@ -643,34 +699,30 @@ export function dispatchHogwartsExpress(
     );
   }
 
+  const scoreNowMs = typeof opts.catchUpNowMs === 'number' ? opts.catchUpNowMs : nowMs;
   sim.addXp(treasure.rewardXp);
   sim.addHarvestFeastPoints(treasure.rewardFeastPoints);
   sim.recordQuestProgress('harvest_galleons', undefined, treasure.rewardSickle);
   sim.recordFarmScoreAction('cargo_depart', {
     labelOverrideVi: `Xuất phát Tàu Hogwarts Express #${dispatchedTrainNo}`,
-    nowMs,
+    nowMs: scoreNowMs,
+    silentToast: Boolean(opts.silent),
   });
 
-  exp.trainsDispatched += 1;
-  sim.state.stats.cargoTrainsSent = (sim.state.stats.cargoTrainsSent ?? 0) + 1;
-
-  // Depart immediately into 4h restock phase
-  exp.phase = 'restocking';
-  exp.phaseStartedAt = nowMs;
-  exp.phaseEndsAt = nowMs + EXPRESS_RESTOCK_DURATION_MS;
-
-  sim.audio.playTrainWhistle?.();
-  sim.audio.playLevelUp();
-  sim.onRewardFly?.('stars', treasure.rewardStars);
-  sim.onRewardFly?.('galleons', treasure.rewardSickle);
-  if (exp.trainsDispatched % 5 === 0) {
-    sim.launchFireworksShow(6);
-  }
-
   const msg = `Tàu Hogwarts Express #${dispatchedTrainNo} khởi hành! Mở Rương Hogsmeade: +${treasure.rewardStars} Sao Phép Thuật · ${treasure.supplyLabelVi} · +${treasure.rewardSickle} Sickle!`;
-  sim.onToast?.(msg, '🎁');
   sim.saveToStorage();
-  sim.onUiChange?.();
+
+  if (!opts.silent) {
+    sim.audio.playTrainWhistle?.();
+    sim.audio.playLevelUp();
+    sim.onRewardFly?.('stars', treasure.rewardStars);
+    sim.onRewardFly?.('galleons', treasure.rewardSickle);
+    if (dispatchedTotal % 5 === 0) {
+      sim.launchFireworksShow(6);
+    }
+    sim.onToast?.(msg, '🎁');
+    sim.onUiChange?.();
+  }
 
   return {
     ok: true,
@@ -679,8 +731,23 @@ export function dispatchHogwartsExpress(
     rewardSickle: treasure.rewardSickle,
     supplyKind: treasure.supplyKind,
     supplyQty: treasure.supplyQty,
-    trainsDispatched: exp.trainsDispatched,
+    trainsDispatched: dispatchedTotal,
   };
+}
+
+export function dispatchHogwartsExpress(
+  sim: ParkSimulation,
+  nowMs = Date.now()
+): {
+  ok: boolean;
+  msg: string;
+  rewardStars: number;
+  rewardSickle: number;
+  supplyKind?: 'morning_dew' | 'herbal_compost';
+  supplyQty: number;
+  trainsDispatched: number;
+} {
+  return dispatchHogwartsExpressInternal(sim, nowMs);
 }
 
 /** Gọi Tàu Hogwarts Express về ga sớm bằng 2 Cát Thời Gian khi tàu đang trong 4h tiếp hàng. */
