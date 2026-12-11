@@ -1,71 +1,68 @@
 /* ============================================================================
    MẠNG FLOO (HPVNN) — KHUNG HUYỀN THOẠI «ĐÊM SAO DRAMIONE» ("dramione-starlight")
    GẮN RIÊNG CHO USER ID / USERNAME: `Aries` (gringotts-own-floo-frames.json) — VĨNH VIỄN
-   Tối ưu 100% chuẩn kiến trúc 20-store-appearance.css / LEGENDARY_FRAMES (iOS Safari 16+)
-   (Đã bỏ hoàn toàn hiệu ứng bắn phép đầu đũa theo yêu cầu — giữ nền đêm sao,
-    hoa trắng trôi nhẹ, ánh trăng bạc, bộ đôi Hermione & Draco gọn góc dưới và
-    Rái Cá Thần Hộ Mệnh cưỡi viền góc trên)
+   Bản chốt dùng đúng hình gốc (Hermione cầm đèn lồng + Draco & Rái Cá Thần Hộ Mệnh)
+   trên nền đêm sao đen tuyền hoa trắng, viền trắng bạc, bỏ hiệu ứng bắn phép đầu đũa.
 
    File cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
    Key đăng ký vào:
      - LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
      - client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
-     - functions/galleons/store-catalog.json hoặc gringotts-own-floo-frames.json
-   Ảnh WebP phẳng (< 12 KB mỗi tệp):
-     - client/public/images/floo-items/dramione-starlight/dramione-duo.webp (11.76 KB)
-     - client/public/images/floo-items/dramione-starlight/patronus-otters.webp (11.49 KB)
+     - functions/galleons/gringotts-own-floo-frames.json (gắn vĩnh viễn cho uid Aries)
+   Ảnh WebP phẳng gốc đã tách nền sạch (< 12 KB mỗi tệp):
+     - client/public/images/floo-items/dramione-starlight/dramione-duo.webp (8.30 KB)
+     - client/public/images/floo-items/dramione-starlight/patronus-otters.webp (9.26 KB)
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
-   1. BIẾN MÀU & NỀN ĐÊM SAO ÁNH TRĂNG
+   1. BIẾN MÀU & NỀN ĐÊM SAO ĐEN TUYỀN (KHỚP 100% BẢN GỐC)
    ---------------------------------------------------------------------------- */
 .shout-message-row[data-store-frame="dramione-starlight"] {
   --sf-edge-width: 2px;
   --sf-edge: linear-gradient(
-    125deg,
-    #f8fafc 0%,
-    #cbd5e1 20%,
-    #93c5fd 46%,
-    #e2e8f0 70%,
-    #bae6fd 88%,
+    130deg,
+    #ffffff 0%,
+    #e2e8f0 32%,
+    #cbd5e1 62%,
+    #e0f2fe 84%,
     #ffffff 100%
   );
-  --lg-ink: #f1f5f9;
-  --lg-time: #94a3b8;
+  --lg-ink: #ffffff;
+  --lg-time: #9ca3af;
   --sf-text: var(--lg-ink);
-  --sf-author: #86efac;
+  --sf-author: #86d696;
   --sf-meta: var(--lg-time);
-  --sf-link: #bae6fd;
-  --sf-quote-bg: rgba(8, 13, 28, 0.72);
-  --sf-quote-border: rgba(186, 230, 253, 0.72);
-  --sf-quote-ink: #e2e8f0;
+  --sf-link: #e2e8f0;
+  --sf-quote-bg: rgba(12, 16, 26, 0.78);
+  --sf-quote-border: rgba(226, 232, 240, 0.68);
+  --sf-quote-ink: #f1f5f9;
   --sf-shadow:
-    0 8px 22px rgba(2, 6, 23, 0.42),
-    0 1px 4px rgba(148, 163, 184, 0.22),
+    0 5px 18px rgba(0, 0, 0, 0.34),
+    0 1px 4px rgba(15, 23, 42, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --sf-paper:
     radial-gradient(
-      ellipse 96px 64px at 56px 100%,
-      rgba(251, 191, 36, 0.20) 0%,
-      rgba(245, 158, 11, 0.06) 54%,
+      ellipse 88px 56px at 46px 96%,
+      rgba(251, 191, 36, 0.16) 0%,
+      rgba(245, 158, 11, 0.04) 54%,
       transparent 100%
     ),
     radial-gradient(
-      ellipse 110px 72px at 94% 12%,
-      rgba(125, 211, 252, 0.20) 0%,
+      ellipse 110px 70px at 94% 12%,
+      rgba(125, 211, 252, 0.16) 0%,
       transparent 72%
     ),
-    linear-gradient(135deg, #05070e 0%, #0b1121 48%, #060913 100%);
+    linear-gradient(180deg, #030407 0%, #07090f 52%, #020305 100%);
   --lg-aura: radial-gradient(
     ellipse 92% 94% at 50% 50%,
-    rgba(147, 197, 253, 0.16),
+    rgba(186, 230, 253, 0.12),
     transparent 76%
   );
   --lg-shine-grad: linear-gradient(
     110deg,
     transparent 20%,
     #ffffff 48%,
-    #bae6fd 58%,
+    #bbf7d0 58%,
     transparent 78%
   );
 }
@@ -73,17 +70,17 @@
 .shout-message-row[data-store-frame="dramione-starlight"].is-self {
   --sf-paper:
     radial-gradient(
-      ellipse 96px 64px at calc(100% - 56px) 100%,
-      rgba(251, 191, 36, 0.20) 0%,
-      rgba(245, 158, 11, 0.06) 54%,
+      ellipse 88px 56px at calc(100% - 46px) 96%,
+      rgba(251, 191, 36, 0.16) 0%,
+      rgba(245, 158, 11, 0.04) 54%,
       transparent 100%
     ),
     radial-gradient(
-      ellipse 110px 72px at 6% 12%,
-      rgba(125, 211, 252, 0.20) 0%,
+      ellipse 110px 70px at 6% 12%,
+      rgba(125, 211, 252, 0.16) 0%,
       transparent 72%
     ),
-    linear-gradient(225deg, #05070e 0%, #0b1121 48%, #060913 100%);
+    linear-gradient(180deg, #030407 0%, #07090f 52%, #020305 100%);
 }
 
 /* ----------------------------------------------------------------------------
@@ -96,14 +93,14 @@
   color: var(--lg-ink);
   background: var(--sf-paper);
   box-shadow: var(--sf-shadow);
-  min-width: 176px;
+  min-width: 184px;
   min-height: 82px;
-  padding: 12px 66px 12px 82px;
+  padding: 12px 68px 12px 104px;
 }
 
 .shout-message-row[data-store-frame="dramione-starlight"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
-  padding: 12px 82px 12px 66px;
+  padding: 12px 104px 12px 68px;
 }
 
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-message-bubble > :not(.shout-lg-fx) {
@@ -113,7 +110,7 @@
 
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-message-author {
   color: var(--sf-author);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-shine {
@@ -133,7 +130,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   3. LỚP TRANG TRÍ HUYỀN THOẠI (BỎ HIỆU ỨNG BẮN PHÉP ĐẦU ĐŨA)
+   3. LỚP TRANG TRÍ HUYỀN THOẠI (BẢN GỐC — HOA TRẮNG ĐÊM SAO + RÁI CÁ CƯỠI VIỀN)
    ---------------------------------------------------------------------------- */
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx {
   position: absolute;
@@ -148,7 +145,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--lg-aura);
-  opacity: 0.78;
+  opacity: 0.72;
 }
 
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-rim {
@@ -164,14 +161,14 @@
   z-index: 4;
 }
 
-/* Bộ đôi Hermione & Draco gọn ở góc dưới trái đè nhẹ lên viền */
+/* Hình gốc: Hermione cầm đèn lồng & Draco ở góc dưới trái đè nhẹ mép viền */
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::before {
   content: "";
   position: absolute;
-  left: -2px;
-  bottom: -2px;
-  width: 74px;
-  height: 52px;
+  left: -4px;
+  bottom: -3px;
+  width: 98px;
+  height: 57px;
   background: url("/images/floo-items/dramione-starlight/dramione-duo.webp") left bottom / contain no-repeat;
   transform-origin: 50% 100%;
   z-index: 5;
@@ -180,18 +177,18 @@
 
 .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::before {
   left: auto;
-  right: -2px;
+  right: -4px;
   transform: scaleX(-1);
 }
 
-/* Cụm Rái Cá Thần Hộ Mệnh bạc-lam cưỡi trên viền góc trên phải */
+/* Hình gốc: Cụm Rái Cá Thần Hộ Mệnh bạc-lam cưỡi trực tiếp lên viền góc trên phải */
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::after {
   content: "";
   position: absolute;
   top: -24px;
-  right: -8px;
-  width: 74px;
-  height: 62px;
+  right: -6px;
+  width: 78px;
+  height: 64px;
   background: url("/images/floo-items/dramione-starlight/patronus-otters.webp") center / contain no-repeat;
   transform-origin: 50% 50%;
   opacity: 0.98;
@@ -201,7 +198,7 @@
 
 .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::after {
   right: auto;
-  left: -8px;
+  left: -6px;
   transform: scaleX(-1);
 }
 
@@ -213,37 +210,27 @@
   z-index: 1;
 }
 
-/* Đêm sao lấp lánh + cánh hoa trắng trôi nhẹ + vệt ánh trăng */
+/* Đêm sao lấp lánh + hoa 5 cánh trắng & cánh hoa bay (SVG vector siêu nhẹ, 0 blur) */
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b {
   position: absolute;
-  inset: -8% -10%;
-  opacity: 0.78;
+  inset: -6% -8%;
+  opacity: 0.88;
   background:
-    radial-gradient(circle 1.4px at 18% 22%, #ffffff 0 55%, transparent 100%),
-    radial-gradient(circle 1.8px at 31% 14%, #e0f2fe 0 50%, transparent 100%),
-    radial-gradient(circle 1.2px at 46% 28%, #ffffff 0 55%, transparent 100%),
-    radial-gradient(circle 2.0px at 60% 18%, #f8fafc 0 48%, transparent 100%),
-    radial-gradient(circle 1.4px at 74% 30%, #bae6fd 0 55%, transparent 100%),
-    radial-gradient(circle 1.6px at 84% 68%, #ffffff 0 50%, transparent 100%),
-    radial-gradient(circle 1.3px at 26% 74%, #e2e8f0 0 55%, transparent 100%),
-    radial-gradient(circle 1.5px at 52% 82%, #ffffff 0 50%, transparent 100%),
-    radial-gradient(ellipse 5px 2.8px at 22% 32%, rgba(255, 255, 255, 0.88) 0 65%, transparent 100%),
-    radial-gradient(ellipse 4.5px 2.5px at 38% 16%, rgba(248, 250, 252, 0.84) 0 65%, transparent 100%),
-    radial-gradient(ellipse 5.5px 3px at 66% 24%, rgba(255, 255, 255, 0.86) 0 65%, transparent 100%),
-    radial-gradient(ellipse 4px 2.2px at 79% 76%, rgba(241, 245, 249, 0.78) 0 65%, transparent 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 120' fill='none'%3E%3Cg fill='%23ffffff'%3E%3Cg transform='translate(42 40) scale(0.9)' opacity='0.94'%3E%3Cellipse rx='5.2' ry='2.6' transform='rotate(-70) translate(4.5 0)'/%3E%3Cellipse rx='5.2' ry='2.6' transform='rotate(-142) translate(4.5 0)'/%3E%3Cellipse rx='5.2' ry='2.6' transform='rotate(146) translate(4.5 0)'/%3E%3Cellipse rx='5.2' ry='2.6' transform='rotate(74) translate(4.5 0)'/%3E%3Cellipse rx='5.2' ry='2.6' transform='rotate(2) translate(4.5 0)'/%3E%3Ccircle r='1.7' fill='%23cbd5e1'/%3E%3C/g%3E%3Cg transform='translate(206 16) scale(0.85)' opacity='0.92'%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-60) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-132) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(156) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(84) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(12) translate(4.2 0)'/%3E%3Ccircle r='1.6' fill='%23cbd5e1'/%3E%3C/g%3E%3Cg transform='translate(230 34) scale(0.75)' opacity='0.88'%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-40) translate(4 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-112) translate(4 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(176) translate(4 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(104) translate(4 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(32) translate(4 0)'/%3E%3Ccircle r='1.5' fill='%23cbd5e1'/%3E%3C/g%3E%3Cg transform='translate(420 26) scale(0.82)' opacity='0.9'%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-50) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(-122) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(166) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(94) translate(4.2 0)'/%3E%3Cellipse rx='5' ry='2.5' transform='rotate(22) translate(4.2 0)'/%3E%3Ccircle r='1.5' fill='%23cbd5e1'/%3E%3C/g%3E%3Cellipse cx='86' cy='24' rx='5.5' ry='2.6' transform='rotate(-26 86 24)' opacity='0.85'/%3E%3Cellipse cx='110' cy='38' rx='4.6' ry='2.2' transform='rotate(28 110 38)' opacity='0.8'/%3E%3Cellipse cx='120' cy='96' rx='5' ry='2.4' transform='rotate(-24 120 96)' opacity='0.82'/%3E%3Cellipse cx='330' cy='46' rx='4.8' ry='2.2' transform='rotate(-32 330 46)' opacity='0.82'/%3E%3Cellipse cx='360' cy='14' rx='4.4' ry='2.1' transform='rotate(22 360 14)' opacity='0.8'/%3E%3Cellipse cx='496' cy='10' rx='4.6' ry='2.2' transform='rotate(-18 496 10)' opacity='0.85'/%3E%3Cellipse cx='562' cy='94' rx='5.2' ry='2.5' transform='rotate(-38 562 94)' opacity='0.85'/%3E%3Ccircle cx='152' cy='24' r='1.2' opacity='0.8'/%3E%3Ccircle cx='182' cy='44' r='1' opacity='0.65'/%3E%3Ccircle cx='268' cy='22' r='1.4' opacity='0.85'/%3E%3Ccircle cx='294' cy='34' r='1' opacity='0.7'/%3E%3Ccircle cx='316' cy='18' r='1.2' opacity='0.75'/%3E%3Ccircle cx='390' cy='36' r='1.1' opacity='0.72'/%3E%3Ccircle cx='462' cy='20' r='1.4' opacity='0.85'/%3E%3Ccircle cx='518' cy='30' r='1.1' opacity='0.7'/%3E%3Ccircle cx='248' cy='98' r='1.1' opacity='0.6'/%3E%3Ccircle cx='382' cy='104' r='1.2' opacity='0.65'/%3E%3Ccircle cx='484' cy='92' r='1.1' opacity='0.68'/%3E%3C/g%3E%3C/svg%3E")
+      50% 50% / cover no-repeat;
 }
 
 .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b::after {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.30;
+  opacity: 0.28;
   transform: translate3d(-22%, 0, 0);
   background: linear-gradient(
     112deg,
     transparent 36%,
-    rgba(224, 242, 254, 0.24) 49%,
-    rgba(255, 255, 255, 0.36) 52%,
+    rgba(224, 242, 254, 0.2) 49%,
+    rgba(255, 255, 255, 0.3) 52%,
     transparent 66%
   );
 }
@@ -258,40 +245,40 @@
    4. KEYFRAMES THUẦN GPU (CHỈ OPACITY & TRANSFORM — 2 FORWARDS)
    ---------------------------------------------------------------------------- */
 @keyframes hpvn-lg-dr-stars {
-  0%   { opacity: 0.58; transform: translate3d(-3%, -2%, 0); }
-  50%  { opacity: 0.92; transform: translate3d(3%, 2%, 0); }
-  100% { opacity: 0.78; transform: translate3d(0%, 0%, 0); }
+  0%   { opacity: 0.68; transform: translate3d(-2%, -1.5%, 0); }
+  50%  { opacity: 0.96; transform: translate3d(2%, 1.5%, 0); }
+  100% { opacity: 0.88; transform: translate3d(0%, 0%, 0); }
 }
 
 @keyframes hpvn-lg-dr-sweep {
   0%   { opacity: 0; transform: translate3d(-40%, 0, 0); }
-  42%  { opacity: 0.44; }
-  82%  { opacity: 0.14; transform: translate3d(42%, 0, 0); }
+  42%  { opacity: 0.38; }
+  82%  { opacity: 0.12; transform: translate3d(42%, 0, 0); }
   100% { opacity: 0; transform: translate3d(48%, 0, 0); }
 }
 
 @keyframes hpvn-lg-dr-duo {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(0, -1.5px, 0) scale(1.018); }
+  50%  { transform: translate3d(0, -1.5px, 0) scale(1.015); }
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes hpvn-lg-dr-duo-self {
   0%   { transform: scaleX(-1) translate3d(0, 0, 0) scale(1); }
-  50%  { transform: scaleX(-1) translate3d(0, -1.5px, 0) scale(1.018); }
+  50%  { transform: scaleX(-1) translate3d(0, -1.5px, 0) scale(1.015); }
   100% { transform: scaleX(-1) translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes hpvn-lg-dr-otters {
-  0%   { opacity: 0.92; transform: translate3d(0, 0, 0) rotate(0deg); }
+  0%   { opacity: 0.94; transform: translate3d(0, 0, 0) rotate(0deg); }
   50%  { opacity: 1;    transform: translate3d(-2px, -3px, 0) rotate(-3deg); }
-  100% { opacity: 0.96; transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { opacity: 0.98; transform: translate3d(0, 0, 0) rotate(0deg); }
 }
 
 @keyframes hpvn-lg-dr-otters-self {
-  0%   { opacity: 0.92; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+  0%   { opacity: 0.94; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
   50%  { opacity: 1;    transform: scaleX(-1) translate3d(-2px, -3px, 0) rotate(-3deg); }
-  100% { opacity: 0.96; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+  100% { opacity: 0.98; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
 }
 
 @keyframes hpvn-lg-dr-shine {
@@ -337,29 +324,29 @@
 @media (max-width: 640px) {
   .shout-message-row[data-store-frame="dramione-starlight"]:not(.is-sonorus):not(.is-prisoner-censored)
     .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
-    padding: 10px 52px 10px 72px;
+    padding: 10px 54px 10px 86px;
   }
 
   .shout-message-row[data-store-frame="dramione-starlight"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
     .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
-    padding: 10px 72px 10px 52px;
+    padding: 10px 86px 10px 54px;
   }
 
   .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::before {
-    width: 64px;
-    height: 45px;
-    left: -2px;
+    width: 80px;
+    height: 46px;
+    left: -3px;
     bottom: -2px;
   }
 
   .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::before {
     left: auto;
-    right: -2px;
+    right: -3px;
   }
 
   .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::after {
-    width: 60px;
-    height: 50px;
+    width: 62px;
+    height: 51px;
     top: -20px;
     right: -4px;
   }
