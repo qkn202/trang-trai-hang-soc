@@ -1,0 +1,900 @@
+/* ============================================================================
+   MẠNG FLOO (HPVNN) — BỘ 3 KHUNG HUYỀN THOẠI ĐỘNG HẠNG 1 MINI-GAME & NÔNG TRẠI
+     1. "champ-block-blast" (A1) : Khảm Ngọc — Nhung Hồng Ngọc & Khối Ngọc Gốc
+     2. "champ-pvz"         (B2) : Vườn Thủ  — Nhà Kính Ánh Trăng & Hướng Dương Hiệp Sĩ
+     3. "champ-farm"        (C3) : Nông Trại — Đêm Trăng Đồng Lúa & Cối Xay Gió
+
+   Tối ưu 100% chuẩn rule hiệu năng iOS Safari 16+ & kiến trúc 05-floo:
+   - Cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
+   - Đăng ký key vào:
+       * LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
+       * client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
+       * Job chốt sổ 17:00 Thứ Sáu (thời hạn 7 ngày = 168 giờ)
+   - 3 ảnh WebP phẳng duy nhất (< 12 KB mỗi tệp):
+       * /images/floo-items/minigame-champions/champ-block-blast.webp (7.60 KB)
+       * /images/floo-items/minigame-champions/champ-pvz.webp (8.63 KB)
+       * /images/floo-items/minigame-champions/champ-farm.webp (8.09 KB)
+   - Mọi keyframe mang tiền tố hpvn-lg-*, chỉ đổi opacity & transform
+   - Chạy đúng 2 lượt rồi dừng đẹp ở khung tĩnh (2 forwards) trong prefers-reduced-motion: no-preference
+   - Một khung, một viền mảnh 2.5px (-webkit-mask + mask chuẩn iOS Safari 16+)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. BIẾN MÀU & CHẤT LIỆU RIÊNG CHO TỪNG BỘ MÔN
+   ---------------------------------------------------------------------------- */
+
+/* 1a. Khảm Ngọc Hang Sóc ("champ-block-blast") — Nhung Đỏ Hồng Ngọc Pha Lê */
+.shout-message-row[data-store-frame="champ-block-blast"] {
+  --sf-edge-width: 2.5px;
+  --sf-edge: linear-gradient(
+    125deg,
+    #fef08a 0%,
+    #fb7185 28%,
+    #60a5fa 58%,
+    #34d399 82%,
+    #fde047 100%
+  );
+  --sf-paper:
+    radial-gradient(ellipse 84% 72% at 80% 10%, rgba(251, 113, 133, 0.28), transparent 60%),
+    radial-gradient(circle at 14% 88%, rgba(96, 165, 250, 0.22), transparent 50%),
+    linear-gradient(152deg, #210510 0%, #4d081f 52%, #2b0614 100%);
+  --sf-shadow:
+    0 0 0 1px rgba(24, 3, 10, 0.8),
+    0 10px 24px rgba(18, 2, 8, 0.5),
+    0 2px 7px rgba(24, 4, 12, 0.36);
+  --lg-ink: #fff5f7;
+  --lg-time: #fecdd3;
+  --sf-text: var(--lg-ink);
+  --sf-author: #fef08a;
+  --sf-meta: var(--lg-time);
+  --sf-link: #fde68a;
+  --sf-quote-bg: rgba(24, 4, 12, 0.62);
+  --sf-quote-border: #fb7185;
+  --sf-quote-ink: #ffe4e6;
+  --lg-aura: radial-gradient(
+    ellipse 86% 90% at 50% 50%,
+    rgba(244, 63, 94, 0.26) 0%,
+    rgba(96, 165, 250, 0.14) 55%,
+    transparent 78%
+  );
+  --lg-beam: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(254, 240, 138, 0.24) 49%,
+    rgba(251, 113, 133, 0.16) 55%,
+    transparent 68%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 24%,
+    #fff1f2 48%,
+    #fde047 56%,
+    transparent 76%
+  );
+  --lg-badge: url("/images/floo-items/minigame-champions/champ-block-blast.webp");
+}
+
+/* 1b. Vườn Thủ Hang Sóc ("champ-pvz" — B2) — Nhà Kính Ánh Trăng & Hướng Dương Hiệp Sĩ */
+.shout-message-row[data-store-frame="champ-pvz"] {
+  --sf-edge-width: 2.5px;
+  --sf-edge: linear-gradient(
+    125deg,
+    #99f6e4 0%,
+    #2dd4bf 36%,
+    #bef264 70%,
+    #fef08a 100%
+  );
+  --sf-paper:
+    radial-gradient(ellipse 78% 70% at 78% 12%, rgba(45, 212, 191, 0.3), transparent 58%),
+    radial-gradient(circle at 16% 88%, rgba(190, 242, 100, 0.2), transparent 50%),
+    linear-gradient(158deg, #041c1a 0%, #0b3b34 54%, #062421 100%);
+  --sf-shadow:
+    0 0 0 1px rgba(3, 18, 16, 0.86),
+    0 10px 24px rgba(3, 18, 16, 0.52),
+    0 2px 7px rgba(4, 24, 21, 0.36);
+  --lg-ink: #f0fdfa;
+  --lg-time: #99f6e4;
+  --sf-text: var(--lg-ink);
+  --sf-author: #fef08a;
+  --sf-meta: var(--lg-time);
+  --sf-link: #5eead4;
+  --sf-quote-bg: rgba(4, 24, 21, 0.64);
+  --sf-quote-border: #2dd4bf;
+  --sf-quote-ink: #ccfbf1;
+  --lg-aura: radial-gradient(
+    ellipse 86% 90% at 50% 50%,
+    rgba(45, 212, 191, 0.24) 0%,
+    rgba(190, 242, 100, 0.14) 55%,
+    transparent 78%
+  );
+  --lg-beam: linear-gradient(
+    108deg,
+    transparent 34%,
+    rgba(204, 251, 241, 0.26) 49%,
+    rgba(190, 242, 100, 0.16) 55%,
+    transparent 68%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 24%,
+    #ffffff 48%,
+    #5eead4 56%,
+    transparent 76%
+  );
+  --lg-badge: url("/images/floo-items/minigame-champions/champ-pvz.webp");
+}
+
+/* 1c. Nông Trại Hang Sóc ("champ-farm" — C3) — Đêm Trăng Đồng Lúa & Cối Xay Gió */
+.shout-message-row[data-store-frame="champ-farm"] {
+  --sf-edge-width: 2.5px;
+  --sf-edge: linear-gradient(
+    125deg,
+    #fef9c3 0%,
+    #fbbf24 40%,
+    #93c5fd 76%,
+    #fde047 100%
+  );
+  --sf-paper:
+    radial-gradient(ellipse 72% 68% at 84% 16%, rgba(251, 191, 36, 0.34), transparent 58%),
+    radial-gradient(circle at 14% 88%, rgba(147, 197, 253, 0.18), transparent 50%),
+    linear-gradient(155deg, #0b1126 0%, #1c284f 54%, #111936 100%);
+  --sf-shadow:
+    0 0 0 1px rgba(8, 12, 28, 0.88),
+    0 10px 24px rgba(8, 12, 28, 0.54),
+    0 2px 7px rgba(10, 16, 36, 0.36);
+  --lg-ink: #f8fafc;
+  --lg-time: #fde68a;
+  --sf-text: var(--lg-ink);
+  --sf-author: #fef08a;
+  --sf-meta: var(--lg-time);
+  --sf-link: #93c5fd;
+  --sf-quote-bg: rgba(10, 15, 34, 0.64);
+  --sf-quote-border: #fbbf24;
+  --sf-quote-ink: #fef3c7;
+  --lg-aura: radial-gradient(
+    ellipse 86% 90% at 50% 50%,
+    rgba(251, 191, 36, 0.22) 0%,
+    rgba(96, 165, 250, 0.14) 56%,
+    transparent 78%
+  );
+  --lg-beam: linear-gradient(
+    110deg,
+    transparent 34%,
+    rgba(254, 249, 195, 0.26) 49%,
+    rgba(147, 197, 253, 0.16) 55%,
+    transparent 68%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 24%,
+    #ffffff 48%,
+    #fbbf24 56%,
+    transparent 76%
+  );
+  --lg-badge: url("/images/floo-items/minigame-champions/champ-farm.webp");
+}
+
+/* ----------------------------------------------------------------------------
+   2. KHỐI BONG BÓNG, PADDING CỐ ĐỊNH & TƯƠNG PHẢN VĂN BẢN
+   (Dùng selector chung cho cả 3 key)
+   ---------------------------------------------------------------------------- */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  position: relative;
+  border: 0;
+  color: var(--lg-ink);
+  background: var(--sf-paper);
+  box-shadow: var(--sf-shadow);
+  min-width: 176px;
+  min-height: 76px;
+  padding: 13px 68px 14px 20px;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) > :not(.shout-lg-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Đối xứng trái/phải cho tin chính chủ (.is-self) */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+).is-self:not(.is-self-shared-direction):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  padding: 13px 20px 14px 68px;
+}
+
+@media (max-width: 640px) {
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ):not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    min-width: 158px;
+    min-height: 68px;
+    padding: 12px 58px 13px 16px;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ).is-self:not(.is-self-shared-direction):not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    padding: 12px 16px 13px 58px;
+  }
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
+  .shout-message-author {
+  position: relative;
+  display: inline-block;
+  color: var(--sf-author);
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 3px rgba(8, 4, 2, 0.92);
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--lg-shine-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
+  .shout-message-meta-time {
+  color: var(--lg-time);
+  text-shadow: 0 1px 2px rgba(8, 4, 2, 0.85);
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
+  .shout-rich-text {
+  text-shadow: 0 1px 2px rgba(8, 4, 2, 0.86);
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
+  .shout-rich-text
+  a {
+  color: var(--sf-link);
+  text-decoration: underline;
+  text-underline-offset: 2.5px;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+):not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
+  .shout-quote-preview {
+  background: var(--sf-quote-bg);
+  border: 1px solid rgba(254, 240, 138, 0.22);
+  border-inline-start: 3px solid var(--sf-quote-border);
+  border-radius: 6px;
+  color: var(--sf-quote-ink);
+}
+
+/* ----------------------------------------------------------------------------
+   3. LỚP HIỆU ỨNG .shout-lg-fx CÓ SẴN CỦA LEGENDARY_FRAMES
+   ---------------------------------------------------------------------------- */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--lg-aura);
+  opacity: 0.72;
+}
+
+/* Một khung, một viền 2.5px (-webkit-mask + mask chuẩn iOS Safari 16+) */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--sf-edge-width);
+  background: var(--sf-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-clip {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 3a. .shout-lg-b — Dải ánh sáng chủ đề lướt trong nền */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-b {
+  position: absolute;
+  inset: -12% -16%;
+  pointer-events: none;
+  opacity: 0.56;
+  background:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 20px,
+      rgba(255, 255, 255, 0.055) 20px 26px,
+      transparent 26px 48px
+    );
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.34;
+  transform: translate3d(-14%, 0, 0);
+  background: var(--lg-beam);
+}
+
+/* 3b. .shout-lg-a — Huy hiệu Hạng 1 WebP phẳng (< 12 KB) đặt góc phải, đối xứng sang trái ở .is-self */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-a {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin-top: -27px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: var(--lg-badge);
+  transform-origin: 50% 65%;
+  transform: translate3d(0, 0, 0) rotate(3deg);
+  opacity: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+).is-self:not(.is-self-shared-direction) .shout-lg-a {
+  right: auto;
+  left: 7px;
+  transform: translate3d(0, 0, 0) rotate(-3deg);
+}
+
+@media (max-width: 640px) {
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-a {
+    width: 46px;
+    height: 46px;
+    margin-top: -23px;
+    right: 6px;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ).is-self:not(.is-self-shared-direction) .shout-lg-a {
+    right: auto;
+    left: 6px;
+  }
+}
+
+/* 3c. .shout-lg-top — 2 đợt hạt phép thuật bay lên từ góc huy hiệu (riêng từng môn) */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-top {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 96px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+).is-self:not(.is-self-shared-direction) .shout-lg-top {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-top::before,
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-top::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 92px;
+  height: 112px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Hạt Khảm Ngọc: tinh thể đa sắc hồng ngọc / lam ngọc / lục bảo / vàng kim */
+.shout-message-row[data-store-frame="champ-block-blast"] .shout-lg-top::before {
+  background-image:
+    radial-gradient(circle 4.2px at 66px 74px, #fff1f2 0 36%, #fb7185 68%, transparent 100%),
+    radial-gradient(circle 3.8px at 44px 54px, #eff6ff 0 36%, #60a5fa 68%, transparent 100%),
+    radial-gradient(circle 3.6px at 74px 40px, #fefce8 0 36%, #facc15 68%, transparent 100%),
+    radial-gradient(circle 4px at 56px 22px, #ecfdf5 0 36%, #34d399 68%, transparent 100%),
+    radial-gradient(circle 2.6px at 32px 34px, #fffbeb 0 40%, #fda4af 75%, transparent 100%);
+  opacity: 0.8;
+}
+
+.shout-message-row[data-store-frame="champ-block-blast"] .shout-lg-top::after {
+  background-image:
+    radial-gradient(circle 3.8px at 50px 80px, #fef9c3 0 36%, #fbbf24 68%, transparent 100%),
+    radial-gradient(circle 4.5px at 72px 58px, #ffe4e6 0 36%, #f43f5e 68%, transparent 100%),
+    radial-gradient(circle 3.2px at 36px 42px, #dbeafe 0 36%, #3b82f6 68%, transparent 100%),
+    radial-gradient(circle 3.4px at 64px 16px, #d1fae5 0 36%, #10b981 68%, transparent 100%);
+  opacity: 0.62;
+}
+
+/* Hạt Vườn Thủ (B2 — Nhà Kính Ánh Trăng): đom đóm ngọc bích, sương trăng & phấn cốm */
+.shout-message-row[data-store-frame="champ-pvz"] .shout-lg-top::before {
+  background-image:
+    radial-gradient(circle 5.0px at 66px 74px, #f0fdfa 0 40%, #5eead4 72%, transparent 100%),
+    radial-gradient(circle 4.2px at 44px 54px, #f7fee7 0 40%, #bef264 72%, transparent 100%),
+    radial-gradient(circle 3.8px at 74px 40px, #fefce8 0 42%, #fef08a 72%, transparent 100%),
+    radial-gradient(circle 4.4px at 56px 22px, #ccfbf1 0 40%, #2dd4bf 72%, transparent 100%),
+    radial-gradient(circle 2.8px at 32px 34px, #ffffff 0 45%, #99f6e4 78%, transparent 100%);
+  opacity: 0.84;
+}
+
+.shout-message-row[data-store-frame="champ-pvz"] .shout-lg-top::after {
+  background-image:
+    radial-gradient(circle 4.2px at 50px 80px, #f7fee7 0 40%, #bef264 72%, transparent 100%),
+    radial-gradient(circle 5.0px at 72px 58px, #f0fdfa 0 42%, #2dd4bf 72%, transparent 100%),
+    radial-gradient(circle 3.4px at 36px 42px, #ccfbf1 0 40%, #5eead4 72%, transparent 100%),
+    radial-gradient(circle 3.8px at 64px 16px, #fefce8 0 42%, #fef08a 72%, transparent 100%);
+  opacity: 0.66;
+}
+
+/* Hạt Nông Trại (C3 — Đêm Trăng Đồng Lúa): đom đóm trăng thu vàng mật & sao lam */
+.shout-message-row[data-store-frame="champ-farm"] .shout-lg-top::before {
+  background-image:
+    radial-gradient(circle 4.8px at 66px 74px, #fefce8 0 42%, #fde047 72%, transparent 100%),
+    radial-gradient(circle 3.8px at 44px 54px, #eff6ff 0 42%, #93c5fd 72%, transparent 100%),
+    radial-gradient(circle 4.2px at 74px 40px, #fffbeb 0 42%, #fbbf24 72%, transparent 100%),
+    radial-gradient(circle 4.4px at 56px 22px, #fefce8 0 42%, #fef08a 72%, transparent 100%),
+    radial-gradient(circle 2.8px at 32px 34px, #ffffff 0 45%, #bfdbfe 78%, transparent 100%);
+  opacity: 0.84;
+}
+
+.shout-message-row[data-store-frame="champ-farm"] .shout-lg-top::after {
+  background-image:
+    radial-gradient(circle 4.0px at 50px 80px, #eff6ff 0 42%, #93c5fd 72%, transparent 100%),
+    radial-gradient(circle 5.0px at 72px 58px, #fef9c3 0 42%, #fde047 72%, transparent 100%),
+    radial-gradient(circle 3.4px at 36px 42px, #fffbeb 0 42%, #fbbf24 72%, transparent 100%),
+    radial-gradient(circle 3.6px at 64px 16px, #fefce8 0 42%, #fef08a 72%, transparent 100%);
+  opacity: 0.66;
+}
+
+/* ----------------------------------------------------------------------------
+   4. KEYFRAMES THUẦN GPU (tiền tố hpvn-lg-*, chỉ đổi opacity & transform)
+   Bọc toàn bộ trong @media (prefers-reduced-motion: no-preference), chạy 2 forwards
+   ---------------------------------------------------------------------------- */
+@keyframes hpvn-lg-mc-drift {
+  0% {
+    opacity: 0.42;
+    transform: translate3d(-5%, -2%, 0);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(5%, 2%, 0);
+  }
+  100% {
+    opacity: 0.54;
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes hpvn-lg-mc-glint {
+  0% {
+    opacity: 0;
+    transform: translate3d(-38%, 0, 0);
+  }
+  40% {
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.14;
+    transform: translate3d(38%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(44%, 0, 0);
+  }
+}
+
+/* Khảm Ngọc: nhún bật sắc nét như khối pha lê ăn điểm */
+@keyframes hpvn-lg-bb-badge {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -4px, 0) rotate(-3deg) scale(1.08);
+  }
+  65% {
+    transform: translate3d(0, 1px, 0) rotate(4deg) scale(0.97);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1);
+  }
+}
+
+@keyframes hpvn-lg-bb-badge-self {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -4px, 0) rotate(3deg) scale(1.08);
+  }
+  65% {
+    transform: translate3d(0, 1px, 0) rotate(-4deg) scale(0.97);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+}
+
+/* Vườn Thủ: nhún đà squash-and-stretch kiểu cây bắn đậu */
+@keyframes hpvn-lg-pvz-badge {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1, 1);
+  }
+  26% {
+    transform: translate3d(0, 2px, 0) rotate(0deg) scale(1.08, 0.93);
+  }
+  52% {
+    transform: translate3d(-2px, -5px, 0) rotate(7deg) scale(0.94, 1.08);
+  }
+  78% {
+    transform: translate3d(0, -1px, 0) rotate(2deg) scale(1.02, 0.99);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1, 1);
+  }
+}
+
+@keyframes hpvn-lg-pvz-badge-self {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1, 1);
+  }
+  26% {
+    transform: translate3d(0, 2px, 0) rotate(0deg) scale(1.08, 0.93);
+  }
+  52% {
+    transform: translate3d(2px, -5px, 0) rotate(-7deg) scale(0.94, 1.08);
+  }
+  78% {
+    transform: translate3d(0, -1px, 0) rotate(-2deg) scale(1.02, 0.99);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1, 1);
+  }
+}
+
+/* Nông Trại: đung đưa êm ả theo gió đồng quê mùa gặt */
+@keyframes hpvn-lg-fm-badge {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1);
+  }
+  45% {
+    transform: translate3d(0, -3px, 0) rotate(-4deg) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1);
+  }
+}
+
+@keyframes hpvn-lg-fm-badge-self {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  45% {
+    transform: translate3d(0, -3px, 0) rotate(4deg) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+}
+
+@keyframes hpvn-lg-mc-sparks-a {
+  0% {
+    opacity: 0;
+    transform: translate3d(2px, 24px, 0) scale(0.55);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translate3d(-5px, 8px, 0) scale(0.92);
+  }
+  52% {
+    opacity: 0.96;
+    transform: translate3d(5px, -16px, 0) scale(1.04);
+  }
+  84% {
+    opacity: 0.82;
+    transform: translate3d(-4px, -36px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0px, -6px, 0) scale(0.96);
+  }
+}
+
+@keyframes hpvn-lg-mc-sparks-b {
+  0% {
+    opacity: 0;
+    transform: translate3d(-3px, 28px, 0) scale(0.5);
+  }
+  22% {
+    opacity: 0.94;
+    transform: translate3d(6px, 10px, 0) scale(0.94);
+  }
+  58% {
+    opacity: 0.92;
+    transform: translate3d(-6px, -18px, 0) scale(1.06);
+  }
+  86% {
+    opacity: 0.74;
+    transform: translate3d(4px, -40px, 0) scale(1.12);
+  }
+  100% {
+    opacity: 0.56;
+    transform: translate3d(0px, 0px, 0) scale(0.94);
+  }
+}
+
+@keyframes hpvn-lg-mc-shine {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12%, 0, 0);
+  }
+  35% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.25;
+    transform: translate3d(12%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-b {
+    animation: hpvn-lg-mc-drift 4.8s ease-in-out 2 forwards;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-b::after {
+    animation: hpvn-lg-mc-glint 4.2s ease-in-out 0.3s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="champ-block-blast"] .shout-lg-a {
+    animation: hpvn-lg-bb-badge 3.4s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self:not(.is-self-shared-direction)[data-store-frame="champ-block-blast"] .shout-lg-a {
+    animation: hpvn-lg-bb-badge-self 3.4s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="champ-pvz"] .shout-lg-a {
+    animation: hpvn-lg-pvz-badge 3.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self:not(.is-self-shared-direction)[data-store-frame="champ-pvz"] .shout-lg-a {
+    animation: hpvn-lg-pvz-badge-self 3.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="champ-farm"] .shout-lg-a {
+    animation: hpvn-lg-fm-badge 4.0s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self:not(.is-self-shared-direction)[data-store-frame="champ-farm"] .shout-lg-a {
+    animation: hpvn-lg-fm-badge-self 4.0s ease-in-out 2 forwards;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-top::before {
+    animation: hpvn-lg-mc-sparks-a 3.8s cubic-bezier(0.22, 0.61, 0.36, 1) 2 forwards;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-top::after {
+    animation: hpvn-lg-mc-sparks-b 4.1s cubic-bezier(0.22, 0.61, 0.36, 1) 1.05s 2 forwards;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-shine {
+    animation: hpvn-lg-mc-shine 3.6s ease-in-out 0.35s 2 forwards;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   5. DỪNG NGOÀI MÀN HÌNH & TƯƠNG THÍCH TRẠNG THÁI ĐẶC BIỆT MẠNG FLOO
+   ---------------------------------------------------------------------------- */
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+)[data-offscreen] .shout-lg-fx {
+  display: none;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+)[data-offscreen] .shout-lg-shine {
+  animation-play-state: paused;
+}
+
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+).is-sonorus .shout-lg-fx,
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+).is-prisoner-censored .shout-lg-fx,
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-message-bubble.is-prisoner-censored .shout-lg-fx,
+:is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-message-bubble:has(.shout-image-album.is-stack) .shout-lg-fx,
+[data-hide-frames="true"] :is(
+  .shout-message-row[data-store-frame="champ-block-blast"],
+  .shout-message-row[data-store-frame="champ-pvz"],
+  .shout-message-row[data-store-frame="champ-farm"]
+) .shout-lg-fx {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ):not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    border: 2px solid Highlight;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  :is(
+    .shout-message-row[data-store-frame="champ-block-blast"],
+    .shout-message-row[data-store-frame="champ-pvz"],
+    .shout-message-row[data-store-frame="champ-farm"]
+  ) .shout-lg-fx {
+    display: none;
+  }
+}

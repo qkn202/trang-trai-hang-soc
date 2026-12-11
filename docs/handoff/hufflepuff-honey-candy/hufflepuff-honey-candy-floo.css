@@ -1,0 +1,494 @@
+/* ============================================================================
+   MẠNG FLOO (HPVNN) — KHUNG HUYỀN THOẠI «KẸO MẬT HUFFLEPUFF» ("hufflepuff-honey-candy")
+   THAY THẾ TRỰC TIẾP KHUNG KẸO CŨ — THỜI HẠN SỬ DỤNG: VĨNH VIỄN
+   Tối ưu 100% chuẩn kiến trúc 20-store-appearance.css / LEGENDARY_FRAMES (iOS Safari 16+)
+
+   File cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
+   Key đăng ký vào:
+     - LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
+     - client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
+     - functions/galleons/store-catalog.json hoặc gringotts-own-floo-frames.json
+   Ảnh WebP phẳng (< 12 KB mỗi tệp):
+     - client/public/images/floo-items/hufflepuff-honey-candy/badger-candy.webp (8.55 KB)
+     - client/public/images/floo-items/hufflepuff-honey-candy/caramel-lollipop.webp (2.71 KB)
+
+   Ràng buộc đã tuân thủ 100%:
+   - Dùng đúng DOM sẵn có của LEGENDARY_FRAMES, không thêm thẻ DOM mới
+   - Mọi keyframe mang tiền tố hpvn-lg-hc-, chỉ đổi opacity & transform
+   - Chạy đúng 2 lượt rồi dừng đẹp ở khung tĩnh (2 forwards) trong prefers-reduced-motion: no-preference
+   - Viền vàng mật mảnh 1.5px (-webkit-mask + mask), que kẹo mút bay vòng quanh cả 4 cạnh khung
+   - Tự dừng/ẩn với [data-offscreen], .is-sonorus, .is-prisoner-censored, album xếp chồng, [data-hide-frames]
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. BIẾN MÀU & NỀN MẬT ONG CARAMEL
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] {
+  --sf-edge-width: 1.5px;
+  --sf-edge: linear-gradient(
+    135deg,
+    #fef9c3 0%,
+    #f59e0b 24%,
+    #fde68a 48%,
+    #b45309 74%,
+    #fef08a 100%
+  );
+  --lg-ink: #fffbeb;
+  --lg-time: #fcd34d;
+  --sf-text: var(--lg-ink);
+  --sf-author: #fde68a;
+  --sf-meta: var(--lg-time);
+  --sf-link: #fef08a;
+  --sf-quote-bg: rgba(45, 22, 4, 0.56);
+  --sf-quote-border: rgba(253, 224, 71, 0.72);
+  --sf-quote-ink: #fef3c7;
+  --sf-shadow:
+    0 8px 20px rgba(42, 22, 4, 0.38),
+    0 0 0 1px rgba(251, 191, 36, 0.16),
+    inset 0 1px 0 rgba(254, 249, 195, 0.28);
+  --sf-paper:
+    radial-gradient(
+      ellipse 140px 70px at 14% 12%,
+      rgba(254, 240, 138, 0.24) 0%,
+      rgba(245, 158, 11, 0.09) 56%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 130px 76px at 90% 82%,
+      rgba(251, 191, 36, 0.22) 0%,
+      transparent 72%
+    ),
+    linear-gradient(158deg, #784b11 0%, #5b3609 54%, #472907 100%);
+  --lg-aura: radial-gradient(
+    ellipse 92% 94% at 50% 50%,
+    rgba(251, 191, 36, 0.16),
+    transparent 76%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 22%,
+    #ffffff 48%,
+    #fef08a 58%,
+    transparent 78%
+  );
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self {
+  --sf-paper:
+    radial-gradient(
+      ellipse 140px 70px at 86% 12%,
+      rgba(254, 240, 138, 0.24) 0%,
+      rgba(245, 158, 11, 0.09) 56%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 130px 76px at 10% 82%,
+      rgba(251, 191, 36, 0.22) 0%,
+      transparent 72%
+    ),
+    linear-gradient(202deg, #784b11 0%, #5b3609 54%, #472907 100%);
+}
+
+/* ----------------------------------------------------------------------------
+   2. KHỐI BONG BÓNG, PADDING CỐ ĐỊNH & TƯƠNG PHẢN VĂN BẢN
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"]:not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  position: relative;
+  border: 0;
+  color: var(--lg-ink);
+  background: var(--sf-paper);
+  box-shadow: var(--sf-shadow);
+  min-width: 176px;
+  min-height: 74px;
+  padding: 13px 72px 13px 34px;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  padding: 13px 34px 13px 72px;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-message-bubble > :not(.shout-lg-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-message-author {
+  color: var(--sf-author);
+  text-shadow: 0 1px 3px rgba(42, 22, 4, 0.85);
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-shine {
+  background-image: var(--lg-shine-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-message-meta-time {
+  color: var(--lg-time);
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-message-bubble a {
+  color: var(--sf-link);
+}
+
+/* ----------------------------------------------------------------------------
+   3. LỚP TRANG TRÍ HUYỀN THOẠI (VIỀN MẢNH 1.5PX, LỬNG ÔM KẸO, QUE KẸO BAY 4 CẠNH)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lg-aura);
+  opacity: 0.72;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--sf-edge-width);
+  background: var(--sf-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 4;
+}
+
+/* Bé Lửng Hufflepuff ôm viên kẹo vàng mật cưỡi trên góc trên phải viền khung */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx::after {
+  content: "";
+  position: absolute;
+  top: -18px;
+  right: -10px;
+  width: 72px;
+  height: 66px;
+  background: url("/images/floo-items/hufflepuff-honey-candy/badger-candy.webp") center / contain no-repeat;
+  transform-origin: 50% 60%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-fx::after {
+  right: auto;
+  left: -10px;
+  transform: scaleX(-1);
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-clip {
+  position: absolute;
+  inset: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Sao vàng lấp lánh & ánh mật lướt ngang */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-b {
+  position: absolute;
+  inset: -6% -8%;
+  opacity: 0.8;
+  background:
+    radial-gradient(circle 2.2px at 14% 20%, #fef9c3 0 42%, rgba(251, 191, 36, 0.7) 75%, transparent 100%),
+    radial-gradient(circle 1.6px at 32% 14%, #ffffff 0 50%, transparent 100%),
+    radial-gradient(circle 2.0px at 68% 18%, #fde68a 0 45%, transparent 100%),
+    radial-gradient(circle 2.4px at 84% 78%, #fef08a 0 40%, rgba(245, 158, 11, 0.72) 74%, transparent 100%),
+    radial-gradient(circle 1.8px at 18% 82%, #fef9c3 0 48%, transparent 100%),
+    radial-gradient(circle 1.5px at 54% 88%, #fde68a 0 52%, transparent 100%);
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.34;
+  transform: translate3d(-24%, 0, 0);
+  background: linear-gradient(
+    112deg,
+    transparent 36%,
+    rgba(254, 240, 138, 0.22) 49%,
+    rgba(255, 255, 255, 0.32) 52%,
+    transparent 66%
+  );
+}
+
+/* Rãnh quỹ đạo co giãn theo mọi kích thước bong bóng */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-band,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-top {
+  position: absolute;
+  inset: 13px;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a {
+  z-index: 4;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-band,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-top {
+  z-index: 3;
+}
+
+/* Que kẹo mút xoắn caramel đặt ở góc trên trái rãnh */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+  background: url("/images/floo-items/hufflepuff-honey-candy/caramel-lollipop.webp") center / contain no-repeat;
+  transform-origin: 50% 50%;
+  transform: rotate(-16deg);
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a::after {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  background: radial-gradient(
+    circle 15px at 50% 50%,
+    rgba(254, 240, 138, 0.62) 0%,
+    rgba(245, 158, 11, 0.22) 56%,
+    transparent 100%
+  );
+  z-index: -1;
+}
+
+/* 2 cụm đuôi sao chổi vàng bám theo que kẹo khi bay vòng quanh khung */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-band::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  background:
+    radial-gradient(circle 4.5px at 50% 50%, #ffffff 0 42%, rgba(254, 240, 138, 0.9) 70%, transparent 100%),
+    radial-gradient(circle 10px at 50% 50%, rgba(251, 191, 36, 0.55) 0%, transparent 100%);
+  opacity: 0;
+}
+
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-top::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  background:
+    radial-gradient(circle 3.2px at 45% 45%, #fef9c3 0 45%, rgba(245, 158, 11, 0.72) 76%, transparent 100%),
+    radial-gradient(circle 2.2px at 78% 24%, #ffffff 0 50%, transparent 100%),
+    radial-gradient(circle 2.2px at 24% 76%, #fde68a 0 50%, transparent 100%);
+  opacity: 0;
+}
+
+/* Tin của mình (.is-self): que kẹo xuất phát & đáp ở góc trên phải */
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-a,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-band,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-top {
+  transform: translate3d(100%, 0%, 0);
+}
+
+/* ----------------------------------------------------------------------------
+   4. KEYFRAMES THUẦN GPU (CHỈ OPACITY & TRANSFORM — 2 FORWARDS)
+   ---------------------------------------------------------------------------- */
+@keyframes hpvn-lg-hc-orbit {
+  0%   { transform: translate3d(0%, 0%, 0); }
+  38%  { transform: translate3d(100%, 0%, 0); }
+  50%  { transform: translate3d(100%, 100%, 0); }
+  88%  { transform: translate3d(0%, 100%, 0); }
+  100% { transform: translate3d(0%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-hc-orbit-self {
+  0%   { transform: translate3d(100%, 0%, 0); }
+  38%  { transform: translate3d(0%, 0%, 0); }
+  50%  { transform: translate3d(0%, 100%, 0); }
+  88%  { transform: translate3d(100%, 100%, 0); }
+  100% { transform: translate3d(100%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-hc-twirl {
+  0%   { transform: rotate(-16deg) scale(1); }
+  25%  { transform: rotate(74deg) scale(1.08); }
+  50%  { transform: rotate(164deg) scale(1); }
+  75%  { transform: rotate(254deg) scale(1.08); }
+  100% { transform: rotate(344deg) scale(1); }
+}
+
+@keyframes hpvn-lg-hc-trail {
+  0%   { opacity: 0;    transform: scale(0.6); }
+  8%   { opacity: 0.92; transform: scale(1.05); }
+  90%  { opacity: 0.82; transform: scale(0.95); }
+  100% { opacity: 0;    transform: scale(0.5); }
+}
+
+@keyframes hpvn-lg-hc-badger {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  35%  { transform: translate3d(0, -3px, 0) rotate(-3deg); }
+  70%  { transform: translate3d(0, 1px, 0) rotate(2deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-hc-badger-self {
+  0%   { transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+  35%  { transform: scaleX(-1) translate3d(0, -3px, 0) rotate(-3deg); }
+  70%  { transform: scaleX(-1) translate3d(0, 1px, 0) rotate(2deg); }
+  100% { transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-hc-stars {
+  0%   { opacity: 0.62; transform: translate3d(-2%, -1%, 0); }
+  50%  { opacity: 0.95; transform: translate3d(2%, 1%, 0); }
+  100% { opacity: 0.80; transform: translate3d(0%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-hc-sweep {
+  0%   { opacity: 0; transform: translate3d(-42%, 0, 0); }
+  42%  { opacity: 0.45; }
+  82%  { opacity: 0.14; transform: translate3d(42%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(48%, 0, 0); }
+}
+
+@keyframes hpvn-lg-hc-shine {
+  0%   { opacity: 0; transform: translate3d(-12%, 0, 0); }
+  38%  { opacity: 0.94; }
+  76%  { opacity: 0.24; transform: translate3d(12%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(14%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a {
+    animation: hpvn-lg-hc-orbit 4.6s linear 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-a {
+    animation: hpvn-lg-hc-orbit-self 4.6s linear 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-a::before {
+    animation: hpvn-lg-hc-twirl 4.6s linear 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-band {
+    animation: hpvn-lg-hc-orbit 4.6s linear 0.10s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-band {
+    animation: hpvn-lg-hc-orbit-self 4.6s linear 0.10s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-band::before {
+    animation: hpvn-lg-hc-trail 4.6s linear 0.10s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-top {
+    animation: hpvn-lg-hc-orbit 4.6s linear 0.21s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-top {
+    animation: hpvn-lg-hc-orbit-self 4.6s linear 0.21s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-top::before {
+    animation: hpvn-lg-hc-trail 4.6s linear 0.21s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx::after {
+    animation: hpvn-lg-hc-badger 3.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-fx::after {
+    animation: hpvn-lg-hc-badger-self 3.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-b {
+    animation: hpvn-lg-hc-stars 4.6s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-b::after {
+    animation: hpvn-lg-hc-sweep 4.2s ease-in-out 0.25s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-shine {
+    animation: hpvn-lg-hc-shine 3.6s ease-in-out 0.3s 2 forwards;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   5. MOBILE (<= 640px), DỪNG NGOÀI MÀN HÌNH & TRẠNG THÁI ĐẶC BIỆT MẠNG FLOO
+   ---------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"]:not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    padding: 12px 58px 12px 30px;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    padding: 12px 30px 12px 58px;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx::after {
+    width: 58px;
+    height: 53px;
+    top: -15px;
+    right: -8px;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"].is-self .shout-lg-fx::after {
+    right: auto;
+    left: -8px;
+  }
+}
+
+.shout-message-row[data-offscreen][data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx {
+  display: none;
+}
+
+.shout-message-row[data-offscreen][data-store-frame="hufflepuff-honey-candy"] .shout-lg-shine {
+  animation-play-state: paused;
+}
+
+.shout-message-row.is-sonorus[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx,
+.shout-message-row.is-prisoner-censored[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"]
+  .shout-message-bubble.is-prisoner-censored
+  .shout-lg-fx,
+.shout-message-row[data-store-frame="hufflepuff-honey-candy"]
+  .shout-message-bubble:has(.shout-image-album.is-stack)
+  .shout-lg-fx,
+[data-hide-frames="true"] .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"]
+    .shout-message-bubble:not(:has(.shout-image-album.is-stack)) {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .shout-message-row[data-store-frame="hufflepuff-honey-candy"] .shout-lg-fx {
+    display: none;
+  }
+}

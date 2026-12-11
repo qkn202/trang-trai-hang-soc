@@ -14,6 +14,9 @@ Tài liệu này đóng gói trọn bộ **18 file ảnh nhẹ sắc nét** (`6 
 | `chess` | **Bắn Cá Hồ Đen** | `"champ-chess"` | **Xanh Ngọc Lam Thủy Cung** (`#0b6c7a → #083347`), viền Ngọc Biển & Vàng | **Mỹ nhân ngư Hồ Đen (*Harry Potter*)** tóc xanh rong biển đội vương miện, cầm đinh ba vàng & ngọc trai số `1` | `champ-chess.{webp,png}`, `champ-chess-2x.webp` |
 | `blocks` | **Sinh Vật Huyền Bí** | `"champ-blocks"` | **Xanh Lá Lục Bảo Rừng Phép** (`#11693e → #08331e`), viền Lục Bảo & Vàng | Chú Niffler chibi đội vương miện ôm đồng Galleon vàng số `1` | `champ-blocks.{webp,png}`, `champ-blocks-2x.webp` |
 | `jigsaw` | **Tranh Ghép Phép Thuật** | `"champ-jigsaw"` | **Xanh Lam Sapphire Sao Trời** (`#1d49b8 → #10205c` ánh Hồng Ngọc), viền Lam Tinh Tú & Vàng | **Huy chương vàng ghép tranh** viền nguyệt quế đội vương miện, đúc nổi 4 mảnh ghép & số `1` vàng ở tâm | `champ-jigsaw.{webp,png}`, `champ-jigsaw-2x.webp` |
+| `block_blast` | **Khảm Ngọc Hang Sóc** *(A1 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-block-blast"` | **Nhung Đỏ Hồng Ngọc** (`#4d081f → #210510`), viền Đá Quý Đa Sắc | **Khiên khảm đá quý đa sắc** (Hình A — Khối Ngọc Gốc) | `champ-block-blast.webp` (`7.60 KB`), `champ-block-blast-2x.webp` |
+| `pvz` | **Vườn Thủ Hang Sóc** *(B2 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-pvz"` | **Nhà Kính Ánh Trăng Ngọc Bích** (`#0b3b34 → #041c1a`), viền Ngọc Lam & Cốm | **Hướng Dương Hiệp Sĩ** (Hình B) | `champ-pvz.webp` (`8.63 KB`), `champ-pvz-2x.webp` |
+| `farm` | **Nông Trại Hang Sóc** *(C3 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-farm"` | **Đêm Trăng Đồng Lúa Chàm Thu** (`#1c284f → #0b1126`), viền Vàng Mật & Lam Trăng | **Cối Xay Gió Hang Sóc** (Hình C) | `champ-farm.webp` (`8.09 KB`), `champ-farm-2x.webp` |
 
 - **Vị trí huy hiệu (`::after`)**: `width: 54px; height: 54px; top: 0; left: 50%; transform: translate(-50%, -56%);`, đi kèm `margin-top: 24px` + `padding: 23px 22px 12px 22px` + `min-width: 148px` để không bao giờ che tên người gửi hay đè lên tin nhắn phía trên (kể cả khi nhắn 1 từ ngắn).
 - **Góc phụ (`::before`)**: Không gắn gì để huy hiệu ở giữa viền trên đối xứng tuyệt đối.
@@ -53,6 +56,9 @@ Dán nội dung file `minigame-champions-floo.css` (hoặc `@import`) vào file 
      'champ-chess',
      'champ-blocks',
      'champ-jigsaw',
+     'champ-block-blast',
+     'champ-pvz',
+     'champ-farm',
    ] as const;
    ```
 2. Khai báo 6 item diện mạo thưởng (`ability: "chat-frame-lease"`, `parameters: { durationHours: 168, frameKey }`, `permanentOnPurchase: false`, ẩn khỏi Hẻm Xéo) và phát lease trong cùng job chốt sổ **`17:00 Thứ Sáu` (UTC+7)** (xem tích hợp đầy đủ tại `docs/handoff/house-cup-discipline-medals/HANDOFF_HPVN_HOUSE_CUP.md` §8):

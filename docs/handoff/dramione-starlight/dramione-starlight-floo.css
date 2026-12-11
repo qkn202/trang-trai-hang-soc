@@ -1,0 +1,405 @@
+/* ============================================================================
+   MẠNG FLOO (HPVNN) — KHUNG HUYỀN THOẠI «ĐÊM SAO DRAMIONE» ("dramione-starlight")
+   GẮN RIÊNG CHO USER ID / USERNAME: `Aries` (gringotts-own-floo-frames.json) — VĨNH VIỄN
+   Tối ưu 100% chuẩn kiến trúc 20-store-appearance.css / LEGENDARY_FRAMES (iOS Safari 16+)
+   (Đã bỏ hoàn toàn hiệu ứng bắn phép đầu đũa theo yêu cầu — giữ nền đêm sao,
+    hoa trắng trôi nhẹ, ánh trăng bạc, bộ đôi Hermione & Draco gọn góc dưới và
+    Rái Cá Thần Hộ Mệnh cưỡi viền góc trên)
+
+   File cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
+   Key đăng ký vào:
+     - LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
+     - client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
+     - functions/galleons/store-catalog.json hoặc gringotts-own-floo-frames.json
+   Ảnh WebP phẳng (< 12 KB mỗi tệp):
+     - client/public/images/floo-items/dramione-starlight/dramione-duo.webp (11.76 KB)
+     - client/public/images/floo-items/dramione-starlight/patronus-otters.webp (11.49 KB)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. BIẾN MÀU & NỀN ĐÊM SAO ÁNH TRĂNG
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="dramione-starlight"] {
+  --sf-edge-width: 2px;
+  --sf-edge: linear-gradient(
+    125deg,
+    #f8fafc 0%,
+    #cbd5e1 20%,
+    #93c5fd 46%,
+    #e2e8f0 70%,
+    #bae6fd 88%,
+    #ffffff 100%
+  );
+  --lg-ink: #f1f5f9;
+  --lg-time: #94a3b8;
+  --sf-text: var(--lg-ink);
+  --sf-author: #86efac;
+  --sf-meta: var(--lg-time);
+  --sf-link: #bae6fd;
+  --sf-quote-bg: rgba(8, 13, 28, 0.72);
+  --sf-quote-border: rgba(186, 230, 253, 0.72);
+  --sf-quote-ink: #e2e8f0;
+  --sf-shadow:
+    0 8px 22px rgba(2, 6, 23, 0.42),
+    0 1px 4px rgba(148, 163, 184, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --sf-paper:
+    radial-gradient(
+      ellipse 96px 64px at 56px 100%,
+      rgba(251, 191, 36, 0.20) 0%,
+      rgba(245, 158, 11, 0.06) 54%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 110px 72px at 94% 12%,
+      rgba(125, 211, 252, 0.20) 0%,
+      transparent 72%
+    ),
+    linear-gradient(135deg, #05070e 0%, #0b1121 48%, #060913 100%);
+  --lg-aura: radial-gradient(
+    ellipse 92% 94% at 50% 50%,
+    rgba(147, 197, 253, 0.16),
+    transparent 76%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 20%,
+    #ffffff 48%,
+    #bae6fd 58%,
+    transparent 78%
+  );
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"].is-self {
+  --sf-paper:
+    radial-gradient(
+      ellipse 96px 64px at calc(100% - 56px) 100%,
+      rgba(251, 191, 36, 0.20) 0%,
+      rgba(245, 158, 11, 0.06) 54%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 110px 72px at 6% 12%,
+      rgba(125, 211, 252, 0.20) 0%,
+      transparent 72%
+    ),
+    linear-gradient(225deg, #05070e 0%, #0b1121 48%, #060913 100%);
+}
+
+/* ----------------------------------------------------------------------------
+   2. KHỐI BONG BÓNG, PADDING CỐ ĐỊNH & TƯƠNG PHẢN VĂN BẢN
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="dramione-starlight"]:not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  position: relative;
+  border: 0;
+  color: var(--lg-ink);
+  background: var(--sf-paper);
+  box-shadow: var(--sf-shadow);
+  min-width: 176px;
+  min-height: 82px;
+  padding: 12px 66px 12px 82px;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  padding: 12px 82px 12px 66px;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-message-bubble > :not(.shout-lg-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-message-author {
+  color: var(--sf-author);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-shine {
+  background-image: var(--lg-shine-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-message-meta-time {
+  color: var(--lg-time);
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-message-bubble a {
+  color: var(--sf-link);
+}
+
+/* ----------------------------------------------------------------------------
+   3. LỚP TRANG TRÍ HUYỀN THOẠI (BỎ HIỆU ỨNG BẮN PHÉP ĐẦU ĐŨA)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lg-aura);
+  opacity: 0.78;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--sf-edge-width);
+  background: var(--sf-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 4;
+}
+
+/* Bộ đôi Hermione & Draco gọn ở góc dưới trái đè nhẹ lên viền */
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  bottom: -2px;
+  width: 74px;
+  height: 52px;
+  background: url("/images/floo-items/dramione-starlight/dramione-duo.webp") left bottom / contain no-repeat;
+  transform-origin: 50% 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::before {
+  left: auto;
+  right: -2px;
+  transform: scaleX(-1);
+}
+
+/* Cụm Rái Cá Thần Hộ Mệnh bạc-lam cưỡi trên viền góc trên phải */
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::after {
+  content: "";
+  position: absolute;
+  top: -24px;
+  right: -8px;
+  width: 74px;
+  height: 62px;
+  background: url("/images/floo-items/dramione-starlight/patronus-otters.webp") center / contain no-repeat;
+  transform-origin: 50% 50%;
+  opacity: 0.98;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::after {
+  right: auto;
+  left: -8px;
+  transform: scaleX(-1);
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-clip {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Đêm sao lấp lánh + cánh hoa trắng trôi nhẹ + vệt ánh trăng */
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b {
+  position: absolute;
+  inset: -8% -10%;
+  opacity: 0.78;
+  background:
+    radial-gradient(circle 1.4px at 18% 22%, #ffffff 0 55%, transparent 100%),
+    radial-gradient(circle 1.8px at 31% 14%, #e0f2fe 0 50%, transparent 100%),
+    radial-gradient(circle 1.2px at 46% 28%, #ffffff 0 55%, transparent 100%),
+    radial-gradient(circle 2.0px at 60% 18%, #f8fafc 0 48%, transparent 100%),
+    radial-gradient(circle 1.4px at 74% 30%, #bae6fd 0 55%, transparent 100%),
+    radial-gradient(circle 1.6px at 84% 68%, #ffffff 0 50%, transparent 100%),
+    radial-gradient(circle 1.3px at 26% 74%, #e2e8f0 0 55%, transparent 100%),
+    radial-gradient(circle 1.5px at 52% 82%, #ffffff 0 50%, transparent 100%),
+    radial-gradient(ellipse 5px 2.8px at 22% 32%, rgba(255, 255, 255, 0.88) 0 65%, transparent 100%),
+    radial-gradient(ellipse 4.5px 2.5px at 38% 16%, rgba(248, 250, 252, 0.84) 0 65%, transparent 100%),
+    radial-gradient(ellipse 5.5px 3px at 66% 24%, rgba(255, 255, 255, 0.86) 0 65%, transparent 100%),
+    radial-gradient(ellipse 4px 2.2px at 79% 76%, rgba(241, 245, 249, 0.78) 0 65%, transparent 100%);
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.30;
+  transform: translate3d(-22%, 0, 0);
+  background: linear-gradient(
+    112deg,
+    transparent 36%,
+    rgba(224, 242, 254, 0.24) 49%,
+    rgba(255, 255, 255, 0.36) 52%,
+    transparent 66%
+  );
+}
+
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-a,
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-band,
+.shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-top {
+  display: none;
+}
+
+/* ----------------------------------------------------------------------------
+   4. KEYFRAMES THUẦN GPU (CHỈ OPACITY & TRANSFORM — 2 FORWARDS)
+   ---------------------------------------------------------------------------- */
+@keyframes hpvn-lg-dr-stars {
+  0%   { opacity: 0.58; transform: translate3d(-3%, -2%, 0); }
+  50%  { opacity: 0.92; transform: translate3d(3%, 2%, 0); }
+  100% { opacity: 0.78; transform: translate3d(0%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-dr-sweep {
+  0%   { opacity: 0; transform: translate3d(-40%, 0, 0); }
+  42%  { opacity: 0.44; }
+  82%  { opacity: 0.14; transform: translate3d(42%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(48%, 0, 0); }
+}
+
+@keyframes hpvn-lg-dr-duo {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(0, -1.5px, 0) scale(1.018); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes hpvn-lg-dr-duo-self {
+  0%   { transform: scaleX(-1) translate3d(0, 0, 0) scale(1); }
+  50%  { transform: scaleX(-1) translate3d(0, -1.5px, 0) scale(1.018); }
+  100% { transform: scaleX(-1) translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes hpvn-lg-dr-otters {
+  0%   { opacity: 0.92; transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%  { opacity: 1;    transform: translate3d(-2px, -3px, 0) rotate(-3deg); }
+  100% { opacity: 0.96; transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-dr-otters-self {
+  0%   { opacity: 0.92; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+  50%  { opacity: 1;    transform: scaleX(-1) translate3d(-2px, -3px, 0) rotate(-3deg); }
+  100% { opacity: 0.96; transform: scaleX(-1) translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-dr-shine {
+  0%   { opacity: 0; transform: translate3d(-12%, 0, 0); }
+  38%  { opacity: 0.92; }
+  76%  { opacity: 0.24; transform: translate3d(12%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(14%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b {
+    animation: hpvn-lg-dr-stars 4.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-b::after {
+    animation: hpvn-lg-dr-sweep 4.2s ease-in-out 0.2s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::before {
+    animation: hpvn-lg-dr-duo 3.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::before {
+    animation: hpvn-lg-dr-duo-self 3.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::after {
+    animation: hpvn-lg-dr-otters 4.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::after {
+    animation: hpvn-lg-dr-otters-self 4.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-shine {
+    animation: hpvn-lg-dr-shine 3.6s ease-in-out 0.3s 2 forwards;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   5. MOBILE (<= 640px), DỪNG NGOÀI MÀN HÌNH & TRẠNG THÁI ĐẶC BIỆT MẠNG FLOO
+   ---------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .shout-message-row[data-store-frame="dramione-starlight"]:not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    padding: 10px 52px 10px 72px;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"].is-self:not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    padding: 10px 72px 10px 52px;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::before {
+    width: 64px;
+    height: 45px;
+    left: -2px;
+    bottom: -2px;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::before {
+    left: auto;
+    right: -2px;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx::after {
+    width: 60px;
+    height: 50px;
+    top: -20px;
+    right: -4px;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"].is-self .shout-lg-fx::after {
+    right: auto;
+    left: -4px;
+  }
+}
+
+.shout-message-row[data-offscreen][data-store-frame="dramione-starlight"] .shout-lg-fx {
+  display: none;
+}
+
+.shout-message-row[data-offscreen][data-store-frame="dramione-starlight"] .shout-lg-shine {
+  animation-play-state: paused;
+}
+
+.shout-message-row.is-sonorus[data-store-frame="dramione-starlight"] .shout-lg-fx,
+.shout-message-row.is-prisoner-censored[data-store-frame="dramione-starlight"] .shout-lg-fx,
+.shout-message-row[data-store-frame="dramione-starlight"]
+  .shout-message-bubble.is-prisoner-censored
+  .shout-lg-fx,
+.shout-message-row[data-store-frame="dramione-starlight"]
+  .shout-message-bubble:has(.shout-image-album.is-stack)
+  .shout-lg-fx,
+[data-hide-frames="true"] .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .shout-message-row[data-store-frame="dramione-starlight"]
+    .shout-message-bubble:not(:has(.shout-image-album.is-stack)) {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .shout-message-row[data-store-frame="dramione-starlight"] .shout-lg-fx {
+    display: none;
+  }
+}
