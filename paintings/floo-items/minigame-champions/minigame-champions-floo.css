@@ -1,14 +1,17 @@
 /* ==========================================================================
-   Mạng Floo HPVN — Bộ 6 Khung Bong Bóng Đương Kim Hạng 1 Của 6 Mini-Game
+   Mạng Floo HPVN — Bộ 9 Khung Bong Bóng Đương Kim Hạng 1 Của 9 Bộ Môn Mini-Game & Nông Trại
    Thiết kế đã duyệt chốt:
      - Màu nền: Bảo Ngọc Tươi đặc trưng riêng cho từng môn (không trùng lặp)
      - Huy hiệu Quán Quân (::after — 54x54px): Đặt ngay chính giữa viền trên
-       1. "champ-match3" : Bùa Gặt Honeydukes    — Hồng Kẹo Dâu + Hũ kẹo chong chóng số 1
-       2. "champ-caro"   : Dò Mìn Phép Thuật     — Cam Đỏ Lửa Mìn + Khối đá cổ ngữ cắm cờ số 1
-       3. "champ-sudoku" : Số Học Huyền Bí       — Tím Thạch Anh + Bánh xe Thần Số Học 1–9
-       4. "champ-chess"  : Bắn Cá Hồ Đen         — Xanh Ngọc Thủy Cung + Mỹ nhân ngư Hồ Đen HP
-       5. "champ-blocks" : Sinh Vật Huyền Bí     — Xanh Lá Lục Bảo + Niffler ôm Galleon số 1
-       6. "champ-jigsaw" : Tranh Ghép Phép Thuật — Xanh Lam Sao Trời + Huy chương vàng ghép tranh
+       1. "champ-match3"      : Bùa Gặt Honeydukes    — Hồng Kẹo Dâu + Hũ kẹo chong chóng số 1
+       2. "champ-caro"        : Dò Mìn Phép Thuật     — Cam Đỏ Lửa Mìn + Khối đá cổ ngữ cắm cờ số 1
+       3. "champ-sudoku"      : Số Học Huyền Bí       — Tím Thạch Anh + Bánh xe Thần Số Học 1–9
+       4. "champ-chess"       : Bắn Cá Hồ Đen         — Xanh Ngọc Thủy Cung + Mỹ nhân ngư Hồ Đen HP
+       5. "champ-blocks"      : Sinh Vật Huyền Bí     — Xanh Lá Lục Bảo + Niffler ôm Galleon số 1
+       6. "champ-jigsaw"      : Tranh Ghép Phép Thuật — Xanh Lam Sao Trời + Huy chương vàng ghép tranh
+       7. "champ-block-blast" : Khảm Ngọc Hang Sóc    — Đỏ Hồng Ngọc + Khiên khảm đá quý số 1
+       8. "champ-pvz"         : Vườn Thủ Hang Sóc     — Xanh Cốm Thảo Mộc + Cây bắn đậu đội vương miện số 1
+       9. "champ-farm"        : Nông Trại Hang Sóc    — Vàng Mật Ong Lúa Chín + Vòng lúa mì, kho đỏ & bí ngô số 1
      - Góc phụ (::before): Không gắn gì để huy hiệu ở giữa viền trên đối xứng hoàn hảo
    Đường dẫn ảnh trên repo hpvn-archive.net:
      public/images/floo-items/minigame-champions/ -> /images/floo-items/minigame-champions/*
@@ -181,6 +184,81 @@
     url("/images/floo-items/minigame-champions/champ-jigsaw.webp") type("image/webp") 1x,
     url("/images/floo-items/minigame-champions/champ-jigsaw-2x.webp") type("image/webp") 2x,
     url("/images/floo-items/minigame-champions/champ-jigsaw.png") type("image/png") 1x
+  );
+}
+
+/* 7. Khảm Ngọc Hang Sóc — Đỏ Hồng Ngọc Hoàng Gia & Khiên Khảm Bảo Ngọc Số 1 */
+.shout-message-row[data-store-frame="champ-block-blast"] {
+  --sf-text: #fff5f7;
+  --sf-meta: #ffe4e6;
+  --sf-glow: rgba(251, 113, 133, 0.58);
+  --sf-shadow:
+    0 0 0 1.5px #3b0413,
+    0 0 0 3.6px #fb7185,
+    0 0 0 5px #6e0d25,
+    0 5px 18px rgba(225, 29, 72, 0.42),
+    inset 0 1px 0 rgba(255, 228, 230, 0.55);
+  --sf-paper:
+    radial-gradient(circle at 16% 24%, rgba(254, 240, 138, 0.84) 0 1.5px, transparent 2.6px),
+    radial-gradient(circle at 84% 24%, rgba(147, 197, 253, 0.78) 0 1.4px, transparent 2.5px),
+    radial-gradient(circle at 72% 78%, rgba(110, 231, 183, 0.72) 0 1.3px, transparent 2.4px),
+    radial-gradient(70% 60% at 50% 0%, rgba(253, 224, 71, 0.28), transparent 68%),
+    linear-gradient(135deg var(--sf-oklab), #a31234 0%, #750b28 54%, #47071a 100%);
+  --sf-badge-png: url("/images/floo-items/minigame-champions/champ-block-blast.png");
+  --sf-badge-set: image-set(
+    url("/images/floo-items/minigame-champions/champ-block-blast.webp") type("image/webp") 1x,
+    url("/images/floo-items/minigame-champions/champ-block-blast-2x.webp") type("image/webp") 2x,
+    url("/images/floo-items/minigame-champions/champ-block-blast.png") type("image/png") 1x
+  );
+}
+
+/* 8. Vườn Thủ Hang Sóc — Xanh Cốm Thảo Mộc & Cây Thủ Vườn Đội Vương Miện Số 1 */
+.shout-message-row[data-store-frame="champ-pvz"] {
+  --sf-text: #f7fee7;
+  --sf-meta: #ecfccb;
+  --sf-glow: rgba(163, 230, 53, 0.58);
+  --sf-shadow:
+    0 0 0 1.5px #172606,
+    0 0 0 3.6px #a3e635,
+    0 0 0 5px #365314,
+    0 5px 18px rgba(132, 204, 22, 0.4),
+    inset 0 1px 0 rgba(236, 252, 203, 0.55);
+  --sf-paper:
+    radial-gradient(circle at 18% 26%, rgba(254, 240, 138, 0.84) 0 1.6px, transparent 2.7px),
+    radial-gradient(circle at 82% 24%, rgba(217, 249, 157, 0.8) 0 1.5px, transparent 2.6px),
+    radial-gradient(circle at 74% 78%, rgba(253, 224, 71, 0.72) 0 1.3px, transparent 2.4px),
+    radial-gradient(70% 60% at 50% 0%, rgba(250, 204, 21, 0.28), transparent 68%),
+    linear-gradient(135deg var(--sf-oklab), #4d7c0f 0%, #365314 54%, #1f330a 100%);
+  --sf-badge-png: url("/images/floo-items/minigame-champions/champ-pvz.png");
+  --sf-badge-set: image-set(
+    url("/images/floo-items/minigame-champions/champ-pvz.webp") type("image/webp") 1x,
+    url("/images/floo-items/minigame-champions/champ-pvz-2x.webp") type("image/webp") 2x,
+    url("/images/floo-items/minigame-champions/champ-pvz.png") type("image/png") 1x
+  );
+}
+
+/* 9. Nông Trại Hang Sóc — Vàng Mật Ong Lúa Chín & Huy Chương Mùa Gặt Số 1 */
+.shout-message-row[data-store-frame="champ-farm"] {
+  --sf-text: #fffbeb;
+  --sf-meta: #fef3c7;
+  --sf-glow: rgba(251, 191, 36, 0.6);
+  --sf-shadow:
+    0 0 0 1.5px #2e1502,
+    0 0 0 3.6px #fbbf24,
+    0 0 0 5px #6b3606,
+    0 5px 18px rgba(217, 119, 6, 0.42),
+    inset 0 1px 0 rgba(254, 243, 199, 0.58);
+  --sf-paper:
+    radial-gradient(circle at 18% 26%, rgba(254, 240, 138, 0.86) 0 1.5px, transparent 2.6px),
+    radial-gradient(circle at 84% 22%, rgba(253, 230, 138, 0.8) 0 1.4px, transparent 2.5px),
+    radial-gradient(circle at 72% 78%, rgba(252, 211, 77, 0.72) 0 1.3px, transparent 2.4px),
+    radial-gradient(70% 60% at 50% 0%, rgba(254, 240, 138, 0.3), transparent 68%),
+    linear-gradient(135deg var(--sf-oklab), #b4690e 0%, #854608 54%, #4d2605 100%);
+  --sf-badge-png: url("/images/floo-items/minigame-champions/champ-farm.png");
+  --sf-badge-set: image-set(
+    url("/images/floo-items/minigame-champions/champ-farm.webp") type("image/webp") 1x,
+    url("/images/floo-items/minigame-champions/champ-farm-2x.webp") type("image/webp") 2x,
+    url("/images/floo-items/minigame-champions/champ-farm.png") type("image/png") 1x
   );
 }
 

@@ -1,4 +1,4 @@
-var E=Object.defineProperty;var V=(i,s,t)=>s in i?E(i,s,{enumerable:!0,configurable:!0,writable:!0,value:t}):i[s]=t;var c=(i,s,t)=>V(i,typeof s!="symbol"?s+"":s,t);import{dD as L,dn as S,cG as _,G as $,dE as F,dF as D}from"./sim-core-Chb1GWyz.js";import{B as x,v as I}from"./game-data-BsDmp2L0.js";const k=512,C=8,B=7,R=[[1.45,1.12,.32],[.25,1.38,.76],[1.42,.42,.62],[.42,1.05,1.48],[1.12,.58,1.45]],q=`#version 300 es
+var E=Object.defineProperty;var V=(i,s,t)=>s in i?E(i,s,{enumerable:!0,configurable:!0,writable:!0,value:t}):i[s]=t;var c=(i,s,t)=>V(i,typeof s!="symbol"?s+"":s,t);import{dD as L,dn as S,cG as _,G as $,dE as F,dF as D}from"./sim-core-C_drRmd2.js";import{B as x,v as I}from"./game-data-BsDmp2L0.js";const k=512,C=8,B=7,R=[[1.45,1.12,.32],[.25,1.38,.76],[1.42,.42,.62],[.42,1.05,1.48],[1.12,.58,1.45]],q=`#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aQuad;
 layout(location = 1) in vec3 iPosSize; // (sx, sy, size)
