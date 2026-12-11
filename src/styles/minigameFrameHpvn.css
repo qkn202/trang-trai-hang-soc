@@ -245,16 +245,6 @@ html[data-yule-theme='true'] :is(#match3Dialog, #puzzleArcadeDialog) .pa-mode-ta
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-stage { min-inline-size: 0; overflow: hidden; color: inherit; font-size: var(--hs-text-13); font-weight: var(--hs-weight-label); line-height: 18px; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-sub { min-inline-size: 0; overflow: hidden; contain: inline-size; color: var(--hs-paper-2); font-size: var(--hs-text-12); font-weight: var(--hs-weight-body); line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-stats { flex: none; display: flex; align-items: center; block-size: 36px; }
-@media (max-width: 480px) {
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat { gap: 3px; padding: 0 5px; }
-}
-@media (max-width: 400px) {
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-stage-banner.hs-lv { gap: var(--hs-space-1); padding-inline-start: var(--hs-space-2); }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stage { font-size: var(--hs-text-12); }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat { gap: 2px; padding: 0 4px; }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat :is(strong, .pa-err-inline) { font-size: var(--hs-text-12); }
-  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat .hs-ico { inline-size: 14px; block-size: 14px; }
-}
 /* the stage never gives way (the sub line adds nothing to the title block's minimum); Sinh Vật's shift direction is a tag on it */
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-sub .hs-lv-tag { color: var(--hs-cream); font-weight: var(--hs-weight-label); }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-stat { display: flex; align-items: center; justify-content: center; gap: var(--hs-space-1); box-sizing: border-box; block-size: 100%; padding: 0 var(--hs-space-2); border-radius: var(--hs-radius-s); white-space: nowrap; }
@@ -265,6 +255,16 @@ html[data-yule-theme='true'] :is(#match3Dialog, #puzzleArcadeDialog) .pa-mode-ta
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-k { color: var(--hs-paper-2); font-size: var(--hs-text-12); font-weight: var(--hs-weight-body); }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-stat:has(.pa-err-inline) { background: var(--hs-bad); color: var(--hs-cream); box-shadow: none; }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv-stat:has(.pa-err-inline) + .hs-lv-stat { box-shadow: none; }
+@media (max-width: 480px) {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat { gap: 3px; padding: 0 5px; }
+}
+@media (max-width: 400px) {
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-layout-shell .pa-side-dock .pa-stage-banner.hs-lv { gap: var(--hs-space-1); padding-inline-start: var(--hs-space-2); }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stage { font-size: var(--hs-text-12); }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat { gap: 2px; padding: 0 4px; }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat :is(strong, .pa-err-inline) { font-size: var(--hs-text-12); }
+  :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout='portrait'] .pa-side-dock .hs-lv-stat .hs-ico { inline-size: 14px; block-size: 14px; }
+}
 /* a loss: the bar turns, nothing is added */
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-layout-shell .pa-side-dock .pa-stage-banner.hs-lv.is-alert { border-color: var(--hs-bad); background: var(--hs-bad-bg); color: var(--hs-ink); }
 :is(#puzzleArcadeDialog, #match3Dialog)[data-mg-layout] .pa-side-dock .hs-lv.is-alert .hs-lv-sub { color: var(--hs-bad); font-weight: var(--hs-weight-label); }

@@ -44,6 +44,7 @@ export interface ArcadeModeInputHost {
   minesHoverCell: { r: number; c: number } | null;
   minesWinRevealTimer: number;
   minesFireworkTimer: number;
+  minesModeFlashTimer: number;
   fishWinRevealTimer: number;
   hitStopTimer: number;
   activePointerId: number | null;
@@ -56,6 +57,7 @@ export interface ArcadeModeInputHost {
   jigsawDragBoardPiece: number | null;
   jigsawActiveBoardPiece: number | null;
   jigsawDragGrabOffsetNorm: { dx: number; dy: number };
+  forceImmediateRedraw: boolean;
   showToast: (msg: string, icon?: string) => void;
   renderDOM: () => void;
   updateLiveCountersOnly: () => void;
@@ -292,6 +294,28 @@ export function handleMinesTapCell(host: ArcadeModeInputHost, r: number, c: numb
     return;
   }
   const m = host.computeMinesBoardMetrics(me);
+  if (res.action === 'toggled_mode') {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+      const dc = m.transposed ? r : c;
+      const dr = m.transposed ? c : r;
+      host.spawnBurst(
+        m.originX + (dc + 0.5) * m.cellSize,
+        m.originY + (dr + 0.5) * m.cellSize,
+        me.flagMode ? '#ef4444' : '#2dd4bf',
+        10
+      );
+      host.minesModeFlashTimer = 0.36;
+    }
+    host.sim.audio.playClick();
+    host.persistModeSession('caro', true);
+    host.forceImmediateRedraw = true;
+    host.updateLiveCountersOnly();
+    return;
+  }
   if (res.action === 'flagged') {
     const targets = res.revealedCells.length > 0 ? res.revealedCells : [{ r, c }];
     const nowFlagged = Boolean(me.grid[r]?.[c]?.flagged);

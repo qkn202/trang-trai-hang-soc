@@ -180,6 +180,8 @@ export class PuzzleArcadeModalController {
   private minesHoverCell: { r: number; c: number } | null = null;
   private minesWinRevealTimer = 0;
   private minesFireworkTimer = 0;
+  private minesAutoSaveAccumSec = 0;
+  private minesModeFlashTimer = 0;
   private minesLongPressTimer: ReturnType<typeof setTimeout> | null = null;
   private minesLongPressTriggered = false;
   private fishWinRevealTimer = 0;
@@ -1090,6 +1092,8 @@ export class PuzzleArcadeModalController {
     this.minesHoverCell = null;
     this.minesWinRevealTimer = 0;
     this.minesFireworkTimer = 0;
+    this.minesAutoSaveAccumSec = 0;
+    this.minesModeFlashTimer = 0;
     this.fishWinRevealTimer = 0;
     this.fishAutoSaveAccumSec = 0;
     this.fishShakeTimer = 0;
@@ -1136,7 +1140,7 @@ export class PuzzleArcadeModalController {
             !dataOnly && isOptimalMove
               ? `<span class="pa-review-pill best">Nước ${rev.plyNumber} · chuẩn: ${escapeHtml(rev.recommendedCoordVi)}</span>`
               : `<span class="pa-review-pill">${dataOnly ? '' : `Nước ${rev.plyNumber} · `}${escapeHtml(rev.playedCoordVi)}</span>
-          ${dataOnly ? '' : `<span class="pa-review-pill best">${rev.mode === 'chess' ? escapeHtml(rev.recommendedCoordVi) : `Nên: ${escapeHtml(rev.recommendedCoordVi)}`}</span>`}`
+          ${dataOnly ? '' : `<span class="pa-review-pill best">${rev.mode === 'chess' || (won && rev.mode === 'caro') ? escapeHtml(rev.recommendedCoordVi) : `Nên: ${escapeHtml(rev.recommendedCoordVi)}`}</span>`}`
           }
         </div>
       </div>
@@ -1555,6 +1559,8 @@ export class PuzzleArcadeModalController {
       set forceImmediateRedraw(v) { self.forceImmediateRedraw = v; },
       get minesWinRevealTimer() { return self.minesWinRevealTimer; },
       set minesWinRevealTimer(v) { self.minesWinRevealTimer = v; },
+      get minesModeFlashTimer() { return self.minesModeFlashTimer; },
+      set minesModeFlashTimer(v) { self.minesModeFlashTimer = v; },
       get fishWinRevealTimer() { return self.fishWinRevealTimer; },
       set fishWinRevealTimer(v) { self.fishWinRevealTimer = v; },
       get onetWinRevealTimer() { return self.onetWinRevealTimer; },
@@ -1800,7 +1806,8 @@ export class PuzzleArcadeModalController {
         }
         if (this.mode === 'caro' && this.minesEngine && this.minesEngine.status === 'playing') {
           const holdCell = this.getMinesCellAt(pos.vx, pos.vy);
-          if (holdCell) {
+          const holdGridCell = holdCell ? this.minesEngine.grid[holdCell.r]?.[holdCell.c] : null;
+          if (holdCell && holdGridCell && !holdGridCell.revealed && !holdGridCell.defused) {
             this.minesLongPressTimer = setTimeout(() => {
               this.minesLongPressTimer = null;
               if (!this.hasDragged && this.mode === 'caro' && this.minesEngine?.status === 'playing') {
@@ -1931,6 +1938,8 @@ export class PuzzleArcadeModalController {
       set minesWinRevealTimer(v) { self.minesWinRevealTimer = v; },
       get minesFireworkTimer() { return self.minesFireworkTimer; },
       set minesFireworkTimer(v) { self.minesFireworkTimer = v; },
+      get minesModeFlashTimer() { return self.minesModeFlashTimer; },
+      set minesModeFlashTimer(v) { self.minesModeFlashTimer = v; },
       get fishWinRevealTimer() { return self.fishWinRevealTimer; },
       set fishWinRevealTimer(v) { self.fishWinRevealTimer = v; },
       get hitStopTimer() { return self.hitStopTimer; },
@@ -1955,6 +1964,8 @@ export class PuzzleArcadeModalController {
       set jigsawActiveBoardPiece(v) { self.jigsawActiveBoardPiece = v; },
       get jigsawDragGrabOffsetNorm() { return self.jigsawDragGrabOffsetNorm; },
       set jigsawDragGrabOffsetNorm(v) { self.jigsawDragGrabOffsetNorm = v; },
+      get forceImmediateRedraw() { return self.forceImmediateRedraw; },
+      set forceImmediateRedraw(v) { self.forceImmediateRedraw = v; },
       showToast: (msg, icon) => self.showToast(msg, icon),
       renderDOM: () => self.renderDOM(),
       updateLiveCountersOnly: () => self.updateLiveCountersOnly(),
@@ -2074,6 +2085,7 @@ export class PuzzleArcadeModalController {
       this.jigsawTrayDragState !== null ||
       this.jigsawWinRevealTimer > 0 ||
       this.minesWinRevealTimer > 0 ||
+      this.minesModeFlashTimer > 0 ||
       this.fishWinRevealTimer > 0 ||
       this.fishShakeTimer > 0 ||
       (this.mode === 'chess' && this.fishEngine?.status === 'playing') ||
@@ -2164,6 +2176,10 @@ export class PuzzleArcadeModalController {
       set minesWinRevealTimer(v) { self.minesWinRevealTimer = v; },
       get minesFireworkTimer() { return self.minesFireworkTimer; },
       set minesFireworkTimer(v) { self.minesFireworkTimer = v; },
+      get minesAutoSaveAccumSec() { return self.minesAutoSaveAccumSec; },
+      set minesAutoSaveAccumSec(v) { self.minesAutoSaveAccumSec = v; },
+      get minesModeFlashTimer() { return self.minesModeFlashTimer; },
+      set minesModeFlashTimer(v) { self.minesModeFlashTimer = v; },
       get fishWinRevealTimer() { return self.fishWinRevealTimer; },
       set fishWinRevealTimer(v) { self.fishWinRevealTimer = v; },
       get fishAutoSaveAccumSec() { return self.fishAutoSaveAccumSec; },
@@ -2313,6 +2329,7 @@ export class PuzzleArcadeModalController {
       get sudokuPadRects() { return self.sudokuPadRects; },
       get sudokuActionRects() { return self.sudokuActionRects; },
       get minesHoverCell() { return self.minesHoverCell; },
+      get minesModeFlashTimer() { return self.minesModeFlashTimer; },
       get chessPieceImages() { return self.assets.chessPieceImages; },
       get parlorBgImage() { return self.assets.parlorBgImage; },
       get hogwartsMinesBgImage() { return self.assets.hogwartsMinesBgImage; },

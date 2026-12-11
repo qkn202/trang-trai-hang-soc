@@ -632,13 +632,49 @@ html[data-yule-theme='true'] #seedQuizDialog .modal-header .modal-title {
   font-size: var(--hs-text-11);
 }
 
-#puzzleArcadeDialog .pa-controls-bar .pa-submode-switch > .pa-mini-pill:not(.active) {
+#puzzleArcadeDialog:not([data-mg-layout='portrait']) .pa-controls-bar .pa-submode-switch > .pa-mini-pill:not(.active):not(:disabled) {
   color: var(--hs-cream);
   opacity: 0.96;
 }
 
-:is(#puzzleArcadeDialog, #match3Dialog) .pa-controls-bar :is(.pa-tool-btn, .m3-booster-btn):disabled {
-  opacity: 0.6;
+#puzzleArcadeDialog[data-mg-layout='portrait'] .pa-controls-bar .pa-submode-switch > .pa-mini-pill:not(.active):not(:disabled) {
+  color: var(--hs-ink);
+  opacity: 1;
+}
+
+#puzzleArcadeDialog .pa-controls-bar .pa-submode-switch > #btnPaMinesDig.active {
+  background: var(--mines-dig-bg);
+  border-color: var(--mines-dig-border);
+  color: var(--hs-cream);
+  box-shadow: inset 0 0 0 1px var(--mines-dig-border);
+}
+
+#puzzleArcadeDialog .pa-controls-bar .pa-submode-switch > #btnPaMinesFlag.active {
+  background: var(--mines-flag-bg);
+  border-color: var(--mines-flag-border);
+  color: var(--hs-cream);
+  box-shadow: inset 0 0 0 1px var(--mines-flag-border);
+}
+
+@media (forced-colors: active) {
+  #puzzleArcadeDialog .pa-controls-bar .pa-submode-switch > :is(#btnPaMinesDig, #btnPaMinesFlag).active {
+    background: Highlight;
+    border-color: HighlightText;
+    color: HighlightText;
+    box-shadow: none;
+  }
+}
+
+#puzzleArcadeDialog[data-mines-mode='dig'] .pa-canvas-shell[data-pa-board-mode='caro'] {
+  border-color: var(--mines-dig-border);
+}
+
+#puzzleArcadeDialog[data-mines-mode='flag'] .pa-canvas-shell[data-pa-board-mode='caro'] {
+  border-color: var(--mines-flag-accent);
+}
+
+:is(#puzzleArcadeDialog, #match3Dialog) .pa-controls-bar :is(.pa-tool-btn, .m3-booster-btn, .pa-mini-pill):disabled {
+  opacity: 0.55;
 }
 
 #puzzleArcadeDialog .pa-jigsaw-filter-scroll {

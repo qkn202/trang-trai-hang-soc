@@ -1239,6 +1239,7 @@ export interface SavedMinesweeperSession {
   explodedIndex: number | null;
   flagMode: boolean;
   movesCount: number;
+  elapsedSec?: number;
   freeHintsLeft: number;
   paidHintsLeft: number;
   paidHintsBought?: number;

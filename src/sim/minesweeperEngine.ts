@@ -30,13 +30,23 @@ export interface MinesweeperCell {
 }
 
 export interface MinesweeperTapResult {
-  action: 'revealed' | 'chord' | 'flagged' | 'shield_saved' | 'exploded' | 'blocked_flag' | 'noop';
+  action:
+    | 'revealed'
+    | 'chord'
+    | 'flagged'
+    | 'toggled_mode'
+    | 'shield_saved'
+    | 'exploded'
+    | 'blocked_flag'
+    | 'noop';
   revealedCells: Array<{ r: number; c: number }>;
   defusedCell?: { r: number; c: number };
   shieldSaved: boolean;
   won: boolean;
   lost: boolean;
 }
+
+const MAX_MINESWEEPER_ELAPSED_SEC = 359_999;
 
 export interface MinesweeperHintResult {
   ok: boolean;
@@ -152,6 +162,12 @@ export function sanitizeSavedMinesweeperSession(
       ? Math.round(rawExp)
       : null;
 
+  const rawElapsed = Number(r.elapsedSec ?? 0);
+  const elapsedSec =
+    Number.isFinite(rawElapsed) && rawElapsed > 0
+      ? Math.min(MAX_MINESWEEPER_ELAPSED_SEC, Math.round(rawElapsed * 10) / 10)
+      : 0;
+
   return {
     v: 1,
     stage,
@@ -167,6 +183,7 @@ export function sanitizeSavedMinesweeperSession(
     explodedIndex,
     flagMode: Boolean(r.flagMode),
     movesCount: Math.max(0, Math.round(Number(r.movesCount ?? 0)) || 0),
+    elapsedSec,
     freeHintsLeft: Math.max(0, Math.min(9, Math.round(Number(r.freeHintsLeft ?? 0)) || 0)),
     paidHintsLeft: clampMinigameToolCount(r.paidHintsLeft, MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE),
     ...(typeof r.paidHintsBought === 'number' && Number.isFinite(r.paidHintsBought)
@@ -198,6 +215,7 @@ export class MinesweeperEngine {
   public explodedCell: { r: number; c: number } | null = null;
   public flagMode = false;
   public movesCount = 0;
+  public elapsedSec = 0;
 
   public freeHintsLeft: number;
   private readonly paidHintCounter = createMinigamePaidToolCounter(MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE);
@@ -408,6 +426,29 @@ export class MinesweeperEngine {
     return true;
   }
 
+  public tickTimer(dt: number): { wholeSecondChanged: boolean } {
+    if (this.status !== 'playing') return { wholeSecondChanged: false };
+    if (!this.minesGenerated && this.movesCount <= 0) {
+      return { wholeSecondChanged: false };
+    }
+    const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(1, dt) : 0;
+    if (safeDt <= 0) return { wholeSecondChanged: false };
+    const prevWhole = Math.floor(this.elapsedSec);
+    this.elapsedSec = Math.min(MAX_MINESWEEPER_ELAPSED_SEC, this.elapsedSec + safeDt);
+    return { wholeSecondChanged: Math.floor(this.elapsedSec) !== prevWhole };
+  }
+
+  public formatElapsedTime(): string {
+    const total = Math.max(0, Math.floor(this.elapsedSec));
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (hrs > 0) {
+      return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   public toggleFlag(r: number, c: number): { changed: boolean; flagged: boolean } {
     if (this.status !== 'playing') return { changed: false, flagged: false };
     const cell = this.grid[r]?.[c];
@@ -439,6 +480,10 @@ export class MinesweeperEngine {
     }
 
     if (cell.revealed) {
+      if (!cell.hasMine && cell.adjacentMines === 0) {
+        this.flagMode = !this.flagMode;
+        return { ...empty, action: 'toggled_mode' };
+      }
       return this.tryChordReveal(r, c, infiniteShields);
     }
 
@@ -721,13 +766,14 @@ export class MinesweeperEngine {
         highlightCells: [{ r: this.explodedCell.r, c: this.explodedCell.c, role: 'played' }],
       };
     }
+    const clearTime = this.formatElapsedTime();
     return {
       mode: 'caro',
       plyNumber: Math.max(1, this.movesCount),
       outcomeTagVi: 'Thông bãi đá cổ',
       playedCoordVi: `${this.rows}×${this.cols} · ${this.totalMines} mìn`,
-      recommendedCoordVi: `Mở đủ ${this.safeCellCount} ô · ${this.movesCount} thao tác`,
-      summaryVi: `Mở sạch bãi đá cổ ${this.rows}×${this.cols} với ${this.totalMines} mìn.`,
+      recommendedCoordVi: `Mở đủ ${this.safeCellCount} ô · ${this.movesCount} thao tác · ${clearTime}`,
+      summaryVi: `Mở sạch bãi đá cổ ${this.rows}×${this.cols} với ${this.totalMines} mìn trong ${clearTime}.`,
       highlightCells: [],
     };
   }
@@ -769,6 +815,7 @@ export class MinesweeperEngine {
       explodedIndex,
       flagMode: this.flagMode,
       movesCount: this.movesCount,
+      elapsedSec: Math.round(this.elapsedSec * 10) / 10,
       freeHintsLeft: this.freeHintsLeft,
       paidHintsLeft: this.paidHintsLeft,
       paidHintsBought: this.paidHintsBought,
@@ -830,6 +877,7 @@ export class MinesweeperEngine {
         : null;
     this.flagMode = s.flagMode;
     this.movesCount = s.movesCount;
+    this.elapsedSec = s.elapsedSec ?? 0;
     this.freeHintsLeft = s.freeHintsLeft;
     restoreMinigamePaidToolCounter(this.paidHintCounter, s.paidHintsLeft, s.paidHintsBought);
     this.talismanUsed = s.talismanUsed;

@@ -248,6 +248,14 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
     }
   }
 
+  if (host.mode === 'caro' && host.minesEngine && host.minesEngine.status === 'playing' && !activeBonus) {
+    const dlgEl = host.root.querySelector('#puzzleArcadeDialog') as HTMLElement | null;
+    dlgEl?.setAttribute?.('data-mines-mode', host.minesEngine.flagMode ? 'flag' : 'dig');
+  } else {
+    const dlgEl = host.root.querySelector('#puzzleArcadeDialog') as HTMLElement | null;
+    dlgEl?.removeAttribute?.('data-mines-mode');
+  }
+
   if (host.mode === 'sudoku' && host.sudokuEngine) {
     const se = host.sudokuEngine;
     stageSub = escapeArcadeHtml(se.classicDifficultyVi);
@@ -305,6 +313,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
     const flagStatIcon =
       '<img class="hs-ico" src="/game/trang-trai-hang-soc/paintings/mines_flag.webp?v=flag1" alt="" aria-hidden="true">';
     stageStats =
+      lvStat('Thời gian', `<strong id="paMinesTimer">${me.formatElapsedTime()}</strong>`, timeIcon) +
       lvStat(
         'Cờ cắm',
         `<strong id="paMinesFlags">${me.flaggedCount}/${me.totalMines}</strong>`,
@@ -333,8 +342,8 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
           : '0';
     controlsHtml = `
       <div class="pa-submode-switch" role="group" aria-label="Chế độ mở ô hoặc cắm cờ">
-        <button id="btnPaMinesDig" type="button" class="pa-mini-pill ${!me.flagMode ? 'active' : ''}" aria-pressed="${!me.flagMode}" ${me.status !== 'playing' ? 'disabled' : ''} title="Chế độ Mở Ô: chạm ô để mở (F)">🪄 Mở Ô</button>
-        <button id="btnPaMinesFlag" type="button" class="pa-mini-pill ${me.flagMode ? 'active' : ''}" aria-pressed="${me.flagMode}" ${me.status !== 'playing' ? 'disabled' : ''} title="Chế độ Cắm Cờ: chạm ô để cắm hoặc gỡ cờ đánh dấu (F)"><span class="pa-ico"><img class="hs-ico" src="/game/trang-trai-hang-soc/paintings/mines_flag.webp?v=flag1" alt="" aria-hidden="true" draggable="false"></span>Cắm Cờ</button>
+        <button id="btnPaMinesDig" type="button" class="pa-mini-pill ${!me.flagMode ? 'active' : ''}" aria-pressed="${!me.flagMode}" ${me.status !== 'playing' ? 'disabled' : ''} title="Chế độ Mở Ô: chạm ô để mở (F hoặc chạm ô trắng)">🪄 Mở Ô</button>
+        <button id="btnPaMinesFlag" type="button" class="pa-mini-pill ${me.flagMode ? 'active' : ''}" aria-pressed="${me.flagMode}" ${me.status !== 'playing' ? 'disabled' : ''} title="Chế độ Cắm Cờ: chạm ô để cắm hoặc gỡ cờ đánh dấu (F hoặc chạm ô trắng)"><span class="pa-ico"><img class="hs-ico" src="/game/trang-trai-hang-soc/paintings/mines_flag.webp?v=flag1" alt="" aria-hidden="true" draggable="false"></span>Cắm Cờ</button>
       </div>
       <button id="btnPaMinesHint" type="button" class="pa-tool-btn gold" ${!canMinesHint ? 'disabled' : ''} title="Dò và mở an toàn 1 ô trên Bản Đồ Đạo Tặc (H)">
         🪄 Dò An Toàn <span class="pa-cost-pill">${hintLbl}</span>
@@ -580,6 +589,11 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
                 ? `<span class="m3-reward-chip">Xây −${formatDurationCompactVi(rv.buildReduction.reducedSec)}</span>`
                 : ''
             }
+            ${
+              host.mode === 'caro' && host.minesEngine
+                ? `<span class="m3-reward-chip" id="paMinesClearTime">Thời gian ${host.minesEngine.formatElapsedTime()}</span>`
+                : ''
+            }
           </div>
           <div class="pa-victory-actions">
             <button id="btnPaBackToPark" type="button" class="brass-btn gold-cta">Về vườn</button>
@@ -628,6 +642,11 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
               ${
                 host.mode === 'jigsaw' && host.jigsawEngine
                   ? `<span class="m3-reward-chip pa-victory-art">${escapeArcadeHtml(host.jigsawEngine.artwork.titleVi)}</span>`
+                  : ''
+              }
+              ${
+                host.mode === 'caro' && host.minesEngine
+                  ? `<span class="m3-reward-chip" id="paMinesClearTime">Thời gian ${host.minesEngine.formatElapsedTime()}</span>`
                   : ''
               }
             </div>
@@ -884,6 +903,16 @@ export function updatePuzzleArcadeLiveCounters(host: ArcadeDomViewHost): void {
     }
   } else if (host.mode === 'caro' && host.minesEngine) {
     const me = host.minesEngine;
+    const dlgEl = host.root.querySelector('#puzzleArcadeDialog') as HTMLElement | null;
+    if (me.status === 'playing' && !host.activeBonusGame) {
+      dlgEl?.setAttribute?.('data-mines-mode', me.flagMode ? 'flag' : 'dig');
+    } else {
+      dlgEl?.removeAttribute?.('data-mines-mode');
+    }
+    const timerEl = box.querySelector('#paMinesTimer');
+    if (timerEl) {
+      timerEl.textContent = me.formatElapsedTime();
+    }
     const flagsEl = box.querySelector('#paMinesFlags');
     if (flagsEl) {
       flagsEl.textContent = `${me.flaggedCount}/${me.totalMines}`;

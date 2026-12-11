@@ -38,6 +38,7 @@ export interface ArcadeDomBindingsHost {
   readonly onetSlideAnims: Map<string, OnetSlideAnim>;
   forceImmediateRedraw: boolean;
   minesWinRevealTimer: number;
+  minesModeFlashTimer: number;
   fishWinRevealTimer: number;
   onetWinRevealTimer: number;
   jigsawWinRevealTimer: number;
@@ -168,23 +169,37 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
   });
 
   // Minesweeper ("Dò Mìn Phép Thuật") controls
+  const triggerMinesModeFlash = () => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+      host.minesModeFlashTimer = 0.36;
+    }
+  };
+
   box.querySelector('#btnPaMinesDig')?.addEventListener('click', () => {
     const me = host.minesEngine;
     if (!me || me.status !== 'playing') return;
     if (!me.flagMode) return;
     me.flagMode = false;
+    triggerMinesModeFlash();
+    host.forceImmediateRedraw = true;
     host.persistModeSession('caro', true);
     host.sim.audio.playClick();
-    host.renderDOM();
+    host.updateLiveCountersOnly();
   });
 
   box.querySelector('#btnPaMinesFlag')?.addEventListener('click', () => {
     const me = host.minesEngine;
     if (!me || me.status !== 'playing') return;
     me.flagMode = !me.flagMode;
+    triggerMinesModeFlash();
+    host.forceImmediateRedraw = true;
     host.persistModeSession('caro', true);
     host.sim.audio.playClick();
-    host.renderDOM();
+    host.updateLiveCountersOnly();
   });
 
   box.querySelector('#btnPaMinesHint')?.addEventListener('click', () => {

@@ -321,6 +321,7 @@ export interface PuzzleArcadeRenderHost {
     { x: number; y: number; w: number; h: number }
   >;
   readonly minesHoverCell: { r: number; c: number } | null;
+  readonly minesModeFlashTimer: number;
   readonly chessPieceImages: ReadonlyMap<string, HTMLImageElement>;
   readonly parlorBgImage: HTMLImageElement | null;
   readonly hogwartsMinesBgImage: HTMLImageElement | null;

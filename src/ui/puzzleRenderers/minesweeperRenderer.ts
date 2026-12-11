@@ -186,11 +186,42 @@ export function drawMinesweeperScene(
   const nowSec = now * 0.001;
   const isYule = host.isYuleSkinActive();
 
-  // 1. Hogwarts Gothic Mahogany & Marauder Brass Frame
+  const isPlaying = engine.status === 'playing';
+  const isFlagging = engine.flagMode && isPlaying;
+  const isDigging = !engine.flagMode && isPlaying;
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const modeFlashRatio =
+    isPlaying && !prefersReducedMotion && host.minesModeFlashTimer > 0
+      ? Math.min(1, host.minesModeFlashTimer / 0.36)
+      : 0;
+
+  // 1. Hogwarts Frame tinted unmistakably by active mode: Emerald-Teal (Dig) vs Crimson Scarlet (Flag)
   ctx.save();
+  if (isFlagging) {
+    // Soft scarlet halo around the whole board in Flag Mode
+    drawRoundedRect(ctx, m.frameX - 7, m.frameY - 7, m.frameW + 14, m.frameH + 14, 17);
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+    ctx.fill();
+  } else if (isDigging) {
+    drawRoundedRect(ctx, m.frameX - 6, m.frameY - 6, m.frameW + 12, m.frameH + 12, 16);
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.16)';
+    ctx.fill();
+  }
+
   drawRoundedRect(ctx, m.frameX - 4, m.frameY - 4, m.frameW + 8, m.frameH + 8, 14);
   const frameGrad = ctx.createLinearGradient(0, m.frameY, 0, m.frameY + m.frameH);
-  if (isYule) {
+  if (isFlagging) {
+    frameGrad.addColorStop(0, '#881318');
+    frameGrad.addColorStop(0.5, '#5b0e12');
+    frameGrad.addColorStop(1, '#2b0608');
+  } else if (isDigging) {
+    frameGrad.addColorStop(0, '#0f4c45');
+    frameGrad.addColorStop(0.5, '#093430');
+    frameGrad.addColorStop(1, '#041d1a');
+  } else if (isYule) {
     frameGrad.addColorStop(0, '#14532d');
     frameGrad.addColorStop(0.5, '#0c3b22');
     frameGrad.addColorStop(1, '#051f13');
@@ -200,22 +231,45 @@ export function drawMinesweeperScene(
     frameGrad.addColorStop(1, '#190a04');
   }
   ctx.fillStyle = frameGrad;
-  applyPerfShadow(ctx, 'rgba(8, 4, 2, 0.68)', 16, 5);
+  applyPerfShadow(ctx, isFlagging ? 'rgba(127, 29, 29, 0.72)' : 'rgba(8, 4, 2, 0.68)', 16, 5);
   ctx.fill();
   clearPerfShadow(ctx);
 
-  const isFlagging = engine.flagMode && engine.status === 'playing';
-  ctx.lineWidth = isFlagging ? 2.6 : 2.1;
-  ctx.strokeStyle = isFlagging ? '#ef4444' : '#f4c668';
+  ctx.lineWidth = isFlagging ? 3.2 : 2.4;
+  ctx.strokeStyle = isFlagging ? '#f87171' : isDigging ? '#2dd4bf' : '#f4c668';
   ctx.stroke();
 
-  // Inner filigree brass hairline
+  // Inner filigree hairline
   drawRoundedRect(ctx, m.frameX, m.frameY, m.frameW, m.frameH, 11);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = isFlagging ? 'rgba(254, 202, 202, 0.5)' : 'rgba(244, 198, 104, 0.42)';
+  ctx.lineWidth = isFlagging ? 1.3 : 1.1;
+  ctx.strokeStyle = isFlagging
+    ? 'rgba(254, 202, 202, 0.68)'
+    : isDigging
+      ? 'rgba(94, 234, 212, 0.5)'
+      : 'rgba(244, 198, 104, 0.42)';
   ctx.stroke();
 
-  // Subtle animated Marauder's Map ink footsteps strolling along the top & bottom brass trim
+  // Mode-switch expanding luminous ring pulse
+  if (modeFlashRatio > 0) {
+    const expand = (1 - modeFlashRatio) * 8;
+    ctx.save();
+    drawRoundedRect(
+      ctx,
+      m.frameX - 4 - expand,
+      m.frameY - 4 - expand,
+      m.frameW + 8 + expand * 2,
+      m.frameH + 8 + expand * 2,
+      14 + expand * 0.5
+    );
+    ctx.lineWidth = 2 + modeFlashRatio * 2.5;
+    ctx.strokeStyle = isFlagging
+      ? `rgba(248, 113, 113, ${(modeFlashRatio * 0.88).toFixed(2)})`
+      : `rgba(45, 212, 191, ${(modeFlashRatio * 0.88).toFixed(2)})`;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Subtle animated Marauder's Map ink footsteps strolling along the top & bottom trim
   if (m.frameW >= 180) {
     const stepCount = 5;
     for (let s = 0; s < stepCount; s++) {
@@ -225,7 +279,11 @@ export function drawMinesweeperScene(
         const fx = m.originX + 18 + phase * Math.max(40, m.boardW - 36);
         const fy = m.frameY + (s % 2 === 0 ? 2.4 : 4.2);
         ctx.save();
-        ctx.fillStyle = `rgba(253, 230, 138, ${alpha.toFixed(2)})`;
+        ctx.fillStyle = isFlagging
+          ? `rgba(254, 202, 202, ${alpha.toFixed(2)})`
+          : isDigging
+            ? `rgba(153, 246, 228, ${alpha.toFixed(2)})`
+            : `rgba(253, 230, 138, ${alpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.ellipse(fx, fy, 2.4, 1.2, 0.12, 0, Math.PI * 2);
         ctx.fill();
@@ -237,9 +295,10 @@ export function drawMinesweeperScene(
     }
   }
 
-  // Recessed Hogwarts dungeon slate & parchment bed
+  // Recessed grid lattice bed: Deep Crimson in Flag Mode vs Deep Emerald-Teal in Dig Mode
+  // Keeps mode instantly obvious even when zoomed into the center of a 14×20 board.
   drawRoundedRect(ctx, m.originX - 2, m.originY - 2, m.boardW + 4, m.boardH + 4, 7);
-  ctx.fillStyle = isYule ? '#071f14' : '#1b0e07';
+  ctx.fillStyle = isFlagging ? '#5e1212' : isDigging ? '#072420' : isYule ? '#071f14' : '#1b0e07';
   ctx.fill();
 
   drawBrassCornerBrackets(
@@ -321,8 +380,15 @@ export function drawMinesweeperScene(
           drawRoundedRect(ctx, innerX, innerY, innerSz, innerSz, 4);
           ctx.fillStyle = (r + c) % 2 === 0 ? '#fbf4e2' : '#f3e5c8';
           ctx.fill();
-          ctx.strokeStyle = isHint ? '#10b981' : 'rgba(146, 98, 49, 0.34)';
-          ctx.lineWidth = isHint ? 2 : 0.9;
+          const isBlankHover = isHovered && cell.adjacentMines === 0;
+          ctx.strokeStyle = isHint
+            ? '#10b981'
+            : isBlankHover
+              ? isFlagging
+                ? 'rgba(20, 184, 166, 0.8)'
+                : 'rgba(220, 38, 38, 0.72)'
+              : 'rgba(146, 98, 49, 0.34)';
+          ctx.lineWidth = isHint ? 2 : isBlankHover ? 1.6 : 0.9;
           ctx.stroke();
 
           if (cell.adjacentMines > 0) {
@@ -376,10 +442,26 @@ export function drawMinesweeperScene(
           : isHovered && isFlagging
             ? '#f43f5e'
             : isHovered
-              ? '#fde047'
-              : 'rgba(255, 251, 235, 0.76)';
-      ctx.lineWidth = cell.flagged ? 1.5 : 1.2;
+              ? '#2dd4bf'
+              : isFlagging
+                ? 'rgba(220, 38, 38, 0.62)'
+                : 'rgba(255, 251, 235, 0.76)';
+      ctx.lineWidth = cell.flagged ? 1.5 : isFlagging ? 1.4 : 1.2;
       ctx.stroke();
+
+      // Flag Mode shape cue: crisp crimson corner dog-ear on unflagged unrevealed tiles
+      if (isFlagging && !cell.defused && !cell.flagged) {
+        const ear = Math.max(4, Math.min(9, innerSz * 0.25));
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(innerX + innerSz - ear - 1, innerY + 1);
+        ctx.lineTo(innerX + innerSz - 1.5, innerY + 1);
+        ctx.lineTo(innerX + innerSz - 1.5, innerY + ear + 1);
+        ctx.closePath();
+        ctx.fillStyle = '#dc2626';
+        ctx.fill();
+        ctx.restore();
+      }
 
       if (!cell.defused && !cell.flagged && !(engine.status === 'lost' && cell.hasMine) && engine.status !== 'won') {
         if (innerSz >= 24) {
@@ -433,35 +515,90 @@ export function drawMinesweeperScene(
     }
   }
 
-  // Top Marauder's Map / Flag Mode Ribbon
+  // Top Mode Ribbon with distinct color + drawn icon emblem (Emerald Sparkle vs Crimson Flag)
   const virt = host.getVirtualCanvasSize();
-  const badgeW = Math.min(virt.w - 20, Math.max(m.frameW - 4, isFlagging ? 276 : 264));
-  const ribbonText =
-    badgeW < 220
+  const badgeW = Math.min(virt.w - 16, Math.max(m.frameW - 4, isFlagging ? 286 : 280));
+  const ribbonText = !isPlaying
+    ? badgeW < 236
+      ? 'BẢN ĐỒ ĐẠO TẶC'
+      : engine.status === 'won'
+        ? 'BẢN ĐỒ ĐẠO TẶC • ĐÃ PHÁ BẪY'
+        : 'BẢN ĐỒ ĐẠO TẶC • CHẠM MÌN'
+    : badgeW < 236
       ? isFlagging
-        ? 'ĐANG CẮM CỜ • CHẠM Ô'
-        : 'BẢN ĐỒ ĐẠO TẶC'
+        ? 'CẮM CỜ • Ô TRẮNG: MỞ Ô'
+        : 'MỞ Ô • Ô TRẮNG: CẮM CỜ'
       : isFlagging
-        ? 'CHẾ ĐỘ CẮM CỜ • CHẠM Ô ĐỂ ĐÁNH DẤU'
-        : 'BẢN ĐỒ ĐẠO TẶC • PHÁ BẪY HẮC ÁM';
-  const badgeH = 20;
+        ? 'CHẾ ĐỘ CẮM CỜ • CHẠM Ô TRẮNG ĐỂ MỞ Ô'
+        : 'CHẾ ĐỘ MỞ Ô • CHẠM Ô TRẮNG ĐỂ CẮM CỜ';
+  const badgeH = 23;
   const bx = m.originX + (m.boardW - badgeW) * 0.5;
-  const by = Math.max(8, m.frameY - 25);
-  drawRoundedRect(ctx, bx, by, badgeW, badgeH, 10);
+  const by = Math.max(5, m.frameY - 29);
+  drawRoundedRect(ctx, bx, by, badgeW, badgeH, 11.5);
   ctx.fillStyle = isFlagging
-    ? '#991b1b'
-    : isYule
-      ? 'rgba(8, 42, 26, 0.94)'
-      : 'rgba(42, 22, 11, 0.92)';
+    ? '#b91c1c'
+    : isDigging
+      ? '#0f766e'
+      : isYule
+        ? 'rgba(8, 42, 26, 0.94)'
+        : 'rgba(42, 22, 11, 0.92)';
   ctx.fill();
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = isFlagging ? '#fde047' : '#f4c668';
+  ctx.lineWidth = isFlagging ? 1.8 : 1.6;
+  ctx.strokeStyle = isFlagging ? '#fde047' : isDigging ? '#5eead4' : '#f4c668';
   ctx.stroke();
-  ctx.fillStyle = isFlagging ? '#fffbeb' : '#fde68a';
-  ctx.font = '700 11px "Be Vietnam Pro", system-ui, sans-serif';
+
+  if (modeFlashRatio > 0) {
+    ctx.save();
+    drawRoundedRect(ctx, bx, by, badgeW, badgeH, 11.5);
+    ctx.fillStyle = `rgba(255, 255, 255, ${(modeFlashRatio * 0.28).toFixed(2)})`;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Left mode emblem inside ribbon while playing (non-color shape cue: Flag pennant vs 4-point Magic Sparkle)
+  if (isPlaying) {
+    const iconCx = bx + 14;
+    const iconCy = by + badgeH * 0.5;
+    ctx.save();
+    if (isFlagging) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(iconCx - 2.5, iconCy + 5.5);
+      ctx.lineTo(iconCx - 2.5, iconCy - 5.5);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(iconCx - 2, iconCy - 5.5);
+      ctx.lineTo(iconCx + 5.5, iconCy - 2.2);
+      ctx.lineTo(iconCx - 2, iconCy + 1);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // 4-point wand sparkle emblem for Dig Mode
+      ctx.fillStyle = '#99f6e4';
+      ctx.beginPath();
+      ctx.moveTo(iconCx, iconCy - 6);
+      ctx.quadraticCurveTo(iconCx + 1.2, iconCy - 1.2, iconCx + 6, iconCy);
+      ctx.quadraticCurveTo(iconCx + 1.2, iconCy + 1.2, iconCx, iconCy + 6);
+      ctx.quadraticCurveTo(iconCx - 1.2, iconCy + 1.2, iconCx - 6, iconCy);
+      ctx.quadraticCurveTo(iconCx - 1.2, iconCy - 1.2, iconCx, iconCy - 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.fillStyle = isFlagging ? '#fffbeb' : isDigging ? '#ecfeff' : '#fde68a';
+  ctx.font = '800 11px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(ribbonText, bx + badgeW * 0.5, by + badgeH * 0.5, Math.max(90, badgeW - 14));
+  ctx.fillText(
+    ribbonText,
+    isPlaying ? bx + badgeW * 0.5 + 8 : bx + badgeW * 0.5,
+    by + badgeH * 0.5 + 0.5,
+    Math.max(90, badgeW - (isPlaying ? 30 : 16))
+  );
 
   if (engine.lastHintCell && engine.status === 'playing') {
     const pulse = 0.75 + 0.25 * Math.sin(now * 0.008);

@@ -4191,6 +4191,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   --hs-forest: #142620; --hs-forest-2: #24483f;
   --hs-ok: #22780f; --hs-ok-bg: #e7f9d4;
   --hs-bad: #b93822; --hs-bad-bg: #fff1ed;
+  --mines-dig-bg: #0f766e; --mines-dig-border: #2dd4bf;
+  --mines-flag-bg: #b91c1c; --mines-flag-border: #fde047; --mines-flag-accent: #f87171;
   --hs-shade: rgba(74, 44, 22, 0.34);
   --hs-text-scale: 1;
   --hs-text-11: calc(11px * var(--hs-text-scale)); --hs-text-12: calc(12px * var(--hs-text-scale)); --hs-text-13: calc(13px * var(--hs-text-scale)); --hs-text-14: calc(14px * var(--hs-text-scale)); --hs-text-16: calc(16px * var(--hs-text-scale)); --hs-text-18: calc(18px * var(--hs-text-scale)); --hs-text-22: calc(22px * var(--hs-text-scale));

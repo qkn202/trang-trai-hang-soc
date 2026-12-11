@@ -146,6 +146,8 @@ export interface ArcadeTickerHost {
   jigsawAutoSaveAccumSec: number;
   minesWinRevealTimer: number;
   minesFireworkTimer: number;
+  minesAutoSaveAccumSec: number;
+  minesModeFlashTimer: number;
   fishWinRevealTimer: number;
   fishAutoSaveAccumSec: number;
   fishShakeTimer: number;
@@ -172,6 +174,10 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
   if (host.hitStopTimer > 0) {
     host.hitStopTimer = Math.max(0, host.hitStopTimer - dt);
     return;
+  }
+
+  if (host.minesModeFlashTimer > 0) {
+    host.minesModeFlashTimer = Math.max(0, host.minesModeFlashTimer - dt);
   }
 
   if (!host.victoryClaimed) {
@@ -255,20 +261,42 @@ export function tickArcadeAnimations(host: ArcadeTickerHost, dt: number): void {
           }
         }
       }
-    } else if (host.mode === 'caro' && host.minesWinRevealTimer > 0) {
-      host.minesWinRevealTimer -= dt;
-      host.minesFireworkTimer -= dt;
-      if (host.minesFireworkTimer <= 0) {
-        host.minesFireworkTimer = 0.24;
-        const virt = host.getVirtualCanvasSize();
-        host.spawnWeasleyFireworks(virt.w * 0.5, virt.h * 0.45, 2);
-      }
-      if (host.minesWinRevealTimer <= 0) {
-        host.minesWinRevealTimer = 0;
+    } else if (host.mode === 'caro') {
+      if (host.minesWinRevealTimer > 0) {
+        host.minesWinRevealTimer -= dt;
+        host.minesFireworkTimer -= dt;
+        if (host.minesFireworkTimer <= 0) {
+          host.minesFireworkTimer = 0.24;
+          const virt = host.getVirtualCanvasSize();
+          host.spawnWeasleyFireworks(virt.w * 0.5, virt.h * 0.45, 2);
+        }
+        if (host.minesWinRevealTimer <= 0) {
+          host.minesWinRevealTimer = 0;
+          host.checkAndClaimVictory();
+        }
+      } else if (host.minesEngine?.status === 'won' && !host.victoryClaimed) {
         host.checkAndClaimVictory();
+      } else if (host.minesEngine && host.minesEngine.status === 'playing') {
+        const isPageHidden = typeof document !== 'undefined' && document.hidden;
+        const openDlg = host.root.querySelector('#puzzleArcadeDialog') as HTMLDialogElement | null;
+        if (!isPageHidden && openDlg?.open) {
+          const tick = host.minesEngine.tickTimer(dt);
+          if (tick.wholeSecondChanged) {
+            host.updateLiveCountersOnly();
+          }
+          if (
+            !host.rescueContext &&
+            (host.minesEngine.minesGenerated || host.minesEngine.movesCount > 0)
+          ) {
+            host.minesAutoSaveAccumSec += dt;
+            if (host.minesAutoSaveAccumSec >= 5) {
+              host.minesAutoSaveAccumSec = 0;
+              host.persistModeSession('caro', true);
+              host.persistActiveModalResumeMarker();
+            }
+          }
+        }
       }
-    } else if (host.mode === 'caro' && host.minesEngine?.status === 'won' && !host.victoryClaimed) {
-      host.checkAndClaimVictory();
     } else if (host.mode === 'chess') {
       if (host.fishWinRevealTimer > 0) {
         getLoadedFishRenderer()?.stepFishShooterFx(host.fishEngine, dt, performance.now() * 0.001);
