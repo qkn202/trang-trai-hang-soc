@@ -17,6 +17,7 @@ Tài liệu này đóng gói trọn bộ **18 file ảnh nhẹ sắc nét** (`6 
 | `block_blast` | **Khảm Ngọc Hang Sóc** *(A1 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-block-blast"` | **Nhung Đỏ Hồng Ngọc** (`#4d081f → #210510`), viền Đá Quý Đa Sắc | **Khiên khảm đá quý đa sắc** (Hình A — Khối Ngọc Gốc) | `champ-block-blast.webp` (`7.60 KB`), `champ-block-blast-2x.webp` |
 | `pvz` | **Vườn Thủ Hang Sóc** *(B2 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-pvz"` | **Nhà Kính Ánh Trăng Ngọc Bích** (`#0b3b34 → #041c1a`), viền Ngọc Lam & Cốm | **Hướng Dương Hiệp Sĩ** (Hình B) | `champ-pvz.webp` (`8.63 KB`), `champ-pvz-2x.webp` |
 | `farm` | **Nông Trại Hang Sóc** *(C3 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-farm"` | **Đêm Trăng Đồng Lúa Chàm Thu** (`#1c284f → #0b1126`), viền Vàng Mật & Lam Trăng | **Cối Xay Gió Hang Sóc** (Hình C) | `champ-farm.webp` (`8.09 KB`), `champ-farm-2x.webp` |
+| `bubble_shooter` | **Bắn Bóng Độc Dược** *(C3 — bản động tại `docs/handoff/minigame-champions-animated/`)* | `"champ-bubble-shooter"` | **Ngọc Lam Bong Bóng** (`#0c3d5e → #051829`), viền Ngọc Băng & Hồng | **Bình Độc Dược Có Cánh Phun Bóng** (Hình C) | `champ-bubble-shooter.webp` (`8.64 KB`), `champ-bubble-shooter-2x.webp` |
 
 - **Vị trí huy hiệu (`::after`)**: `width: 54px; height: 54px; top: 0; left: 50%; transform: translate(-50%, -56%);`, đi kèm `margin-top: 24px` + `padding: 23px 22px 12px 22px` + `min-width: 148px` để không bao giờ che tên người gửi hay đè lên tin nhắn phía trên (kể cả khi nhắn 1 từ ngắn).
 - **Góc phụ (`::before`)**: Không gắn gì để huy hiệu ở giữa viền trên đối xứng tuyệt đối.
@@ -43,7 +44,8 @@ Dán nội dung file `minigame-champions-floo.css` (hoặc `@import`) vào file 
 
 ### Bước 3 — Whitelist 6 mã khung & trao thưởng cho Người Giữ Hạng 1 Cuối Tuần (`7 ngày` tính từ `17:00 Thứ Sáu`)
 
-- **Đối tượng nhận (CHỐT)**: **Người giữ Hạng 1 cuối tuần** của từng bộ môn trong 6 mini-game (`match3`, `caro`, `sudoku`, `chess`, `blocks`, `jigsaw`) tại thời điểm chốt sổ tuần **`17:00 Thứ Sáu` (UTC+7)**.
+- **Đối tượng nhận (CHỐT)**: **Người đạt Hạng 1 tuần của từng trò chơi tương ứng** (`match3`, `caro`, `sudoku`, `chess`, `blocks`, `jigsaw`, và **bộ 4 khung mới** `block_blast`, `pvz`, `bubble_shooter`, `farm`) tại thời điểm chốt sổ tuần **`17:00 Thứ Sáu` (UTC+7)**.
+- **Mốc bắt đầu cho bộ khung mini-game mới (CHỐT)**: **Bắt đầu trao từ người đạt Hạng 1 của TUẦN TRƯỚC** cho từng trò chơi tương ứng (`block_blast`, `pvz`, `bubble_shooter`, `farm`), sau đó tiếp tục tự động trao vào mỗi **`17:00 Thứ Sáu` (UTC+7)** hàng tuần.
 - **Thời hạn sử dụng (CHỐT)**: **Đúng 7 ngày (`168 giờ`) tính từ `17:00 Thứ Sáu` (UTC+7)** đến **`17:00 Thứ Sáu` tuần kế tiếp** (cùng mốc thời gian với khung Liên Minh `"alliance-cup"`).
 - **Trường hợp đoạt nhiều khung cùng tuần**: Nếu 1 học sinh giữ Hạng 1 ở nhiều bộ môn và/hoặc đồng thời nằm trong `qualifiedUids` Liên Minh thắng Cúp Tuần, cấp **đủ tất cả** các lease khung tương ứng để học sinh tự chọn đeo khung mình thích trong menu **Biến hình**.
 
@@ -58,6 +60,7 @@ Dán nội dung file `minigame-champions-floo.css` (hoặc `@import`) vào file 
      'champ-jigsaw',
      'champ-block-blast',
      'champ-pvz',
+     'champ-bubble-shooter',
      'champ-farm',
    ] as const;
    ```
