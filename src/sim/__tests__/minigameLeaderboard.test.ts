@@ -473,7 +473,7 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(sim.ensureNeighborSocial().neighbors.filter((n) => n.remoteUserId === 'hpvn_aries')).toHaveLength(1);
   });
 
-  it('implements progressive Pikachu Onet Connect (24 -> 160 tiles across 12 tiers, 36 unique sprites, 9 shift modes, and countdown timer)', () => {
+  it('implements progressive Pikachu Onet Connect (24 -> 160 tiles across stages 1..499 and mobile-optimized 8x14 / 28 rotating species from stage 500..7777)', () => {
     expect(CREATURE_ONET_SPECIES.length).toBe(36);
     const uniqueSprites = new Set(CREATURE_ONET_SPECIES.map((s) => s.spriteKey));
     expect(uniqueSprites.size).toBe(36);
@@ -483,9 +483,12 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     const lv35 = new CreatureOnetEngine(35);
     const lv100 = new CreatureOnetEngine(100);
     const lv250 = new CreatureOnetEngine(250);
+    const lv499 = new CreatureOnetEngine(499);
+    const lv500 = new CreatureOnetEngine(500);
     const lv777 = new CreatureOnetEngine(777);
+    const lv7777 = new CreatureOnetEngine(7777);
 
-    // Progressive board sizes: low levels have fewer tiles, higher levels have progressively more tiles
+    // Progressive board sizes across stages 1..499 remain intact
     expect(lv1.rows).toBe(4);
     expect(lv1.cols).toBe(6);
     expect(lv1.totalPairs).toBe(12); // 24 tiles
@@ -498,24 +501,69 @@ describe('Per-Mini-Game Leaderboards (All 6 Scored Games: Match-3, Minesweeper/C
     expect(lv250.rows).toBe(9);
     expect(lv250.cols).toBe(16);
     expect(lv250.totalPairs).toBe(72); // Classic 144 tiles
-    expect(lv777.rows).toBe(10);
-    expect(lv777.cols).toBe(16);
-    expect(lv777.totalPairs).toBe(80); // Grandmaster 160 tiles
+    expect(lv499.rows).toBe(10);
+    expect(lv499.cols).toBe(16);
+    expect(lv499.totalPairs).toBe(80); // Grandmaster 160 tiles (stages 400..499)
+    expect(lv499.speciesCount).toBe(36);
 
-    // Monotonic non-decreasing tile count, even cell count, fixed 20-minute timer & +20s match bonus across all 777 stages
+    // Mobile-optimized Master tier from Stage 500..7777: 8×14 = 112 tiles (56 pairs), 28 rotating species (exact 4 tiles = 2 pairs each)
+    for (const eng of [lv500, lv777, lv7777]) {
+      expect(eng.rows).toBe(8);
+      expect(eng.cols).toBe(14);
+      expect(eng.totalPairs).toBe(56);
+      expect(eng.speciesCount).toBe(28);
+      const counts = new Map<string, number>();
+      for (let r = 0; r < eng.rows; r++) {
+        for (let c = 0; c < eng.cols; c++) {
+          const sp = eng.grid[r][c];
+          expect(sp).toBeTruthy();
+          counts.set(sp!, (counts.get(sp!) ?? 0) + 1);
+        }
+      }
+      expect(counts.size).toBe(28);
+      for (const cnt of counts.values()) {
+        expect(cnt).toBe(4);
+      }
+    }
+
+    // Stages 500 and 501 rotate their 28-species window across the full 36-species catalog
+    const lv501 = new CreatureOnetEngine(501);
+    const sp500 = new Set(lv500.grid.flat().filter(Boolean));
+    const sp501 = new Set(lv501.grid.flat().filter(Boolean));
+    expect([...sp500].some((id) => !sp501.has(id))).toBe(true);
+
+    // Legacy 10×16 saved session at stage 777 is safely rejected (fresh 8×14 board loads cleanly)
+    const snap499 = lv499.exportSession();
+    expect(snap499).not.toBeNull();
+    const legacySnap = { ...snap499!, stage: 777 };
+    expect(lv777.restoreSession(legacySnap)).toBe(false);
+
+    // Monotonic non-decreasing tile count across 1..499, consistent 8×14 / 28 species across 500..777,
+    // even cell count, fixed 20-minute timer & +20s match bonus across all 777 stages
     let prevTiles = 0;
     for (let s = 1; s <= 777; s++) {
       const cfg = getOnetStageConfig(s);
       expect(cfg.totalTiles % 2).toBe(0);
-      expect(cfg.totalTiles).toBeGreaterThanOrEqual(prevTiles);
+      if (s <= 499) {
+        expect(cfg.totalTiles).toBeGreaterThanOrEqual(prevTiles);
+        prevTiles = cfg.totalTiles;
+      } else {
+        expect(cfg.rows).toBe(8);
+        expect(cfg.cols).toBe(14);
+        expect(cfg.totalTiles).toBe(112);
+        expect(cfg.totalPairs).toBe(56);
+        expect(cfg.speciesCount).toBe(28);
+      }
       expect(cfg.timeLimitSec).toBe(1200);
       expect(cfg.matchBonusSec).toBe(20);
-      prevTiles = cfg.totalTiles;
     }
 
     expect(lv1.findAnyValidPair()).not.toBeNull();
     expect(lv250.findAnyValidPair()).not.toBeNull();
+    expect(lv499.findAnyValidPair()).not.toBeNull();
+    expect(lv500.findAnyValidPair()).not.toBeNull();
     expect(lv777.findAnyValidPair()).not.toBeNull();
+    expect(lv7777.findAnyValidPair()).not.toBeNull();
 
     // Countdown timer mechanics: 20:00 at every level, tick, +20s match refill, timeout loss, and bonus-time revival
     expect(lv1.timeLimitSec).toBe(1200);

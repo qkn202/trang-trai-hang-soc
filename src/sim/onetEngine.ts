@@ -22,8 +22,9 @@ import {
 // ============================================================================
 // 5. CLASSIC PIKACHU 2003 ONET CONNECT ("PIKACHU CỔ ĐIỂN HANG SÓC" — 7777 STAGES)
 //    - Authentic Pikachu PC 2003 (Kawai) rules & progressive board scaling:
-//      * Progressive grid sizes across 12 tiers: from 4 × 6 = 24 tiles (Stage 1)
-//        up to Classic 9 × 16 = 144 tiles (Stage 200+) & Grandmaster 10 × 16 = 160 tiles (Stage 400+).
+//      * Progressive grid sizes across 13 tiers: from 4 × 6 = 24 tiles (Stage 1)
+//        up to Classic 9 × 16 = 144 tiles (Stage 200–399), Grandmaster 10 × 16 = 160 tiles (Stage 400–499),
+//        and Mobile-Optimized Master 8 × 14 = 112 tiles / 28 rotating species (Stage 500–7777).
 //      * Connect matching tiles with <= 3 straight orthogonal segments (<= 2 90° turns),
 //        including the 1-cell walkable outer border [-1..rows] × [-1..cols].
 //      * Classic 9 rotating shift/gravity modes across stages 1..7777:
@@ -393,13 +394,25 @@ const ONET_PROGRESSION_TIERS: readonly OnetTierSpec[] = [
     matchBonusSec: ONET_MATCH_BONUS_SEC,
     maxLives: 5,
   },
-  // Bậc 12 (Màn 400–7777): 10 × 16 = 160 ô (80 cặp, đại trận kiện tướng)
+  // Bậc 12 (Màn 400–499): 10 × 16 = 160 ô (80 cặp, 36 loài — đại trận kiện tướng)
   {
     minStage: 400,
-    maxStage: MAX_MINIGAME_STAGE,
+    maxStage: 499,
     rows: 10,
     cols: 16,
     speciesCount: 36,
+    timeStartSec: ONET_STAGE_TIME_LIMIT_SEC,
+    timeEndSec: ONET_STAGE_TIME_LIMIT_SEC,
+    matchBonusSec: ONET_MATCH_BONUS_SEC,
+    maxLives: 5,
+  },
+  // Bậc 13 (Màn 500–7777): 8 × 14 = 112 ô (56 cặp, 28 loài xoay vòng từ kho 36 — tối ưu mobile)
+  {
+    minStage: 500,
+    maxStage: MAX_MINIGAME_STAGE,
+    rows: 8,
+    cols: 14,
+    speciesCount: 28,
     timeStartSec: ONET_STAGE_TIME_LIMIT_SEC,
     timeEndSec: ONET_STAGE_TIME_LIMIT_SEC,
     matchBonusSec: ONET_MATCH_BONUS_SEC,
