@@ -610,7 +610,7 @@ function resolveAllianceFrameKey(houses) {
  * - winningHouses: [houseA, houseB] của Liên Minh đạt Hạng 1 (hoặc cả 4 Nhà nếu hòa tuyệt đối)
  * - alliances: danh sách 2 Liên Minh tuần đó (để tra đúng Cúp Liên Minh nếu hòa tuyệt đối)
  * - qualifiedMembers: [{ uid, house }] — đúng danh sách thành viên thuộc Liên Minh Hạng 1 đạt >= 5 ván (§7.3)
- * - top1ByDiscipline: { match3?: uid, caro?: uid, sudoku?: uid, chess?: uid, blocks?: uid, jigsaw?: uid }
+ * - top1ByDiscipline: { match3?: uid, caro?: uid, sudoku?: uid, chess?: uid, blocks?: uid, jigsaw?: uid, block_blast?: uid, pvz?: uid, bubble_shooter?: uid, farm?: uid }
  */
 async function grantWeeklyFlooFrames(db, { cycleKey, winningHouses, alliances, qualifiedMembers, top1ByDiscipline }) {
   const grantedAtMs = Date.parse(`${cycleKey}T16:00:00+07:00`) || Date.now();
@@ -636,14 +636,17 @@ async function grantWeeklyFlooFrames(db, { cycleKey, winningHouses, alliances, q
     });
   }
 
-  // 2. 7 Khung Top 1 cho người giữ Hạng 1 cuối tuần mỗi bộ môn (6 mini-game + Môn #7 Nông Trại 'farm')
-  const ALL_FRAME_DISCIPLINES = [...CUP_DISCIPLINES, 'farm'];
+  // 2. 10 Khung Top 1 cho người đạt Hạng 1 tuần từng bộ môn tương ứng (6 môn cốt lõi + 4 khung mới: block_blast, pvz, bubble_shooter, farm)
+  // LƯU Ý TRIỂN KHAI: 4 khung mới (champ-block-blast, champ-pvz, champ-bubble-shooter, champ-farm)
+  // bắt đầu trao từ người đạt Hạng 1 của TUẦN TRƯỚC (thời hạn mỗi đợt đúng 7 ngày = 168 giờ).
+  const ALL_FRAME_DISCIPLINES = [...new Set([...CUP_DISCIPLINES, 'block_blast', 'pvz', 'bubble_shooter', 'farm'])];
   for (const disc of ALL_FRAME_DISCIPLINES) {
     const champUid = top1ByDiscipline?.[disc];
     if (!champUid) continue;
+    const frameKey = `champ-${disc.replace(/_/g, '-')}`;
     grants.push({
       uid: champUid,
-      frameKey: `champ-${disc}`,
+      frameKey,
       leaseId: `house_cup_top1_${disc}_${cycleKey}_${champUid}`,
       reason: `house_cup_top1_${disc}_weekly_frame`,
     });

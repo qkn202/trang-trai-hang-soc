@@ -1,19 +1,22 @@
 /* ============================================================================
-   MẠNG FLOO (HPVNN) — BỘ 3 KHUNG HUYỀN THOẠI ĐỘNG HẠNG 1 MINI-GAME & NÔNG TRẠI
-     1. "champ-block-blast" (A1) : Khảm Ngọc — Nhung Hồng Ngọc & Khối Ngọc Gốc
-     2. "champ-pvz"         (B2) : Vườn Thủ  — Nhà Kính Ánh Trăng & Hướng Dương Hiệp Sĩ
-     3. "champ-farm"        (C3) : Nông Trại — Đêm Trăng Đồng Lúa & Cối Xay Gió
+   MẠNG FLOO (HPVNN) — BỘ 4 KHUNG HUYỀN THOẠI ĐỘNG HẠNG 1 MINI-GAME & NÔNG TRẠI
+     1. "champ-block-blast"    (A1) : Khảm Ngọc — Nhung Hồng Ngọc & Khối Ngọc Gốc
+     2. "champ-pvz"            (B2) : Vườn Thủ  — Nhà Kính Ánh Trăng & Hướng Dương Hiệp Sĩ
+     3. "champ-farm"           (C3) : Nông Trại — Đêm Trăng Đồng Lúa & Cối Xay Gió
+     4. "champ-bubble-shooter" (C3) : Bắn Bóng  — Ngọc Lam Bong Bóng & Bình Phép Có Cánh
 
    Tối ưu 100% chuẩn rule hiệu năng iOS Safari 16+ & kiến trúc 05-floo:
    - Cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
    - Đăng ký key vào:
        * LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
        * client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
-       * Job chốt sổ 17:00 Thứ Sáu (thời hạn 7 ngày = 168 giờ)
-   - 3 ảnh WebP phẳng duy nhất (< 12 KB mỗi tệp):
+       * Job chốt sổ 17:00 Thứ Sáu (trao cho Hạng 1 tuần từng trò chơi tương ứng,
+         bắt đầu từ Hạng 1 của tuần trước — thời hạn sử dụng 7 ngày = 168 giờ)
+   - 4 ảnh WebP phẳng duy nhất (< 12 KB mỗi tệp):
        * /images/floo-items/minigame-champions/champ-block-blast.webp (7.60 KB)
        * /images/floo-items/minigame-champions/champ-pvz.webp (8.63 KB)
        * /images/floo-items/minigame-champions/champ-farm.webp (8.09 KB)
+       * /images/floo-items/minigame-champions/champ-bubble-shooter.webp (8.64 KB)
    - Mọi keyframe mang tiền tố hpvn-lg-*, chỉ đổi opacity & transform
    - Chạy đúng 2 lượt rồi dừng đẹp ở khung tĩnh (2 forwards) trong prefers-reduced-motion: no-preference
    - Một khung, một viền mảnh 2.5px (-webkit-mask + mask chuẩn iOS Safari 16+)
@@ -174,14 +177,65 @@
   --lg-badge: url("/images/floo-items/minigame-champions/champ-farm.webp");
 }
 
+/* 1d. Bắn Bóng Độc Dược ("champ-bubble-shooter" — C3) — Ngọc Lam Bong Bóng & Bình Phép Có Cánh */
+.shout-message-row[data-store-frame="champ-bubble-shooter"] {
+  --sf-edge-width: 2.5px;
+  --sf-edge: linear-gradient(
+    125deg,
+    #e0f2fe 0%,
+    #22d3ee 34%,
+    #f472b6 70%,
+    #a5f3fc 100%
+  );
+  --sf-paper:
+    radial-gradient(ellipse 80% 70% at 80% 10%, rgba(34, 211, 238, 0.32), transparent 60%),
+    radial-gradient(circle at 16% 88%, rgba(244, 114, 182, 0.2), transparent 50%),
+    linear-gradient(155deg, #051829 0%, #0c3d5e 54%, #062136 100%);
+  --sf-shadow:
+    0 0 0 1px rgba(4, 18, 32, 0.86),
+    0 10px 24px rgba(4, 16, 30, 0.52),
+    0 2px 7px rgba(6, 28, 48, 0.36);
+  --lg-ink: #f0f9ff;
+  --lg-time: #a5f3fc;
+  --sf-text: var(--lg-ink);
+  --sf-author: #fef08a;
+  --sf-meta: var(--lg-time);
+  --sf-link: #67e8f9;
+  --sf-quote-bg: rgba(5, 24, 41, 0.64);
+  --sf-quote-border: #22d3ee;
+  --sf-quote-ink: #e0f2fe;
+  --lg-aura: radial-gradient(
+    ellipse 86% 90% at 50% 50%,
+    rgba(34, 211, 238, 0.26) 0%,
+    rgba(244, 114, 182, 0.12) 56%,
+    transparent 78%
+  );
+  --lg-beam: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(207, 250, 254, 0.28) 49%,
+    rgba(34, 211, 238, 0.18) 55%,
+    transparent 68%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 24%,
+    #ffffff 48%,
+    #67e8f9 56%,
+    transparent 76%
+  );
+  --lg-badge: url("/images/floo-items/minigame-champions/champ-bubble-shooter.webp");
+}
+
 /* ----------------------------------------------------------------------------
    2. KHỐI BONG BÓNG, PADDING CỐ ĐỊNH & TƯƠNG PHẢN VĂN BẢN
-   (Dùng selector chung cho cả 3 key)
+   (Dùng selector chung cho cả 4 key)
    ---------------------------------------------------------------------------- */
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
   position: relative;
@@ -197,7 +251,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) > :not(.shout-lg-fx) {
   position: relative;
@@ -208,7 +263,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ).is-self:not(.is-self-shared-direction):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
   padding: 13px 20px 14px 68px;
@@ -218,7 +274,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ):not(.is-sonorus):not(.is-prisoner-censored)
     .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
     min-width: 158px;
@@ -229,7 +286,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ).is-self:not(.is-self-shared-direction):not(.is-sonorus):not(.is-prisoner-censored)
     .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
     padding: 12px 16px 13px 58px;
@@ -239,7 +297,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
   .shout-message-author {
@@ -253,7 +312,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-shine {
   position: absolute;
   inset: 0;
@@ -268,7 +328,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
   .shout-message-meta-time {
@@ -279,7 +340,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
   .shout-rich-text {
@@ -289,7 +351,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
   .shout-rich-text
@@ -302,7 +365,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ):not(.is-sonorus):not(.is-prisoner-censored)
   .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack))
   .shout-quote-preview {
@@ -319,7 +383,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-fx {
   position: absolute;
   inset: 0;
@@ -331,7 +396,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-aura {
   position: absolute;
   inset: 0;
@@ -345,7 +411,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-rim {
   position: absolute;
   inset: 0;
@@ -367,7 +434,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-clip {
   position: absolute;
   inset: 2px;
@@ -381,7 +449,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-b {
   position: absolute;
   inset: -12% -16%;
@@ -399,7 +468,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-b::after {
   content: "";
   position: absolute;
@@ -414,7 +484,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-a {
   position: absolute;
   right: 7px;
@@ -436,7 +507,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ).is-self:not(.is-self-shared-direction) .shout-lg-a {
   right: auto;
   left: 7px;
@@ -447,7 +519,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-a {
     width: 46px;
     height: 46px;
@@ -458,7 +531,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ).is-self:not(.is-self-shared-direction) .shout-lg-a {
     right: auto;
     left: 6px;
@@ -469,7 +543,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-top {
   position: absolute;
   top: 0;
@@ -483,7 +558,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ).is-self:not(.is-self-shared-direction) .shout-lg-top {
   right: auto;
   left: 0;
@@ -493,12 +569,14 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-top::before,
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-top::after {
   content: "";
   position: absolute;
@@ -568,6 +646,24 @@
     radial-gradient(circle 3.4px at 36px 42px, #fffbeb 0 42%, #fbbf24 72%, transparent 100%),
     radial-gradient(circle 3.6px at 64px 16px, #fefce8 0 42%, #fef08a 72%, transparent 100%);
   opacity: 0.66;
+}
+
+/* Hạt Bắn Bóng Độc Dược (C3 — Ngọc Lam Bong Bóng): bong bóng xà cừ rỗng óng ánh bay lên */
+.shout-message-row[data-store-frame="champ-bubble-shooter"] .shout-lg-top::before {
+  background-image:
+    radial-gradient(circle 6.5px at 64px 72px, rgba(255, 255, 255, 0.96) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(103, 232, 249, 0.94) 84%, transparent 100%),
+    radial-gradient(circle 5.2px at 42px 52px, rgba(255, 255, 255, 0.96) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(244, 114, 182, 0.9) 84%, transparent 100%),
+    radial-gradient(circle 4.8px at 74px 34px, rgba(255, 255, 255, 0.96) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(167, 139, 250, 0.92) 84%, transparent 100%),
+    radial-gradient(circle 5.6px at 54px 18px, rgba(255, 255, 255, 0.96) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(254, 240, 138, 0.88) 84%, transparent 100%);
+  opacity: 0.9;
+}
+
+.shout-message-row[data-store-frame="champ-bubble-shooter"] .shout-lg-top::after {
+  background-image:
+    radial-gradient(circle 5.0px at 48px 78px, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(167, 139, 250, 0.92) 84%, transparent 100%),
+    radial-gradient(circle 6.2px at 70px 54px, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(244, 114, 182, 0.9) 84%, transparent 100%),
+    radial-gradient(circle 4.4px at 34px 36px, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0.08) 30% 62%, rgba(103, 232, 249, 0.94) 84%, transparent 100%);
+  opacity: 0.72;
 }
 
 /* ----------------------------------------------------------------------------
@@ -700,6 +796,37 @@
   }
 }
 
+/* Bắn Bóng Độc Dược: bình phép có cánh nhún bay nhẹ phun bóng xà cừ */
+@keyframes hpvn-lg-bs-badge {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(2deg) scale(1, 1);
+  }
+  32% {
+    transform: translate3d(0, -4px, 0) rotate(-3deg) scale(1.06, 0.96);
+  }
+  66% {
+    transform: translate3d(0, 1px, 0) rotate(4deg) scale(0.96, 1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(2deg) scale(1, 1);
+  }
+}
+
+@keyframes hpvn-lg-bs-badge-self {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1, 1);
+  }
+  32% {
+    transform: translate3d(0, -4px, 0) rotate(3deg) scale(1.06, 0.96);
+  }
+  66% {
+    transform: translate3d(0, 1px, 0) rotate(-4deg) scale(0.96, 1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1, 1);
+  }
+}
+
 @keyframes hpvn-lg-mc-sparks-a {
   0% {
     opacity: 0;
@@ -768,7 +895,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-b {
     animation: hpvn-lg-mc-drift 4.8s ease-in-out 2 forwards;
   }
@@ -776,7 +904,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-b::after {
     animation: hpvn-lg-mc-glint 4.2s ease-in-out 0.3s 2 forwards;
   }
@@ -805,10 +934,19 @@
     animation: hpvn-lg-fm-badge-self 4.0s ease-in-out 2 forwards;
   }
 
+  .shout-message-row[data-store-frame="champ-bubble-shooter"] .shout-lg-a {
+    animation: hpvn-lg-bs-badge 3.4s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row.is-self:not(.is-self-shared-direction)[data-store-frame="champ-bubble-shooter"] .shout-lg-a {
+    animation: hpvn-lg-bs-badge-self 3.4s ease-in-out 2 forwards;
+  }
+
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-top::before {
     animation: hpvn-lg-mc-sparks-a 3.8s cubic-bezier(0.22, 0.61, 0.36, 1) 2 forwards;
   }
@@ -816,7 +954,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-top::after {
     animation: hpvn-lg-mc-sparks-b 4.1s cubic-bezier(0.22, 0.61, 0.36, 1) 1.05s 2 forwards;
   }
@@ -824,7 +963,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-shine {
     animation: hpvn-lg-mc-shine 3.6s ease-in-out 0.35s 2 forwards;
   }
@@ -836,7 +976,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 )[data-offscreen] .shout-lg-fx {
   display: none;
 }
@@ -844,7 +985,8 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 )[data-offscreen] .shout-lg-shine {
   animation-play-state: paused;
 }
@@ -852,27 +994,32 @@
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ).is-sonorus .shout-lg-fx,
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ).is-prisoner-censored .shout-lg-fx,
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-message-bubble.is-prisoner-censored .shout-lg-fx,
 :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-message-bubble:has(.shout-image-album.is-stack) .shout-lg-fx,
 [data-hide-frames="true"] :is(
   .shout-message-row[data-store-frame="champ-block-blast"],
   .shout-message-row[data-store-frame="champ-pvz"],
-  .shout-message-row[data-store-frame="champ-farm"]
+  .shout-message-row[data-store-frame="champ-farm"],
+  .shout-message-row[data-store-frame="champ-bubble-shooter"]
 ) .shout-lg-fx {
   display: none;
 }
@@ -881,7 +1028,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ):not(.is-sonorus):not(.is-prisoner-censored)
     .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
     border: 2px solid Highlight;
@@ -893,7 +1041,8 @@
   :is(
     .shout-message-row[data-store-frame="champ-block-blast"],
     .shout-message-row[data-store-frame="champ-pvz"],
-    .shout-message-row[data-store-frame="champ-farm"]
+    .shout-message-row[data-store-frame="champ-farm"],
+    .shout-message-row[data-store-frame="champ-bubble-shooter"]
   ) .shout-lg-fx {
     display: none;
   }
