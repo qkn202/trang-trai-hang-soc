@@ -9,6 +9,7 @@ import type { BonusArcadeGameId } from '../types/game';
 import { submitBonusArcadeOverallRecord } from '../hpvn/bridge';
 import { compactSickle } from '../hpvn/toolIcons';
 import { levelBarHtml } from '../hpvn/levelBar';
+import { getMaxStageForDiscipline } from '../data/match3Levels';
 import {
   getMinigameToolSickleCost,
   MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE,
@@ -154,7 +155,8 @@ export function buildBonusArcadeTabsHtml(
     const bMeta = BONUS_ARCADE_META[gid];
     const bRec = sim.getBonusArcadeRecord(gid);
     const isSelected = activeBonus === gid;
-    const lvBadge = `Màn ${bRec.unlockedStage}`;
+    const clampedStage = Math.max(1, Math.min(getMaxStageForDiscipline(gid), bRec.unlockedStage));
+    const lvBadge = `Màn ${clampedStage}`;
     return `
               <button type="button" role="tab" aria-selected="${isSelected}" data-pa-bonus="${gid}" class="pa-mode-tab is-bonus-tab pa-mode-tab-bonus ${isSelected ? 'active' : ''}" title="${escapeHtml(bMeta.titleVi)} • ${escapeHtml(bMeta.specialtyTagVi)}">
                 <span class="pa-tab-name"><span class="pa-tab-name-full">${bMeta.icon} ${escapeHtml(bMeta.shortTabVi)}</span><span class="pa-tab-name-short"><span class="pa-tab-ico">${bMeta.icon}</span> ${escapeHtml(bMeta.shortTabVi)}</span></span> <span class="pa-tab-badges"><span class="pa-tab-lv" data-pa-bonus-lv="${gid}">${escapeHtml(lvBadge)}</span></span>
@@ -173,7 +175,8 @@ export function buildBonusArcadeViewMarkup(
   const rec = sim.getBonusArcadeRecord(gameId);
   const supply = sim.getBonusArcadeMollySupply(gameId);
   const baseUrl = getBonusBaseUrl();
-  const stageHeading = `${meta.titleVi} · Màn ${rec.unlockedStage}`;
+  const clampedStage = Math.max(1, Math.min(getMaxStageForDiscipline(gameId), rec.unlockedStage));
+  const stageHeading = `${meta.titleVi} · Màn ${clampedStage}`;
   const iframeSrc = `${baseUrl}minigames/${encodeURIComponent(meta.embedFile)}?embed=1&token=${encodeURIComponent(bridgeToken)}`;
   const pieSpriteSrc = `${baseUrl}sprites/ui_icon_pie_ready.webp`;
 
@@ -467,9 +470,10 @@ export class BonusArcadeBridgeController {
       }
     }
 
+    const clampedStage = Math.max(1, Math.min(getMaxStageForDiscipline(gameId), rec.unlockedStage));
     const stageEl = box.querySelector('#paBonusStageText');
     if (stageEl) {
-      stageEl.textContent = `${meta.titleVi} · Màn ${rec.unlockedStage}`;
+      stageEl.textContent = `${meta.titleVi} · Màn ${clampedStage}`;
     }
     const statsEl = box.querySelector('#paBonusStatsText');
     if (statsEl) {
@@ -477,7 +481,7 @@ export class BonusArcadeBridgeController {
     }
     const tabLvEl = box.querySelector(`[data-pa-bonus-lv="${gameId}"]`);
     if (tabLvEl) {
-      tabLvEl.textContent = `Màn ${rec.unlockedStage}`;
+      tabLvEl.textContent = `Màn ${clampedStage}`;
     }
 
     const supplyBtn = box.querySelector('#btnPaBonusMollySupply') as HTMLButtonElement | null;
@@ -569,9 +573,10 @@ export class BonusArcadeBridgeController {
       });
       if (outcome.ok) {
         // Clear per-stage tool purchase counters once that stage is legitimately cleared
+        const maxStageForGame = getMaxStageForDiscipline(gameId);
         const clearedStageNum =
           typeof outcome.stage === 'number' && Number.isFinite(outcome.stage)
-            ? Math.max(1, Math.min(777, Math.floor(outcome.stage)))
+            ? Math.max(1, Math.min(maxStageForGame, Math.floor(outcome.stage)))
             : null;
         if (clearedStageNum !== null) {
           const stagePrefix = `${gameId}:stage:${clearedStageNum}:`;
@@ -686,11 +691,12 @@ export class BonusArcadeBridgeController {
       }
 
       const parsedStageFromRun = rawRunId.match(/^bs_stage_(\d+)_/i);
+      const maxStageForGame = getMaxStageForDiscipline(gameId);
       const stageScopeNum =
         typeof data.stage === 'number' && Number.isFinite(data.stage)
-          ? Math.max(1, Math.min(777, Math.floor(data.stage)))
+          ? Math.max(1, Math.min(maxStageForGame, Math.floor(data.stage)))
           : parsedStageFromRun
-            ? Math.max(1, Math.min(777, Math.floor(Number(parsedStageFromRun[1]))))
+            ? Math.max(1, Math.min(maxStageForGame, Math.floor(Number(parsedStageFromRun[1]))))
             : null;
       // Key by stage (not ephemeral runId) so clicking Restart cannot reset the ×1.25 geometric price ramp
       const key =

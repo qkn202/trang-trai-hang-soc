@@ -10,13 +10,17 @@ export const MATCH3_BOARD_SIZE = 8;
 export const MAX_MINIGAME_STAGE = 7777;
 export const MAX_MATCH3_STAGE = 7777;
 export const MAX_BONUS_ARCADE_STAGE = 777;
+export const MAX_BUBBLE_SHOOTER_STAGE = 7777;
 export const TOTAL_MINIGAME_STAGES = MAX_MATCH3_STAGE + MAX_MINIGAME_STAGE * 5; // 6 × 7,777 = 46,662 stages
 export const MAX_MATCH3_HEARTS = 5;
 
 const LEGACY_STAGE_STAR_CURVE_CAP = 777;
 
 export function getMaxStageForDiscipline(kind: string): number {
-  if (kind === 'block_blast' || kind === 'pvz' || kind === 'bubble_shooter') {
+  if (kind === 'bubble_shooter') {
+    return MAX_BUBBLE_SHOOTER_STAGE;
+  }
+  if (kind === 'block_blast' || kind === 'pvz') {
     return MAX_BONUS_ARCADE_STAGE;
   }
   return kind === 'match3' ? MAX_MATCH3_STAGE : MAX_MINIGAME_STAGE;

@@ -11,7 +11,13 @@ import {
 } from '../types/game';
 import { isNpcNeighborProfile } from './neighborSocial';
 import { CURRENT_ARCADE_DISCIPLINE_REV } from './puzzleShared';
-import { MAX_BONUS_ARCADE_STAGE, MAX_MATCH3_STAGE, MAX_MINIGAME_STAGE } from '../data/match3Levels';
+import {
+  getMaxStageForDiscipline,
+  MAX_BONUS_ARCADE_STAGE,
+  MAX_BUBBLE_SHOOTER_STAGE,
+  MAX_MATCH3_STAGE,
+  MAX_MINIGAME_STAGE,
+} from '../data/match3Levels';
 import { flushFarmSave, identity, request } from '../hpvn/bridge';
 import {
   computeHousePointsForLeaderboardRank,
@@ -605,18 +611,19 @@ function deriveBaseRecordFromState(
 
   if (gameId === 'block_blast' || gameId === 'pvz' || gameId === 'bubble_shooter') {
     const br = state.bonusArcade?.[gameId];
+    const gameMaxStage = getMaxStageForDiscipline(gameId);
     const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
     const clearedRaw = Math.max(0, Math.floor(Number(br?.clearedStages) || 0));
     const winsRaw = Math.max(0, Math.floor(Number(br?.winsCount) || 0));
     const verifiedClears = Math.max(clearedRaw, winsRaw);
     const cleared =
       typeof br?.highestVerifiedStage === 'number' && Number.isFinite(br.highestVerifiedStage)
-        ? Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(br.highestVerifiedStage)))
+        ? Math.max(0, Math.min(gameMaxStage, Math.floor(br.highestVerifiedStage)))
         : Math.min(
-            MAX_BONUS_ARCADE_STAGE,
+            gameMaxStage,
             verifiedClears,
-            unlocked >= MAX_BONUS_ARCADE_STAGE && clearedRaw >= MAX_BONUS_ARCADE_STAGE
-              ? MAX_BONUS_ARCADE_STAGE
+            unlocked >= gameMaxStage && clearedRaw >= gameMaxStage
+              ? gameMaxStage
               : Math.max(0, unlocked - 1)
           );
     const wins = Math.max(cleared, winsRaw);
@@ -840,7 +847,8 @@ export function rollSortingHatHouse(state: GameState, randomFn = Math.random): H
 
 function getMaxLeaderboardStageForGame(gameId: LeaderboardGameId): number {
   if (gameId === 'match3') return MAX_MATCH3_STAGE;
-  if (gameId === 'block_blast' || gameId === 'pvz' || gameId === 'bubble_shooter') {
+  if (gameId === 'bubble_shooter') return MAX_BUBBLE_SHOOTER_STAGE;
+  if (gameId === 'block_blast' || gameId === 'pvz') {
     return MAX_BONUS_ARCADE_STAGE;
   }
   return MAX_PUZZLE_TOWER_STAGE;

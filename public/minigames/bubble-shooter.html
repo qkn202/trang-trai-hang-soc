@@ -646,10 +646,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
       color: var(--farm-ink-title);
       border-bottom: 1.5px solid rgba(176, 125, 67, 0.45);
       padding-bottom: 3px;
@@ -1461,8 +1462,16 @@
         order: 1;
         flex: 1 0 100%;
         justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 4px;
+        flex-wrap: nowrap;
+        gap: 2px;
+        min-width: 0;
+      }
+      .hs-bs-hud-center .hs-bs-rib-grp {
+        gap: 2px;
+        min-width: 0;
+      }
+      .bs-goal-lbl {
+        display: none;
       }
       .hs-bs-actions {
         order: 2;
@@ -1474,7 +1483,7 @@
       body.is-embed .hs-bs-header .hs-bs-actions .hs-bs-btn {
         flex: 1 1 0;
         min-inline-size: 0;
-        min-block-size: 30px;
+        min-block-size: 28px;
         padding: 0 5px;
         font-size: 11px;
         gap: 3px;
@@ -1482,39 +1491,49 @@
       .hs-bs-btn span { display: inline; }
       .hs-bs-pill,
       body.is-embed .hs-bs-pill {
-        height: 25px;
-        padding: 0 6px;
-        font-size: 10.5px;
-        gap: 3px;
+        height: 24px;
+        padding: 0 5px;
+        font-size: 10px;
+        gap: 2px;
+      }
+      .hs-bs-pill .g-coin {
+        width: 14px;
+        height: 14px;
+        font-size: 9px;
+      }
+      #uiShotsPill {
+        flex-shrink: 0;
       }
       .hs-bs-stage-nav,
       body.is-embed .hs-bs-stage-nav {
-        height: 25px;
+        height: 24px;
         padding: 1px 2px;
+        gap: 1px;
       }
       .hs-bs-mini-step {
-        width: 20px;
-        height: 20px;
-        font-size: 12px;
+        width: 18px;
+        height: 18px;
+        font-size: 11px;
       }
       .hs-bs-stage-badge {
-        padding: 0 4px;
-        font-size: 10.5px;
+        padding: 0 3px;
+        font-size: 10px;
       }
       .bs-score-box,
       body.is-embed .bs-score-box {
-        height: 25px;
+        height: 24px;
         justify-content: center;
-        padding: 1px 6px;
-        gap: 4px;
+        padding: 1px 5px;
+        gap: 3px;
+        min-width: 0;
       }
       .bs-score-num {
-        min-width: 22px;
-        font-size: 12px;
+        min-width: 0;
+        font-size: 11px;
       }
       .bs-stars-row {
-        font-size: 11px;
-        gap: 1px;
+        font-size: 10px;
+        gap: 0;
       }
       .hs-bs-stage,
       body.is-embed .hs-bs-stage {
@@ -1668,7 +1687,7 @@
         <img src="../paintings/bubble-shooter/orb_rainbow.webp" data-fallback="../paintings/candy-hogwarts/candy-cauldron.webp" alt="" width="26" height="26" />
         <div class="hs-bs-title-wrap">
           <h1 class="hs-bs-title">Bắn Bóng</h1>
-          <span class="hs-bs-sub">777 Màn Bắn Lục Giác · Cứu Cú Con · Đổ Thác Vạc Nhân Điểm ×5</span>
+          <span class="hs-bs-sub">7.777 Màn Bắn Lục Giác · Cứu Cú Con · Đổ Thác Vạc Nhân Điểm ×5</span>
         </div>
       </div>
 
@@ -1701,8 +1720,8 @@
         </div>
 
         <div class="hs-bs-rib-grp">
-          <span id="uiGoalPill" class="hs-bs-pill">🦉 Cứu Cú Con: 0/4</span>
-          <span id="uiShotsPill" class="hs-bs-pill is-shots">🫧 32 viên</span>
+          <span id="uiGoalPill" class="hs-bs-pill"><span id="uiGoalEmoji" aria-hidden="true">🦉</span> <span id="uiGoalLbl" class="bs-goal-lbl">Cứu Cú Con:</span> <span id="uiGoalVal">0/4</span></span>
+          <span id="uiShotsPill" class="hs-bs-pill is-shots">🫧 32</span>
         </div>
       </div>
 
@@ -2096,8 +2115,13 @@
     // Per-stage purchase tracking persisted across Restarts until the stage is won (prevents Restart price reset)
     const stagePurchasesByStage = Object.create(null);
 
+    const MAX_STAGE = 7777;
+    const ASCENSION_MILESTONE_BOSSES = new Set([
+      777, 1000, 1111, 1500, 2000, 2222, 2500, 3000, 3333, 4000, 4444, 5000, 5555, 6000, 6666, 7000, 7500, 7777,
+    ]);
+
     function getStagePurchaseMap(stageNum) {
-      const key = String(Math.max(1, Math.min(777, Math.floor(Number(stageNum) || 1))));
+      const key = String(Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1))));
       if (!stagePurchasesByStage[key]) {
         stagePurchasesByStage[key] = { rainbow: 0, fire: 0, bolt: 0, shots5: 0 };
       }
@@ -2105,21 +2129,22 @@
     }
 
     function clearStagePurchaseMap(stageNum) {
-      const key = String(Math.max(1, Math.min(777, Math.floor(Number(stageNum) || 1))));
+      const key = String(Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1))));
       stagePurchasesByStage[key] = { rainbow: 0, fire: 0, bolt: 0, shots5: 0 };
     }
 
-    // Mirrors src/data/minigameRewardPricing.ts (100 S at Stage 1 -> 1,100 S at Stage 777)
+    // Mirrors src/data/minigameRewardPricing.ts (100 S at St 1 -> 1,100 S at St 777 -> 1,500 S at St 7,777)
     function getUnifiedStageSicklePreview(stageNum, isBoss, isFirstClear) {
-      const s = Math.max(1, Math.min(777, Math.floor(Number(stageNum) || 1)));
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1)));
       const band1 = Math.min(s - 1, 50) * 4;
       const band2 = Math.min(Math.max(0, s - 51), 200) * 2;
       const band3 = Math.min(Math.max(0, s - 251), 526) * (400 / 526);
-      const stageBase = Math.max(5, Math.round((100 + band1 + band2 + band3) / 5) * 5);
+      const band4 = Math.min(Math.max(0, s - 777), 7000) * (400 / 7000);
+      const stageBase = Math.max(5, Math.round((100 + band1 + band2 + band3 + band4) / 5) * 5);
       if (!isFirstClear) {
         return Math.max(35, Math.min(350, Math.round((stageBase * 0.35) / 5) * 5));
       }
-      const tierMult = s === 777 ? 1.6 : isBoss || s % 5 === 0 ? 1.35 : 1.0;
+      const tierMult = s === MAX_STAGE ? 1.6 : isBoss || s % 5 === 0 ? 1.35 : 1.0;
       return Math.max(5, Math.round((stageBase * tierMult) / 5) * 5);
     }
 
@@ -2135,6 +2160,7 @@
       const defaults = {
         sickles: 120,
         unlockedStage: 1,
+        clearedMaxStage: false,
         bestScore: 0,
         rainbow: 2,
         fire: 2,
@@ -2149,7 +2175,8 @@
           const p = JSON.parse(raw);
           return {
             sickles: Math.max(0, Math.floor(Number(p.sickles ?? 120) || 0)),
-            unlockedStage: Math.max(1, Math.min(777, Math.floor(Number(p.unlockedStage) || 1))),
+            unlockedStage: Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(p.unlockedStage) || 1))),
+            clearedMaxStage: Boolean(p.clearedMaxStage),
             bestScore: Math.max(0, Math.floor(Number(p.bestScore) || 0)),
             rainbow: Math.max(0, Math.floor(Number(p.rainbow ?? 2))),
             fire: Math.max(0, Math.floor(Number(p.fire ?? 2))),
@@ -2412,6 +2439,9 @@
       uiStar2: document.getElementById('uiStar2'),
       uiStar3: document.getElementById('uiStar3'),
       uiGoalPill: document.getElementById('uiGoalPill'),
+      uiGoalEmoji: document.getElementById('uiGoalEmoji'),
+      uiGoalLbl: document.getElementById('uiGoalLbl'),
+      uiGoalVal: document.getElementById('uiGoalVal'),
       uiShotsPill: document.getElementById('uiShotsPill'),
       uiStageGoalType: document.getElementById('uiStageGoalType'),
       uiMissionImg: document.getElementById('uiMissionImg'),
@@ -2510,7 +2540,9 @@
     const WALL_L = 18;
     const ROW_H = R * Math.sqrt(3); // ~45.033px
     const CEIL_BASE_Y = 18;
-    const SHOT_SPEED = 1320;
+    const SHOT_SPEED = 1380;
+    const SUBSTEP_PX = 6;
+    const COLLISION_DIST_SQ = (R * 1.78) * (R * 1.78);
     const CAULDRON_PTS = [50, 100, 250, 100, 50];
 
     let isPortraitArena = false;
@@ -2542,18 +2574,18 @@
         COLS_ODD = 10;
         WALL_R = WALL_L + COLS_EVEN * DIAM; // 590
         VW = WALL_R + WALL_L; // 608
-        VH = 790; // ~0.77 portrait ratio fills iPhone/Android screens edge-to-edge with +44% bigger bubbles!
-        MAX_ROWS = 15;
-        DANGER_Y = 562;
+        VH = 960; // ~0.633 tall portrait ratio fills modern 19.5:9 phones edge-to-edge cleanly!
+        MAX_ROWS = 18;
+        DANGER_Y = 716;
         SHOOTER_X = VW / 2; // 304
-        SHOOTER_Y = 646;
-        NEXT_X = SHOOTER_X - 140; // 164 (ĐỔI pill sits safely at x=80..132)
-        NEXT_Y = 668;
-        CAULDRON_Y = 758;
-        CAULDRON_HIT_Y = 738;
-        CAULDRON_BUBBLE_Y = 733;
+        SHOOTER_Y = 804;
+        NEXT_X = SHOOTER_X - 140; // 164 (ĐỔI pill sits safely at x=90..132)
+        NEXT_Y = 826;
+        CAULDRON_Y = 924;
+        CAULDRON_HIT_Y = 904;
+        CAULDRON_BUBBLE_Y = 899;
         MOLLY_X = WALL_R - 72; // 518
-        MOLLY_Y = 654;
+        MOLLY_Y = 812;
       } else {
         COLS_EVEN = 17;
         COLS_ODD = 16;
@@ -2577,13 +2609,16 @@
 
     const ctx = ui.canvas.getContext('2d');
     let dpr = 1;
+    let isGameInitialized = false;
     function resizeCanvas() {
       const wantPortrait = wantsPortraitArena();
-      if (wantPortrait !== isPortraitArena && typeof game !== 'undefined' && game.status === 'ready') {
+      if (isGameInitialized && wantPortrait !== isPortraitArena && game.status === 'ready') {
         applyViewportBoardMetrics(wantPortrait);
-        if (typeof loadStage === 'function') {
-          loadStage(game.stage, true);
+        if (typeof resetStage === 'function') {
+          resetStage('ready');
         }
+      } else if (isGameInitialized && typeof syncHud === 'function') {
+        syncHud();
       }
       const wrapRect = ui.boardWrap.getBoundingClientRect();
       if (wrapRect.width <= 0) return;
@@ -2629,7 +2664,7 @@
     }
 
     const game = {
-      stage: Math.min(progress.unlockedStage, 777),
+      stage: Math.min(progress.unlockedStage, MAX_STAGE),
       status: 'ready', // 'ready' | 'playing' | 'paused' | 'bonus' | 'ended'
       pausedBeforeDialog: false,
       runId: '',
@@ -2650,6 +2685,13 @@
       totalDrops: 0,
       gridRowParity: 0,
       ceilingOffsetPx: 0,
+      ceilingDropEvery: 0,
+      missesUntilDrop: 0,
+      ceilingDropFlash: 0,
+      aimPreviewBounces: 2,
+      exposedColorBias: 0.78,
+      ascensionTier: 0,
+      ascensionMeta: null,
       grid: [], // MAX_ROWS × 11 (or null)
       currentOrb: { kind: 'color', color: 0 },
       nextOrb: { kind: 'color', color: 1 },
@@ -2659,12 +2701,16 @@
       muzzleFlash: 0, // brief nozzle flash on shot fire
       aimAngle: -Math.PI / 2,
       pointerAiming: false,
+      pointerCancelZone: false,
       pointerInside: false,
+      isBossStage: false,
+      bonusFastForward: false,
       activeShot: null, // { x, y, vx, vy, orb, trail[] }
       popping: [], // staggered pop animations
       falling: [], // avalanche bubbles bouncing into 5 cauldrons
       rescuedFlyers: [], // freed baby owls soaring joyfully
-      lightningFx: null, // { y, timer, maxTimer }
+      lightningFx: null, // { y, timer, maxTimer } (kept for primary bolt)
+      lightningFxList: [], // additional chain-reaction horizontal lightning bolts
       cauldronBounce: [0, 0, 0, 0, 0],
       cauldronBeams: [], // vertical magic light pillars on cauldron splash
       cauldronBubbles: [], // living rising potion bubbles from the 5 cauldrons
@@ -2689,6 +2735,7 @@
       bonusTimer: 0,
       pendingWin: false,
     };
+    isGameInitialized = true;
 
     for (let i = 0; i < 42; i++) {
       const depth = 0.45 + Math.random() * 0.9;
@@ -2760,34 +2807,191 @@
       return g;
     }
 
+    function getAscensionMeta(stageNum) {
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1)));
+      if (s <= 777) return null;
+      if (s <= 1500) {
+        return {
+          tier: 1,
+          tag: '⚔️ Thử Thách I',
+          shortTag: '⚔️ Bậc I',
+          color: '#fbbf24',
+          dropEvery: 7,
+          aimBounces: 2,
+          exposedBias: 0.70,
+          shotDelta: -2,
+          minShotsPortrait: 23,
+          stoneBonus: 1,
+          iceBonus: 2,
+          doubleFrostCount: 2,
+          rescueBonus: 0,
+          starMult: 1.2,
+        };
+      }
+      if (s <= 3000) {
+        return {
+          tier: 2,
+          tag: '🔥 Thử Thách II',
+          shortTag: '🔥 Bậc II',
+          color: '#fb923c',
+          dropEvery: 6,
+          aimBounces: 2,
+          exposedBias: 0.64,
+          shotDelta: -3,
+          minShotsPortrait: 22,
+          stoneBonus: 2,
+          iceBonus: 3,
+          doubleFrostCount: 3,
+          rescueBonus: 1,
+          starMult: 1.32,
+        };
+      }
+      if (s <= 5000) {
+        return {
+          tier: 3,
+          tag: '⚡ Đại Sư III',
+          shortTag: '⚡ Bậc III',
+          color: '#38bdf8',
+          dropEvery: 5,
+          aimBounces: 1,
+          exposedBias: 0.56,
+          shotDelta: -4,
+          minShotsPortrait: 21,
+          stoneBonus: 3,
+          iceBonus: 4,
+          doubleFrostCount: 4,
+          rescueBonus: 1,
+          starMult: 1.45,
+        };
+      }
+      if (s <= 7000) {
+        return {
+          tier: 4,
+          tag: '💀 Ác Mộng IV',
+          shortTag: '💀 Bậc IV',
+          color: '#f87171',
+          dropEvery: 4,
+          aimBounces: 1,
+          exposedBias: 0.50,
+          shotDelta: -5,
+          minShotsPortrait: 20,
+          stoneBonus: 3,
+          iceBonus: 5,
+          doubleFrostCount: 5,
+          rescueBonus: 2,
+          starMult: 1.6,
+        };
+      }
+      return {
+        tier: 5,
+        tag: '👑 Truyền Thuyết V',
+        shortTag: '👑 Bậc V',
+        color: '#e879f9',
+        dropEvery: 3,
+        aimBounces: 1,
+        exposedBias: 0.45,
+        shotDelta: -6,
+        minShotsPortrait: 20,
+        stoneBonus: 4,
+        iceBonus: 6,
+        doubleFrostCount: 6,
+        rescueBonus: 2,
+        starMult: 1.8,
+      };
+    }
+
     function getStageSpec(stageNum) {
-      const s = Math.max(1, Math.min(777, stageNum));
+      const s = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(stageNum) || 1)));
+      const asc = getAscensionMeta(s);
+      const isBoss = s % 5 === 0 || ASCENSION_MILESTONE_BOSSES.has(s);
       const themeIdx = Math.floor((s - 1) / 5) % CHAMBER_THEMES.length;
-      const goalType = s % 3 === 2 ? 'ceiling' : 'rescue';
+      const goalType = isBoss ? 'rescue' : s % 3 === 2 ? 'ceiling' : 'rescue';
       const colorCount = s <= 3 ? 4 : s <= 12 ? 5 : 6;
-      const shots = Math.max(26, Math.min(42, 30 + (s % 4) * 2 - Math.min(4, Math.floor(s / 40))));
-      const rescueCount = goalType === 'rescue' ? Math.min(8, 4 + Math.floor((s - 1) / 3) % 4 + (s >= 15 ? 1 : 0)) : 0;
-      const baseStar = 2000 + s * 55;
+      const desktopBonusShots = isPortraitArena ? 0 : 4;
+      const bossBonusShots = isBoss ? 3 : 0;
+      const minShots = (asc ? asc.minShotsPortrait : 26) + desktopBonusShots;
+      const rawShots =
+        30 +
+        (s % 4) * 2 -
+        Math.min(4, Math.floor(s / 40)) +
+        (asc ? asc.shotDelta : 0) +
+        desktopBonusShots +
+        bossBonusShots;
+      const shots = Math.max(minShots, Math.min(48, rawShots));
+      const maxRescues = asc ? 10 : 9;
+      const rescueCount =
+        goalType === 'rescue'
+          ? Math.min(
+              maxRescues,
+              4 +
+                (Math.floor((s - 1) / 3) % 4) +
+                (s >= 15 ? 1 : 0) +
+                (isBoss ? 1 : 0) +
+                (asc ? asc.rescueBonus : 0)
+            )
+          : 0;
+      // Smooth star curve across 1..777 (legacy) and 778..7777 (Ascension logarithmic scaling)
+      const legacyBaseStar = 2000 + Math.min(s, 777) * 55;
+      const ascExtraStar = s > 777 ? Math.round(Math.pow(s - 777, 0.72) * 32) : 0;
+      const baseStar = Math.round((legacyBaseStar + ascExtraStar) * (asc ? asc.starMult : 1));
+      const boardBombCount = asc
+        ? isBoss
+          ? 3
+          : asc.tier >= 2
+            ? 2
+            : 1
+        : s >= 2
+          ? isBoss
+            ? s >= 20
+              ? 3
+              : 2
+            : s % 2 === 0
+              ? 1
+              : 0
+          : 0;
+      const boardBoltCount = asc
+        ? isBoss
+          ? 2
+          : 1
+        : s >= 5 && (isBoss || s % 3 === 0)
+          ? 1
+          : 0;
       return {
         stage: s,
+        isBoss,
+        ascensionTier: asc ? asc.tier : 0,
+        ascensionMeta: asc,
         themeIdx,
         goalType,
         colorCount,
         shots,
         rescueCount,
         starThresholds: [baseStar, Math.round(baseStar * 1.85), Math.round(baseStar * 2.8)],
-        patternIdx: (s - 1) % 8,
+        patternIdx: (s - 1) % 12,
         hasIce: s >= 3,
         hasStone: s >= 4,
+        stoneBonus: asc ? asc.stoneBonus : 0,
+        iceBonus: asc ? asc.iceBonus : 0,
+        doubleFrostCount: asc ? asc.doubleFrostCount + (isBoss ? 1 : 0) : 0,
+        ceilingDropEvery: asc ? asc.dropEvery : 0,
+        aimPreviewBounces: asc ? asc.aimBounces : 2,
+        exposedColorBias: asc ? asc.exposedBias : 0.78,
+        boardBombCount,
+        boardBoltCount,
       };
     }
 
     function buildBoardForStage(spec) {
       const rng = mulberry32(spec.stage * 2654435761 + 9187);
       const grid = createEmptyGrid();
-      const rowsToFill = Math.min(7, 5 + (spec.stage % 3));
+      const maxStartRows = isPortraitArena ? (spec.ascensionTier >= 2 ? 10 : 9) : 7;
+      const ascRowBoost = isPortraitArena && spec.ascensionTier >= 1 ? 1 : 0;
+      const rowsToFill = Math.min(
+        maxStartRows,
+        (isPortraitArena ? 6 : 5) + (spec.stage % 3) + (spec.isBoss ? 1 : 0) + ascRowBoost
+      );
 
-      // Paint structured, symmetric clustered Hogwarts patterns scaled cleanly across 17 columns!
+      // Paint 12 structured, symmetric clustered Hogwarts hex patterns cleanly across 11 or 17 columns!
       for (let r = 0; r < rowsToFill; r++) {
         const cols = colsInRow(r);
         for (let c = 0; c < cols; c++) {
@@ -2816,8 +3020,20 @@
             case 6: // Bàn Cờ Độc Dược (Potions Grid)
               keep = r === 0 || (r + c) % 4 !== 3;
               break;
-            default: // Trái Tim Hang Sóc (Cozy Cascade)
+            case 7: // Trái Tim Hang Sóc (Cozy Cascade)
               keep = r < 4 || nd <= 0.72;
+              break;
+            case 8: // Xoắn Ốc Cổ Ngữ (Arcane Spiral)
+              keep = r === 0 || ((c + r * 2) % 5 !== 2);
+              break;
+            case 9: // Đồng Hồ Cát (Time-Turner Hourglass)
+              keep = r <= 1 || r >= rowsToFill - 2 || nd <= 0.54;
+              break;
+            case 10: // Cánh Phượng Hoàng (Phoenix Wings)
+              keep = r <= 1 || nd >= 0.22;
+              break;
+            default: // Đài Cúp Lửa (Goblet Chalice)
+              keep = r <= 2 || nd <= 0.38 || (r === rowsToFill - 1 && nd <= 0.76);
               break;
           }
           if (!keep) continue;
@@ -2846,13 +3062,17 @@
         }
       }
 
-      // Sprinkle Rune Stones cleanly in mid-rows (max 2–6, never blocking entire row 0)
+      // Sprinkle Rune Stones cleanly in mid-rows (scales up in Ascension 778+, never blocking entire row 0)
       if (spec.hasStone) {
-        const stoneTarget = Math.min(6, 2 + Math.floor(spec.stage / 4) % 4);
+        const stoneCap = spec.ascensionTier > 0 ? (spec.isBoss ? 10 : 8) : spec.isBoss ? 7 : 6;
+        const stoneTarget = Math.min(
+          stoneCap,
+          2 + (Math.floor(spec.stage / 4) % 4) + (spec.isBoss ? 1 : 0) + (spec.stoneBonus || 0)
+        );
         let placed = 0;
-        for (let tries = 0; tries < 50 && placed < stoneTarget; tries++) {
+        for (let tries = 0; tries < 85 && placed < stoneTarget; tries++) {
           const r = 1 + Math.floor(rng() * Math.max(1, rowsToFill - 2));
-          const c = 1 + Math.floor(rng() * (colsInRow(r) - 2));
+          const c = 1 + Math.floor(rng() * Math.max(1, colsInRow(r) - 2));
           if (grid[r][c] && grid[r][c].kind === 'color') {
             grid[r][c] = { kind: 'stone', color: -1, ice: false, wobble: 0 };
             placed++;
@@ -2860,15 +3080,16 @@
         }
       }
 
-      // Sprinkle Frosted Ice shells on a few color orbs
+      // Sprinkle Frosted Ice shells on color orbs (Double-Frost ❄️×2 promotion runs after rescues/specials/prune!)
       if (spec.hasIce) {
-        const iceTarget = Math.min(9, 3 + Math.floor(spec.stage / 3) % 5);
+        const iceCap = spec.ascensionTier > 0 ? 14 : 9;
+        const iceTarget = Math.min(iceCap, 3 + (Math.floor(spec.stage / 3) % 5) + (spec.iceBonus || 0));
         let placed = 0;
-        for (let tries = 0; tries < 60 && placed < iceTarget; tries++) {
+        for (let tries = 0; tries < 90 && placed < iceTarget; tries++) {
           const r = 1 + Math.floor(rng() * Math.max(1, rowsToFill - 1));
           const c = Math.floor(rng() * colsInRow(r));
           if (grid[r][c] && grid[r][c].kind === 'color' && !grid[r][c].ice) {
-            grid[r][c].ice = true;
+            grid[r][c].ice = 1;
             placed++;
           }
         }
@@ -2909,8 +3130,55 @@
         actualRescues = chosen.length;
       }
 
+      // Place tactical On-Board Chain Orbs (💥 board_bomb & ⚡ board_bolt) in mid-rows for juicy bank-shot combos!
+      const placedSpecials = [];
+      const tryPlaceSpecial = (kind, count) => {
+        let placed = 0;
+        for (let tries = 0; tries < 70 && placed < count; tries++) {
+          const r = 1 + Math.floor(rng() * Math.max(1, rowsToFill - 1));
+          const c = 1 + Math.floor(rng() * Math.max(1, colsInRow(r) - 2));
+          const cell = grid[r][c];
+          if (!cell || cell.kind !== 'color') continue;
+          const tooClose = placedSpecials.some(([sr, sc]) => Math.hypot(sr - r, sc - c) < 2.2);
+          if (tooClose) continue;
+          grid[r][c] = { kind, color: -1, ice: false, wobble: 0 };
+          placedSpecials.push([r, c]);
+          placed++;
+        }
+      };
+      if (spec.boardBombCount > 0) tryPlaceSpecial('board_bomb', spec.boardBombCount);
+      if (spec.boardBoltCount > 0) tryPlaceSpecial('board_bolt', spec.boardBoltCount);
+
       // Remove any accidentally disconnected cells at initial spawn
       pruneInitialFloating(grid);
+
+      // Guarantee Ascension Armored Double-Frost (❄️×2) survives rescues, specials, and floating prune on 100% of stages 778+!
+      if (spec.doubleFrostCount > 0) {
+        const frostedPool = [];
+        const fallbackColorPool = [];
+        for (let r = 1; r < rowsToFill; r++) {
+          for (let c = 0; c < colsInRow(r); c++) {
+            const cell = grid[r][c];
+            if (!cell || cell.kind !== 'color') continue;
+            if (cell.ice) frostedPool.push([r, c]);
+            else fallbackColorPool.push([r, c]);
+          }
+        }
+        const shuffleInPlace = (arr) => {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+        };
+        shuffleInPlace(frostedPool);
+        shuffleInPlace(fallbackColorPool);
+        const promotePool = frostedPool.concat(fallbackColorPool);
+        const doubleTarget = Math.min(promotePool.length, spec.doubleFrostCount);
+        for (let di = 0; di < doubleTarget; di++) {
+          const [dr, dc] = promotePool[di];
+          if (grid[dr][dc]) grid[dr][dc].ice = 2;
+        }
+      }
 
       // Recount exact goal targets after prune
       let rescuesOnBoard = 0;
@@ -2973,8 +3241,28 @@
       return Array.from(present);
     }
 
+    function getExposedBoardColors() {
+      const matchableExposed = new Set();
+      const anyExposed = new Set();
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < colsInRow(r); c++) {
+          const cell = game.grid[r][c];
+          if (!cell || cell.kind !== 'color') continue;
+          const nbs = getNeighbors(r, c);
+          const hasOpenSideOrBelow = nbs.some(([nr, nc]) => nr >= r && !game.grid[nr][nc]);
+          if (hasOpenSideOrBelow) {
+            anyExposed.add(cell.color);
+            if (Number(cell.ice || 0) < 2) matchableExposed.add(cell.color);
+          }
+        }
+      }
+      return Array.from(matchableExposed.size > 0 ? matchableExposed : anyExposed);
+    }
+
     function pickNextColorOrb() {
-      const colors = getActiveBoardColors();
+      const exposed = getExposedBoardColors();
+      const bias = typeof game.exposedColorBias === 'number' ? game.exposedColorBias : 0.78;
+      const colors = exposed.length > 0 && Math.random() < bias ? exposed : getActiveBoardColors();
       const color = colors[Math.floor(Math.random() * colors.length)];
       return { kind: 'color', color };
     }
@@ -3012,11 +3300,15 @@
       game.recoil = 0;
       game.muzzleFlash = 0;
       game.aimAngle = -Math.PI / 2;
+      game.pointerAiming = false;
+      game.pointerCancelZone = false;
+      game.bonusFastForward = false;
       game.activeShot = null;
       game.popping = [];
       game.falling = [];
       game.rescuedFlyers = [];
       game.lightningFx = null;
+      game.lightningFxList = [];
       game.cauldronBounce = [0, 0, 0, 0, 0];
       game.cauldronBeams = [];
       game.cauldronBubbles = [];
@@ -3041,6 +3333,14 @@
       game.pendingWin = false;
 
       const spec = getStageSpec(game.stage);
+      game.isBossStage = Boolean(spec.isBoss);
+      game.ascensionTier = spec.ascensionTier || 0;
+      game.ascensionMeta = spec.ascensionMeta || null;
+      game.ceilingDropEvery = spec.ceilingDropEvery || 0;
+      game.missesUntilDrop = spec.ceilingDropEvery || 0;
+      game.ceilingDropFlash = 0;
+      game.aimPreviewBounces = spec.aimPreviewBounces || 2;
+      game.exposedColorBias = typeof spec.exposedColorBias === 'number' ? spec.exposedColorBias : 0.78;
       game.themeIdx = spec.themeIdx;
       game.goalType = spec.goalType;
       game.colorCount = spec.colorCount;
@@ -3073,13 +3373,24 @@
       game.startedAtMs = performance.now();
       ui.launchOverlay.hidden = true;
       playSfx('wand_spell');
+      const stageSpec = getStageSpec(game.stage);
+      const hasChainOrbs = stageSpec.boardBombCount > 0 || stageSpec.boardBoltCount > 0;
+      const ascMeta = stageSpec.ascensionMeta;
       showBanner(
-        `MÀN ${game.stage} BẮT ĐẦU!`,
-        game.goalType === 'rescue'
-          ? `Giải cứu ${game.goalTarget} bé Cú Con khỏi bong bóng!`
-          : 'Dọn sạch hàng bóng trên đỉnh trần!',
-        1.7,
-        '#ffe694'
+        game.isBossStage
+          ? `👑 MÀN TRÙM ${game.stage}!`
+          : ascMeta
+            ? `${ascMeta.tag} · MÀN ${game.stage}!`
+            : `MÀN ${game.stage} BẮT ĐẦU!`,
+        ascMeta
+          ? `⬇ Hạ trần mỗi ${ascMeta.dropEvery} lượt trượt · ❄️×2 Băng Vĩnh Cửu${ascMeta.aimBounces === 1 ? ' · 🎯 1 nhịp bật' : ''}`
+          : game.goalType === 'rescue'
+            ? hasChainOrbs
+              ? `Giải cứu ${game.goalTarget} bé Cú Con · Bắn Bóng Nổ 💥/Sét ⚡ tạo chuỗi!`
+              : `Giải cứu ${game.goalTarget} bé Cú Con · Cắt gốc đổ thác vào vạc ×5!`
+            : 'Dọn sạch hàng bóng trên đỉnh trần!',
+        1.85,
+        ascMeta ? ascMeta.color : '#ffe694'
       );
       announce('Bắt đầu màn bắn bong bóng');
     }
@@ -3092,13 +3403,13 @@
       let y = SHOOTER_Y;
       let vx = Math.cos(startAngle);
       let vy = Math.sin(startAngle);
-      const step = 6.5;
+      const step = SUBSTEP_PX;
       const points = [{ x, y }];
       let bounces = 0;
       let hitCell = null;
       let hitCeiling = false;
 
-      for (let i = 0; i < 460; i++) {
+      for (let i = 0; i < 540; i++) {
         x += vx * step;
         y += vy * step;
 
@@ -3123,7 +3434,7 @@
           break;
         }
 
-        // Check collision with occupied grid bubbles
+        // Check collision with occupied grid bubbles (exact same radius as updateGame!)
         let collided = false;
         const approxRow = Math.round((y - (CEIL_BASE_Y + game.ceilingOffsetPx + R)) / ROW_H);
         for (let r = Math.max(0, approxRow - 2); r <= Math.min(MAX_ROWS - 1, approxRow + 2); r++) {
@@ -3133,7 +3444,7 @@
             const pt = cellCenter(r, c);
             const dx = x - pt.x;
             const dy = y - pt.y;
-            if (dx * dx + dy * dy <= (R * 1.78) * (R * 1.78)) {
+            if (dx * dx + dy * dy <= COLLISION_DIST_SQ) {
               hitCell = [r, c];
               collided = true;
               break;
@@ -3147,19 +3458,24 @@
         }
       }
 
-      const snap = findSnapCell(x, y, hitCell, hitCeiling);
+      const snap = hitCell || hitCeiling ? findSnapCell(x, y, hitCell, hitCeiling) : null;
       return { points, snap, hitCell, hitCeiling };
     }
 
     function findSnapCell(px, py, hitCell, hitCeiling) {
       let candidates = [];
-      if (hitCell) {
+      if (hitCeiling) {
+        // Always prioritize empty row-0 anchor cells on ceiling impact
+        for (let c = 0; c < colsInRow(0); c++) {
+          if (!game.grid[0][c]) candidates.push([0, c]);
+        }
+      } else if (hitCell) {
         const [hr, hc] = hitCell;
         for (const [nr, nc] of getNeighbors(hr, hc)) {
           if (!game.grid[nr][nc]) candidates.push([nr, nc]);
         }
       }
-      if (hitCeiling || candidates.length === 0) {
+      if (candidates.length === 0) {
         for (let r = 0; r < MAX_ROWS; r++) {
           for (let c = 0; c < colsInRow(r); c++) {
             if (game.grid[r][c]) continue;
@@ -3265,6 +3581,87 @@
       syncHud();
     }
 
+    function expandBoardChainReactions(toPop, toCrackIce, extraOrigin = null) {
+      const processed = new Set();
+      const triggeredBombs = [];
+      const triggeredBolts = [];
+      const queue = [];
+
+      const enqueueSpecial = (r, c, delay) => {
+        const cell = game.grid[r] && game.grid[r][c];
+        if (!cell || (cell.kind !== 'board_bomb' && cell.kind !== 'board_bolt')) return;
+        const k = `${r},${c}`;
+        if (processed.has(k)) return;
+        processed.add(k);
+        if (!toPop.has(k)) {
+          toPop.set(k, { r, c, cell, delay });
+        }
+        queue.push({ r, c, kind: cell.kind, delay });
+      };
+
+      // Seed from specials already inside toPop or directly adjacent to any popped cell
+      for (const item of Array.from(toPop.values())) {
+        if (item.cell && (item.cell.kind === 'board_bomb' || item.cell.kind === 'board_bolt')) {
+          enqueueSpecial(item.r, item.c, item.delay || 0);
+        }
+        for (const [nr, nc] of getNeighbors(item.r, item.c)) {
+          const nb = game.grid[nr][nc];
+          if (nb && (nb.kind === 'board_bomb' || nb.kind === 'board_bolt')) {
+            enqueueSpecial(nr, nc, (item.delay || 0) + 0.045);
+          }
+        }
+      }
+      if (extraOrigin) {
+        for (const [nr, nc] of getNeighbors(extraOrigin[0], extraOrigin[1])) {
+          const nb = game.grid[nr][nc];
+          if (nb && (nb.kind === 'board_bomb' || nb.kind === 'board_bolt')) {
+            enqueueSpecial(nr, nc, 0.045);
+          }
+        }
+      }
+
+      // BFS recursive chain reactions: board_bomb blasts 1-ring hex; board_bolt clears entire row
+      while (queue.length > 0) {
+        const sp = queue.shift();
+        if (sp.kind === 'board_bomb') {
+          triggeredBombs.push([sp.r, sp.c]);
+          for (const [nr, nc] of getNeighbors(sp.r, sp.c)) {
+            const nb = game.grid[nr][nc];
+            if (!nb) continue;
+            const nk = `${nr},${nc}`;
+            if (nb.kind === 'board_bomb' || nb.kind === 'board_bolt') {
+              enqueueSpecial(nr, nc, sp.delay + 0.05);
+            } else {
+              if (!toPop.has(nk)) {
+                toPop.set(nk, { r: nr, c: nc, cell: nb, delay: sp.delay + 0.035 });
+              }
+              if (toCrackIce) {
+                for (const [n2r, n2c] of getNeighbors(nr, nc)) {
+                  const nb2 = game.grid[n2r][n2c];
+                  if (nb2 && nb2.ice) toCrackIce.add(`${n2r},${n2c}`);
+                }
+              }
+            }
+          }
+        } else if (sp.kind === 'board_bolt') {
+          triggeredBolts.push([sp.r, sp.c]);
+          for (let c = 0; c < colsInRow(sp.r); c++) {
+            const nb = game.grid[sp.r][c];
+            if (!nb) continue;
+            const nk = `${sp.r},${c}`;
+            const d = sp.delay + Math.abs(c - sp.c) * 0.02;
+            if (nb.kind === 'board_bomb' || nb.kind === 'board_bolt') {
+              enqueueSpecial(sp.r, c, d);
+            } else if (!toPop.has(nk)) {
+              toPop.set(nk, { r: sp.r, c, cell: nb, delay: d });
+            }
+          }
+        }
+      }
+
+      return { triggeredBombs, triggeredBolts };
+    }
+
     function resolveShotImpact(px, py, orb, hitCell, hitCeiling) {
       const [sr, sc] = findSnapCell(px, py, hitCell, hitCeiling);
       const snapPos = cellCenter(sr, sc);
@@ -3297,6 +3694,14 @@
 
       const toPop = new Map(); // "r,c" -> { r, c, cell, delay }
       const toCrackIce = new Set();
+      const directSpecial =
+        hitCell &&
+        game.grid[hitCell[0]] &&
+        game.grid[hitCell[0]][hitCell[1]] &&
+        (game.grid[hitCell[0]][hitCell[1]].kind === 'board_bomb' ||
+          game.grid[hitCell[0]][hitCell[1]].kind === 'board_bolt')
+          ? hitCell
+          : null;
 
       if (orb.kind === 'fire') {
         // Phoenix Fireball: blast 2-ring hex radius (destroys stones, frost & frees baby owls!)
@@ -3343,21 +3748,27 @@
         addPopup(VW / 2, snapPos.y - 24, '⚡ SÉT NGANG FULMEN!', '#bae6fd', true);
         playSfx('powerup_blast');
       } else if (orb.kind === 'rainbow') {
-        // Rainbow Orb: matches EVERY neighboring color cluster & frees adjacent baby owls!
+        // Rainbow Orb: matches EVERY neighboring color cluster, frees owls & detonates touched specials!
         const touchedColors = new Set();
         for (const [nr, nc] of getNeighbors(sr, sc)) {
           const cell = game.grid[nr][nc];
           if (!cell) continue;
-          if (cell.kind === 'color') touchedColors.add(cell.color);
-          if (cell.kind === 'rescue') toPop.set(`${nr},${nc}`, { r: nr, c: nc, cell, delay: 0.02 });
+          if (cell.kind === 'color' && Number(cell.ice || 0) < 2) touchedColors.add(cell.color);
+          if (cell.kind === 'rescue' || cell.kind === 'board_bomb' || cell.kind === 'board_bolt') {
+            toPop.set(`${nr},${nc}`, { r: nr, c: nc, cell, delay: 0.02 });
+          }
           if (cell.ice) toCrackIce.add(`${nr},${nc}`);
+        }
+        if (directSpecial) {
+          const [hr, hc] = directSpecial;
+          toPop.set(`${hr},${hc}`, { r: hr, c: hc, cell: game.grid[hr][hc], delay: 0 });
         }
         for (const colIdx of touchedColors) {
           const seen = new Set();
           const q = [];
           for (const [nr, nc] of getNeighbors(sr, sc)) {
             const cell = game.grid[nr][nc];
-            if (cell && cell.kind === 'color' && cell.color === colIdx) {
+            if (cell && cell.kind === 'color' && cell.color === colIdx && Number(cell.ice || 0) < 2) {
               const k = `${nr},${nc}`;
               seen.add(k);
               q.push([nr, nc, 1]);
@@ -3368,7 +3779,8 @@
             toPop.set(`${r},${c}`, { r, c, cell: game.grid[r][c], delay: d * 0.032 });
             for (const [ar, ac] of getNeighbors(r, c)) {
               const ak = `${ar},${ac}`;
-              if (!seen.has(ak) && game.grid[ar][ac] && game.grid[ar][ac].kind === 'color' && game.grid[ar][ac].color === colIdx) {
+              const nb = game.grid[ar][ac];
+              if (!seen.has(ak) && nb && nb.kind === 'color' && nb.color === colIdx && Number(nb.ice || 0) < 2) {
                 seen.add(ak);
                 q.push([ar, ac, d + 1]);
               }
@@ -3380,7 +3792,7 @@
         addPopup(snapPos.x, snapPos.y - 24, '🌈 CẦU VỒNG FELIX!', '#fef08a', true);
         playSfx('festive_chimes');
       } else {
-        // Standard Color Bubble — place in snapped cell & flood-fill same color
+        // Standard Color Bubble — place in snapped cell & flood-fill same color (Armored Double-Frost ice>=2 resists direct match until cracked!)
         game.grid[sr][sc] = { kind: 'color', color: orb.color, ice: false, wobble: 1 };
         const cluster = [];
         const seen = new Set([`${sr},${sc}`]);
@@ -3391,7 +3803,7 @@
           for (const [nr, nc] of getNeighbors(r, c)) {
             const k = `${nr},${nc}`;
             const nb = game.grid[nr][nc];
-            if (!seen.has(k) && nb && nb.kind === 'color' && nb.color === orb.color) {
+            if (!seen.has(k) && nb && nb.kind === 'color' && nb.color === orb.color && Number(nb.ice || 0) < 2) {
               seen.add(k);
               q.push([nr, nc, d + 1]);
             }
@@ -3412,24 +3824,73 @@
               }
             }
           }
+        } else if (directSpecial) {
+          // Direct shot into an on-board Bomb or Lightning Orb: consume fired orb & trigger detonation!
+          game.grid[sr][sc] = null;
+          const [hr, hc] = directSpecial;
+          const colInfo = ORB_COLORS[orb.color] || { rim: '#fef08a', splash: '#fbbf24' };
+          addPotionSplash(snapPos.x, snapPos.y, colInfo.rim, colInfo.splash, 10, 175);
+          toPop.set(`${hr},${hc}`, { r: hr, c: hc, cell: game.grid[hr][hc], delay: 0 });
         } else {
-          // Non-matching placement!
+          // Non-matching placement (Ascension stages 778+ advance Ceiling Drop Pressure!)
           game.streak = 0;
           playSfx('gem_place', { rate: 1.05 });
+          if (game.ceilingDropEvery > 0) {
+            game.missesUntilDrop -= 1;
+            if (game.missesUntilDrop <= 0) {
+              game.missesUntilDrop = game.ceilingDropEvery;
+              game.ceilingOffsetPx += ROW_H;
+              game.ceilingDropFlash = 1;
+              game.shake = Math.max(game.shake, 5.5);
+              addPopup(VW / 2, CEIL_BASE_Y + game.ceilingOffsetPx + 26, '⬇ TRẦN HẠ XUỐNG!', '#fca5a5', true);
+              playSfx('chess_clack', { volume: 0.72, rate: 0.62 });
+            }
+          }
           finalizeTurnCheck();
           return;
         }
       }
 
-      // Crack adjacent frost shells with crystalline shards
+      // Expand recursive chain reactions for any on-board 💥 board_bomb & ⚡ board_bolt!
+      const chainRes = expandBoardChainReactions(toPop, toCrackIce, null);
+      if (chainRes.triggeredBombs.length > 0) {
+        game.shake = Math.max(game.shake, 9.5);
+        game.hitStopTimer = Math.max(game.hitStopTimer, 0.032);
+        for (const [br, bc] of chainRes.triggeredBombs) {
+          const bpt = cellCenter(br, bc);
+          game.popRings.push({ x: bpt.x, y: bpt.y, maxR: 112, color: '#fb923c', iridescent: true, age: 0, life: 0.4 });
+          game.shockwaves.push({ x: bpt.x, y: bpt.y, maxR: 145, color: '#fde047', age: 0, life: 0.44 });
+          addPotionSplash(bpt.x, bpt.y, '#fef08a', '#f97316', 26, 290);
+          addPopup(bpt.x, Math.max(52, bpt.y - 22), '💥 NỔ CHUỖI!', '#fef08a', true);
+        }
+        triggerMollyPose('cheer', 1.1);
+        playSfx('talisman_blast', { rate: 1.08 });
+      }
+      if (chainRes.triggeredBolts.length > 0) {
+        game.shake = Math.max(game.shake, 8.5);
+        for (const [lr, lc] of chainRes.triggeredBolts) {
+          const lpt = cellCenter(lr, lc);
+          game.lightningFxList.push({ y: lpt.y, timer: 0.44, maxTimer: 0.44 });
+          game.shockwaves.push({ x: lpt.x, y: lpt.y, maxR: 130, color: '#7dd3fc', age: 0, life: 0.4 });
+          addPopup(VW / 2, Math.max(52, lpt.y - 22), '⚡ SÉT DÂY CHUYỀN!', '#bae6fd', true);
+        }
+        triggerMollyPose('cheer', 1.1);
+        playSfx('powerup_blast', { rate: 1.06 });
+      }
+
+      // Crack adjacent frost shells (supports 2-layer Armored Double-Frost on Ascension stages 778+!)
       for (const key of toCrackIce) {
         if (toPop.has(key)) continue;
         const [cr, cc] = key.split(',').map(Number);
-        if (game.grid[cr][cc] && game.grid[cr][cc].ice) {
-          game.grid[cr][cc].ice = false;
+        const curIce = game.grid[cr][cc] ? Number(game.grid[cr][cc].ice || 0) : 0;
+        if (curIce > 0) {
+          game.grid[cr][cc].ice = curIce > 1 ? curIce - 1 : false;
           const pt = cellCenter(cr, cc);
           game.popRings.push({ x: pt.x, y: pt.y, maxR: R * 1.5, color: '#e0f2fe', iridescent: false, age: 0, life: 0.28 });
           addPotionSplash(pt.x, pt.y, '#e0f2fe', '#38bdf8', 14, 195);
+          if (curIce > 1) {
+            addPopup(pt.x, pt.y - 16, '❄️ NỨT BĂNG!', '#bae6fd', false);
+          }
           playSfx('gem_shatter', { volume: 0.65 });
         }
       }
@@ -3439,7 +3900,7 @@
         game.streak += 1;
         if (game.streak > game.maxStreak) game.maxStreak = game.streak;
         const streakMult = Math.min(5, 1 + Math.floor((game.streak - 1) * 0.5));
-        let poppedPts = 0;
+        let poppedPts = (chainRes.triggeredBombs.length + chainRes.triggeredBolts.length) * 150 * streakMult;
         let rescuedNow = 0;
 
         // Chain-pop shockwave ripple!
@@ -3672,7 +4133,12 @@
 
       // Check LOSE conditions (Danger Line breach OR Out of Shots)
       if (counts.lowestY >= DANGER_Y) {
-        finishStage(false, 'Bong bóng đã chạm vạch nguy hiểm! Hãy thử cắt gốc từ trên cao nhé.');
+        finishStage(
+          false,
+          game.ceilingOffsetPx > 0
+            ? 'Trần phòng đã hạ xuống quá thấp — bóng chạm vạch nguy hiểm! Hãy ưu tiên nối chuỗi hoặc cắt gốc từ trên cao.'
+            : 'Bong bóng đã chạm vạch nguy hiểm! Hãy thử cắt gốc từ trên cao nhé.'
+        );
         return;
       }
 
@@ -3682,6 +4148,13 @@
       }
 
       syncHud();
+    }
+
+    function formatElapsedMmSs(ms) {
+      const totalSec = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
     function finishStage(won, customMsg) {
@@ -3696,8 +4169,14 @@
               ? 2
               : 1;
 
-      const wasFirstClear = won && game.stage >= progress.unlockedStage;
-      const isBossStage = game.stage % 5 === 0;
+      const wasFirstClear =
+        won &&
+        (game.stage > progress.unlockedStage ||
+          (game.stage === progress.unlockedStage &&
+            !(game.stage === MAX_STAGE && progress.clearedMaxStage)));
+      const isBossStage = Boolean(
+        game.isBossStage || game.stage % 5 === 0 || ASCENSION_MILESTONE_BOSSES.has(game.stage)
+      );
       const sickleEarned = won
         ? getUnifiedStageSicklePreview(game.stage, isBossStage, wasFirstClear)
         : 0;
@@ -3707,7 +4186,8 @@
       }
       if (game.score > progress.bestScore) progress.bestScore = game.score;
       if (won && game.stage >= progress.unlockedStage) {
-        progress.unlockedStage = Math.min(777, game.stage + 1);
+        if (game.stage >= MAX_STAGE) progress.clearedMaxStage = true;
+        progress.unlockedStage = Math.min(MAX_STAGE, game.stage + 1);
       }
       if (won) {
         clearStagePurchaseMap(game.stage);
@@ -3754,9 +4234,11 @@
             ? game.lastVictoryReward.sickleEarned
             : sickleEarned;
         ui.resultDialogTitle.textContent = won
-          ? `🏆 CHIẾN THẮNG MÀN ${game.stage}!`
+          ? isBossStage
+            ? `👑 CHIẾN THẮNG MÀN TRÙM ${game.stage}!`
+            : `🏆 CHIẾN THẮNG MÀN ${game.stage}!`
           : `CHƯA VƯỢT MÀN ${game.stage}`;
-        ui.uiResStageBadge.textContent = `Màn ${game.stage}`;
+        ui.uiResStageBadge.textContent = `${isBossStage ? '👑 Màn Trùm' : 'Màn'} ${game.stage} · ${formatElapsedMmSs(elapsedMs)}`;
         ui.uiResStars.textContent =
           stars === 3 ? '⭐⭐⭐' : stars === 2 ? '⭐⭐☆' : stars === 1 ? '⭐☆☆' : '☆☆☆';
         ui.uiResScore.textContent = game.score.toLocaleString('vi-VN');
@@ -3778,7 +4260,7 @@
               ? `Hoàn tất ôn màn! Bạn nhận +${displaySickle.toLocaleString('vi-VN')} Sickle ôn tập về Trang Trại Hang Sóc.`
               : `Xuất sắc! Bạn đạt ${stars} sao và mang về +${displaySickle.toLocaleString('vi-VN')} Sickle về Trang Trại Hang Sóc.`
             : 'Chưa vượt qua màn này — hãy thử lại hoặc sắm thêm Bùa Độc Dược trong Tiệm Phép nhé!');
-        ui.btnResNext.hidden = !(won && game.stage < 777);
+        ui.btnResNext.hidden = !(won && game.stage < MAX_STAGE);
         if (!ui.resultDialog.open) ui.resultDialog.showModal();
       }, 650);
     }
@@ -3883,6 +4365,7 @@
       }
       if (game.recoil > 0) game.recoil = Math.max(0, game.recoil - dt * 5.6);
       if (game.muzzleFlash > 0) game.muzzleFlash = Math.max(0, game.muzzleFlash - dt * 8.5);
+      if (game.ceilingDropFlash > 0) game.ceilingDropFlash = Math.max(0, game.ceilingDropFlash - dt * 2.4);
       if (game.mollyTimer > 0 && game.mollyTimer < 50) {
         game.mollyTimer = Math.max(0, game.mollyTimer - dt);
         if (game.mollyTimer <= 0) game.mollyPose = 'idle';
@@ -3890,6 +4373,10 @@
       if (game.lightningFx) {
         game.lightningFx.timer -= dt;
         if (game.lightningFx.timer <= 0) game.lightningFx = null;
+      }
+      for (let i = game.lightningFxList.length - 1; i >= 0; i--) {
+        game.lightningFxList[i].timer -= dt;
+        if (game.lightningFxList[i].timer <= 0) game.lightningFxList.splice(i, 1);
       }
       for (let i = 0; i < 5; i++) {
         if (game.cauldronBounce[i] > 0) {
@@ -4032,9 +4519,9 @@
         if (game.cauldronBeams[i].age >= game.cauldronBeams[i].life) game.cauldronBeams.splice(i, 1);
       }
 
-      // Keyboard fine aiming (A/D or Left/Right)
+      // Keyboard fine aiming (A/D or Left/Right; hold Shift for micro-precision aim!)
       if (game.status === 'playing') {
-        const aimSpd = 1.85;
+        const aimSpd = keys.ShiftLeft || keys.ShiftRight ? 0.62 : 1.85;
         if (keys.KeyA || keys.ArrowLeft) {
           game.aimAngle = Math.max(-Math.PI + 0.14, game.aimAngle - aimSpd * dt);
         }
@@ -4060,11 +4547,11 @@
         }
       }
 
-      // Update active flying projectile (sub-stepped so zero tunneling!)
+      // Update active flying projectile (exact same SUBSTEP_PX & collision radius as aim preview!)
       if (game.status === 'playing' && game.activeShot) {
         const s = game.activeShot;
         const totalDist = Math.hypot(s.vx, s.vy) * dt;
-        const steps = Math.max(1, Math.ceil(totalDist / 7));
+        const steps = Math.max(1, Math.ceil(totalDist / SUBSTEP_PX));
         const subDt = dt / steps;
         let landed = false;
 
@@ -4104,7 +4591,7 @@
               const pt = cellCenter(r, c);
               const dx = s.x - pt.x;
               const dy = s.y - pt.y;
-              if (dx * dx + dy * dy <= (R * 1.78) * (R * 1.78)) {
+              if (dx * dx + dy * dy <= COLLISION_DIST_SQ) {
                 hitCell = [r, c];
                 break;
               }
@@ -4128,13 +4615,13 @@
         }
       }
 
-      // Bonus remaining-shots firework shower after winning!
+      // Bonus remaining-shots firework shower after winning (snappier cadence + tap to fast-forward!)
       if (game.status === 'bonus') {
         game.bonusTimer -= dt;
         if (game.bonusTimer <= 0) {
           if (game.shotsLeft > 0) {
             game.shotsLeft -= 1;
-            game.bonusTimer = 0.085;
+            game.bonusTimer = game.bonusFastForward ? 0.018 : 0.052;
             game.falling.push({
               x: SHOOTER_X,
               y: SHOOTER_Y - 10,
@@ -4190,7 +4677,16 @@
 
         if (f.y >= CAULDRON_HIT_Y) {
           const ci = Math.max(0, Math.min(4, Math.floor(((f.x - WALL_L) / (WALL_R - WALL_L)) * 5)));
-          const pts = (f.isBonusShot ? 150 : CAULDRON_PTS[ci]) * (f.mult || 1);
+          const isFeverCenter = ci === 2 && game.streak >= 3;
+          const feverTriggered = !f.isBonusShot && isFeverCenter;
+          const baseCauldronPts = f.isBonusShot
+            ? 150
+            : f.cell && (f.cell.kind === 'board_bomb' || f.cell.kind === 'board_bolt')
+              ? Math.max(300, isFeverCenter ? 500 : CAULDRON_PTS[ci])
+              : isFeverCenter
+                ? 500
+                : CAULDRON_PTS[ci];
+          const pts = baseCauldronPts * (f.mult || 1);
           const slotW = (WALL_R - WALL_L) / 5;
           const cx = WALL_L + slotW * (ci + 0.5);
           const orbSplash = f.cell && f.cell.kind === 'color' ? ORB_COLORS[f.cell.color].splash : '#fef08a';
@@ -4199,7 +4695,7 @@
           game.cauldronBeams.push({ x: cx, color: ci === 2 ? '#fef08a' : '#86efac', age: 0, life: 0.46 });
           game.popRings.push({ x: cx, y: CAULDRON_HIT_Y - 2, maxR: 52, color: ci === 2 ? '#fef08a' : '#86efac', iridescent: false, age: 0, life: 0.34 });
           addPotionSplash(cx, CAULDRON_HIT_Y - 4, ci === 2 ? '#fef08a' : '#86efac', orbSplash, 16, 235, true);
-          addPopup(cx, CAULDRON_HIT_Y - 28, `+${pts}`, ci === 2 ? '#fef08a' : '#86efac', ci === 2);
+          addPopup(cx, CAULDRON_HIT_Y - 28, feverTriggered ? `🔥+${pts}` : `+${pts}`, ci === 2 ? '#fef08a' : '#86efac', ci === 2);
           playSfx('coin_chime', { volume: 0.55, rate: ci === 2 ? 1.28 : 1.0 + ci * 0.05 });
           game.falling.splice(i, 1);
           syncHud();
@@ -4279,18 +4775,35 @@
       ctx.restore();
     }
 
-    // Zero-allocation live preview of bubbles that will POP if player fires right now!
+    // Live tactical preview of pops, chain-reaction orbs, and cut-root avalanche drops!
     function computeAimPreviewHighlights(preview, armedOrb) {
-      const out = new Set();
-      if (!preview || !preview.snap) return out;
+      const popSet = new Set();
+      const dropSet = new Set();
+      const chainSet = new Set();
+      let rescueCount = 0;
+      if (!preview || !preview.snap) {
+        return { popSet, dropSet, chainSet, rescueCount };
+      }
       const [sr, sc] = preview.snap;
+      const toPop = new Map();
+      let extraOrigin = null;
+      const directSpecial =
+        preview.hitCell &&
+        game.grid[preview.hitCell[0]] &&
+        game.grid[preview.hitCell[0]][preview.hitCell[1]] &&
+        (game.grid[preview.hitCell[0]][preview.hitCell[1]].kind === 'board_bomb' ||
+          game.grid[preview.hitCell[0]][preview.hitCell[1]].kind === 'board_bolt')
+          ? preview.hitCell
+          : null;
 
       if (armedOrb.kind === 'fire') {
         const visited = new Map([[`${sr},${sc}`, 0]]);
         const q = [[sr, sc, 0]];
         while (q.length > 0) {
           const [r, c, d] = q.shift();
-          if (game.grid[r][c]) out.add(`${r},${c}`);
+          if (game.grid[r][c]) {
+            toPop.set(`${r},${c}`, { r, c, cell: game.grid[r][c], delay: 0 });
+          }
           if (d < 2) {
             for (const [nr, nc] of getNeighbors(r, c)) {
               const k = `${nr},${nc}`;
@@ -4301,92 +4814,149 @@
             }
           }
         }
-        return out;
-      }
-
-      if (armedOrb.kind === 'bolt') {
+      } else if (armedOrb.kind === 'bolt') {
         for (let c = 0; c < colsInRow(sr); c++) {
-          if (game.grid[sr][c]) out.add(`${sr},${c}`);
+          if (game.grid[sr][c]) {
+            toPop.set(`${sr},${c}`, { r: sr, c, cell: game.grid[sr][c], delay: 0 });
+          }
         }
         if (preview.hitCell && game.grid[preview.hitCell[0]][preview.hitCell[1]]) {
-          out.add(`${preview.hitCell[0]},${preview.hitCell[1]}`);
+          const [hr, hc] = preview.hitCell;
+          toPop.set(`${hr},${hc}`, { r: hr, c: hc, cell: game.grid[hr][hc], delay: 0 });
         }
-        return out;
-      }
-
-      if (armedOrb.kind === 'rainbow') {
+      } else if (armedOrb.kind === 'rainbow') {
         const touched = new Set();
         for (const [nr, nc] of getNeighbors(sr, sc)) {
           const cell = game.grid[nr][nc];
           if (!cell) continue;
-          if (cell.kind === 'color') touched.add(cell.color);
-          if (cell.kind === 'rescue') out.add(`${nr},${nc}`);
+          if (cell.kind === 'color' && Number(cell.ice || 0) < 2) touched.add(cell.color);
+          if (cell.kind === 'rescue' || cell.kind === 'board_bomb' || cell.kind === 'board_bolt') {
+            toPop.set(`${nr},${nc}`, { r: nr, c: nc, cell, delay: 0 });
+          }
+        }
+        if (directSpecial) {
+          const [hr, hc] = directSpecial;
+          toPop.set(`${hr},${hc}`, { r: hr, c: hc, cell: game.grid[hr][hc], delay: 0 });
         }
         for (const colIdx of touched) {
           const seen = new Set();
           const q = [];
           for (const [nr, nc] of getNeighbors(sr, sc)) {
             const cell = game.grid[nr][nc];
-            if (cell && cell.kind === 'color' && cell.color === colIdx) {
+            if (cell && cell.kind === 'color' && cell.color === colIdx && Number(cell.ice || 0) < 2) {
               seen.add(`${nr},${nc}`);
               q.push([nr, nc]);
             }
           }
           while (q.length > 0) {
             const [r, c] = q.shift();
-            out.add(`${r},${c}`);
+            toPop.set(`${r},${c}`, { r, c, cell: game.grid[r][c], delay: 0 });
             for (const [ar, ac] of getNeighbors(r, c)) {
               const ak = `${ar},${ac}`;
               const nb = game.grid[ar][ac];
-              if (!seen.has(ak) && nb && nb.kind === 'color' && nb.color === colIdx) {
+              if (!seen.has(ak) && nb && nb.kind === 'color' && nb.color === colIdx && Number(nb.ice || 0) < 2) {
                 seen.add(ak);
                 q.push([ar, ac]);
               }
             }
           }
         }
-        return out;
-      }
-
-      // Standard color orb: highlight if placing at (sr, sc) connects >= 2 existing same-color orbs!
-      const seen = new Set([`${sr},${sc}`]);
-      const matched = [];
-      const q = [];
-      for (const [nr, nc] of getNeighbors(sr, sc)) {
-        const nb = game.grid[nr][nc];
-        if (nb && nb.kind === 'color' && nb.color === armedOrb.color) {
-          seen.add(`${nr},${nc}`);
-          q.push([nr, nc]);
-        }
-      }
-      while (q.length > 0) {
-        const [r, c] = q.shift();
-        matched.push([r, c]);
-        for (const [ar, ac] of getNeighbors(r, c)) {
-          const ak = `${ar},${ac}`;
-          const nb = game.grid[ar][ac];
-          if (!seen.has(ak) && nb && nb.kind === 'color' && nb.color === armedOrb.color) {
-            seen.add(ak);
-            q.push([ar, ac]);
+      } else {
+        // Standard color orb: check 3+ match OR direct hit on an on-board Bomb/Lightning orb!
+        const seen = new Set([`${sr},${sc}`]);
+        const matched = [];
+        const q = [];
+        for (const [nr, nc] of getNeighbors(sr, sc)) {
+          const nb = game.grid[nr][nc];
+          if (nb && nb.kind === 'color' && nb.color === armedOrb.color && Number(nb.ice || 0) < 2) {
+            seen.add(`${nr},${nc}`);
+            q.push([nr, nc]);
           }
         }
+        while (q.length > 0) {
+          const [r, c] = q.shift();
+          matched.push([r, c]);
+          for (const [ar, ac] of getNeighbors(r, c)) {
+            const ak = `${ar},${ac}`;
+            const nb = game.grid[ar][ac];
+            if (!seen.has(ak) && nb && nb.kind === 'color' && nb.color === armedOrb.color && Number(nb.ice || 0) < 2) {
+              seen.add(ak);
+              q.push([ar, ac]);
+            }
+          }
+        }
+        if (matched.length >= 2) {
+          extraOrigin = [sr, sc];
+          for (const [r, c] of matched) {
+            toPop.set(`${r},${c}`, { r, c, cell: game.grid[r][c], delay: 0 });
+            for (const [nr, nc] of getNeighbors(r, c)) {
+              const nb = game.grid[nr][nc];
+              if (nb && nb.kind === 'rescue') {
+                toPop.set(`${nr},${nc}`, { r: nr, c: nc, cell: nb, delay: 0 });
+              }
+            }
+          }
+          for (const [nr, nc] of getNeighbors(sr, sc)) {
+            const nb = game.grid[nr][nc];
+            if (nb && nb.kind === 'rescue') {
+              toPop.set(`${nr},${nc}`, { r: nr, c: nc, cell: nb, delay: 0 });
+            }
+          }
+        } else if (directSpecial) {
+          const [hr, hc] = directSpecial;
+          toPop.set(`${hr},${hc}`, { r: hr, c: hc, cell: game.grid[hr][hc], delay: 0 });
+        }
       }
-      if (matched.length >= 2) {
-        for (const [r, c] of matched) {
-          out.add(`${r},${c}`);
+
+      if (toPop.size > 0) {
+        const chainInfo = expandBoardChainReactions(toPop, null, extraOrigin);
+        for (const [br, bc] of chainInfo.triggeredBombs) chainSet.add(`${br},${bc}`);
+        for (const [lr, lc] of chainInfo.triggeredBolts) chainSet.add(`${lr},${lc}`);
+        for (const [k, item] of toPop.entries()) {
+          popSet.add(k);
+          if (item.cell && item.cell.kind === 'rescue') rescueCount++;
+        }
+
+        // Row-0 anchor BFS after removing popSet -> highlight every hanging orb that will AVALANCHE!
+        const anchored = new Set();
+        const aq = [];
+        for (let c = 0; c < colsInRow(0); c++) {
+          const k = `0,${c}`;
+          if (game.grid[0][c] && !popSet.has(k)) {
+            anchored.add(k);
+            aq.push([0, c]);
+          }
+        }
+        while (aq.length > 0) {
+          const [r, c] = aq.shift();
           for (const [nr, nc] of getNeighbors(r, c)) {
-            if (game.grid[nr][nc] && game.grid[nr][nc].kind === 'rescue') {
-              out.add(`${nr},${nc}`);
+            const k = `${nr},${nc}`;
+            if (!anchored.has(k) && !popSet.has(k) && game.grid[nr][nc]) {
+              anchored.add(k);
+              aq.push([nr, nc]);
+            }
+          }
+        }
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < colsInRow(r); c++) {
+            const cell = game.grid[r][c];
+            const k = `${r},${c}`;
+            if (cell && !popSet.has(k) && !anchored.has(k)) {
+              dropSet.add(k);
+              if (cell.kind === 'rescue') rescueCount++;
             }
           }
         }
       }
-      return out;
+
+      return { popSet, dropSet, chainSet, rescueCount };
     }
 
     function drawOrbEntity(x, y, orb, scale = 1, wobble = 0, opts = null) {
       const castShadow = opts && opts.shadow;
       const previewLit = opts && opts.previewLit;
+      const dropLit = opts && opts.dropLit;
+      const chainLit = opts && opts.chainLit;
       const dangerLit = opts && opts.dangerLit;
       const shimmerFrac = opts && typeof opts.shimmerFrac === 'number' ? opts.shimmerFrac : -1;
       const isGhost = opts && opts.ghost;
@@ -4402,15 +4972,19 @@
         ctx.restore();
       }
 
-      // Color-matched ambient glow on match-preview clusters or danger-zone bubbles!
-      if ((previewLit || dangerLit) && !isGhost) {
+      // Color-matched ambient glow on match-preview, avalanche drop-preview, chain or danger bubbles!
+      if ((previewLit || dropLit || chainLit || dangerLit) && !isGhost) {
         ctx.save();
         const glowCol = dangerLit
           ? 'rgba(248, 113, 113, 0.56)'
-          : orb.kind === 'color'
-            ? ORB_COLORS[orb.color].glow
-            : 'rgba(254, 240, 138, 0.65)';
-        const pulseR = R + 10 + (REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 10 + phaseSeed) * 2.5);
+          : chainLit
+            ? 'rgba(251, 191, 36, 0.78)'
+            : dropLit
+              ? 'rgba(134, 239, 172, 0.52)'
+              : orb.kind === 'color'
+                ? ORB_COLORS[orb.color].glow
+                : 'rgba(254, 240, 138, 0.65)';
+        const pulseR = R + (chainLit ? 13 : 10) + (REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 10 + phaseSeed) * 2.5);
         const ag = ctx.createRadialGradient(x, y, R * 0.45, x, y, pulseR);
         ag.addColorStop(0, glowCol);
         ag.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -4425,10 +4999,21 @@
       ctx.translate(x, y);
       if (opts && opts.rot) ctx.rotate(opts.rot);
       const wb = wobble > 0 && !REDUCED_MOTION ? Math.sin(wobble * Math.PI * 3.5) * 0.13 * wobble : 0;
-      const litPulse = previewLit && !REDUCED_MOTION ? 1 + Math.sin(game.worldTime * 11) * 0.045 : 1;
+      const litPulse = (previewLit || chainLit) && !REDUCED_MOTION ? 1 + Math.sin(game.worldTime * 11) * 0.045 : 1;
       ctx.scale(scale * (1 + wb) * litPulse, scale * (1 - wb) * litPulse);
 
-      if (previewLit) {
+      if (chainLit) {
+        ctx.save();
+        const cCol = orb.kind === 'board_bolt' ? '#7dd3fc' : '#fbbf24';
+        ctx.strokeStyle = cCol;
+        ctx.lineWidth = 3.4;
+        ctx.shadowColor = cCol;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(0, 0, R + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (previewLit) {
         ctx.save();
         const ringCol = orb.kind === 'color' ? ORB_COLORS[orb.color].rim : '#fef08a';
         ctx.strokeStyle = 'rgba(254, 249, 195, 0.94)';
@@ -4438,6 +5023,18 @@
         ctx.beginPath();
         ctx.arc(0, 0, R + 2, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+      } else if (dropLit) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.92)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 4]);
+        ctx.shadowColor = '#4ade80';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, R + 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.restore();
       }
 
@@ -4481,8 +5078,9 @@
           ctx.restore();
         }
 
-        // Crisp translucent frost crystal shell overlay (inner orb stays 100% readable!)
-        if (orb.ice) {
+        // Crisp translucent frost crystal shell overlay (1-layer normal frost vs 2-layer Armored Double-Frost ❄️×2!)
+        const iceLayers = Number(orb.ice || 0);
+        if (iceLayers > 0) {
           ctx.save();
           if (spriteReady('orb_ice')) {
             ctx.drawImage(SPRITES.orb_ice, -R - 1.8, -R - 1.8, (R + 1.8) * 2, (R + 1.8) * 2);
@@ -4503,6 +5101,34 @@
               ctx.lineTo(Math.cos(fa) * (R + 2), Math.sin(fa) * (R + 2));
               ctx.stroke();
             }
+          }
+          if (iceLayers >= 2) {
+            // Armored Double-Frost (Ascension 778+): deep sapphire hex crystal rim + crisp ×2 badge
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ha = (k * Math.PI) / 3 - Math.PI / 6;
+              const hx = Math.cos(ha) * (R - 1);
+              const hy = Math.sin(ha) * (R - 1);
+              if (k === 0) ctx.moveTo(hx, hy);
+              else ctx.lineTo(hx, hy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0c4a6e';
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(4, 7, 20, 14, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = '800 9.5px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('×2', 14, 14.5);
           }
           if (!REDUCED_MOTION) {
             const ig = 0.55 + Math.sin(game.worldTime * 4.5 + phaseSeed) * 0.35;
@@ -4632,14 +5258,16 @@
           drawStar4(0, 0, 14, 5, '#ffffff');
         }
         ctx.restore();
-      } else if (orb.kind === 'fire') {
-        const fl = ctx.createRadialGradient(0, 0, 4, 0, 0, R + 12);
+      } else if (orb.kind === 'fire' || orb.kind === 'board_bomb') {
+        const isBoard = orb.kind === 'board_bomb';
+        const pulse = REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 5.8 + phaseSeed) * 2;
+        const fl = ctx.createRadialGradient(0, 0, 4, 0, 0, R + 12 + (isBoard ? pulse : 0));
         fl.addColorStop(0, 'rgba(254, 240, 138, 0.96)');
         fl.addColorStop(0.55, 'rgba(239, 68, 68, 0.65)');
         fl.addColorStop(1, 'rgba(239, 68, 68, 0)');
         ctx.fillStyle = fl;
         ctx.beginPath();
-        ctx.arc(0, 0, R + 12, 0, Math.PI * 2);
+        ctx.arc(0, 0, R + 12 + (isBoard ? pulse : 0), 0, Math.PI * 2);
         ctx.fill();
         if (spriteReady('orb_bomb')) {
           ctx.drawImage(SPRITES.orb_bomb, -R - 3, -R - 3, (R + 3) * 2, (R + 3) * 2);
@@ -4654,14 +5282,25 @@
           ctx.arc(0, 0, R - 1, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else if (orb.kind === 'bolt') {
-        const bl = ctx.createRadialGradient(0, 0, 4, 0, 0, R + 12);
+        if (isBoard) {
+          // Crisp golden explosive hazard ring & sparking fuse star so players spot it instantly!
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, R - 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+          drawStar4(10, -13, REDUCED_MOTION ? 6.5 : 6.5 + Math.sin(game.worldTime * 13 + phaseSeed) * 1.8, 2.2, '#fef08a');
+        }
+      } else if (orb.kind === 'bolt' || orb.kind === 'board_bolt') {
+        const isBoard = orb.kind === 'board_bolt';
+        const pulse = REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 6.4 + phaseSeed) * 2;
+        const bl = ctx.createRadialGradient(0, 0, 4, 0, 0, R + 12 + (isBoard ? pulse : 0));
         bl.addColorStop(0, 'rgba(224, 242, 254, 0.96)');
         bl.addColorStop(0.6, 'rgba(56, 189, 248, 0.62)');
         bl.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = bl;
         ctx.beginPath();
-        ctx.arc(0, 0, R + 12, 0, Math.PI * 2);
+        ctx.arc(0, 0, R + 12 + (isBoard ? pulse : 0), 0, Math.PI * 2);
         ctx.fill();
         if (spriteReady('orb_lightning')) {
           ctx.drawImage(SPRITES.orb_lightning, -R - 3, -R - 3, (R + 3) * 2, (R + 3) * 2);
@@ -4676,6 +5315,42 @@
           ctx.arc(0, 0, R - 1, 0, Math.PI * 2);
           ctx.fill();
         }
+        if (isBoard) {
+          // Horizontal twin-arc indicators showing it clears the ENTIRE horizontal row!
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.92)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, R - 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.moveTo(-R + 2, 0);
+          ctx.lineTo(-R + 8, -4.5);
+          ctx.lineTo(-R + 8, 4.5);
+          ctx.closePath();
+          ctx.moveTo(R - 2, 0);
+          ctx.lineTo(R - 8, -4.5);
+          ctx.lineTo(R - 8, 4.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Subtle downward avalanche chevron indicator on hanging orbs predicted to drop!
+      if (dropLit && !isGhost) {
+        const dropBob = REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 9 + phaseSeed) * 2;
+        ctx.save();
+        ctx.fillStyle = '#bbf7d0';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-6, R - 6 + dropBob);
+        ctx.lineTo(6, R - 6 + dropBob);
+        ctx.lineTo(0, R + 2 + dropBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
 
       ctx.restore();
@@ -4802,25 +5477,36 @@
       ctx.fillText(isPortraitArena ? 'ĐỔI' : 'ĐỔI (C)', swapPillX + swapPillW * 0.5, NEXT_Y + 0.5);
       ctx.restore();
 
-      // 3. Main Launcher Dais Aura + Engraved Astrolabe Ring
+      // 3. Main Launcher Dais Aura + Engraved Astrolabe Ring (Fever Glow + Low-Shots Tension Halo)
+      const isFever = game.streak >= 3;
+      const isLowShots = game.shotsLeft <= 5 && game.status === 'playing';
       ctx.save();
       ctx.translate(SHOOTER_X, SHOOTER_Y);
 
-      const daisGlow = ctx.createRadialGradient(0, 6, 14, 0, 6, 68);
-      daisGlow.addColorStop(0, auraCol);
-      daisGlow.addColorStop(0.62, 'rgba(244, 198, 104, 0.16)');
+      const daisGlow = ctx.createRadialGradient(0, 6, 14, 0, 6, isFever ? 78 : 68);
+      daisGlow.addColorStop(0, isFever ? 'rgba(251, 146, 60, 0.72)' : auraCol);
+      daisGlow.addColorStop(0.62, isFever ? 'rgba(250, 204, 21, 0.28)' : 'rgba(244, 198, 104, 0.16)');
       daisGlow.addColorStop(1, 'rgba(244, 198, 104, 0)');
       ctx.fillStyle = daisGlow;
       ctx.beginPath();
-      ctx.arc(0, 6, 68, 0, Math.PI * 2);
+      ctx.arc(0, 6, isFever ? 78 : 68, 0, Math.PI * 2);
       ctx.fill();
 
+      if (isLowShots) {
+        const warnA = REDUCED_MOTION ? 0.55 : 0.35 + Math.abs(Math.sin(game.worldTime * 5.2)) * 0.45;
+        ctx.strokeStyle = `rgba(248, 113, 113, ${warnA.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 54, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Slow counter-rotating gilded compass halo behind cannon
-      const spinSpd = spellArmed ? 1.9 : 0.42;
+      const spinSpd = spellArmed || isFever ? 1.9 : 0.42;
       ctx.save();
       ctx.rotate(REDUCED_MOTION ? 0 : game.worldTime * spinSpd);
-      ctx.strokeStyle = spellArmed ? '#fef08a' : 'rgba(244, 198, 104, 0.72)';
-      ctx.lineWidth = spellArmed ? 2.6 : 1.8;
+      ctx.strokeStyle = spellArmed || isFever ? '#fef08a' : 'rgba(244, 198, 104, 0.72)';
+      ctx.lineWidth = spellArmed || isFever ? 2.6 : 1.8;
       ctx.beginPath();
       ctx.arc(0, 0, 48, 0, Math.PI * 2);
       ctx.stroke();
@@ -4953,6 +5639,72 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      // 7b. On-Canvas 5-Gem Phoenix Fever Meter (right of cannon, visible on BOTH mobile & desktop!)
+      const feverX = SHOOTER_X + (isPortraitArena ? 108 : 142);
+      const feverY = NEXT_Y;
+      const feverW = isPortraitArena ? 96 : 110;
+      const feverH = 44;
+      const feverPipFill = game.streak === 0 ? 0 : ((game.streak - 1) % 5) + 1;
+      ctx.save();
+      ctx.translate(feverX, feverY);
+      if (isFever) {
+        const fglow = ctx.createRadialGradient(0, 0, 8, 0, 0, 58);
+        fglow.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
+        fglow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = fglow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 58, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const fBg = ctx.createLinearGradient(0, -feverH / 2, 0, feverH / 2);
+      fBg.addColorStop(0, isFever ? 'rgba(116, 36, 12, 0.94)' : 'rgba(46, 20, 9, 0.9)');
+      fBg.addColorStop(1, 'rgba(24, 10, 4, 0.94)');
+      ctx.fillStyle = fBg;
+      ctx.strokeStyle = isFever ? '#fde047' : 'rgba(244, 198, 104, 0.72)';
+      ctx.lineWidth = isFever ? 2.2 : 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-feverW / 2, -feverH / 2, feverW, feverH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isFever ? '#fef08a' : '#ffe694';
+      ctx.font = '800 10px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        isFever ? `🔥 FEVER ×${game.streak}` : `🔥 CHUỖI ×${Math.max(1, game.streak)}`,
+        0,
+        -9
+      );
+
+      // 5 radiant Phoenix Fireball streak gems
+      const gemGap = isPortraitArena ? 15 : 17;
+      for (let g = 0; g < 5; g++) {
+        const gx = (g - 2) * gemGap;
+        const gy = 9;
+        const lit = g < feverPipFill;
+        ctx.beginPath();
+        ctx.arc(gx, gy, lit ? 5 : 4.2, 0, Math.PI * 2);
+        if (lit) {
+          const gg = ctx.createRadialGradient(gx - 1.5, gy - 1.5, 1, gx, gy, 5.5);
+          gg.addColorStop(0, '#fffbeb');
+          gg.addColorStop(0.55, '#fbbf24');
+          gg.addColorStop(1, '#dc2626');
+          ctx.fillStyle = gg;
+          ctx.fill();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255, 240, 210, 0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(244, 198, 104, 0.38)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     function renderBoard() {
@@ -5220,6 +5972,39 @@
       ctx.stroke();
       ctx.restore();
 
+      // Ascension (778+) Ceiling Drop Pressure Pill riding cleanly inside the descending ceiling beam!
+      if (game.ceilingDropEvery > 0) {
+        ctx.save();
+        if (game.ceilingDropFlash > 0) {
+          ctx.strokeStyle = `rgba(248, 113, 113, ${(game.ceilingDropFlash * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(WALL_L, ceilY);
+          ctx.lineTo(WALL_R, ceilY);
+          ctx.stroke();
+        }
+        const imminent = game.missesUntilDrop <= 1;
+        const ascTag = game.ascensionMeta ? `${game.ascensionMeta.shortTag} · ` : '';
+        const dropLabel = `${ascTag}⬇ Hạ trần: ${game.missesUntilDrop}/${game.ceilingDropEvery}`;
+        ctx.font = '800 10.5px "Be Vietnam Pro", sans-serif';
+        const dpW = ctx.measureText(dropLabel).width + 18;
+        const dpH = 16;
+        const dpX = VW / 2;
+        const dpY = Math.max(9, ceilY - 9);
+        ctx.fillStyle = imminent ? 'rgba(127, 29, 29, 0.95)' : 'rgba(34, 14, 6, 0.92)';
+        ctx.strokeStyle = imminent ? '#fca5a5' : game.ascensionMeta ? game.ascensionMeta.color : '#f4c668';
+        ctx.lineWidth = imminent ? 1.8 : 1.4;
+        ctx.beginPath();
+        ctx.roundRect(dpX - dpW / 2, dpY - dpH / 2, dpW, dpH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = imminent ? '#fee2e2' : '#fef3c7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dropLabel, dpX, dpY + 0.5);
+        ctx.restore();
+      }
+
       // 2. Danger Horizon Line (glows crimson with subtle floor warning haze if bubbles get close!)
       const counts = countRemainingBubbles();
       const nearDanger = counts.lowestY >= DANGER_Y - ROW_H * 2;
@@ -5245,18 +6030,18 @@
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 3. Compute Live Aim Trajectory + Match-Preview Highlight Set!
+      // 3. Compute Live Aim Trajectory + Match/Chain/Avalanche Preview Highlights!
       let aimPreview = null;
-      let aimHighlightSet = null;
+      let aimHighlight = null;
       const armedOrb = game.armedSpell ? { kind: game.armedSpell, color: -1 } : game.currentOrb;
-      if ((game.status === 'playing' || game.status === 'ready') && !game.activeShot) {
-        aimPreview = traceShotPath(game.aimAngle, 2);
+      if ((game.status === 'playing' || game.status === 'ready') && !game.activeShot && !game.pointerCancelZone) {
+        aimPreview = traceShotPath(game.aimAngle, game.aimPreviewBounces || 2);
         if (game.status === 'playing') {
-          aimHighlightSet = computeAimPreviewHighlights(aimPreview, armedOrb);
+          aimHighlight = computeAimPreviewHighlights(aimPreview, armedOrb);
         }
       }
 
-      // 4. All Occupied Hex Bubbles on Board (with 3D Shadows, Elastic Ripple, Shimmer & Match-Preview Glow!)
+      // 4. All Occupied Hex Bubbles on Board (with 3D Shadows, Elastic Ripple, Shimmer & Tactical Preview!)
       for (let r = 0; r < MAX_ROWS; r++) {
         for (let c = 0; c < colsInRow(r); c++) {
           const cell = game.grid[r][c];
@@ -5264,7 +6049,10 @@
           const pt = cellCenter(r, c);
           const ox = pt.x + (cell.pushX || 0);
           const oy = pt.y + (cell.pushY || 0);
-          const previewLit = Boolean(aimHighlightSet && aimHighlightSet.has(`${r},${c}`));
+          const k = `${r},${c}`;
+          const previewLit = Boolean(aimHighlight && aimHighlight.popSet.has(k));
+          const dropLit = Boolean(aimHighlight && aimHighlight.dropSet.has(k));
+          const chainLit = Boolean(aimHighlight && aimHighlight.chainSet.has(k));
           const dangerLit = nearDanger && pt.y + R >= DANGER_Y - ROW_H * 1.4;
           const shimmerFrac =
             game.shimmerCell && game.shimmerCell.r === r && game.shimmerCell.c === c
@@ -5273,6 +6061,8 @@
           drawOrbEntity(ox, oy, cell, 1, cell.wobble || 0, {
             shadow: true,
             previewLit,
+            dropLit,
+            chainLit,
             dangerLit,
             shimmerFrac,
           });
@@ -5293,7 +6083,7 @@
           armedOrb.kind === 'color'
             ? ORB_COLORS[armedOrb.color].glow
             : 'rgba(254, 240, 138, 0.72)';
-        const hasMatchPreview = Boolean(aimHighlightSet && aimHighlightSet.size > 0);
+        const hasMatchPreview = Boolean(aimHighlight && aimHighlight.popSet.size > 0);
 
         ctx.save();
         // 5a. Soft glowing translucent laser filament emerging straight from the brass nozzle!
@@ -5409,6 +6199,43 @@
             }
           }
           ctx.restore();
+
+          // Compact Tactical Aim Callout Pill (Avalanche drops / Rescue / Chain explosion!)
+          if (aimHighlight && (aimHighlight.rescueCount > 0 || aimHighlight.chainSet.size > 0 || aimHighlight.dropSet.size >= 3)) {
+            let tagText = '';
+            let tagCol = '#86efac';
+            if (aimHighlight.rescueCount > 0) {
+              tagText = `🦉 Cứu +${aimHighlight.rescueCount}`;
+              tagCol = '#fef08a';
+            } else if (aimHighlight.chainSet.size > 0 && aimHighlight.dropSet.size >= 2) {
+              tagText = `💥 Chuỗi · 🌊 +${aimHighlight.dropSet.size}`;
+              tagCol = '#fde047';
+            } else if (aimHighlight.chainSet.size > 0) {
+              tagText = '💥 Nổ chuỗi!';
+              tagCol = '#fbbf24';
+            } else {
+              tagText = `🌊 +${aimHighlight.dropSet.size} rơi`;
+              tagCol = '#86efac';
+            }
+            ctx.save();
+            ctx.font = '800 11.5px "Be Vietnam Pro", sans-serif';
+            const pw = ctx.measureText(tagText).width + 18;
+            const ph = 22;
+            const px = Math.max(WALL_L + pw * 0.5 + 6, Math.min(WALL_R - pw * 0.5 - 6, sp.x));
+            const py = sp.y > DANGER_Y - 56 ? sp.y - R - 18 : sp.y + R + 18;
+            ctx.fillStyle = 'rgba(34, 14, 6, 0.94)';
+            ctx.strokeStyle = tagCol;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(px - pw * 0.5, py - ph * 0.5, pw, ph, 11);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = tagCol;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tagText, px, py + 0.5);
+            ctx.restore();
+          }
         }
         ctx.restore();
       }
@@ -5476,10 +6303,12 @@
         ctx.restore();
       }
 
-      // 7. Row Lightning Arc VFX
-      if (game.lightningFx) {
-        const lf = game.lightningFx;
-        const frac = lf.timer / lf.maxTimer;
+      // 7. Row Lightning Arc VFX (primary spell + chained board_bolt arcs!)
+      const activeLightningArcs = [];
+      if (game.lightningFx) activeLightningArcs.push(game.lightningFx);
+      for (const lf of game.lightningFxList) activeLightningArcs.push(lf);
+      for (const lf of activeLightningArcs) {
+        const frac = Math.max(0, lf.timer / lf.maxTimer);
         ctx.save();
         ctx.globalAlpha = frac;
         ctx.strokeStyle = '#38bdf8';
@@ -5545,7 +6374,7 @@
         ctx.restore();
       }
 
-      // 10. 5 Glowing Hogwarts Scoring Cauldrons along Bottom Hearth (50 / 100 / 250 / 100 / 50)
+      // 10. 5 Glowing Hogwarts Scoring Cauldrons along Bottom Hearth (50 / 100 / 250 or 🔥500 FEVER / 100 / 50)
       const slotW = (WALL_R - WALL_L) / 5;
       for (let i = 0; i < 5; i++) {
         const cx = WALL_L + slotW * (i + 0.5);
@@ -5553,16 +6382,29 @@
         const b = game.cauldronBounce[i];
         const bScaleX = 1 + Math.sin(b * Math.PI) * 0.26;
         const bScaleY = 1 - Math.sin(b * Math.PI) * 0.22;
+        const centerFever = i === 2 && game.streak >= 3;
 
         ctx.save();
         ctx.translate(cx, cy);
-        // Subtle warm ember/potion glow under every cauldron (brightest gold under 250!)
-        const cg = ctx.createRadialGradient(0, -4, 4, 0, -4, i === 2 ? 48 : 34);
-        cg.addColorStop(0, i === 2 ? 'rgba(254, 240, 138, 0.42)' : 'rgba(134, 239, 172, 0.24)');
+        // Subtle warm ember/potion glow under every cauldron (blazing Phoenix gold when Fever 500 is active!)
+        const glowR = centerFever
+          ? 60 + (REDUCED_MOTION ? 0 : Math.sin(game.worldTime * 8) * 5)
+          : i === 2
+            ? 48
+            : 34;
+        const cg = ctx.createRadialGradient(0, -4, 4, 0, -4, glowR);
+        cg.addColorStop(
+          0,
+          centerFever
+            ? 'rgba(251, 146, 60, 0.72)'
+            : i === 2
+              ? 'rgba(254, 240, 138, 0.42)'
+              : 'rgba(134, 239, 172, 0.24)'
+        );
         cg.addColorStop(1, 'rgba(254, 240, 138, 0)');
         ctx.fillStyle = cg;
         ctx.beginPath();
-        ctx.arc(0, -4, i === 2 ? 48 : 34, 0, Math.PI * 2);
+        ctx.arc(0, -4, glowR, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.scale(bScaleX, bScaleY);
@@ -5570,23 +6412,50 @@
           ctx.drawImage(SPRITES.cauldron, -32, -31, 64, 62);
         }
         // Embossed brass score medallion on cauldron belly
-        ctx.fillStyle = i === 2 ? '#fef08a' : '#2f1509';
-        ctx.strokeStyle = '#f4c668';
-        ctx.lineWidth = 1.8;
+        const medW = centerFever ? 56 : 48;
+        ctx.fillStyle = centerFever ? '#fbbf24' : i === 2 ? '#fef08a' : '#2f1509';
+        ctx.strokeStyle = centerFever ? '#fffbeb' : '#f4c668';
+        ctx.lineWidth = centerFever ? 2.2 : 1.8;
         ctx.beginPath();
-        ctx.roundRect(-24, 6, 48, 19, 9.5);
+        ctx.roundRect(-medW / 2, 6, medW, 19, 9.5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = i === 2 ? '#431e0a' : '#ffe694';
         ctx.font = '800 11.5px "Be Vietnam Pro", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(CAULDRON_PTS[i]), 0, 16);
+        ctx.fillText(centerFever ? '🔥500' : String(CAULDRON_PTS[i]), 0, 16);
         ctx.restore();
       }
 
       // 11. Ornate Hogwarts Brass & Oak Launcher Rig + Crystal Chamber + Orbital Swap!
       drawLauncherRig(armedOrb);
+
+      // 11b. Drag-below-cannon Shot Cancel Pill (rendered ABOVE barrel muzzle so text is 100% crisp!)
+      if (game.pointerCancelZone && game.status === 'playing' && !game.activeShot) {
+        ctx.save();
+        const cancelTxt = '⬇ Thả tay để huỷ bắn';
+        ctx.font = '800 12.5px "Be Vietnam Pro", sans-serif';
+        const cw = ctx.measureText(cancelTxt).width + 26;
+        const ch = 28;
+        const cx = SHOOTER_X;
+        const cy = SHOOTER_Y - 104;
+        ctx.fillStyle = 'rgba(92, 18, 22, 0.96)';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(cx - cw * 0.5, cy - ch * 0.5, cw, ch, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fee2e2';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cancelTxt, cx, cy + 0.5);
+        ctx.restore();
+      }
 
       // 12. Animated Bà Molly Weasley Potions Caster (lower-right inside alcove, clear of cauldrons!)
       const mollyKey =
@@ -5849,44 +6718,79 @@
     /* =====================================================================
        9. HUD SYNC & TIỆM PHÉP MODAL
        ===================================================================== */
+    function formatCompactHudNumber(n) {
+      const v = Math.max(0, Math.floor(Number.isFinite(n) ? n : 0));
+      if (v >= 1000000) return `${(v / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+      if (v >= 10000) return `${(v / 1000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, '')}k`;
+      return v.toLocaleString('vi-VN');
+    }
+
     function syncHud() {
       const theme = CHAMBER_THEMES[game.themeIdx];
+      const isCompactHdr = isPortraitArena || window.innerWidth <= 640;
       ui.uiSickleVal.textContent =
         IS_EMBED && !farmWallet.linked
           ? '…'
           : isFarmSandbox()
             ? '∞'
-            : getActiveSickles().toLocaleString('vi-VN');
-      ui.uiStageBadge.textContent = `Màn ${game.stage}`;
+            : isCompactHdr
+              ? formatCompactHudNumber(getActiveSickles())
+              : getActiveSickles().toLocaleString('vi-VN');
+      ui.uiStageBadge.textContent = game.isBossStage
+        ? isCompactHdr
+          ? game.stage >= 1000
+            ? `👑${game.stage}`
+            : `👑 ${game.stage}`
+          : `👑 Màn ${game.stage}`
+        : isCompactHdr && game.stage >= 1000
+          ? `M.${game.stage}`
+          : `Màn ${game.stage}`;
       ui.btnPrevStage.disabled = game.stage <= 1;
       ui.btnNextStage.disabled = game.stage >= progress.unlockedStage;
-      ui.uiThemeTag.textContent = theme.name;
+      ui.uiThemeTag.textContent = game.ascensionMeta ? game.ascensionMeta.shortTag : theme.name;
 
-      ui.uiScoreVal.textContent = game.score.toLocaleString('vi-VN');
+      ui.uiScoreVal.textContent = isCompactHdr
+        ? formatCompactHudNumber(game.score)
+        : game.score.toLocaleString('vi-VN');
       const pct = Math.min(100, (game.score / Math.max(1, game.starThresholds[2])) * 100);
       ui.uiStarFill.style.width = `${pct.toFixed(1)}%`;
       ui.uiStar1.classList.toggle('is-lit', game.score >= game.starThresholds[0]);
       ui.uiStar2.classList.toggle('is-lit', game.score >= game.starThresholds[1]);
       ui.uiStar3.classList.toggle('is-lit', game.score >= game.starThresholds[2]);
 
+      const ascMissionSuffix = game.ceilingDropEvery > 0
+        ? ` Trượt ${game.ceilingDropEvery} phát sẽ hạ trần!`
+        : '';
       if (game.goalType === 'rescue') {
-        ui.uiGoalPill.textContent = `🦉 Cứu Cú Con: ${game.goalProgress}/${game.goalTarget}`;
-        ui.uiStageGoalType.textContent = 'Giải cứu';
+        ui.uiGoalEmoji.textContent = '🦉';
+        ui.uiGoalLbl.textContent = 'Cứu Cú Con:';
+        ui.uiGoalVal.textContent = `${game.goalProgress}/${game.goalTarget}`;
+        ui.uiStageGoalType.textContent = game.isBossStage
+          ? '👑 Trùm'
+          : game.ascensionMeta
+            ? game.ascensionMeta.shortTag
+            : 'Giải cứu';
         ui.uiMissionImg.dataset.fbApplied = '';
         ui.uiMissionImg.dataset.fallback = '../sprites/m3_sp_snitch.webp';
         ui.uiMissionImg.src = '../paintings/bubble-shooter/orb_cage.webp';
         ui.uiMissionTitle.textContent = `Giải cứu ${game.goalTarget} Cú Con (${game.goalProgress}/${game.goalTarget})`;
-        ui.uiMissionDesc.textContent = 'Phá bóng chạm Cú Con hoặc làm rụng cả chùm bóng!';
+        ui.uiMissionDesc.textContent = `Phá bóng chạm Cú Con, bắn Bóng Nổ 💥/Sét ⚡ để cắt gốc!${ascMissionSuffix}`;
       } else {
-        ui.uiGoalPill.textContent = `✨ Đỉnh trần: ${game.goalProgress}/${game.goalTarget}`;
-        ui.uiStageGoalType.textContent = 'Dọn đỉnh';
+        ui.uiGoalEmoji.textContent = '✨';
+        ui.uiGoalLbl.textContent = 'Đỉnh trần:';
+        ui.uiGoalVal.textContent = `${game.goalProgress}/${game.goalTarget}`;
+        ui.uiStageGoalType.textContent = game.isBossStage
+          ? '👑 Trùm'
+          : game.ascensionMeta
+            ? game.ascensionMeta.shortTag
+            : 'Dọn đỉnh';
         ui.uiMissionImg.dataset.fbApplied = '';
         ui.uiMissionImg.src = '../sprites/m3_sp_snitch.webp';
         ui.uiMissionTitle.textContent = `Dọn hàng trần (${game.goalProgress}/${game.goalTarget})`;
-        ui.uiMissionDesc.textContent = 'Bắn vỡ toàn bộ hàng bóng bám sát thanh trần vàng!';
+        ui.uiMissionDesc.textContent = `Bắn vỡ toàn bộ hàng bóng bám sát thanh trần vàng!${ascMissionSuffix}`;
       }
 
-      ui.uiShotsPill.textContent = `🫧 ${game.shotsLeft} viên`;
+      ui.uiShotsPill.textContent = isCompactHdr ? `🫧 ${game.shotsLeft}` : `🫧 ${game.shotsLeft} viên`;
       ui.uiShotsPill.classList.toggle('is-low', game.shotsLeft <= 5 && game.status === 'playing');
 
       // Streak pips (0..4 filled modulo 5)
@@ -5903,11 +6807,18 @@
       ui.btnSpellBolt.classList.toggle('is-armed', game.armedSpell === 'bolt');
 
       // Launch card text
-      ui.uiLaunchTitle.textContent = `Màn ${game.stage}: ${theme.name.replace(/^[^\s]+\s/, '')}`;
+      const themeClean = theme.name.replace(/^[^\s]+\s/, '');
+      ui.uiLaunchTitle.textContent = game.isBossStage
+        ? `👑 Màn Trùm ${game.stage}: ${themeClean}`
+        : `Màn ${game.stage}: ${themeClean}`;
+      const bossTag = game.isBossStage ? '👑 MÀN TRÙM · ' : '';
+      const ascTag = game.ascensionMeta
+        ? `${game.ascensionMeta.tag} · ⬇ Hạ trần/${game.ceilingDropEvery} trượt · `
+        : '';
       ui.uiLaunchBadge.textContent =
         game.goalType === 'rescue'
-          ? `🦉 Giải cứu ${game.goalTarget} Cú Con · ${game.maxShots} viên bóng`
-          : `✨ Dọn sạch đỉnh trần (${game.goalTarget} bóng) · ${game.maxShots} viên`;
+          ? `${bossTag}${ascTag}🦉 Cứu ${game.goalTarget} Cú Con · ${game.maxShots} bóng`
+          : `${bossTag}${ascTag}✨ Dọn đỉnh trần (${game.goalTarget}) · ${game.maxShots} bóng`;
     }
 
     function clearPendingShopBuy() {
@@ -6064,18 +6975,38 @@
     /* =====================================================================
        10. INPUT HANDLERS (MOUSE / TOUCH / KEYBOARD) & BRIDGE LIFECYCLE
        ===================================================================== */
-    function updateAimFromPointer(e) {
+    function getCanvasLogicalPoint(e) {
       const rect = ui.canvas.getBoundingClientRect();
-      const lx = ((e.clientX - rect.left) / rect.width) * VW;
-      const ly = ((e.clientY - rect.top) / rect.height) * VH;
+      return {
+        lx: ((e.clientX - rect.left) / rect.width) * VW,
+        ly: ((e.clientY - rect.top) / rect.height) * VH,
+      };
+    }
+
+    function updateAimFromPointer(e) {
+      const { lx, ly } = getCanvasLogicalPoint(e);
       const dx = lx - SHOOTER_X;
       const dy = ly - SHOOTER_Y;
-      // Only update aim angle when pointing above the shooter line
+      // Track drag-below-cannon cancel zone cleanly so players never misfire
+      game.pointerCancelZone = Boolean(game.pointerAiming && ly >= SHOOTER_Y - 12);
       if (dy < -14) {
         const ang = Math.atan2(dy, dx);
         game.aimAngle = Math.max(-Math.PI + 0.14, Math.min(-0.14, ang));
       }
       return { lx, ly };
+    }
+
+    function isPointInSwapZone(lx, ly) {
+      const swapPillW = isPortraitArena ? 42 : 52;
+      const swapPillX = NEXT_X - 32 - swapPillW;
+      const midX = (NEXT_X + SHOOTER_X) * 0.5 - 4;
+      const midY = SHOOTER_Y - 11;
+      return (
+        Math.hypot(lx - NEXT_X, ly - NEXT_Y) <= 34 ||
+        Math.hypot(lx - SHOOTER_X, ly - SHOOTER_Y) <= 32 ||
+        Math.hypot(lx - midX, ly - midY) <= 18 ||
+        (lx >= swapPillX - 6 && lx <= swapPillX + swapPillW + 6 && Math.abs(ly - NEXT_Y) <= 18)
+      );
     }
 
     ui.canvas.addEventListener('pointerdown', (e) => {
@@ -6089,14 +7020,20 @@
         startStage();
         return;
       }
+      if (game.status === 'bonus') {
+        game.bonusFastForward = true;
+        game.bonusTimer = Math.min(game.bonusTimer, 0.015);
+        return;
+      }
       if (game.status !== 'playing') return;
-      const { lx, ly } = updateAimFromPointer(e);
-      // Clicking the Next Orb pedestal swaps orbs!
-      if (Math.hypot(lx - NEXT_X, ly - NEXT_Y) <= 30 || Math.hypot(lx - SHOOTER_X, ly - SHOOTER_Y) <= 28) {
+      const { lx, ly } = getCanvasLogicalPoint(e);
+      // Clicking the Next Orb pedestal, ĐỔI pill, conduit ⇄ or Launcher Orb swaps orbs without shifting aim!
+      if (isPointInSwapZone(lx, ly)) {
         swapCurrentAndNext();
         return;
       }
       game.pointerAiming = true;
+      updateAimFromPointer(e);
       try { ui.canvas.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
@@ -6111,13 +7048,17 @@
       if (!game.pointerAiming) return;
       game.pointerAiming = false;
       const { ly } = updateAimFromPointer(e);
+      game.pointerCancelZone = false;
       if (ly < SHOOTER_Y - 12 && game.status === 'playing') {
         fireBubble();
+      } else if (game.status === 'playing') {
+        playSfx('click', { rate: 0.82, volume: 0.4 });
       }
     });
 
     ui.canvas.addEventListener('pointercancel', () => {
       game.pointerAiming = false;
+      game.pointerCancelZone = false;
     });
 
     ui.canvas.addEventListener('contextmenu', (e) => {
@@ -6216,7 +7157,7 @@
       const act = ui.resultDialog.returnValue;
       ui.resultDialog.returnValue = '';
       if (act === 'next') {
-        game.stage = Math.min(777, game.stage + 1);
+        game.stage = Math.min(MAX_STAGE, game.stage + 1);
         resetStage('ready');
       } else if (act === 'shop') {
         resetStage('ready');
@@ -6283,7 +7224,7 @@
               : data;
         const incomingStage = Number(rec.unlockedStage ?? data.unlockedStage);
         if (Number.isFinite(incomingStage) && incomingStage >= 1) {
-          const clamped = Math.min(777, Math.floor(incomingStage));
+          const clamped = Math.min(MAX_STAGE, Math.floor(incomingStage));
           if (IS_EMBED || clamped > progress.unlockedStage) {
             progress.unlockedStage = clamped;
           }
@@ -6314,7 +7255,7 @@
         }
         saveProgress();
         if (game.status === 'ready' && game.stage !== progress.unlockedStage) {
-          game.stage = Math.min(777, progress.unlockedStage);
+          game.stage = Math.min(MAX_STAGE, progress.unlockedStage);
           resetStage('ready');
         } else {
           syncHud();

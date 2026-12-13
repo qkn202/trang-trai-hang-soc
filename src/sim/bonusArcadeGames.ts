@@ -1,5 +1,5 @@
 import { FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
-import { MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
+import { getMaxStageForDiscipline, MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
 import {
   computeUnifiedMinigameSickleReward,
   MinigameStageRewardTier,
@@ -320,21 +320,22 @@ function createDefaultRecord(): BonusArcadeGameRecord {
   };
 }
 
-function sanitizeRecord(raw: unknown): BonusArcadeGameRecord {
+function sanitizeRecord(raw: unknown, gameId?: BonusArcadeGameId): BonusArcadeGameRecord {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return createDefaultRecord();
   }
   const r = raw as Record<string, unknown>;
+  const maxStage = gameId ? getMaxStageForDiscipline(gameId) : MAX_BONUS_ARCADE_STAGE;
   const highestVerifiedStage =
     typeof r.highestVerifiedStage === 'number' && Number.isFinite(r.highestVerifiedStage)
-      ? clampInt(r.highestVerifiedStage, 0, MAX_BONUS_ARCADE_STAGE, 0)
+      ? clampInt(r.highestVerifiedStage, 0, maxStage, 0)
       : undefined;
   const lastPlayedAt =
     typeof r.lastPlayedAt === 'number' && Number.isFinite(r.lastPlayedAt) && r.lastPlayedAt > 0
       ? Math.floor(r.lastPlayedAt)
       : undefined;
   return {
-    unlockedStage: clampInt(r.unlockedStage, 1, BONUS_ARCADE_MAX_STAGE, 1),
+    unlockedStage: clampInt(r.unlockedStage, 1, maxStage, 1),
     clearedStages: clampInt(r.clearedStages, 0, 99999, 0),
     ...(highestVerifiedStage !== undefined ? { highestVerifiedStage } : {}),
     bestScore: clampInt(r.bestScore, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0),
@@ -358,9 +359,9 @@ export function sanitizeBonusArcadeState(raw: unknown): BonusArcadeState | undef
   }
   const src = raw as Record<string, unknown>;
   return {
-    block_blast: sanitizeRecord(src.block_blast),
-    pvz: sanitizeRecord(src.pvz),
-    bubble_shooter: sanitizeRecord(src.bubble_shooter),
+    block_blast: sanitizeRecord(src.block_blast, 'block_blast'),
+    pvz: sanitizeRecord(src.pvz, 'pvz'),
+    bubble_shooter: sanitizeRecord(src.bubble_shooter, 'bubble_shooter'),
   };
 }
 
@@ -374,7 +375,7 @@ export function ensureBonusArcadeState(state: GameState): BonusArcadeState {
     delete rawMap.suika;
   }
   for (const id of BONUS_ARCADE_ORDER) {
-    state.bonusArcade[id] = sanitizeRecord(state.bonusArcade[id]);
+    state.bonusArcade[id] = sanitizeRecord(state.bonusArcade[id], id);
   }
   return state.bonusArcade;
 }
@@ -404,8 +405,9 @@ export function recordBonusArcadeScore(
     }
   }
   if (payload.unlockedStage !== undefined) {
+    const gameMaxStage = getMaxStageForDiscipline(gameId);
     const maxAllowedUnlocked = Math.min(
-      BONUS_ARCADE_MAX_STAGE,
+      gameMaxStage,
       prevUnlocked + BONUS_ARCADE_MAX_STAGE_JUMP
     );
     const nextStage = clampInt(payload.unlockedStage, 1, maxAllowedUnlocked, prevUnlocked);
@@ -588,6 +590,7 @@ export function completeBonusArcadeVictory(
   const suppressCompetitive = Boolean(
     sim.state.sandboxMode || sim.state.sandboxTainted || sim.isHeadmasterPreview
   );
+  const gameMaxStage = getMaxStageForDiscipline(gameId);
   const prevUnlocked = rec.unlockedStage;
   // Read prevBestStage BEFORE calling getPlayerMinigameRank (which calls ensureMinigameLeaderboardState):
   // highestVerifiedStage (only ever bumped on verified victories) + verifiedClears floor guarantee that a
@@ -595,11 +598,11 @@ export function completeBonusArcadeVictory(
   const existingLbRec = sim.state.minigameLeaderboard?.records?.[gameId];
   const prevVerifiedStage =
     rec.highestVerifiedStage !== undefined
-      ? Math.max(0, Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(rec.highestVerifiedStage)))
+      ? Math.max(0, Math.min(gameMaxStage, Math.floor(rec.highestVerifiedStage)))
       : Math.max(
           0,
           Math.min(
-            MAX_BONUS_ARCADE_STAGE,
+            gameMaxStage,
             Math.max(rec.clearedStages, rec.winsCount),
             Math.max(0, prevUnlocked - 1)
           )
@@ -608,15 +611,15 @@ export function completeBonusArcadeVictory(
     existingLbRec !== undefined
       ? Math.max(
           prevVerifiedStage,
-          Math.min(MAX_BONUS_ARCADE_STAGE, Math.floor(existingLbRec.bestStage || 0))
+          Math.min(gameMaxStage, Math.floor(existingLbRec.bestStage || 0))
         )
       : prevVerifiedStage;
   const prevLbRank = !suppressCompetitive ? sim.getPlayerMinigameRank(gameId, 'valley') : 0;
   const maxStageAllowed = Math.min(
-    BONUS_ARCADE_MAX_STAGE,
+    gameMaxStage,
     prevUnlocked + BONUS_ARCADE_MAX_STAGE_JUMP
   );
-  const stage = clampInt(payload.stage, 1, maxStageAllowed, prevUnlocked);
+  const stage = clampInt(payload.stage, 1, maxStageAllowed, Math.min(gameMaxStage, prevUnlocked));
   const score = clampInt(payload.score, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0);
   const combo = clampInt(payload.combo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO, 0);
   const isBoss = Boolean(payload.isBoss);
@@ -629,22 +632,22 @@ export function completeBonusArcadeVictory(
       : undefined;
   const proofDigest = buildBonusArcadeRunProof(gameId, stage, score, combo, effectiveRunId);
 
-  const isFirstClear = prevVerifiedStage < MAX_BONUS_ARCADE_STAGE && stage > prevVerifiedStage;
+  const isFirstClear = prevVerifiedStage < gameMaxStage && stage > prevVerifiedStage;
   const isPeakStageReplay =
-    prevVerifiedStage >= MAX_BONUS_ARCADE_STAGE && stage === MAX_BONUS_ARCADE_STAGE;
+    prevVerifiedStage >= gameMaxStage && stage === gameMaxStage;
 
   rec.winsCount = Math.min(99999, rec.winsCount + 1);
   if (isFirstClear) {
     rec.clearedStages = Math.min(99999, Math.max(rec.clearedStages + 1, stage));
   }
-  rec.unlockedStage = Math.min(maxStageAllowed, Math.max(prevUnlocked, stage + 1));
+  rec.unlockedStage = Math.min(gameMaxStage, maxStageAllowed, Math.max(prevUnlocked, stage + 1));
   rec.bestScore = Math.max(rec.bestScore, score);
   rec.bestCombo = Math.max(rec.bestCombo, combo);
   rec.lastPlayedAt = now;
   sim.state.lastPlayedMinigame = gameId;
 
   const bonusTier: MinigameStageRewardTier =
-    stage === MAX_BONUS_ARCADE_STAGE
+    stage === gameMaxStage
       ? 'finale'
       : isBoss || stage % 5 === 0
         ? 'boss'
@@ -708,7 +711,7 @@ export function completeBonusArcadeVictory(
 
   let leaderboardRankUp: LeaderboardRankChange | undefined;
   if (!suppressCompetitive) {
-    const nextClearedStage = Math.min(MAX_BONUS_ARCADE_STAGE, Math.max(prevBestStage, stage));
+    const nextClearedStage = Math.min(gameMaxStage, Math.max(prevBestStage, stage));
     rec.highestVerifiedStage = nextClearedStage;
     const sessionPts = Math.max(950 + stage * 80, score);
     leaderboardRankUp = recordMinigameSessionResult(sim.state, gameId, {
@@ -721,7 +724,7 @@ export function completeBonusArcadeVictory(
       previousRankOverride: prevLbRank,
       nowMs: now,
     });
-    // Chỉ cộng lượt chơi khi vượt màn mới hoặc ôn màn đỉnh 777 (chặn spam Màn 1 lấy mốc 5 ván Cúp 4 Nhà)
+    // Chỉ cộng lượt chơi khi vượt màn mới hoặc ôn màn đỉnh (777 / 7777 — chặn spam Màn 1 lấy mốc 5 ván Cúp 4 Nhà)
     if (isFirstClear || isPeakStageReplay) {
       const plays = (sim.state.minigamePlays ??= {});
       const prevPlays =
