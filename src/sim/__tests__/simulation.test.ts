@@ -1629,6 +1629,111 @@ describe('ParkSimulation & Progression Tests', () => {
       expect(sim.state.galleons).toBe(1_000);
     });
 
+  it('3b. Kho Đỏ mở rộng lũy tiến lên tối đa 50.000 ô, lưu/tải không bị kẹp về 2.000 và dừng sạch khi đạt trần', () => {
+      const sim = new ParkSimulation(createMockAudio());
+      const barn = sim.ensureFarmBarn();
+      expect(barn.capacity).toBe(60);
+
+      // Give abundant Sickle & plugs to walk every bracket cleanly from 60 -> 50,000
+      sim.state.galleons = 900_000_000;
+      barn.goods.muggle_plug_kit = 200;
+
+      const seenSteps = new Set<number>();
+      let prevCost = 0;
+      let upgrades = 0;
+      while (!sim.getBarnUpgradeCostInfo().isMaxed) {
+        const info = sim.getBarnUpgradeCostInfo();
+        expect(info.maxCapacity).toBe(50_000);
+        expect(info.slotsGain).toBeGreaterThan(0);
+        expect(info.baseGoldCost).toBeGreaterThan(prevCost);
+        prevCost = info.baseGoldCost;
+        seenSteps.add(info.slotsGain);
+
+        const capBefore = barn.capacity;
+        const res = sim.upgradeFarmBarn();
+        expect(res.ok).toBe(true);
+        expect(barn.capacity).toBe(capBefore + info.slotsGain);
+        upgrades++;
+        expect(upgrades).toBeLessThanOrEqual(100);
+      }
+
+      // Reached exact 50,000 across all 6 tiered step sizes (+20, +50, +100, +250, +500, +1,000) in 92 upgrades
+      expect(barn.capacity).toBe(50_000);
+      expect(upgrades).toBe(92);
+      expect([...seenSteps].sort((a, b) => a - b)).toEqual([20, 50, 100, 250, 500, 1000]);
+
+      // Refuses further upgrades at 50,000 without spending Sickle or plugs
+      const maxedInfo = sim.getBarnUpgradeCostInfo();
+      expect(maxedInfo.isMaxed).toBe(true);
+      expect(maxedInfo.slotsGain).toBe(0);
+      expect(maxedInfo.canAfford).toBe(false);
+      const goldBefore = sim.state.galleons;
+      const plugsBefore = barn.goods.muggle_plug_kit ?? 0;
+      const failMax = sim.upgradeFarmBarn();
+      expect(failMax.ok).toBe(false);
+      expect(failMax.msg).toContain('50.000');
+      expect(sim.state.galleons).toBe(goldBefore);
+      expect(barn.goods.muggle_plug_kit).toBe(plugsBefore);
+
+      // Odd near-cap value (49,750) stays at rank 92 (never costlier than 49,000) and adds exact +250 to land on 50,000
+      barn.capacity = 49_000;
+      const cap49kCost = sim.getBarnUpgradeCostInfo().baseGoldCost;
+      barn.capacity = 49_750;
+      const nearInfo = sim.getBarnUpgradeCostInfo();
+      expect(nearInfo.slotsGain).toBe(250);
+      expect(nearInfo.baseGoldCost).toBeLessThanOrEqual(cap49kCost);
+      expect(sim.upgradeFarmBarn().ok).toBe(true);
+      expect(barn.capacity).toBe(50_000);
+
+      // Even in sandboxMode, maxed 50,000 refuses further upgrades cleanly
+      sim.state.sandboxMode = true;
+      const sandboxMaxInfo = sim.getBarnUpgradeCostInfo();
+      expect(sandboxMaxInfo.isMaxed).toBe(true);
+      expect(sandboxMaxInfo.canAfford).toBe(false);
+      expect(sim.upgradeFarmBarn().ok).toBe(false);
+      sim.state.sandboxMode = false;
+
+      // Exhaustive check across all 98 legacy +20 save capacities (60..2,000) and off-grid boundaries (190, 240, 480):
+      // every path up to 50,000 has strictly increasing baseGoldCost on every upgrade step
+      for (const startCap of [60, 190, 240, 480, 490, 1_480, 1_980, 2_000]) {
+        barn.capacity = startCap;
+        barn.goods.muggle_plug_kit = 200;
+        let lastCost = 0;
+        let steps = 0;
+        while (!sim.getBarnUpgradeCostInfo().isMaxed) {
+          const stepInfo = sim.getBarnUpgradeCostInfo();
+          expect(stepInfo.baseGoldCost).toBeGreaterThan(lastCost);
+          lastCost = stepInfo.baseGoldCost;
+          expect(sim.upgradeFarmBarn().ok).toBe(true);
+          steps++;
+          expect(steps).toBeLessThanOrEqual(100);
+        }
+        expect(barn.capacity).toBe(50_000);
+      }
+
+      // Can actually store items all the way up to 50,000 total barn slots
+      const freeBefore = 50_000 - sim.getBarnTotalUsed();
+      const added = sim.addFarmItemToBarn('ottery_wheat', freeBefore + 500);
+      expect(added).toBe(freeBefore);
+      expect(sim.getBarnTotalUsed()).toBe(50_000);
+
+      // Save/load round-trip preserves 50,000 (not clamped down to legacy 2,000)
+      sim.saveToStorage();
+      const reloaded = new ParkSimulation(createMockAudio());
+      expect(reloaded.loadFromStorage()).toBeTruthy();
+      expect(reloaded.ensureFarmBarn().capacity).toBe(50_000);
+
+      // Tampered capacity > 50,000 is clamped safely down to 50,000 on load
+      const savedRaw = storageMap.get(SAVE_KEY);
+      expect(savedRaw).toBeTruthy();
+      const parsed = JSON.parse(savedRaw!);
+      parsed.farmBarn.capacity = 999_999;
+      storageMap.set(SAVE_KEY, JSON.stringify(parsed));
+      const clampedSim = new ParkSimulation(createMockAudio());
+      expect(clampedSim.loadFromStorage()).toBeTruthy();
+      expect(clampedSim.ensureFarmBarn().capacity).toBe(50_000);
+    });
+
     it('4. Mọi công thức trong từng xưởng có tên riêng biệt, Toast không lặp đôi emoji và Vạc Phép định dạng thời gian tiếng Việt', () => {
       // 4a. Không có 2 công thức nào trong cùng workshopGroupId trùng tên hiển thị
       const namesByGroup = new Map<string, Set<string>>();

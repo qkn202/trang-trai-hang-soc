@@ -72,8 +72,10 @@ import {
   MinigameFarmSpecialtyOutcome,
 } from './minigameSynergy';
 import { advanceHayDayHarvestDropMeter } from './hayDayFarming';
-import { createInitialFarmBarnState } from './simulationData';
+import { BARN_MAX_CAPACITY, BARN_MIN_CAPACITY, createInitialFarmBarnState } from './simulationData';
 export {
+  BARN_MAX_CAPACITY,
+  BARN_MIN_CAPACITY,
   createCanonFarmOwlOrder,
   createInitialFarmBarnState,
   createInitialGameState,
@@ -168,19 +170,60 @@ export interface BarnUpgradeCostInfo {
   baseGoldCost: number;
   plugShortageBuyout: number;
   effectiveGoldCost: number;
+  slotsGain: number;
+  maxCapacity: number;
+  isMaxed: boolean;
   canAfford: boolean;
+}
+
+const BARN_UPGRADE_BRACKETS: ReadonlyArray<{ upTo: number; step: number }> = [
+  { upTo: 200, step: 20 },
+  { upTo: 500, step: 50 },
+  { upTo: 1_500, step: 100 },
+  { upTo: 5_000, step: 250 },
+  { upTo: 15_000, step: 500 },
+  { upTo: BARN_MAX_CAPACITY, step: 1_000 },
+];
+
+export function getBarnUpgradeStepAndRank(currentCapacity: number): {
+  rank: number;
+  slotsGain: number;
+  isMaxed: boolean;
+} {
+  const safeCap = Math.max(BARN_MIN_CAPACITY, Math.floor(Number(currentCapacity) || 60));
+  if (safeCap >= BARN_MAX_CAPACITY) {
+    return { rank: 93, slotsGain: 0, isMaxed: true };
+  }
+
+  let rank = 1;
+  let cursor = 60;
+  let rawStep = 20;
+  for (const bracket of BARN_UPGRADE_BRACKETS) {
+    if (safeCap < bracket.upTo) {
+      if (safeCap > cursor) {
+        rank += Math.floor((safeCap - cursor) / bracket.step);
+      }
+      rawStep = bracket.step;
+      break;
+    }
+    rank += Math.round((bracket.upTo - cursor) / bracket.step);
+    cursor = bracket.upTo;
+  }
+
+  const slotsGain = Math.min(rawStep, BARN_MAX_CAPACITY - safeCap);
+  return { rank: Math.max(1, rank), slotsGain, isMaxed: false };
 }
 
 export function farmGetBarnUpgradeCostInfo(sim: ParkSimulation): BarnUpgradeCostInfo {
   const barn = sim.ensureFarmBarn();
-  const tier = Math.max(1, Math.round((barn.capacity - 40) / 20));
-  const baseGoldCost = (160 + tier * 90) * 100;
-  const plugCost = 1;
-  const plugShortageBuyout = 12_000;
+  const { rank, slotsGain, isMaxed } = getBarnUpgradeStepAndRank(barn.capacity);
+  const baseGoldCost = isMaxed ? 0 : (160 + rank * 90) * 100;
+  const plugCost = isMaxed ? 0 : 1;
+  const plugShortageBuyout = isMaxed ? 0 : 12_000;
   const plugsInBarn = Math.max(0, barn.goods.muggle_plug_kit ?? 0);
-  const hasPlug = plugsInBarn >= plugCost;
-  const effectiveGoldCost = hasPlug ? baseGoldCost : baseGoldCost + plugShortageBuyout;
-  const canAfford = Boolean(sim.state.sandboxMode) || sim.state.galleons >= effectiveGoldCost;
+  const hasPlug = plugsInBarn >= Math.max(1, plugCost);
+  const effectiveGoldCost = isMaxed ? 0 : hasPlug ? baseGoldCost : baseGoldCost + plugShortageBuyout;
+  const canAfford = !isMaxed && (Boolean(sim.state.sandboxMode) || sim.state.galleons >= effectiveGoldCost);
   return {
     plugCost,
     plugsInBarn,
@@ -188,6 +231,9 @@ export function farmGetBarnUpgradeCostInfo(sim: ParkSimulation): BarnUpgradeCost
     baseGoldCost,
     plugShortageBuyout,
     effectiveGoldCost,
+    slotsGain,
+    maxCapacity: BARN_MAX_CAPACITY,
+    isMaxed,
     canAfford,
   };
 }
@@ -202,8 +248,18 @@ export function farmUpgradeFarmBarn(sim: ParkSimulation): { ok: boolean; msg: st
       baseGoldCost,
       plugShortageBuyout,
       effectiveGoldCost,
+      slotsGain,
+      isMaxed,
     } = costInfo;
 
+    if (isMaxed || slotsGain <= 0) {
+      return {
+        ok: false,
+        msg: `Kho Nông Sản Hang Sóc đã đạt sức chứa tối đa ${BARN_MAX_CAPACITY.toLocaleString('vi-VN')} ô!`,
+      };
+    }
+
+    const gainLabel = `+${slotsGain.toLocaleString('vi-VN')} ô`;
     let spentDetail = '';
     if (!sim.state.sandboxMode) {
       if (sim.exchangeInFlight) {
@@ -213,7 +269,7 @@ export function farmUpgradeFarmBarn(sim: ParkSimulation): { ok: boolean; msg: st
         if (sim.state.galleons < baseGoldCost) {
           return {
             ok: false,
-            msg: `Cần ${plugCost} 🔌 Bộ Phích Cắm Muggle & ${baseGoldCost.toLocaleString('vi-VN')} Sickle để nâng cấp Kho Nông Sản (+20 ô)!`,
+            msg: `Cần ${plugCost} 🔌 Bộ Phích Cắm Muggle & ${baseGoldCost.toLocaleString('vi-VN')} Sickle để nâng cấp Kho Nông Sản (${gainLabel})!`,
           };
         }
         barn.goods.muggle_plug_kit = Math.max(0, plugsInBarn - plugCost);
@@ -223,7 +279,7 @@ export function farmUpgradeFarmBarn(sim: ParkSimulation): { ok: boolean; msg: st
         if (sim.state.galleons < effectiveGoldCost) {
           return {
             ok: false,
-            msg: `Chưa có 🔌 Bộ Phích Cắm Muggle: cần ${effectiveGoldCost.toLocaleString('vi-VN')} Sickle (${baseGoldCost.toLocaleString('vi-VN')} Sickle + ${plugShortageBuyout.toLocaleString('vi-VN')} Sickle bù 1🔌) hoặc chế 1🔌 ở Kho Ông Arthur để nâng với ${baseGoldCost.toLocaleString('vi-VN')} Sickle!`,
+            msg: `Chưa có 🔌 Bộ Phích Cắm Muggle: cần ${effectiveGoldCost.toLocaleString('vi-VN')} Sickle (${baseGoldCost.toLocaleString('vi-VN')} Sickle + ${plugShortageBuyout.toLocaleString('vi-VN')} Sickle bù 1🔌) hoặc chế 1🔌 ở Kho Ông Arthur để nâng (${gainLabel}) với ${baseGoldCost.toLocaleString('vi-VN')} Sickle!`,
           };
         }
         sim.state.galleons -= effectiveGoldCost;
@@ -231,10 +287,10 @@ export function farmUpgradeFarmBarn(sim: ParkSimulation): { ok: boolean; msg: st
       }
     }
 
-    barn.capacity += 20;
+    barn.capacity = Math.min(BARN_MAX_CAPACITY, barn.capacity + slotsGain);
     sim.addXp(45);
     sim.audio.playLevelUp();
-    const msg = `Kho Nông Sản Hang Sóc đã mở rộng lên ${barn.capacity} ô chứa${spentDetail} (+45 ⭐)!`;
+    const msg = `Kho Nông Sản Hang Sóc đã mở rộng thêm ${gainLabel} lên ${barn.capacity.toLocaleString('vi-VN')} ô chứa${spentDetail} (+45 ⭐)!`;
     sim.onToast?.(msg, '🏡');
     if (!sim.batchOperationActive) {
       sim.saveToStorage();

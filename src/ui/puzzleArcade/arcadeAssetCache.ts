@@ -17,6 +17,7 @@ export class ArcadeAssetCache {
   public readonly paintingTokenImages = new Map<string, HTMLImageElement>();
   public readonly chessPieceImages = new Map<string, HTMLImageElement>();
   public readonly jigsawPaintingImages = new Map<string, HTMLImageElement>();
+  public readonly failedJigsawPaintingAt = new Map<string, number>();
   public parlorBgImage: HTMLImageElement | null = null;
   public hogwartsMinesBgImage: HTMLImageElement | null = null;
   public blackLakeUnderwaterBgImage: HTMLImageElement | null = null;
@@ -189,11 +190,21 @@ export class ArcadeAssetCache {
   }
 
   public getJigsawPaintingImage(url: string): HTMLImageElement | null {
+    const failedAt = this.failedJigsawPaintingAt.get(url);
+    if (failedAt !== undefined && Date.now() - failedAt >= 15_000) {
+      this.failedJigsawPaintingAt.delete(url);
+      this.jigsawPaintingImages.delete(url);
+    }
     let img = this.jigsawPaintingImages.get(url);
     if (!img && typeof Image !== 'undefined') {
       img = new Image();
       img.decoding = 'async';
       img.onload = () => {
+        this.failedJigsawPaintingAt.delete(url);
+        this.callbacks.onJigsawExternalImageLoaded();
+      };
+      img.onerror = () => {
+        this.failedJigsawPaintingAt.set(url, Date.now());
         this.callbacks.onJigsawExternalImageLoaded();
       };
       img.src = url;
@@ -222,6 +233,10 @@ export class ArcadeAssetCache {
     return {
       getPaintingImage: (url) => this.getJigsawPaintingImage(url),
       getSpriteImage: (spriteKey) => this.getJigsawSpriteImage(spriteKey),
+      isPaintingFailed: (url) => {
+        const failedAt = this.failedJigsawPaintingAt.get(url);
+        return failedAt !== undefined && Date.now() - failedAt < 15_000;
+      },
     };
   }
 }

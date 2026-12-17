@@ -420,6 +420,9 @@ export function createCanonFarmOwlOrder(
   };
 }
 
+export const BARN_MIN_CAPACITY = 40;
+export const BARN_MAX_CAPACITY = 50_000;
+
 export function createInitialFarmBarnState(): FarmBarnState {
   // Starter Barn for Level 1 Build-From-Scratch meadow
   return {
@@ -2084,7 +2087,7 @@ export function migrateLoadedState(parsed: GameState): GameState {
           })
         : defBarn.owlOrders;
     return {
-      capacity: Math.round(clampFinite(parsedBarn.capacity, 40, 2000, defBarn.capacity)),
+      capacity: Math.round(clampFinite(parsedBarn.capacity, BARN_MIN_CAPACITY, BARN_MAX_CAPACITY, defBarn.capacity)),
       ordersDelivered: Math.round(clampFinite(parsedBarn.ordersDelivered, 0, 999999, 0)),
       deliveryStreak:
         typeof parsedBarn.deliveryStreak === 'number' && Number.isFinite(parsedBarn.deliveryStreak)

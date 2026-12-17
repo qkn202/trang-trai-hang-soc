@@ -1314,7 +1314,14 @@ export function headerRefreshHeader(hud: GameHUD): void {
     const barnUsed = hud.sim.getBarnTotalUsed();
     const lblBarn = hud.root.querySelector('#lblStorageBarn') as HTMLElement | null;
     if (lblBarn) {
-      lblBarn.textContent = `${barnUsed}/${barn.capacity}`;
+      const fmtCompact = (n: number) => {
+        if (n < 10_000) return n.toLocaleString('vi-VN');
+        const tenths = Math.floor(n / 100);
+        const whole = Math.floor(tenths / 10);
+        const frac = tenths % 10;
+        return frac === 0 ? `${whole}k` : `${whole},${frac}k`;
+      };
+      lblBarn.textContent = `${fmtCompact(barnUsed)}/${fmtCompact(barn.capacity)}`;
     }
 
     headerAnimateSickleTo(hud, st.galleons);

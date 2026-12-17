@@ -243,6 +243,8 @@ import {
 } from './simulationData';
 
 export {
+  BARN_MAX_CAPACITY,
+  BARN_MIN_CAPACITY,
   createCanonFarmOwlOrder,
   createInitialFarmBarnState,
   createInitialGameState,

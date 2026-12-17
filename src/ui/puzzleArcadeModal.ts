@@ -2075,7 +2075,8 @@ export class PuzzleArcadeModalController {
       Boolean(
         this.jigsawEngine &&
           (!this.jigsawBakeCache ||
-            this.jigsawBakeCache.bakedPiecesCount < this.jigsawEngine.totalPieces)
+            (!this.jigsawBakeCache.waitingOnExternalImage &&
+              this.jigsawBakeCache.bakedPiecesCount < this.jigsawEngine.totalPieces))
       );
     return (
       jigsawBaking ||
@@ -2585,6 +2586,10 @@ export class PuzzleArcadeModalController {
     }
     const cache = this.jigsawBakeCache;
     if (!cache) return null;
+
+    if (cache.waitingOnExternalImage) {
+      return cache;
+    }
 
     if (cache.bakedPiecesCount < engine.totalPieces) {
       const done = stepJigsawAtlasBake(cache, engine, 340);

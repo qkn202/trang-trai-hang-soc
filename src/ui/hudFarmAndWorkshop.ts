@@ -1128,7 +1128,9 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
     if (el && el.textContent !== val) el.textContent = val;
   };
 
-  setText('#wsTabBarn .nb-tab-badge', `${barnUsed}/${barnCap}`);
+  const barnUsedStr = barnUsed.toLocaleString('vi-VN');
+  const barnCapStr = barnCap.toLocaleString('vi-VN');
+  setText('#wsTabBarn .nb-tab-badge', `${barnUsedStr}/${barnCapStr}`);
   setText('#wsTabStand .nb-tab-badge', standSoldCount > 0 ? `${standSoldCount} xong` : `${standListedCount}/${stand.slots.length}`);
   setText('#wsTabMarket .nb-tab-badge', marketBadge > 0 ? `${marketBadge} sẵn` : `${spotlightLotsLeft}/3`);
   setText('#wsTabCargo .nb-tab-badge', `${cratesDone}/3`);
@@ -1142,16 +1144,22 @@ export function patchWorkshopBarnInPlace(box: HTMLElement, hud: GameHUD): boolea
 
   const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barnCap)) * 100));
   const upgInfo = hud.sim.getBarnUpgradeCostInfo();
-  const upgBtnLabel = st.sandboxMode
-    ? '+20 Ô (Miễn phí)'
+  const maxCapStr = upgInfo.maxCapacity.toLocaleString('vi-VN');
+  const gainStr = `+${upgInfo.slotsGain.toLocaleString('vi-VN')} Ô`;
+  const upgBtnLabel = upgInfo.isMaxed
+    ? `✓ Tối đa ${maxCapStr} Ô`
+    : st.sandboxMode
+      ? `${gainStr} (Miễn phí)`
+      : upgInfo.hasPlug
+        ? `${gainStr} (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
+        : `${gainStr} (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
+  const plugStatusLabel = upgInfo.isMaxed
+    ? `🔌 ×${upgInfo.plugsInBarn} · Đạt tối đa ${maxCapStr} ô`
     : upgInfo.hasPlug
-      ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
-      : `+20 Ô (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
-  const plugStatusLabel = upgInfo.hasPlug
-    ? `🔌 ×${upgInfo.plugsInBarn}`
-    : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle)`;
+      ? `🔌 ×${upgInfo.plugsInBarn} · Tối đa ${maxCapStr} ô`
+      : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle) · Tối đa ${maxCapStr} ô`;
 
-  setText('[data-barn-cap-label]', `🏡 Kho Đỏ (${barnUsed}/${barnCap})`);
+  setText('[data-barn-cap-label]', `🏡 Kho Đỏ (${barnUsedStr}/${barnCapStr})`);
   setText('[data-barn-sub-meta]', `🦉 ${barn.ordersDelivered} · ${plugStatusLabel}`);
   const barFill = box.querySelector('[data-barn-cap-bar]') as HTMLElement | null;
   if (barFill) barFill.style.width = `${capPct}%`;
@@ -1311,7 +1319,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     const tabsHtml = `
       <div class="workshop-tabs" role="tablist" aria-label="Kho, Sạp Ngõ, Chợ Phiên, Quầy Cân, Hầm Mỏ &amp; Xưởng">
         <button type="button" role="tab" id="wsTabBarn" data-ws-tab="barn" data-active="${hud.activeWorkshopTab === 'barn'}" aria-selected="${hud.activeWorkshopTab === 'barn'}" class="brass-btn">
-          <span class="nb-tab-ico">🏡</span> Kho <span class="nb-tab-badge">${barnUsed}/${barnCap}</span>
+          <span class="nb-tab-ico">🏡</span> Kho <span class="nb-tab-badge">${barnUsed.toLocaleString('vi-VN')}/${barnCap.toLocaleString('vi-VN')}</span>
         </button>
         <button type="button" role="tab" id="wsTabGarden" data-ws-tab="garden" data-active="${hud.activeWorkshopTab === 'garden'}" aria-selected="${hud.activeWorkshopTab === 'garden'}" class="brass-btn">
           <span class="nb-tab-ico">✨</span> <span class="hs-long">Quầy Cân</span><span class="hs-short">Đột biến</span> <span class="nb-tab-badge">${ggState.trophyHarvests.length}</span>
@@ -1342,14 +1350,20 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
     if (hud.activeWorkshopTab === 'barn') {
       const capPct = Math.min(100, Math.round((barnUsed / Math.max(1, barnCap)) * 100));
       const upgInfo = hud.sim.getBarnUpgradeCostInfo();
-      const upgBtnLabel = st.sandboxMode
-        ? '+20 Ô (Miễn phí)'
+      const maxCapStr = upgInfo.maxCapacity.toLocaleString('vi-VN');
+      const gainStr = `+${upgInfo.slotsGain.toLocaleString('vi-VN')} Ô`;
+      const upgBtnLabel = upgInfo.isMaxed
+        ? `✓ Tối đa ${maxCapStr} Ô`
+        : st.sandboxMode
+          ? `${gainStr} (Miễn phí)`
+          : upgInfo.hasPlug
+            ? `${gainStr} (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
+            : `${gainStr} (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
+      const plugStatusLabel = upgInfo.isMaxed
+        ? `🔌 ×${upgInfo.plugsInBarn} · Đạt tối đa ${maxCapStr} ô`
         : upgInfo.hasPlug
-          ? `+20 Ô (1 🔌 + ${upgInfo.baseGoldCost.toLocaleString('vi-VN')} Sickle)`
-          : `+20 Ô (${upgInfo.effectiveGoldCost.toLocaleString('vi-VN')} Sickle)`;
-      const plugStatusLabel = upgInfo.hasPlug
-        ? `🔌 ×${upgInfo.plugsInBarn}`
-        : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle)`;
+          ? `🔌 ×${upgInfo.plugsInBarn} · Tối đa ${maxCapStr} ô`
+          : `🔌 ×0 (bù +${upgInfo.plugShortageBuyout.toLocaleString('vi-VN')} Sickle) · Tối đa ${maxCapStr} ô`;
       const spCropMeta = getFarmItemMeta(fair.spotlightCropId);
       const spGoodMeta = getFarmItemMeta(fair.spotlightGoodId);
 
@@ -1446,7 +1460,7 @@ export function farmUiRenderWorkshopDialog(hud: GameHUD): void {
         <div class="barn-header-card" data-barn-root="1">
           <div class="barn-head-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div class="barn-head-text">
-              <div class="hs-card-title" data-barn-cap-label>🏡 Kho Đỏ (${barnUsed}/${barnCap})</div>
+              <div class="hs-card-title" data-barn-cap-label>🏡 Kho Đỏ (${barnUsed.toLocaleString('vi-VN')}/${barnCap.toLocaleString('vi-VN')})</div>
               <div data-barn-sub-meta style="font-size:12px;font-weight:700;opacity:0.86;">
                 🦉 ${barn.ordersDelivered} · ${plugStatusLabel}
               </div>

@@ -116,7 +116,7 @@ export function drawJigsawScene(
   ctx.fillRect(m.boardX, m.boardY, m.boardW, m.boardH);
 
   // 3. Ảnh mẫu mờ (Ghost Reference) nếu người chơi bật 👁️ Mẫu
-  if (engine.showGhostPreview && cache) {
+  if (engine.showGhostPreview && cache && !cache.waitingOnExternalImage) {
     ctx.save();
     ctx.globalAlpha = 0.34;
     ctx.drawImage(cache.sourceCanvas, m.boardX, m.boardY, m.boardW, m.boardH);
@@ -150,6 +150,27 @@ export function drawJigsawScene(
   ctx.restore();
 
   if (!cache) return;
+
+  if (cache.waitingOnExternalImage) {
+    ctx.save();
+    const pillW = Math.min(272, m.boardW * 0.88);
+    const pillH = 34;
+    const px = m.boardX + (m.boardW - pillW) * 0.5;
+    const py = m.boardY + (m.boardH - pillH) * 0.5;
+    ctx.fillStyle = 'rgba(46, 29, 16, 0.92)';
+    fillRoundRect(ctx, px, py, pillW, pillH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#f5b301';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#fff6dc';
+    ctx.font = '700 11.5px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📸 Đang tải ảnh phim trường...', px + pillW * 0.5, py + pillH * 0.5);
+    ctx.restore();
+    return;
+  }
 
   // 5. Lớp mặt bàn tĩnh: vẽ toàn bộ mảnh đã LOCKED chỉ bằng 1 lệnh drawImage duy nhất!
   if (engine.lockedCount > 0 && cache.bakedPiecesCount >= engine.totalPieces) {
@@ -229,7 +250,7 @@ export function drawJigsawScene(
     ctx.font = '700 11.5px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`🎨 Đang khắc mảnh phép thuật (${pct}%)...`, px + pillW * 0.5, py + pillH * 0.5);
+    ctx.fillText(`🧩 Đang khắc mảnh ảnh phim trường (${pct}%)...`, px + pillW * 0.5, py + pillH * 0.5);
     ctx.restore();
   }
 }

@@ -14,6 +14,7 @@ import {
   JIGSAW_PIECE_LOCKED,
   JIGSAW_PIECE_TRAY,
   MasterJigsawEngine,
+  renderJigsawStagePainting,
   resolveJigsawBoardAspect,
 } from '../puzzleArcadeEngine';
 import { ParkSimulation } from '../simulation';
@@ -667,5 +668,123 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
     const res200 = game200.scatterTrayPiecesOntoBoard(424242);
     expect(res200.scatteredCount).toBe(JIGSAW_MAX_LOOSE_CLUSTERS);
     expect(res200.remainingInTray).toBe(game200.totalPieces - JIGSAW_MAX_LOOSE_CLUSTERS);
+  });
+
+  it('uses 40 real Harry Potter film-set WebP photos (<= 150 KB each) across all 7,777 stages with zero hand-drawn sprites', async () => {
+    expect(JIGSAW_PAINTINGS).toHaveLength(40);
+    const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
+      existsSync: (p: string) => boolean;
+      statSync: (p: string) => { size: number };
+    };
+    const pathMod = (await import(/* @vite-ignore */ 'node:' + 'path')) as unknown as {
+      join: (...parts: string[]) => string;
+    };
+    const proc = (globalThis as unknown as { process: { cwd: () => string } }).process;
+    const repoRoot = proc.cwd();
+    const urlPrefix = '/game/trang-trai-hang-soc/paintings/jigsaw-photos/';
+    const uniqueUrls = new Set<string>();
+    const uniqueIds = new Set<string>();
+
+    for (const p of JIGSAW_PAINTINGS) {
+      expect(p.imageUrl.startsWith(urlPrefix)).toBe(true);
+      expect(p.imageUrl.endsWith('.webp')).toBe(true);
+      uniqueUrls.add(p.imageUrl);
+      uniqueIds.add(p.id);
+      const rel = p.imageUrl.slice('/game/trang-trai-hang-soc/'.length);
+      const diskPath = pathMod.join(repoRoot, 'public', rel);
+      expect(fs.existsSync(diskPath)).toBe(true);
+      const bytes = fs.statSync(diskPath).size;
+      expect(bytes).toBeGreaterThan(10 * 1024);
+      expect(bytes).toBeLessThanOrEqual(150 * 1024);
+    }
+    expect(uniqueUrls.size).toBe(40);
+    expect(uniqueIds.size).toBe(40);
+
+    // Stages 1..40 show all 40 unique film-set photographs in sequence
+    const first40Urls = new Set<string>();
+    for (let s = 1; s <= 40; s++) {
+      const art = getJigsawStageArtworkSpec(s);
+      expect(art.basePainting.imageUrl).toBe(JIGSAW_PAINTINGS[s - 1].imageUrl);
+      expect(art.spriteKeys).toEqual([]);
+      first40Urls.add(art.basePainting.imageUrl);
+    }
+    expect(first40Urls.size).toBe(40);
+
+    // All 7,777 stages always use real film-set photos with empty spriteKeys and no adjacent identical photos after stage 40
+    let prevUrl = '';
+    for (let s = 1; s <= 7777; s++) {
+      const art = getJigsawStageArtworkSpec(s);
+      expect(art.basePainting.imageUrl.startsWith(urlPrefix)).toBe(true);
+      expect(art.spriteKeys).toHaveLength(0);
+      if (s > 1) {
+        expect(art.basePainting.imageUrl).not.toBe(prevUrl);
+      }
+      prevUrl = art.basePainting.imageUrl;
+    }
+
+    // Verify renderJigsawStagePainting renders loaded photos cleanly across all 8 photographic styles
+    // and respects waitingOnExternalImage + isPaintingFailed fallback
+    const makeMockCtx = () => {
+      const drawImage = vi.fn();
+      const gradStub = { addColorStop: vi.fn() };
+      const ctx = {
+        save: vi.fn(),
+        restore: vi.fn(),
+        clearRect: vi.fn(),
+        fillRect: vi.fn(),
+        strokeRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        stroke: vi.fn(),
+        drawImage,
+        createLinearGradient: vi.fn(() => gradStub),
+        createRadialGradient: vi.fn(() => gradStub),
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+      } as unknown as CanvasRenderingContext2D;
+      return { ctx, drawImage };
+    };
+
+    const fakePhoto = {
+      complete: true,
+      naturalWidth: 1080,
+      naturalHeight: 720,
+      width: 1080,
+      height: 720,
+    } as unknown as HTMLImageElement;
+
+    const sampleStagesAll8Styles = [1, 25, 41, 42, 43, 44, 45, 46, 47];
+    const renderedStyles = new Set<string>();
+    for (const s of sampleStagesAll8Styles) {
+      const { ctx, drawImage } = makeMockCtx();
+      const res = renderJigsawStagePainting(ctx, 600, 400, s, {
+        getPaintingImage: () => fakePhoto,
+        getSpriteImage: () => null,
+      });
+      expect(res.waitingOnExternalImage).toBe(false);
+      expect(drawImage).toHaveBeenCalledTimes(1);
+      renderedStyles.add(res.spec.artStyle);
+    }
+    expect(renderedStyles.size).toBe(8);
+
+    // Loading state vs failed-load graceful termination
+    const { ctx: ctxWait, drawImage: drawWait } = makeMockCtx();
+    const waitRes = renderJigsawStagePainting(ctxWait, 600, 400, 1, {
+      getPaintingImage: () => null,
+      getSpriteImage: () => null,
+      isPaintingFailed: () => false,
+    });
+    expect(waitRes.waitingOnExternalImage).toBe(true);
+    expect(drawWait).not.toHaveBeenCalled();
+
+    const { ctx: ctxFail } = makeMockCtx();
+    const failRes = renderJigsawStagePainting(ctxFail, 600, 400, 1, {
+      getPaintingImage: () => null,
+      getSpriteImage: () => null,
+      isPaintingFailed: () => true,
+    });
+    expect(failRes.waitingOnExternalImage).toBe(false);
   });
 });

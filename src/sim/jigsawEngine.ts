@@ -371,8 +371,10 @@ export function computeAtlasMetrics(
       : gridAspect;
   const pieceAspect = Math.max(0.6, Math.min(1.85, targetBoardAspect / gridAspect));
 
-  const maxStrideW = Math.min(128, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeCols));
-  const maxStrideH = Math.min(128, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeRows));
+  // Nâng trần mật độ mỗi mảnh (tối đa 448px) cho các màn lưới nhỏ 3x3..5x5 để ảnh phim trường thật sắc nét trên desktop & retina,
+  // trong khi vẫn luôn giữ chặt tổng Atlas <= 2048 × 2048 (<= 4.194.304 px) an toàn cho iOS 16+.
+  const maxStrideW = Math.min(448, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeCols));
+  const maxStrideH = Math.min(448, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeRows));
 
   let strideW = maxStrideW;
   let strideH = Math.round(strideW / pieceAspect);
