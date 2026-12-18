@@ -1,0 +1,1310 @@
+/* ============================================================================
+   MẬT HỘI PHÙ THỦY — FULL ĐỒ HỌA TAROT HOGWARTS (STYLE A)
+   Chuẩn hiệu năng HPVNN iOS Safari 16+ · Pure GPU (opacity & transform)
+   ============================================================================ */
+
+.shout-message-row.is-coup-row {
+  align-items: flex-start;
+}
+
+.shout-message-row.is-coup-row .shout-house-seal {
+  background: linear-gradient(145deg, #4a1928, #241019);
+  border-color: rgba(235, 192, 106, 0.68);
+  color: #fbe4a6;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.24), 0 2px 8px rgba(18, 8, 16, 0.34);
+}
+
+.coup-msg-content {
+  max-width: min(98%, 780px);
+  width: 100%;
+  min-width: 0;
+}
+
+.shout-message-row.is-coup-expanded .coup-msg-content {
+  max-width: 100%;
+}
+
+.floo-pane.is-mobile .shout-message-row.is-coup-row {
+  gap: 0;
+}
+
+.floo-pane.is-mobile .shout-message-row.is-coup-row .shout-house-seal {
+  display: none;
+}
+
+.floo-pane.is-mobile .coup-msg-content {
+  max-width: 100%;
+}
+
+.floo-pane.is-mobile .coup-opps.is-three,
+.floo-pane.is-mobile .coup-opps.is-many {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.floo-pane.is-mobile .coup-bottom {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.floo-pane.is-mobile .coup-mini-card {
+  width: 24px;
+  height: 34px;
+}
+
+.floo-pane.is-mobile .coup-hand-card {
+  width: 78px;
+}
+
+/* Main Tarot Tabletop Shell */
+.coup-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  padding: 10px 12px 11px;
+  border: 1.5px solid rgba(226, 178, 86, 0.72);
+  background-color: #260d14;
+  background-size: cover;
+  background-position: center;
+  color: #f8f2e6;
+  box-shadow:
+    inset 0 0 0 1px rgba(252, 218, 132, 0.25),
+    0 10px 26px rgba(18, 7, 12, 0.38);
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.coup-card.is-expanded {
+  padding: 14px 16px 15px;
+  border-width: 2px;
+  border-color: rgba(246, 204, 112, 0.84);
+}
+
+.coup-card.is-finished {
+  border-color: rgba(253, 214, 96, 0.86);
+}
+
+.coup-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 84% 66% at 50% 48%, rgba(26, 8, 14, 0.24), rgba(14, 6, 10, 0.72) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.coup-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coup-card.is-expanded .coup-inner {
+  gap: 11px;
+}
+
+/* Header Bar */
+.coup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.coup-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.coup-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fde7af;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.coup-meta-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(16, 7, 12, 0.72);
+  border: 1px solid rgba(238, 194, 102, 0.42);
+  color: #f6d98e;
+}
+
+.coup-head-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.coup-mini-btn {
+  appearance: none;
+  border: 1px solid rgba(235, 190, 98, 0.36);
+  background: rgba(18, 9, 14, 0.78);
+  color: #efe2c6;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 130ms ease, background 130ms ease, border-color 130ms ease;
+}
+
+.coup-mini-btn:hover {
+  border-color: rgba(248, 206, 114, 0.72);
+  color: #fff6df;
+}
+
+.coup-mini-btn:active {
+  transform: scale(0.95);
+}
+
+.coup-mini-btn.is-icon-only {
+  padding: 4px 7px;
+}
+
+.coup-mini-btn.is-active {
+  background: linear-gradient(135deg, #c79033, #8f5c16);
+  border-color: rgba(255, 232, 168, 0.72);
+  color: #190f05;
+}
+
+/* Archived Finished Summary Card */
+.coup-card.is-archived {
+  padding: 10px 12px;
+}
+
+.coup-archive-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+
+.coup-archive-thumb {
+  width: 44px;
+  height: 62px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1.5px solid rgba(252, 212, 110, 0.8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+  flex: 0 0 auto;
+  background: #1b0d13;
+}
+
+.coup-archive-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.coup-archive-info {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coup-archive-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe8a8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.coup-archive-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.coup-archive-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(18, 8, 12, 0.74);
+  border: 1px solid rgba(238, 194, 102, 0.36);
+  color: #f3e4c4;
+}
+
+.coup-archive-pill.is-gold {
+  background: rgba(164, 112, 20, 0.45);
+  border-color: rgba(255, 222, 124, 0.68);
+  color: #fff2c4;
+}
+
+.coup-archive-pill.is-bluff {
+  background: rgba(114, 34, 88, 0.52);
+  border-color: rgba(238, 152, 226, 0.56);
+  color: #ffe2fb;
+}
+
+.coup-archive-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Visual Rules Drawer with Tarot Thumbnails */
+.coup-rules-box {
+  border-radius: 11px;
+  padding: 9px 10px;
+  background: rgba(14, 7, 11, 0.86);
+  border: 1px solid rgba(235, 190, 98, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.coup-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 6px;
+}
+
+.coup-rule-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(255, 246, 226, 0.05);
+  border: 1px solid rgba(235, 190, 98, 0.18);
+}
+
+.coup-rule-thumb {
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid rgba(242, 198, 108, 0.52);
+  flex: 0 0 auto;
+}
+
+.coup-rule-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 10.5px;
+  color: #dfd2bc;
+}
+
+.coup-rule-text strong {
+  color: #fce5aa;
+  font-size: 11px;
+}
+
+.coup-rules-foot {
+  font-size: 10.5px;
+  color: #e4d8c3;
+  line-height: 1.42;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(235, 190, 98, 0.25);
+}
+
+/* Opponents Row */
+.coup-opps {
+  display: grid;
+  gap: 7px;
+}
+
+.coup-opps.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.coup-opps.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.coup-opps.is-many {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.coup-seat {
+  position: relative;
+  background: rgba(18, 9, 14, 0.74);
+  border: 1px solid rgba(232, 186, 98, 0.3);
+  border-radius: 10px;
+  padding: 6px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.coup-seat.is-turn {
+  border-color: rgba(252, 206, 96, 0.9);
+  background: rgba(52, 18, 24, 0.86);
+  box-shadow: 0 0 0 1px rgba(252, 206, 96, 0.34);
+}
+
+.coup-seat.is-targeted-seat {
+  border-color: rgba(255, 122, 138, 0.82);
+}
+
+.coup-seat.is-winner-seat {
+  border-color: rgba(255, 224, 114, 0.92);
+  background: rgba(68, 42, 12, 0.84);
+}
+
+.coup-seat.is-eliminated {
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: rgba(196, 206, 224, 0.36);
+}
+
+.coup-seat-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coup-seat-who {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.coup-turn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ffd15c;
+  box-shadow: 0 0 0 2px rgba(255, 209, 92, 0.32);
+  flex: 0 0 auto;
+}
+
+.coup-seat-mark,
+.coup-seat-icon {
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.coup-seat-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #faf2e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coup-seat-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.coup-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f7cf70;
+}
+
+.coup-coins.is-must-coup {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(186, 26, 46, 0.78);
+  border: 1px solid rgba(255, 138, 150, 0.72);
+  color: #ffe4e8;
+}
+
+.coup-ghost-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #cbd5e8;
+}
+
+/* Opponent Mini Tarot Cards */
+.coup-mini-cards {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.coup-mini-card {
+  position: relative;
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(242, 198, 108, 0.62);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  background: #230f16;
+}
+
+.coup-card.is-expanded .coup-mini-card {
+  width: 36px;
+  height: 51px;
+}
+
+.coup-mini-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.coup-mini-card.is-dead {
+  border-color: rgba(255, 114, 128, 0.56);
+}
+
+.coup-mini-card.is-dead img {
+  opacity: 0.42;
+}
+
+.coup-mini-dead-x {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ff6b7a;
+  background: rgba(16, 4, 8, 0.42);
+  pointer-events: none;
+}
+
+/* Floating Coin & Event Badges */
+.coup-float-badge,
+.coup-float-event {
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+  z-index: 6;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.coup-float-badge {
+  top: -7px;
+  background: rgba(18, 96, 58, 0.96);
+  border: 1px solid rgba(132, 245, 186, 0.72);
+  color: #e2ffef;
+}
+
+.coup-float-badge.tone-loss {
+  background: rgba(146, 22, 42, 0.96);
+  border-color: rgba(255, 140, 156, 0.72);
+  color: #ffe5e9;
+}
+
+.coup-float-badge.tone-win {
+  background: rgba(166, 110, 14, 0.96);
+  border-color: rgba(255, 226, 124, 0.85);
+  color: #fff6d2;
+}
+
+.coup-float-event {
+  top: -22px;
+  background: rgba(26, 14, 24, 0.95);
+  border: 1px solid rgba(248, 206, 108, 0.78);
+  color: #ffebb0;
+}
+
+.coup-float-event.tone-danger {
+  background: rgba(136, 14, 34, 0.96);
+  border-color: #ff7386;
+  color: #ffe2e6;
+}
+
+.coup-float-event.tone-block {
+  background: rgba(14, 82, 82, 0.96);
+  border-color: #79f2e4;
+  color: #e0fffc;
+}
+
+.coup-float-event.tone-truth {
+  background: rgba(126, 84, 12, 0.96);
+  border-color: #ffd86b;
+  color: #fff5cc;
+}
+
+/* 3D Flip Tarot Card Primitive */
+.coup-tarot-3d {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  aspect-ratio: 240 / 340;
+  perspective: 720px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.coup-tarot-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 380ms cubic-bezier(0.22, 0.85, 0.32, 1);
+  border-radius: 9px;
+}
+
+.coup-tarot-3d.is-flipped .coup-tarot-inner {
+  transform: rotateY(180deg);
+}
+
+.coup-tarot-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(240, 198, 108, 0.56);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  background: #1a0d14;
+}
+
+.coup-tarot-face.is-back {
+  transform: rotateY(180deg);
+}
+
+.coup-tarot-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coup-tarot-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 4px 4px;
+  background: linear-gradient(180deg, rgba(16, 8, 14, 0) 0%, rgba(16, 8, 14, 0.92) 60%, rgba(12, 6, 12, 0.98) 100%);
+  text-align: center;
+}
+
+.coup-tarot-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fce7b2;
+  line-height: 1.15;
+}
+
+.coup-tarot-sub {
+  font-size: 9px;
+  color: #d6c8ad;
+  margin-top: 1px;
+}
+
+/* Center Action Stage */
+.coup-stage {
+  position: relative;
+  border-radius: 12px;
+  padding: 9px 10px;
+  background: rgba(16, 7, 12, 0.72);
+  border: 1px solid rgba(235, 190, 98, 0.4);
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.coup-card.is-expanded .coup-stage {
+  grid-template-columns: 98px minmax(0, 1fr);
+  padding: 12px 14px;
+}
+
+.coup-stage.is-alert {
+  border-color: rgba(255, 140, 152, 0.62);
+}
+
+.coup-stage.is-block {
+  border-color: rgba(112, 224, 212, 0.56);
+}
+
+.coup-stage.is-win {
+  border-color: rgba(255, 222, 114, 0.8);
+}
+
+.coup-stage.is-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+
+.coup-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coup-pick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.coup-pick-card {
+  appearance: none;
+  border: 1.5px solid rgba(238, 194, 102, 0.42);
+  background: rgba(24, 12, 18, 0.88);
+  border-radius: 10px;
+  padding: 5px;
+  width: 96px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fce7b2;
+  font-family: inherit;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.coup-card.is-expanded .coup-pick-card {
+  width: 114px;
+}
+
+.coup-pick-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 222, 126, 0.86);
+}
+
+.coup-pick-card.is-picked {
+  border-color: #6df2b0;
+  background: rgba(14, 58, 42, 0.88);
+  box-shadow: 0 0 0 2px rgba(109, 242, 176, 0.34);
+}
+
+.coup-pick-card.is-lose-choice:hover {
+  border-color: #ff7082;
+}
+
+.coup-pick-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 240 / 340;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(242, 198, 108, 0.46);
+}
+
+.coup-pick-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.coup-pick-check,
+.coup-pick-drop {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.coup-pick-check {
+  background: rgba(14, 98, 64, 0.94);
+  color: #dcffec;
+  border: 1px solid #72f2b4;
+}
+
+.coup-pick-drop {
+  background: rgba(146, 18, 38, 0.92);
+  color: #ffe4e8;
+  border: 1px solid #ff8092;
+}
+
+.coup-pick-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.coup-spot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.coup-spot-card {
+  width: 100%;
+}
+
+.coup-deck-mini {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #e4d1ac;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(14, 6, 10, 0.78);
+  border: 1px solid rgba(235, 190, 98, 0.28);
+  white-space: nowrap;
+}
+
+.coup-stage-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coup-claim-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe8b0;
+}
+
+.coup-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(164, 112, 22, 0.45);
+  border: 1px solid rgba(252, 212, 114, 0.56);
+  color: #fff2c8;
+}
+
+.coup-role-badge.tone-danger {
+  background: rgba(176, 36, 62, 0.52);
+  border-color: rgba(255, 134, 152, 0.62);
+  color: #ffe0e6;
+}
+
+.coup-role-badge.tone-block {
+  background: rgba(22, 118, 108, 0.5);
+  border-color: rgba(124, 238, 220, 0.6);
+  color: #dcfff9;
+}
+
+.coup-speech {
+  background: rgba(255, 248, 232, 0.09);
+  border-left: 2.5px solid #e7b555;
+  border-radius: 0 8px 8px 0;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  color: #f4ebda;
+  line-height: 1.4;
+}
+
+.coup-prompt {
+  font-size: 12px;
+  color: #fae8be;
+}
+
+.coup-wait-note {
+  font-size: 11px;
+  font-weight: 700;
+  color: #dfd0b4;
+}
+
+/* Center Stage VFX Stamp & Flash Overlay */
+.coup-stamp {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 6;
+  border: 2px solid currentColor;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+  transform: rotate(-6deg);
+}
+
+.coup-stamp.is-bluff,
+.coup-stamp.is-danger {
+  background: rgba(128, 14, 30, 0.94);
+  color: #ffd6dc;
+  border-color: #ff6b7c;
+}
+
+.coup-stamp.is-truth,
+.coup-stamp.is-gold {
+  background: rgba(116, 78, 12, 0.94);
+  color: #fff2c2;
+  border-color: #ffd666;
+}
+
+.coup-stamp.is-block {
+  background: rgba(14, 84, 82, 0.94);
+  color: #dcfffb;
+  border-color: #79f2e4;
+}
+
+.coup-stamp.is-avada {
+  background: rgba(10, 74, 34, 0.94);
+  color: #d8ffe4;
+  border-color: #5ef28e;
+}
+
+.coup-flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+}
+
+.coup-flash-overlay.is-gold {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 222, 118, 0.44), transparent 68%);
+}
+
+.coup-flash-overlay.is-teal {
+  background: radial-gradient(circle at 50% 50%, rgba(126, 248, 232, 0.44), transparent 68%);
+}
+
+.coup-flash-overlay.is-avada {
+  background: linear-gradient(125deg, transparent 22%, rgba(86, 255, 134, 0.56) 49%, rgba(235, 255, 240, 0.82) 50%, rgba(86, 255, 134, 0.48) 52%, transparent 78%);
+}
+
+/* Bottom Fanned Player Hand & Controls */
+.coup-bottom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  padding-top: 2px;
+}
+
+.coup-hand-col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.coup-hand-fan {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.coup-hand-card {
+  width: 82px;
+  cursor: pointer;
+  transition: transform 170ms ease;
+}
+
+.coup-card.is-expanded .coup-hand-card {
+  width: 112px;
+}
+
+.coup-hand-card.is-left {
+  transform: rotate(-3deg);
+}
+
+.coup-hand-card.is-right {
+  transform: rotate(3deg);
+}
+
+.coup-hand-card:hover {
+  transform: translateY(-6px) scale(1.04);
+  z-index: 4;
+}
+
+.coup-hand-card.is-dead .coup-tarot-face img {
+  opacity: 0.36;
+}
+
+.coup-hand-dead-overlay {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 44%;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(136, 14, 34, 0.92);
+  border: 1px solid #ff7a8a;
+  color: #ffe6ea;
+  font-size: 9.5px;
+  font-weight: 900;
+  text-align: center;
+  transform: rotate(-8deg);
+}
+
+.coup-controls-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coup-self-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #fdf0cc;
+}
+
+.coup-self-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coup-lives-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(18, 9, 14, 0.72);
+  border: 1px solid rgba(235, 190, 98, 0.36);
+  color: #f3dfb6;
+}
+
+.coup-self-delta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  background: rgba(18, 102, 62, 0.9);
+  color: #dcffec;
+}
+
+.coup-self-delta.tone-loss {
+  background: rgba(146, 22, 42, 0.9);
+  color: #ffe2e6;
+}
+
+.coup-bluff-input {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid rgba(235, 190, 96, 0.38);
+  background: rgba(14, 7, 11, 0.78);
+  color: #f8f1e4;
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 6px 9px;
+  outline: none;
+}
+
+.coup-bluff-input:focus {
+  border-color: rgba(252, 212, 116, 0.85);
+}
+
+.coup-ghost-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coup-idle-hint {
+  font-size: 11px;
+  color: #e4d4b7;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(16, 8, 12, 0.62);
+  border: 1px dashed rgba(235, 190, 96, 0.3);
+}
+
+/* Action & Reaction Pills */
+.coup-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.coup-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(24, 12, 18, 0.88);
+  border: 1px solid rgba(232, 186, 98, 0.4);
+  color: #f4e6c9;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.coup-pill:hover:not(:disabled) {
+  border-color: rgba(255, 222, 134, 0.8);
+  color: #fff8e6;
+}
+
+.coup-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.coup-pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.coup-pill.is-owned {
+  border-color: rgba(114, 238, 174, 0.7);
+  background: rgba(16, 52, 38, 0.86);
+  color: #dcffec;
+}
+
+.coup-owned-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #5ef2a8;
+  flex: 0 0 auto;
+}
+
+.coup-pill.is-gold {
+  background: linear-gradient(135deg, #c79033, #8b5914);
+  border-color: rgba(255, 228, 146, 0.72);
+  color: #190f05;
+}
+
+.coup-pill.is-danger {
+  background: linear-gradient(135deg, #8e1c33, #5c1020);
+  border-color: rgba(255, 136, 152, 0.65);
+  color: #ffe6ea;
+}
+
+.coup-pill.is-block-btn {
+  background: linear-gradient(135deg, #1b6d66, #114744);
+  border-color: rgba(132, 242, 224, 0.6);
+  color: #e2fffb;
+}
+
+.coup-pill.is-safe {
+  background: linear-gradient(135deg, #274868, #19314a);
+  border-color: rgba(146, 200, 255, 0.52);
+  color: #e5f2ff;
+}
+
+/* History Log Footer */
+.coup-log {
+  border-top: 1px solid rgba(235, 190, 98, 0.24);
+  padding-top: 6px;
+}
+
+.coup-log-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coup-log-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coup-log-item {
+  font-size: 10.5px;
+  color: #d4c6ae;
+  line-height: 1.35;
+}
+
+.coup-log-item.is-latest {
+  color: #faecc8;
+  font-weight: 700;
+}
+
+.coup-log-item.type-bluff {
+  color: #ffb4be;
+}
+
+.coup-log-item.type-truth {
+  color: #ffe599;
+}
+
+.coup-log-item.type-block {
+  color: #9bf2e5;
+}
+
+.coup-log-item.type-win {
+  color: #ffe58f;
+}
+
+.coup-log-item.type-ghost {
+  color: #c8d6f0;
+  font-style: italic;
+}
+
+.coup-log-toggle {
+  appearance: none;
+  border: 1px solid rgba(235, 190, 98, 0.34);
+  background: rgba(18, 8, 12, 0.72);
+  color: #eddab4;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* ============================================================================
+   HPVNN GPU-ONLY KEYFRAMES (hpvn-lg-cp-*, opacity & transform ONLY, 1-2 forwards)
+   ============================================================================ */
+@keyframes hpvn-lg-cp-stamp {
+  0% { opacity: 0; transform: scale(1.55) rotate(-14deg); }
+  62% { opacity: 1; transform: scale(0.94) rotate(-5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+
+@keyframes hpvn-lg-cp-shake {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, 0, 0); }
+  50% { transform: translate3d(4px, 0, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes hpvn-lg-cp-flash {
+  0% { opacity: 0; transform: scale(0.94); }
+  35% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes hpvn-lg-cp-float {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.88); }
+  25% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.04); }
+  78% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.96); }
+}
+
+@keyframes hpvn-lg-cp-flip {
+  0% { transform: perspective(400px) rotateY(90deg) scale(1.08); opacity: 0.5; }
+  100% { transform: perspective(400px) rotateY(0deg) scale(1); opacity: 1; }
+}
+
+@keyframes hpvn-lg-cp-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coup-card.has-fx .coup-stamp.is-popping {
+    animation: hpvn-lg-cp-stamp 360ms cubic-bezier(0.2, 0.9, 0.25, 1) 1 forwards;
+  }
+  .coup-card.has-fx .coup-stage.is-shaking {
+    animation: hpvn-lg-cp-shake 220ms ease-in-out 2 forwards;
+  }
+  .coup-card.has-fx .coup-flash-overlay.is-playing {
+    animation: hpvn-lg-cp-flash 560ms ease-out 1 forwards;
+  }
+  .coup-card.has-fx .coup-float-badge {
+    animation: hpvn-lg-cp-float 1150ms ease-out 1 forwards;
+  }
+  .coup-card.has-fx .coup-float-event {
+    animation: hpvn-lg-cp-float 1350ms ease-out 1 forwards;
+  }
+  .coup-card.has-fx .is-just-flipped {
+    animation: hpvn-lg-cp-flip 420ms ease-out 1 forwards;
+  }
+  .coup-card.has-fx .is-coin-pop {
+    animation: hpvn-lg-cp-pop 280ms ease-out 1 forwards;
+  }
+}
+
+/* Pause animations cleanly when Floo IntersectionObserver marks row offscreen */
+.shout-message-row[data-offscreen] .coup-stamp,
+.shout-message-row[data-offscreen] .coup-stage,
+.shout-message-row[data-offscreen] .coup-flash-overlay,
+.shout-message-row[data-offscreen] .coup-float-badge,
+.shout-message-row[data-offscreen] .coup-float-event,
+.shout-message-row[data-offscreen] .is-just-flipped,
+.shout-message-row[data-offscreen] .is-coin-pop {
+  animation-play-state: paused;
+}
+
+/* Mobile <= 560px Responsive Layout */
+@media (max-width: 560px) {
+  .coup-card {
+    padding: 8px 9px 10px;
+  }
+  .coup-opps.is-three,
+  .coup-opps.is-many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .coup-seat {
+    padding: 5px 6px;
+  }
+  .coup-mini-card {
+    width: 24px;
+    height: 34px;
+  }
+  .coup-stage {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+  .coup-bottom {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .coup-hand-card {
+    width: 78px;
+  }
+  .coup-card.is-expanded .coup-hand-card {
+    width: 102px;
+  }
+  .coup-pick-card {
+    width: 80px;
+  }
+}
