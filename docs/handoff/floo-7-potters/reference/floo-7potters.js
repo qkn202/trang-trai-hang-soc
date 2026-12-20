@@ -1,11 +1,13 @@
 (function () {
   "use strict";
 
-  const WIN_WALLET_REWARD = 150000;
+  const WIN_WALLET_REWARD = 200000;
   const LOSE_CURSE_MINUTES = 5;
   const MAX_STORED_BUBBLES = 48;
   const DEFAULT_VISIBLE_BUBBLES = 4;
   const EXPANDED_VISIBLE_BUBBLES = 20;
+  const EVIL_CHAT_MAX_MESSAGES = 40;
+  const EVIL_CHAT_MAX_CHARS = 200;
 
   /* ==========================================================================
      STYLE A HOGWARTS TAROT ART REGISTRY (29 WebP assets: 27 roles + back + bg)
@@ -319,7 +321,7 @@
       short: "Tonks",
       faction: "HPH",
       title: "Phù Thủy Biến Hình",
-      summary: "Khi tử trận (Đêm hoặc Tước Đũa Ban Ngày), kích hoạt khẩn cấp cho phép biến hình kế thừa vai trò & kỹ năng của 1 người chơi khác (ưu tiên người đã khuất, loại trừ Harry/Voldemort) để sống sót tiếp tục chiến đấu!",
+      summary: "Khi tử trận do 4T ám sát Ban Đêm hoặc Tước Đũa Ban Ngày (không tính đòn tức thì Moody/Fleur, Mundungus thế mạng hay hy sinh hộ tống), kích hoạt khẩn cấp biến hình kế thừa vai trò người khác (ưu tiên người đã khuất, loại trừ Harry/Voldemort) để sống tiếp!",
       nightAction: "escort",
       nightLabel: "🛡️ Bay Hộ Tống",
       needsTarget: true,
@@ -647,7 +649,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function defaultNowTime() {
@@ -964,14 +967,23 @@
         const replaceIdx = trimmed.findIndex((r) => r !== "harry" && r !== "voldemort");
         if (replaceIdx >= 0) trimmed[replaceIdx] = validPref;
       }
-      // Engine safeguard: ensure evilCount < nonEvil so CUSTOM never starts already ended
+      // Guarantee Harry is always present in CUSTOM decks
+      if (!trimmed.includes("harry")) {
+        const hIdx = trimmed.findIndex((r) => r !== "voldemort" && r !== validPref && ROLES[r].faction === "HPH");
+        const anyIdx = hIdx >= 0 ? hIdx : trimmed.findIndex((r) => r !== "voldemort" && r !== validPref);
+        if (anyIdx >= 0) trimmed[anyIdx] = "harry";
+      }
+      // Engine safeguard: ensure evilCount < nonEvil so CUSTOM never starts already ended,
+      // while NEVER dropping validPref if the caller explicitly chose a 4T role.
       const maxAllowedEvil = getMaxEvilCount(trimmed.length);
-      let evilRoles = trimmed.filter((r) => ROLES[r].faction === "4T");
+      const evilRoles = trimmed.filter((r) => ROLES[r].faction === "4T");
       const neutralRoles = trimmed.filter((r) => ROLES[r].faction === "NEUTRAL");
       const hphRoles = trimmed.filter((r) => ROLES[r].faction === "HPH");
       while (evilRoles.length > maxAllowedEvil) {
-        const dropIdx = evilRoles.findIndex((r) => r !== "voldemort");
-        const removed = evilRoles.splice(dropIdx >= 0 ? dropIdx : evilRoles.length - 1, 1)[0];
+        let dropIdx = evilRoles.findIndex((r) => r !== "voldemort" && r !== validPref);
+        if (dropIdx < 0) dropIdx = evilRoles.findIndex((r) => r !== validPref);
+        if (dropIdx < 0) dropIdx = evilRoles.length - 1;
+        const removed = evilRoles.splice(dropIdx, 1)[0];
         const fillCands = CLASSIC_HPH_POOL.filter((r) => r !== "decoy" && !hphRoles.includes(r) && r !== removed);
         hphRoles.push(fillCands.length ? fillCands[0] : "decoy");
       }
@@ -1002,9 +1014,9 @@
     }
     const totalNonEvil = n - evilRoles.length;
 
-    // 2. Neutrals (MOD HPVN only — margin-aware so 6p never starves HPH)
+    // 2. Neutrals (MOD HPVN — margin-aware so 6p never starves HPH; honor explicit Neutral preferredRole even at 4p)
     const neutralRoles = [];
-    if (effectiveMode === "MOD_HPVN" && n >= 5) {
+    if (effectiveMode === "MOD_HPVN" && (n >= 5 || (validPref && ROLES[validPref].faction === "NEUTRAL"))) {
       const margin = totalNonEvil - evilRoles.length;
       let maxNeutral = n >= 14 && margin >= 5 ? 2 : margin >= 3 ? 1 : 0;
       if (validPref && ROLES[validPref].faction === "NEUTRAL" && maxNeutral < 1) {
@@ -1081,8 +1093,12 @@
       if (!spliceOne(remEvil, validPref) && !spliceOne(remHph, validPref)) {
         spliceOne(remNeu, validPref);
       }
-
       const others = seatUsers.slice(1);
+      // Defensive alignment: never overflow HPH seats and never drop Harry
+      while (remEvil.length + remNeu.length + remHph.length > others.length && remHph.length > 0) {
+        const dIdx = remHph.findIndex((r) => r !== "harry");
+        remHph.splice(dIdx >= 0 ? dIdx : remHph.length - 1, 1);
+      }
       const freshForEvil = shuffle(others.filter((u) => !prevEvilSet.has(u.id)));
       const repeatForEvil = shuffle(others.filter((u) => prevEvilSet.has(u.id)));
       const ordered = freshForEvil.concat(repeatForEvil);
@@ -1285,6 +1301,11 @@
     target.selectedSecondTargetId = null;
     target.bubbles = [];
     target.showAllBubbles = false;
+    target.evilChat = [];
+    target.evilChatSeq = 0;
+    target.evilChatDraft = "";
+    target.evilChatSeenBy = {};
+    target.showEvilChat = false;
     target.nightLog = [];
     target.matchEvents = [];
     target.chronicleLines = [];
@@ -1351,7 +1372,7 @@
         icon: "🦉",
         fxLabel: "CHẶNG 1/" + totalStages,
         fxTone: "escort",
-        text: `Phi đội ${playerCount} phù thủy [${modeLabel}] (${hphCount} 🦅 HPH vs ${evilCount} 🐍 4T${neuCount ? ` vs ${neuCount} ⚖️ Trung Lập` : ""}) rời Privet Drive! Chặng 1: ${stageMeta.name} (${stageMeta.mod})${playerCount >= 14 ? " · Rương có 2× Khói Peru!" : ""}. Chọn ghế bên dưới & thi triển ma pháp Đêm 1!`,
+        text: `Phi đội ${playerCount} phù thủy [${modeLabel}] (${hphCount} 🦅 HPH vs ${evilCount} 🐍 4T${neuCount ? ` vs ${neuCount} ⚖️ Trung Lập` : ""}) rời Privet Drive! Chặng 1: ${stageMeta.name} (${stageMeta.mod})${peruCharges >= 2 ? " · Rương có 2× Khói Peru!" : ""}. Chọn ghế bên dưới & thi triển ma pháp Đêm 1!`,
       },
       safeCtx
     );
@@ -1519,8 +1540,46 @@
     lines.push("🏁 3. TỔNG KẾT:");
     lines.push(`  • Còn sống sót: ${alivePlayers(session).length}/${session.playerCount} phù thủy.`);
     lines.push(`  • Tia Lửa Vàng Harry: ${session.flags && session.flags.goldenFlameUsed ? "Đã kích hoạt" : "Vẫn nguyên vẹn"}.`);
+    if (session.flags && Array.isArray(session.flags.winnerIds) && session.flags.winnerIds.length) {
+      const winNames = session.flags.winnerIds.map((id) => {
+        const p = getPlayer(session, id);
+        return p ? p.name : id;
+      });
+      lines.push(`  • 🏆 Đội thắng (+200.000 Gals/người): ${winNames.join(", ")}.`);
+    }
+    if (session.flags && Array.isArray(session.flags.loserIds) && session.flags.loserIds.length) {
+      const loseNames = session.flags.loserIds.map((id) => {
+        const p = getPlayer(session, id);
+        return p ? p.name : id;
+      });
+      lines.push(`  • 🪄 Đội thua (bùa troll ${LOSE_CURSE_MINUTES} phút): ${loseNames.join(", ")}.`);
+    }
     lines.push("══════════════════════════════════════");
     return lines;
+  }
+
+  function isPlayerWinner(session, player, winnerFaction, umbridgeCo) {
+    if (!player) return false;
+    if (winnerFaction === "NEUTRAL" && session.flags && session.flags.jesterWinnerId) {
+      return player.id === session.flags.jesterWinnerId || (umbridgeCo || []).includes(player.id);
+    }
+    return player.faction === winnerFaction || (umbridgeCo || []).includes(player.id);
+  }
+
+  function formatViewerRewardSummary(session, viewer) {
+    const flags = (session && session.flags) || {};
+    if (!viewer) {
+      return `🏆 Đội thắng nhận +200.000 Gals/người · 🪄 Đội thua dính bùa troll (${LOSE_CURSE_MINUTES} phút)!`;
+    }
+    const won = isPlayerWinner(session, viewer, session.winnerFaction, flags.umbridgeCoWinnerIds);
+    if (won) {
+      return `🏆 Chiến thắng! Đội thắng mỗi người nhận +200.000 Gals · Đội thua dính bùa troll (${LOSE_CURSE_MINUTES} phút)!`;
+    }
+    const cObj = Array.isArray(flags.loserCurses)
+      ? flags.loserCurses.find((x) => x && x.id === viewer.id)
+      : null;
+    const curseLabel = (cObj && cObj.curseLabel) || "Bùa Troll";
+    return `🪄 Thất bại! Bạn & đội thua dính ${curseLabel} (${LOSE_CURSE_MINUTES} phút) · Đội thắng nhận +200.000 Gals/người!`;
   }
 
   function finalizeGame(session, winnerFaction, reason, ctx) {
@@ -1531,7 +1590,7 @@
     session.winnerFaction = winnerFaction;
     session.winReason = reason;
 
-    // Check Umbridge co-win (alive at end with >= 2 decrees)
+    // Check Umbridge co-win (alive at end with >= 2 decrees on <=10p, >= 3 on >=11p)
     const umbridgeCo = [];
     for (let i = 0; i < session.players.length; i++) {
       const p = session.players[i];
@@ -1544,41 +1603,50 @@
     session.flags.umbridgeCoWinnerIds = umbridgeCo;
 
     const my = getPlayer(session, session.myId);
-    let humanWon = false;
-    if (my) {
-      if (winnerFaction === "NEUTRAL" && session.flags.jesterWinnerId) {
-        humanWon = my.id === session.flags.jesterWinnerId;
-      } else if (my.faction === winnerFaction) {
-        humanWon = true;
-      } else if (umbridgeCo.includes(my.id)) {
-        humanWon = true;
-      }
-    }
+    const humanWon = Boolean(my && isPlayerWinner(session, my, winnerFaction, umbridgeCo));
 
-    if (!session.flags.rewardSettled && my) {
+    if (!session.flags.rewardSettled) {
       session.flags.rewardSettled = true;
-      if (humanWon) {
-        if (ctx && typeof ctx.adjustWallet === "function") {
-          ctx.adjustWallet(my.id, WIN_WALLET_REWARD);
+      const winnerIds = [];
+      const winnerNames = [];
+      const loserIds = [];
+      const loserNames = [];
+      const loserCurses = [];
+      let myCurseLabel = "Bùa Troll";
+
+      for (let i = 0; i < session.players.length; i++) {
+        const p = session.players[i];
+        if (isPlayerWinner(session, p, winnerFaction, umbridgeCo)) {
+          winnerIds.push(p.id);
+          winnerNames.push(p.name);
+          if (ctx && typeof ctx.adjustWallet === "function") {
+            ctx.adjustWallet(p.id, WIN_WALLET_REWARD);
+          }
+        } else {
+          loserIds.push(p.id);
+          loserNames.push(p.name);
+          let curseLabel = "Bùa Troll";
+          if (ctx && typeof ctx.applyRandomCurse === "function") {
+            const curseRes = ctx.applyRandomCurse(p.id, LOSE_CURSE_MINUTES);
+            if (curseRes && curseRes.label) curseLabel = curseRes.label;
+          }
+          loserCurses.push({ id: p.id, name: p.name, curseLabel });
+          if (my && p.id === my.id) myCurseLabel = curseLabel;
         }
-        session.flags.rewardSummary = "🏆 Chiến thắng! Nhận thưởng +150.000 Gals vào ví Gringotts!";
-        if (ctx && typeof ctx.pushSystemNote === "function") {
-          ctx.pushSystemNote(
-            `⚡ 7 Potters: ${my.name} (${ROLES[my.roleId].icon} ${ROLES[my.roleId].name}) giành chiến thắng (+150.000 Gals)!`
-          );
-        }
-      } else {
-        let curseLabel = "Bùa Troll 5 phút";
-        if (ctx && typeof ctx.applyRandomCurse === "function") {
-          const curseRes = ctx.applyRandomCurse(my.id, LOSE_CURSE_MINUTES);
-          if (curseRes && curseRes.label) curseLabel = curseRes.label;
-        }
-        session.flags.rewardSummary = `🪄 Thất bại! Trúng ${curseLabel} (5 phút)!`;
-        if (ctx && typeof ctx.pushSystemNote === "function") {
-          ctx.pushSystemNote(
-            `⚡ 7 Potters: ${my.name} thất thủ trên bầu trời Anh Quốc — trúng ${curseLabel} (5 phút)!`
-          );
-        }
+      }
+
+      session.flags.winnerIds = winnerIds;
+      session.flags.loserIds = loserIds;
+      session.flags.loserCurses = loserCurses;
+
+      session.flags.rewardSummary = humanWon
+        ? `🏆 Chiến thắng! Đội thắng mỗi người nhận +200.000 Gals · Đội thua dính bùa troll (${LOSE_CURSE_MINUTES} phút)!`
+        : `🪄 Thất bại! Bạn & đội thua dính ${myCurseLabel} (${LOSE_CURSE_MINUTES} phút) · Đội thắng nhận +200.000 Gals/người!`;
+
+      if (ctx && typeof ctx.pushSystemNote === "function") {
+        ctx.pushSystemNote(
+          `⚡ 7 Potters: 🏆 Đội thắng (${winnerNames.join(", ")}) nhận +200.000 Gals/người · 🪄 Đội thua (${loserNames.join(", ")}) dính bùa troll (${LOSE_CURSE_MINUTES} phút)!`
+        );
       }
     }
 
@@ -1586,7 +1654,7 @@
 
     session.fx = {
       type: humanWon ? "win" : "loss",
-      label: humanWon ? "🏆 CHIẾN THẮNG! +150.000G" : "💀 THẤT BẠI! Bùa 5p",
+      label: humanWon ? "🏆 +200.000G/NGƯỜI" : "🪄 BÙA TROLL 5P",
       tone: humanWon ? "win" : "loss",
     };
     queueSfx(session, humanWon ? "win" : "loss");
@@ -1602,28 +1670,29 @@
           ? "🐍 TỬ THẦN THỰC TỬ CHIẾN THẮNG"
           : "🃏 PHE TRUNG LẬP TOÀN THẮNG";
 
+    const sharedSettlementNote = `🏆 Đội thắng nhận +200.000 Gals/người · 🪄 Đội thua dính bùa troll (${LOSE_CURSE_MINUTES} phút)!`;
     pushBubble(
       session,
       {
         kind: winnerFaction === "4T" ? "end-4t" : "end-hph",
         author: endTitle,
         icon: winnerFaction === "HPH" ? "🏆" : winnerFaction === "4T" ? "💀" : "🃏",
-        fxLabel: humanWon ? "+150.000G" : "BÙA 5P",
-        fxTone: humanWon ? "win" : "kill",
-        lines: [reason, session.flags.rewardSummary, "🎭 Lộ diện toàn bộ vai trò: " + revealSummary],
+        fxLabel: winnerFaction === "4T" ? "4T THẮNG" : winnerFaction === "HPH" ? "HPH THẮNG" : "TRUNG LẬP",
+        fxTone: winnerFaction === "4T" ? "kill" : "win",
+        lines: [reason, sharedSettlementNote, "🎭 Lộ diện toàn bộ vai trò: " + revealSummary],
       },
       ctx
     );
   }
 
   /* ==========================================================================
-     WEASLEY CHEST (Shared HPH Tools + 2x Peru at N>=14 + Anti-Theft Ward)
+     WEASLEY CHEST (Shared HPH Tools + 2x Peru at >=5 4T + Anti-Theft Ward)
      ========================================================================== */
   function useWeasleyItem(session, actorId, itemId, targetId, ctx) {
     const actor = getPlayer(session, actorId);
     const itemSpec = WEASLEY_ITEMS[itemId];
     const slot = session.weasleyChest && session.weasleyChest[itemId];
-    if (!actor || !actor.alive || !itemSpec || !slot || session.phase === "end") return false;
+    if (!actor || !actor.alive || !itemSpec || !slot || session.phase === "end" || session.pendingInterrupt) return false;
 
     if (actor.faction === "4T") {
       session.flags.lastWardRejection =
@@ -2664,12 +2733,19 @@
       }
     }
 
-    // AI HPH may deploy Peru Powder when human is 4T
+    // AI HPH may deploy Peru Powder when human is 4T (legacy-save safe charge check)
+    const peruSlotForAi = session.weasleyChest && session.weasleyChest.peru_powder;
+    const peruRemForAi = peruSlotForAi
+      ? peruSlotForAi.charges !== undefined
+        ? Number(peruSlotForAi.charges || 0)
+        : peruSlotForAi.used
+          ? 0
+          : 1
+      : 0;
     if (
       my &&
       my.faction === "4T" &&
-      session.weasleyChest &&
-      (session.weasleyChest.peru_powder.charges || 0) > 0 &&
+      peruRemForAi > 0 &&
       session.flags.peruDarknessRound !== session.round &&
       ((isDoubleKillNight(session) && Math.random() < 0.5) || (session.stage >= 3 && Math.random() < 0.22))
     ) {
@@ -2710,11 +2786,29 @@
     const escortsByTarget = {};
     let headlineFx = null;
 
+    // Pre-pass: resolve Draco pledges BEFORE scans so same-night scans are seat-order independent!
     for (let i = 0; i < session.players.length; i++) {
       const actor = session.players[i];
       if (!actor.alive) continue;
       const act = actions[actor.id];
-      if (!act || act.type === "pass" || act.type === "silenced" || act.type === "locked") continue;
+      if (!act) continue;
+      if (act.type === "draco_pledge_hph" && !actor.dracoPledged) {
+        actor.dracoPledged = true;
+        actor.faction = "HPH";
+        actor.knownIntel.push(`🦅 Đêm ${session.round}: Bạn đã chính thức đầu quân cho HỘI PHƯỢNG HOÀNG!`);
+      } else if (act.type === "draco_pledge_4t" && !actor.dracoPledged) {
+        actor.dracoPledged = true;
+        actor.faction = "4T";
+        actor.knownIntel.push(`🐍 Đêm ${session.round}: Bạn đã chính thức gia nhập TỬ THẦN THỰC TỬ!`);
+        evilIntel.sharedLogs.push(`⚖️ Đêm ${session.round} · ${actor.name} (Draco) đã thề trung thành với phe 4T!`);
+      }
+    }
+
+    for (let i = 0; i < session.players.length; i++) {
+      const actor = session.players[i];
+      if (!actor.alive) continue;
+      const act = actions[actor.id];
+      if (!act || act.type === "pass" || act.type === "silenced" || act.type === "locked" || act.type === "draco_pledge_hph" || act.type === "draco_pledge_4t") continue;
       const target = act.targetId ? getPlayer(session, act.targetId) : null;
 
       if (act.type === "dumbledore_protect" && target && target.alive && target.id !== actor.lastProtectedTargetId) {
@@ -2749,15 +2843,6 @@
         fleurActions.push({ actorId: actor.id, targetId: target.id });
       } else if (act.type === "fenrir_bite" && target && target.alive && !actor.fenrirBiteUsed) {
         fenrirActions.push({ actorId: actor.id, targetId: target.id });
-      } else if (act.type === "draco_pledge_hph" && !actor.dracoPledged) {
-        actor.dracoPledged = true;
-        actor.faction = "HPH";
-        actor.knownIntel.push(`🦅 Đêm ${session.round}: Bạn đã chính thức đầu quân cho HỘI PHƯỢNG HOÀNG!`);
-      } else if (act.type === "draco_pledge_4t" && !actor.dracoPledged) {
-        actor.dracoPledged = true;
-        actor.faction = "4T";
-        actor.knownIntel.push(`🐍 Đêm ${session.round}: Bạn đã chính thức gia nhập TỬ THẦN THỰC TỬ!`);
-        evilIntel.sharedLogs.push(`⚖️ Đêm ${session.round} · ${actor.name} (Draco) đã thề trung thành với phe 4T!`);
       } else if (act.type === "escort" && actor.faction === "HPH" && target && target.alive && target.id !== actor.id) {
         if (!escortsByTarget[target.id]) escortsByTarget[target.id] = [];
         escortsByTarget[target.id].push(actor.id);
@@ -2906,7 +2991,10 @@
             killSourceByTarget[primary.id] = "voldemort";
           }
         } else if (voldyAct && voldyAct.type === "silenced") {
-          reportLines.push("🤫 Chúa Tể Voldemort đang bị phong ấn kỹ năng đêm nay!");
+          // Keep Voldemort silence private to 4T so HPH cannot deduce Voldemort from Decoy/Snape silence!
+          const sMsg = `🤫 Đêm ${session.round} · Chúa Tể Voldemort đang bị phong ấn kỹ năng đêm nay!`;
+          if (voldy && Array.isArray(voldy.knownIntel)) voldy.knownIntel.push(sMsg);
+          if (evilIntel && Array.isArray(evilIntel.sharedLogs)) evilIntel.sharedLogs.push(sMsg);
         }
 
         const maxKills = dkNow ? 2 : 1;
@@ -3097,7 +3185,21 @@
       (p) => !p.isHuman && p.roleId === "moody" && !p.moodyUsed && p.silencedSkillRound !== session.round
     );
     if (!aiMoody) return false;
-    const aiIntel = session.flags.aiIntel || { confirmedEvilIds: [] };
+    if (aiMoody.faction === "4T") {
+      // Fenrir-bitten 4T Moody uses 4T intel only and NEVER shoots a 4T teammate!
+      const evilIntel = (session.flags && session.flags.evilIntel) || { harryId: null };
+      const nonEvil = alivePlayers(session).filter((p) => p.id !== aiMoody.id && p.faction !== "4T");
+      if (!nonEvil.length) return false;
+      const knownHarry = evilIntel.harryId ? nonEvil.find((p) => p.id === evilIntel.harryId) : null;
+      if (knownHarry && Math.random() < 0.45) {
+        return executeMoodyShot(session, aiMoody.id, knownHarry.id, ctx);
+      }
+      if (session.stage >= 3 && Math.random() < 0.25) {
+        return executeMoodyShot(session, aiMoody.id, pick(nonEvil).id, ctx);
+      }
+      return false;
+    }
+    const aiIntel = (session.flags && session.flags.aiIntel) || { confirmedEvilIds: [] };
     const ironcladEvil = alivePlayers(session).find(
       (p) => p.id !== aiMoody.id && (aiIntel.confirmedEvilIds.includes(p.id) || p.ratEscaped)
     );
@@ -3392,7 +3494,87 @@
     }, 0);
   }
 
-  function renderHudHtml(session, esc) {
+  /* ==========================================================================
+     PRIVATE 4T SECRET CHAT (NIGHT & DAY, ALIVE & DEAD 4T GHOSTS)
+     ========================================================================== */
+  function getViewerPlayer(session, ctx) {
+    if (!session || !Array.isArray(session.players) || !session.players.length) return null;
+    if (ctx && ctx.viewerId !== undefined && ctx.viewerId !== null && String(ctx.viewerId) !== "") {
+      return getPlayer(session, String(ctx.viewerId)) || null;
+    }
+    return getPlayer(session, session.myId) || session.players[0];
+  }
+
+  function canUseEvilChat(player) {
+    return Boolean(player && player.faction === "4T");
+  }
+
+  function getEvilFeedCount(session) {
+    const msgs = session && Array.isArray(session.evilChat) ? session.evilChat.length : 0;
+    const seq = Math.max(Number((session && session.evilChatSeq) || 0), msgs);
+    const intel =
+      session && session.flags && session.flags.evilIntel && Array.isArray(session.flags.evilIntel.sharedLogs)
+        ? session.flags.evilIntel.sharedLogs.length
+        : 0;
+    return seq + intel;
+  }
+
+  function getEvilUnreadCount(session, viewer) {
+    if (!canUseEvilChat(viewer) || (session && session.showEvilChat)) return 0;
+    const seen =
+      session && session.evilChatSeenBy && viewer.id ? Number(session.evilChatSeenBy[viewer.id] || 0) : 0;
+    return Math.max(0, getEvilFeedCount(session) - seen);
+  }
+
+  function markEvilChatSeen(session, viewer) {
+    if (!session || !canUseEvilChat(viewer)) return;
+    if (!session.evilChatSeenBy || typeof session.evilChatSeenBy !== "object") {
+      session.evilChatSeenBy = {};
+    }
+    session.evilChatSeenBy[viewer.id] = getEvilFeedCount(session);
+  }
+
+  function pushEvilChatMessage(session, senderOrId, rawText, ctx) {
+    if (!session || !Array.isArray(session.players)) return null;
+    const sender = typeof senderOrId === "string" ? getPlayer(session, senderOrId) : senderOrId;
+    if (!canUseEvilChat(sender)) return null;
+    if (session.phase !== "night" && session.phase !== "day") return null;
+    const text = String(rawText == null ? "" : rawText)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, EVIL_CHAT_MAX_CHARS);
+    if (!text) return null;
+
+    if (!Array.isArray(session.evilChat)) session.evilChat = [];
+    session.evilChatSeq = Math.max(Number(session.evilChatSeq || 0), session.evilChat.length) + 1;
+    const role = ROLES[sender.roleId] || ROLES.decoy;
+    const nowTimeFn = ctx && typeof ctx.nowTime === "function" ? ctx.nowTime : defaultNowTime;
+    const entry = {
+      id: "ec-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      userId: sender.id,
+      author: sender.name,
+      icon: sender.icon,
+      roleShort: role.short,
+      alive: Boolean(sender.alive),
+      phase: session.phase,
+      round: session.round,
+      text,
+      time: nowTimeFn(),
+    };
+    session.evilChat.push(entry);
+    if (session.evilChat.length > EVIL_CHAT_MAX_MESSAGES) {
+      session.evilChat = session.evilChat.slice(session.evilChat.length - EVIL_CHAT_MAX_MESSAGES);
+    }
+    session.evilChatDraft = "";
+    markEvilChatSeen(session, sender);
+    if (ctx && typeof ctx.sendEvilChat === "function") {
+      ctx.sendEvilChat(session, entry);
+    }
+    playSfx(session, "click");
+    return entry;
+  }
+
+  function renderHudHtml(session, my, esc) {
     const sid = esc(session.id);
     const stageList = FLIGHT_STAGES[session.totalStages] || FLIGHT_STAGES[4];
     const phaseLabel =
@@ -3407,6 +3589,11 @@
     const maxWeasley = totalWeasleyMax(session);
     const modeTag =
       session.gameMode === "MOD_HPVN" ? "MOD HPVN" : session.gameMode === "CUSTOM" ? "Tùy Biến" : "Cổ Điển";
+    const evilAccess = canUseEvilChat(my);
+    const evilUnread = evilAccess ? getEvilUnreadCount(session, my) : 0;
+    const evilBtnHtml = evilAccess
+      ? `<button type="button" class="sp-mini-btn sp-evil-btn ${session.showEvilChat ? "is-active" : ""}" data-sp-action="toggle_evil_chat" data-sp-sid="${sid}" aria-pressed="${session.showEvilChat ? "true" : "false"}" title="Kênh Mật 4T (Đêm & Ngày, kể cả Bóng Ma 4T)">🐍 Mật 4T${evilUnread > 0 ? ` <span class="sp-evil-badge">${evilUnread}</span>` : ""}</button>`
+      : "";
 
     const trackHtml = stageList
       .map((st, idx) => {
@@ -3428,25 +3615,27 @@
       })
       .join("");
 
+    const flags = (session && session.flags) || {};
     const flagsHtml = [
       `<span class="sp-flag-badge is-mode">${esc(modeTag)}</span>`,
-      session.flags.goldenFlameUsed
+      flags.goldenFlameUsed
         ? `<span class="sp-flag-badge is-spent">✓ Lửa Đã Dùng</span>`
         : `<span class="sp-flag-badge">⚡ Lửa Vàng</span>`,
     ];
-    if (session.flags.peruDarknessRound === session.round && session.phase === "night") {
+    if (flags.peruDarknessRound === session.round && session.phase === "night") {
       flagsHtml.push(`<span class="sp-flag-badge is-darkness">🌑 Khói Peru SULK</span>`);
     }
     if (isDoubleKillNight(session) && session.phase !== "end") {
       flagsHtml.push(`<span class="sp-flag-badge is-alert">🔥 ${isLargeAmbushNight(session) ? "Phục Kích Kép!" : "Ám Sát Kép!"}</span>`);
     }
-    if (session.flags.luciusLockRound === session.round && session.phase !== "end") {
+    if (flags.luciusLockRound === session.round && session.phase !== "end") {
       flagsHtml.push(`<span class="sp-flag-badge is-lock">🔒 Voldemort Khóa</span>`);
     }
     if (session.ghostVoteEnabled && session.phase !== "end") {
       flagsHtml.push(`<span class="sp-flag-badge is-darkness">👻 Ma 0.5p</span>`);
     }
 
+    const isHostViewer = Boolean(my && my.id === session.myId);
     return `
       <div class="sp-hud">
         <div class="sp-hud-top">
@@ -3454,14 +3643,23 @@
             <span class="sp-title">⚡ 7 Potters</span>
             <span class="sp-phase-pill ${phaseCls}">${phaseLabel}</span>
             <span class="sp-count-meta">✈️ ${aliveTotal}/${session.playerCount}</span>
-            <button type="button" class="sp-mini-btn sp-hud-config-btn ${session.showSetup ? "is-active" : ""}" data-sp-action="toggle_setup" data-sp-sid="${sid}" aria-pressed="${session.showSetup ? "true" : "false"}" title="Cài đặt bàn, chế độ, số người chơi & số 4T">⚙️ ${session.playerCount}p · ${session.evilCount} 4T</button>
+            ${
+              isHostViewer
+                ? `<button type="button" class="sp-mini-btn sp-hud-config-btn ${session.showSetup ? "is-active" : ""}" data-sp-action="toggle_setup" data-sp-sid="${sid}" aria-pressed="${session.showSetup ? "true" : "false"}" title="Cài đặt bàn, chế độ, số người chơi & số 4T">⚙️ ${session.playerCount}p · ${session.evilCount} 4T</button>`
+                : `<span class="sp-count-meta">⚙️ ${session.playerCount}p · ${session.evilCount} 4T</span>`
+            }
           </div>
           <div class="sp-tools">
+            ${evilBtnHtml}
             <button type="button" class="sp-mini-btn ${session.showWeasley ? "is-active" : ""}" data-sp-action="toggle_weasley" data-sp-sid="${sid}" aria-pressed="${session.showWeasley ? "true" : "false"}" title="Rương Bảo Bối Weasley">🎁 ${remWeasley}/${maxWeasley}</button>
             <button type="button" class="sp-mini-btn sp-icon-btn ${session.showRules ? "is-active" : ""}" data-sp-action="toggle_rules" data-sp-sid="${sid}" aria-pressed="${session.showRules ? "true" : "false"}" aria-label="Luật & 27 lá Tarot" title="Luật & 27 lá Tarot">📖</button>
             <button type="button" class="sp-mini-btn sp-icon-btn ${session.expanded ? "is-active" : ""}" data-sp-action="toggle_expand" data-sp-sid="${sid}" aria-pressed="${session.expanded ? "true" : "false"}" aria-label="Mở rộng / Thu gọn" title="Mở rộng / Thu gọn">${session.expanded ? "⤡" : "⤢"}</button>
             <button type="button" class="sp-mini-btn sp-icon-btn" data-sp-action="toggle_sfx" data-sp-sid="${sid}" aria-pressed="${session.sfxEnabled !== false ? "true" : "false"}" aria-label="Bật/tắt âm thanh" title="Bật/tắt âm thanh">${session.sfxEnabled === false ? "🔇" : "🔊"}</button>
-            <button type="button" class="sp-mini-btn sp-icon-btn" data-sp-action="new_game" data-sp-sid="${sid}" aria-label="Chơi ván mới" title="Chơi ván mới">🔄</button>
+            ${
+              isHostViewer
+                ? `<button type="button" class="sp-mini-btn sp-icon-btn" data-sp-action="new_game" data-sp-sid="${sid}" aria-label="Chơi ván mới" title="Chơi ván mới">🔄</button>`
+                : ""
+            }
           </div>
         </div>
         <div class="sp-flight-row">
@@ -3546,14 +3744,31 @@
     const sid = esc(session.id);
     const { heroHtml, ribbonHtml } = renderCommandHeroHtml(session, my, ctx, esc);
 
-    // INTERRUPT PRIORITY (MUNDUNGUS_SWAP / TONKS_MORPH)
+    const flags = (session && session.flags) || {};
+    // INTERRUPT PRIORITY (MUNDUNGUS_SWAP / TONKS_MORPH) — owner-only & no living-role leak!
     if (session.pendingInterrupt) {
       const intr = session.pendingInterrupt;
+      const isOwner = Boolean(my && my.id === intr.playerId);
+      if (!isOwner) {
+        return `
+          <div class="sp-composer is-interrupt">
+            <div class="sp-cmd-grid">
+              ${heroHtml}
+              <div class="sp-cmd-main">
+                <div class="sp-prompt"><span>⏳ Đang chờ một phù thủy thực hiện <strong>can thiệp khẩn cấp</strong>...</span></div>
+              </div>
+            </div>
+            ${ribbonHtml}
+          </div>
+        `;
+      }
       const candBtns = (intr.candidates || [])
         .map((cid) => {
           const cp = getPlayer(session, cid);
           if (!cp) return "";
-          const roleTag = intr.type === "TONKS_MORPH" ? ` · ${ROLES[cp.roleId].icon} ${ROLES[cp.roleId].short}` : "";
+          const canSeeCandRole = !cp.alive || cp.revealedRole || (my.faction === "4T" && cp.faction === "4T");
+          const roleTag =
+            intr.type === "TONKS_MORPH" && canSeeCandRole ? ` · ${ROLES[cp.roleId].icon} ${ROLES[cp.roleId].short}` : "";
           return `<button type="button" class="sp-pill ${intr.type === "MUNDUNGUS_SWAP" ? "is-danger" : "is-purple"}" data-sp-action="resolve_interrupt" data-target="${esc(cp.id)}" data-sp-sid="${sid}">${esc(cp.icon)} ${esc(cp.name)}${esc(roleTag)}</button>`;
         })
         .join("");
@@ -3573,20 +3788,29 @@
 
     // END PHASE
     if (session.phase === "end") {
-      const humanWon = Boolean(
-        my &&
-          ((session.winnerFaction === "NEUTRAL" && session.flags.jesterWinnerId === my.id) ||
-            my.faction === session.winnerFaction ||
-            (session.flags.umbridgeCoWinnerIds || []).includes(my.id))
-      );
+      const isHostViewer = Boolean(my && my.id === session.myId);
+      const humanWon = Boolean(my && isPlayerWinner(session, my, session.winnerFaction, flags.umbridgeCoWinnerIds));
       return `
         <div class="sp-composer">
-          <div class="sp-reward-banner ${humanWon ? "" : "is-loss"}">${esc(session.flags.rewardSummary || session.winReason)}</div>
+          <div class="sp-reward-banner ${humanWon ? "" : "is-loss"}">${esc(formatViewerRewardSummary(session, my))}</div>
           <div class="sp-pills">
-            <button type="button" class="sp-pill is-gold" data-sp-action="new_game" data-sp-sid="${sid}">🔄 Chơi Ván Mới</button>
+            ${isHostViewer ? `<button type="button" class="sp-pill is-gold" data-sp-action="new_game" data-sp-sid="${sid}">🔄 Chơi Ván Mới</button>` : ""}
             <button type="button" class="sp-pill is-sky" data-sp-action="toggle_chronicle" data-sp-sid="${sid}">📜 ${session.showChronicle ? "Ẩn" : "Xem"} Biên Niên Sử</button>
-            <button type="button" class="sp-pill is-emerald" data-sp-action="copy_chronicle" data-sp-sid="${sid}">${session.flags.chronicleCopied ? "✓ Đã sao chép!" : "📋 Sao chép"}</button>
+            <button type="button" class="sp-pill is-emerald" data-sp-action="copy_chronicle" data-sp-sid="${sid}">${flags.chronicleCopied ? "✓ Đã sao chép!" : "📋 Sao chép"}</button>
             <button type="button" class="sp-pill" data-sp-action="toggle_review" data-sp-sid="${sid}">📦 Thu gọn thẻ vinh danh</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // SPECTATOR VIEWER (read-only — never sees secret roles, 4T chat, or action buttons)
+    if (!my) {
+      return `
+        <div class="sp-composer">
+          <div class="sp-cmd-grid">
+            <div class="sp-cmd-main">
+              <div class="sp-prompt"><span>👁️ <strong>Chế độ Khán Giả</strong> — đang theo dõi phi đội 7 Potters (chỉ xem).</span></div>
+            </div>
           </div>
         </div>
       `;
@@ -3596,7 +3820,7 @@
     const validTarget = sel && sel.alive ? sel : null;
 
     // GHOST VIEWER (With optional MOD HPVN 0.5 Ghost Vote!)
-    if (!my || !my.alive) {
+    if (!my.alive) {
       const canGhostVote = Boolean(session.ghostVoteEnabled && session.phase === "day" && validTarget);
       return `
         <div class="sp-composer">
@@ -3627,7 +3851,7 @@
     if (session.phase === "night") {
       const role = ROLES[my.roleId] || ROLES.decoy;
       const isSilenced = my.silencedSkillRound === session.round && !isImmuneToSilence(my);
-      const isLuciusLocked = my.roleId === "voldemort" && session.flags.luciusLockRound === session.round;
+      const isLuciusLocked = my.roleId === "voldemort" && flags.luciusLockRound === session.round;
       const canTargetSelf = Boolean(role.allowSelf);
       const targetOk = Boolean(validTarget && (canTargetSelf || validTarget.id !== my.id));
       const evilTargetOk = Boolean(targetOk && validTarget && validTarget.faction !== "4T");
@@ -4106,7 +4330,12 @@
         const phaseBlocked = spec.nightOnly && session.phase !== "night";
         const targetMissing = spec.needsTarget && (!sel || !sel.alive || (my && sel.id === my.id));
         const disabled =
-          session.phase === "end" || !my || !my.alive || charges <= 0 || (my.faction !== "4T" && (phaseBlocked || targetMissing));
+          session.phase === "end" ||
+          Boolean(session.pendingInterrupt) ||
+          !my ||
+          !my.alive ||
+          charges <= 0 ||
+          (my.faction !== "4T" && (phaseBlocked || targetMissing));
         return `
           <button type="button" class="sp-item-btn" data-sp-action="use_item" data-item="${itemId}" data-target="${esc(sel ? sel.id : "")}" data-sp-sid="${sid}"${disabled ? " disabled" : ""}>
             <span class="sp-item-name">${spec.icon} ${esc(spec.name)} (${charges}/${maxC})</span>
@@ -4116,8 +4345,9 @@
       })
       .join("");
 
-    const wardHtml = session.flags.lastWardRejection
-      ? `<div class="sp-ward-alert">${esc(session.flags.lastWardRejection)}</div>`
+    const flags = (session && session.flags) || {};
+    const wardHtml = flags.lastWardRejection
+      ? `<div class="sp-ward-alert">${esc(flags.lastWardRejection)}</div>`
       : "";
 
     return `
@@ -4169,7 +4399,8 @@
   }
 
   function renderChronicleHtml(session, esc) {
-    if (!session.showChronicle) return "";
+    if (!session.showChronicle || session.phase !== "end") return "";
+    const flags = (session && session.flags) || {};
     const lines =
       Array.isArray(session.chronicleLines) && session.chronicleLines.length
         ? session.chronicleLines
@@ -4178,7 +4409,7 @@
       <div class="sp-chronicle">
         <div class="sp-chronicle-head">
           <span>📜 Biên Niên Sử Chiến Trường</span>
-          <button type="button" class="sp-mini-btn is-active" data-sp-action="copy_chronicle" data-sp-sid="${esc(session.id)}">${session.flags.chronicleCopied ? "✓ Đã sao chép!" : "📋 Sao chép"}</button>
+          <button type="button" class="sp-mini-btn is-active" data-sp-action="copy_chronicle" data-sp-sid="${esc(session.id)}">${flags.chronicleCopied ? "✓ Đã sao chép!" : "📋 Sao chép"}</button>
         </div>
         <pre class="sp-chronicle-pre">${esc(lines.join("\n"))}</pre>
       </div>
@@ -4214,11 +4445,12 @@
       });
     }
 
-    const dkActive = isHumanDoubleKillNight(session, my);
+    const isHostViewer = Boolean(my && my.id === session.myId);
+    const dkActive = isHostViewer && isHumanDoubleKillNight(session, my);
     const seatsHtml = session.players
       .map((p) => {
         const isSelf = my && p.id === my.id;
-        const isSelected = session.selectedTargetId === p.id && session.phase !== "end" && (p.alive || lupinCanPickDead);
+        const isSelected = isHostViewer && session.selectedTargetId === p.id && session.phase !== "end" && (p.alive || lupinCanPickDead);
         const isSelectedSecond = dkActive && session.selectedSecondTargetId === p.id && p.alive && p.faction !== "4T";
         const showRole = isSelf || p.revealedRole || session.phase === "end" || (myIs4t && p.faction === "4T");
         const role = ROLES[p.roleId] || ROLES.decoy;
@@ -4247,8 +4479,10 @@
 
         if (p.alive && p.maxHp > 1 && (isSelf || p.hp < p.maxHp)) badges.push(`<span class="sp-tag is-hp">❤️ ${p.hp}/${p.maxHp}</span>`);
         if (p.alive && p.ratEscaped) badges.push(`<span class="sp-tag is-warn">🐀 Chuột</span>`);
-        if (p.alive && p.silencedSkillRound === session.round && !isImmuneToSilence(p)) badges.push(`<span class="sp-tag is-warn">🤫 Câm</span>`);
-        if (p.alive && p.silencedVoteRound === session.round && !isImmuneToSilence(p)) badges.push(`<span class="sp-tag is-warn">🍬 Ngất</span>`);
+        const canSeeSkillSilence = isSelf || session.phase === "end" || (myIs4t && p.faction === "4T");
+        const canSeeVoteSilence = isSelf || session.phase === "end";
+        if (p.alive && canSeeSkillSilence && p.silencedSkillRound === session.round && !isImmuneToSilence(p)) badges.push(`<span class="sp-tag is-warn">🤫 Câm</span>`);
+        if (p.alive && canSeeVoteSilence && p.silencedVoteRound === session.round && !isImmuneToSilence(p)) badges.push(`<span class="sp-tag is-warn">🍬 Ngất</span>`);
         if (!p.alive) badges.push(`<span class="sp-tag is-warn">${lupinCanPickDead ? "🌕 Hồi sinh?" : "💀 Ngã"}</span>`);
         if (voteCounts[p.id]) {
           const vc = Number.isInteger(voteCounts[p.id]) ? voteCounts[p.id] : voteCounts[p.id].toFixed(1);
@@ -4341,19 +4575,15 @@
 
   function renderArchivedSummaryHtml(session, my, ctx, esc) {
     const sid = esc(session.id);
+    const flags = (session && session.flags) || {};
     const hphWon = session.winnerFaction === "HPH";
     const isNeutralWin = session.winnerFaction === "NEUTRAL";
-    const humanWon = Boolean(
-      my &&
-        ((isNeutralWin && session.flags.jesterWinnerId === my.id) ||
-          my.faction === session.winnerFaction ||
-          (session.flags.umbridgeCoWinnerIds || []).includes(my.id))
-    );
+    const humanWon = Boolean(my && isPlayerWinner(session, my, session.winnerFaction, flags.umbridgeCoWinnerIds));
     const heroKey = isNeutralWin ? "jester" : hphWon ? "harry" : "voldemort";
     const heroArt = esc(resolveArt(heroKey, ctx));
     const tableArt = esc(resolveArt("table", ctx));
     const aliveCount = alivePlayers(session).length;
-    const rewardText = (session.flags && session.flags.rewardSummary) || session.winReason;
+    const rewardText = formatViewerRewardSummary(session, my);
     const title = hphWon
       ? "🦅 Hội Phượng Hoàng Toàn Thắng!"
       : isNeutralWin
@@ -4380,12 +4610,85 @@
           </div>
           <div class="sp-archive-actions">
             <button type="button" class="sp-pill is-sky" data-sp-action="toggle_chronicle" data-sp-sid="${sid}">📜 ${session.showChronicle ? "Ẩn" : "Biên Niên Sử"}</button>
-            <button type="button" class="sp-pill is-emerald" data-sp-action="copy_chronicle" data-sp-sid="${sid}">${session.flags.chronicleCopied ? "✓ Đã chép!" : "📋 Sao chép"}</button>
+            <button type="button" class="sp-pill is-emerald" data-sp-action="copy_chronicle" data-sp-sid="${sid}">${flags.chronicleCopied ? "✓ Đã chép!" : "📋 Sao chép"}</button>
             <button type="button" class="sp-pill is-sky" data-sp-action="toggle_review" data-sp-sid="${sid}">👁️ Xem lại ván</button>
-            <button type="button" class="sp-pill is-gold" data-sp-action="new_game" data-sp-sid="${sid}">🔄 Chơi Ván Mới</button>
+            ${my && my.id === session.myId ? `<button type="button" class="sp-pill is-gold" data-sp-action="new_game" data-sp-sid="${sid}">🔄 Chơi Ván Mới</button>` : ""}
           </div>
         </div>
         ${renderChronicleHtml(session, esc)}
+      </div>
+    `;
+  }
+
+  function renderEvilChatDrawerHtml(session, my, esc) {
+    if (!session || !session.showEvilChat || !canUseEvilChat(my)) return "";
+    const sid = esc(session.id);
+    const allies = session.players.filter((p) => p.faction === "4T");
+    const rosterHtml = allies
+      .map((p) => {
+        const r = ROLES[p.roleId] || ROLES.decoy;
+        const marks = `${p.bittenByFenrir ? " 🐺" : ""}${p.alive ? "" : " 💀"}`;
+        return `<span class="sp-evil-member${p.alive ? "" : " is-dead"}">${esc(p.icon)} ${esc(p.name)} · ${esc(r.short)}${marks}</span>`;
+      })
+      .join("");
+
+    const sharedIntel =
+      session.flags && session.flags.evilIntel && Array.isArray(session.flags.evilIntel.sharedLogs)
+        ? session.flags.evilIntel.sharedLogs.slice(-4)
+        : [];
+    const intelHtml = sharedIntel.length
+      ? `<div class="sp-evil-intel"><div class="sp-evil-intel-title">📜 Tình báo 4T</div>${sharedIntel
+          .map((ln) => `<div class="sp-evil-intel-item">${esc(ln)}</div>`)
+          .join("")}</div>`
+      : "";
+
+    const msgs = Array.isArray(session.evilChat) ? session.evilChat : [];
+    const logHtml = msgs.length
+      ? msgs
+          .map((m) => {
+            const isSelf = m.userId === my.id;
+            const cls = `sp-evil-msg${isSelf ? " is-self" : ""}${!m.alive ? " is-ghost" : ""}`;
+            const phaseTag = m.phase === "day" ? `☀️ N${m.round}` : `🌙 Đ${m.round}`;
+            const ghostTag = !m.alive ? ` <span class="sp-evil-ghost-tag">👻 Bóng ma</span>` : "";
+            return `
+              <div class="${cls}">
+                <div class="sp-evil-msg-meta">
+                  <span class="sp-evil-msg-author">${esc(m.icon)} ${esc(m.author)} · ${esc(m.roleShort)}${ghostTag}</span>
+                  <span class="sp-evil-msg-time">${phaseTag} · ${esc(m.time)}</span>
+                </div>
+                <div class="sp-evil-msg-text">${esc(m.text)}</div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<div class="sp-evil-empty">Bàn chiến thuật kín với đồng đội 4T cả Đêm lẫn Ngày (Bóng Ma 4T đã loại vẫn đọc & nhắn được). Phe HPH hoàn toàn không thấy kênh này.</div>`;
+
+    const canSend = session.phase === "night" || session.phase === "day";
+    const placeholder = my.alive
+      ? "Nhắn mật cho phe 4T (Đêm & Ngày)..."
+      : "👻 Nhắn mật từ Bóng Ma 4T (Đêm & Ngày)...";
+    const formHtml = canSend
+      ? `
+        <div class="sp-evil-form">
+          <input type="text" class="sp-evil-input" data-sp-evil-input="${sid}" maxlength="${EVIL_CHAT_MAX_CHARS}" autocomplete="off" value="${esc(session.evilChatDraft || "")}" placeholder="${esc(placeholder)}" aria-label="Tin nhắn mật phe Tử Thần Thực Tử" />
+          <button type="button" class="sp-pill is-emerald sp-evil-send" data-sp-action="send_evil_chat" data-sp-sid="${sid}">🐍 Gửi</button>
+        </div>
+      `
+      : `<div class="sp-evil-locked">📜 Kênh Mật 4T đã khóa (ván đã kết thúc).</div>`;
+
+    return `
+      <div class="sp-evil-chat" data-sp-evil-sid="${sid}" aria-label="Kênh Mật Tử Thần Thực Tử">
+        <div class="sp-evil-head">
+          <div class="sp-evil-title-wrap">
+            <span class="sp-evil-title">🐍 Kênh Mật 4T · Đêm & Ngày</span>
+            <span class="sp-evil-lock">🔒 Chỉ phe 4T thấy</span>
+          </div>
+          <button type="button" class="sp-mini-btn sp-icon-btn sp-evil-close" data-sp-action="toggle_evil_chat" data-sp-sid="${sid}" aria-label="Đóng Kênh Mật 4T" title="Đóng">✕</button>
+        </div>
+        <div class="sp-evil-roster">${rosterHtml}</div>
+        ${intelHtml}
+        <div class="sp-evil-log" role="log" aria-live="polite">${logHtml}</div>
+        ${formHtml}
       </div>
     `;
   }
@@ -4394,20 +4697,17 @@
     if (!session || !Array.isArray(session.players)) return "";
     const safeCtx = ctx || {};
     const esc = typeof safeCtx.escapeHtml === "function" ? safeCtx.escapeHtml : defaultEscapeHtml;
-    const my = getPlayer(session, session.myId) || session.players[0];
+    const my = getViewerPlayer(session, safeCtx);
 
     if (session.phase === "end" && !session.reviewBoard) {
       return renderArchivedSummaryHtml(session, my, safeCtx, esc);
     }
 
+    const flags = (session && session.flags) || {};
     const hasFx = Boolean(session.fx);
     const isShake = Boolean(session.fx && (session.fx.tone === "kill" || session.fx.tone === "loss"));
     const isWon = Boolean(
-      session.phase === "end" &&
-        my &&
-        ((session.winnerFaction === "NEUTRAL" && session.flags.jesterWinnerId === my.id) ||
-          my.faction === session.winnerFaction ||
-          (session.flags.umbridgeCoWinnerIds || []).includes(my.id))
+      session.phase === "end" && my && isPlayerWinner(session, my, session.winnerFaction, flags.umbridgeCoWinnerIds)
     );
     const tableArt = esc(resolveArt("table", safeCtx));
 
@@ -4436,10 +4736,11 @@
         ${isWon ? `<div class="sp-sparkles" aria-hidden="true"></div>` : ""}
         ${hasFx ? `<div class="sp-fx-flash ${flashTone}" aria-hidden="true"></div>` : ""}
         <div class="sp-content-layer">
-          ${renderHudHtml(session, esc)}
+          ${renderHudHtml(session, my, esc)}
           ${renderComposerHtml(session, my, safeCtx, esc)}
+          ${renderEvilChatDrawerHtml(session, my, esc)}
           ${renderRoleCardHtml(session, my, safeCtx, esc)}
-          ${renderSetupDrawerHtml(session, safeCtx, esc)}
+          ${my && my.id === session.myId ? renderSetupDrawerHtml(session, safeCtx, esc) : ""}
           ${renderWeasleyHtml(session, my, esc)}
           ${renderRulesHtml(session, safeCtx, esc)}
           ${renderChronicleHtml(session, esc)}
@@ -4514,36 +4815,75 @@
     const modeAttr = getAttr("data-mode");
     const actAttr = getAttr("data-act");
 
+    const viewer = getViewerPlayer(session, safeCtx);
+    const isHostViewer = Boolean(viewer && viewer.id === session.myId);
+
     // Pure UI toggles
     if (action === "toggle_rules") { clearTransientFlags(session); session.showRules = !session.showRules; playSfx(session, "click"); return true; }
     if (action === "toggle_role") { clearTransientFlags(session); session.showRoleCard = !session.showRoleCard; playSfx(session, "click"); return true; }
     if (action === "toggle_weasley") { clearTransientFlags(session); session.showWeasley = !session.showWeasley; playSfx(session, "click"); return true; }
-    if (action === "toggle_setup") { clearTransientFlags(session); session.showSetup = !session.showSetup; playSfx(session, "click"); return true; }
-    if (action === "toggle_chronicle") { clearTransientFlags(session); session.showChronicle = !session.showChronicle; playSfx(session, "click"); return true; }
+    if (action === "toggle_setup") {
+      if (!isHostViewer) return false;
+      clearTransientFlags(session);
+      session.showSetup = !session.showSetup;
+      playSfx(session, "click");
+      return true;
+    }
+    if (action === "toggle_evil_chat") {
+      if (!canUseEvilChat(viewer)) return false;
+      clearTransientFlags(session);
+      markEvilChatSeen(session, viewer);
+      session.showEvilChat = !session.showEvilChat;
+      playSfx(session, "click");
+      return true;
+    }
+    if (action === "send_evil_chat") {
+      if (!canUseEvilChat(viewer)) return false;
+      let rawText = typeof safeCtx.evilChatText === "string" ? safeCtx.evilChatText : "";
+      if (!rawText && typeof btnEl.closest === "function") {
+        const box = btnEl.closest(".sp-evil-chat");
+        const inp = box && typeof box.querySelector === "function" ? box.querySelector("[data-sp-evil-input]") : null;
+        if (inp && typeof inp.value === "string") rawText = inp.value;
+      }
+      if (!rawText && typeof session.evilChatDraft === "string") rawText = session.evilChatDraft;
+      const sent = pushEvilChatMessage(session, viewer, rawText, safeCtx);
+      return Boolean(sent);
+    }
+    if (action === "toggle_chronicle") {
+      if (session.phase !== "end") return false;
+      clearTransientFlags(session);
+      session.showChronicle = !session.showChronicle;
+      playSfx(session, "click");
+      return true;
+    }
     if (action === "copy_chronicle") {
+      if (session.phase !== "end") return false;
       clearTransientFlags(session);
       const lines =
         Array.isArray(session.chronicleLines) && session.chronicleLines.length
           ? session.chronicleLines
           : generateChronicle(session);
       copyTextSafe(lines.join("\n"));
-      session.flags.chronicleCopied = true;
+      if (session.flags) session.flags.chronicleCopied = true;
       playSfx(session, "weasley");
       return true;
     }
     if (action === "toggle_chaos") {
+      if (!isHostViewer) return false;
       clearTransientFlags(session);
       session.chaosEventsEnabled = !session.chaosEventsEnabled;
       playSfx(session, "click");
       return true;
     }
     if (action === "toggle_ghost_vote") {
+      if (!isHostViewer) return false;
       clearTransientFlags(session);
       session.ghostVoteEnabled = !session.ghostVoteEnabled;
       playSfx(session, "click");
       return true;
     }
     if (action === "toggle_custom_role") {
+      if (!isHostViewer) return false;
       clearTransientFlags(session);
       if (!roleAttr || !ROLES[roleAttr] || roleAttr === "harry" || roleAttr === "voldemort") return false;
       const cur = Array.isArray(session.customRoleIds) ? session.customRoleIds.slice() : DEFAULT_CUSTOM_DECK.slice();
@@ -4566,9 +4906,10 @@
     if (action === "flip_role_card") { clearTransientFlags(session); session.roleCardFlipped = !session.roleCardFlipped; playSfx(session, "click"); return true; }
 
     if (action === "select_target") {
+      if (!isHostViewer) return false;
       clearTransientFlags(session);
       const tp = getPlayer(session, targetAttr);
-      const my = getPlayer(session, session.myId);
+      const my = viewer;
       const lupinDeadOk = Boolean(my && my.alive && my.roleId === "lupin" && !my.lupinPotionUsed && session.phase === "night");
       if (!tp || session.phase === "end" || (!tp.alive && !lupinDeadOk)) return false;
       const prev1 = session.selectedTargetId;
@@ -4587,8 +4928,9 @@
     }
 
     if (action === "select_second_target") {
+      if (!isHostViewer) return false;
       clearTransientFlags(session);
-      const my = getPlayer(session, session.myId);
+      const my = viewer;
       if (!isHumanDoubleKillNight(session, my)) return false;
       const tp = getPlayer(session, targetAttr);
       if (!tp || !tp.alive || tp.faction === "4T" || tp.id === session.selectedTargetId) return false;
@@ -4597,8 +4939,10 @@
       return true;
     }
 
-    clearTransientFlags(session);
-    session.fxSeq = Number(session.fxSeq || 0) + 1;
+    const bumpFx = () => {
+      clearTransientFlags(session);
+      session.fxSeq = Number(session.fxSeq || 0) + 1;
+    };
 
     const finish = (changed, fallbackSfx) => {
       if (!changed) return false;
@@ -4607,6 +4951,8 @@
     };
 
     if (action === "resolve_interrupt") {
+      if (!viewer || !session.pendingInterrupt || viewer.id !== session.pendingInterrupt.playerId) return false;
+      bumpFx();
       return finish(resolveInterrupt(session, targetAttr, safeCtx), "spell");
     }
 
@@ -4618,6 +4964,8 @@
       action === "set_mode" ||
       action === "apply_custom_deck"
     ) {
+      if (!isHostViewer) return false;
+      bumpFx();
       const keepSfx = session.sfxEnabled !== false;
       const keepSetup =
         session.showSetup &&
@@ -4647,12 +4995,15 @@
     }
 
     if (action === "use_item") {
-      return finish(useWeasleyItem(session, session.myId, itemAttr, targetAttr || session.selectedTargetId, safeCtx), "weasley");
+      if (!viewer) return false;
+      bumpFx();
+      return finish(useWeasleyItem(session, viewer.id, itemAttr, targetAttr || session.selectedTargetId, safeCtx), "weasley");
     }
 
     if (action === "night_action") {
-      if (session.phase !== "night" || session.pendingInterrupt) return false;
-      const my = getPlayer(session, session.myId);
+      if (!isHostViewer || session.phase !== "night" || session.pendingInterrupt) return false;
+      bumpFx();
+      const my = viewer;
       const actType = actAttr || "pass";
       const tId = targetAttr || session.selectedTargetId || null;
       const noTargetTypes = ["pass", "abstain_kill", "kingsley_rescue", "george_powder", "draco_pledge_hph", "draco_pledge_4t"];
@@ -4688,26 +5039,31 @@
     }
 
     if (action === "moody_shoot") {
-      if (session.phase !== "day" || session.pendingInterrupt) return false;
-      return finish(executeMoodyShot(session, session.myId, targetAttr || session.selectedTargetId, safeCtx), "kill");
+      if (!isHostViewer || session.phase !== "day" || session.pendingInterrupt) return false;
+      bumpFx();
+      return finish(executeMoodyShot(session, viewer.id, targetAttr || session.selectedTargetId, safeCtx), "kill");
     }
 
     if (action === "vote") {
-      if (session.phase !== "day" || session.pendingInterrupt) return false;
-      const my = getPlayer(session, session.myId);
+      if (!isHostViewer || session.phase !== "day" || session.pendingInterrupt) return false;
+      const my = viewer;
       const isGhostAllowed = Boolean(my && !my.alive && session.ghostVoteEnabled);
       if (!my || (!my.alive && !isGhostAllowed)) return false;
       if (my.alive && my.silencedVoteRound === session.round && !isImmuneToSilence(my)) return false;
       const choice = targetAttr === "ABSTAIN" ? "ABSTAIN" : targetAttr || session.selectedTargetId || "ABSTAIN";
+      bumpFx();
       return finish(resolveDayVotes(session, choice, safeCtx), "vote");
     }
 
     if (action === "resolve_day_votes") {
-      if (session.phase !== "day" || session.pendingInterrupt) return false;
+      if (!isHostViewer || session.phase !== "day" || session.pendingInterrupt) return false;
+      bumpFx();
       return finish(resolveDayVotes(session, "ABSTAIN", safeCtx), "vote");
     }
 
     if (action === "fast_finish") {
+      if (!isHostViewer) return false;
+      bumpFx();
       let guard = 0;
       let changed = false;
       while (guard++ < 28 && session.phase !== "end") {
@@ -4733,6 +5089,8 @@
   }
 
   const FlooSevenPotters = {
+    WIN_WALLET_REWARD,
+    LOSE_CURSE_MINUTES,
     ROLES,
     ROLE_IDS,
     FLIGHT_STAGES,
@@ -4746,6 +5104,13 @@
     handleAction,
     _engine: {
       OPTIMAL_BALANCE_SPEC,
+      EVIL_CHAT_MAX_MESSAGES,
+      EVIL_CHAT_MAX_CHARS,
+      canUseEvilChat,
+      pushEvilChatMessage,
+      isPlayerWinner,
+      formatViewerRewardSummary,
+      defaultEscapeHtml,
       getMaxEvilCount,
       pickRolesForTable,
       validateNightAction,
