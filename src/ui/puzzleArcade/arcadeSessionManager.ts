@@ -302,15 +302,20 @@ export function ensureArcadeEngineForMode(
         pa.jigsawSession = null;
         host.sim.saveToStorage();
       }
-      const nextEngine = new MasterJigsawEngine(stage);
-      let restored = false;
-      if (
+      const savedJigsaw =
         !forceRestart &&
         !rescueStage &&
         pa.jigsawSession &&
         pa.jigsawSession.stage === stage
-      ) {
-        restored = nextEngine.restoreSession(pa.jigsawSession);
+          ? pa.jigsawSession
+          : null;
+      const nextEngine = new MasterJigsawEngine(stage, {
+        preferredStyles: pa.jigsawPreferredStyles,
+        lockedArtworkId: savedJigsaw?.lockedArtworkId,
+      });
+      let restored = false;
+      if (savedJigsaw) {
+        restored = nextEngine.restoreSession(savedJigsaw);
       }
       host.jigsawEngine = nextEngine;
       host.jigsawBakeCache = null;
@@ -335,7 +340,11 @@ export function ensureArcadeEngineForMode(
         }
       }
     } else {
-      if (host.jigsawBakeCache && host.jigsawBakeCache.stage !== stage) {
+      if (
+        host.jigsawBakeCache &&
+        (host.jigsawBakeCache.stage !== stage ||
+          host.jigsawBakeCache.artworkSignature !== host.jigsawEngine.artwork.signatureKey)
+      ) {
         host.jigsawBakeCache = null;
       }
       if (!rescueStage && pa.jigsawSession?.stage === stage) {

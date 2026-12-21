@@ -167,7 +167,7 @@ export function drawJigsawScene(
     ctx.font = '700 11.5px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('📸 Đang tải ảnh phim trường...', px + pillW * 0.5, py + pillH * 0.5);
+    ctx.fillText('🧩 Đang tải tranh sơn dầu cổ điển...', px + pillW * 0.5, py + pillH * 0.5);
     ctx.restore();
     return;
   }
@@ -250,7 +250,7 @@ export function drawJigsawScene(
     ctx.font = '700 11.5px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`🧩 Đang khắc mảnh ảnh phim trường (${pct}%)...`, px + pillW * 0.5, py + pillH * 0.5);
+    ctx.fillText(`🧩 Đang khắc mảnh tranh sơn dầu (${pct}%)...`, px + pillW * 0.5, py + pillH * 0.5);
     ctx.restore();
   }
 }

@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MagicalAudio } from '../../engine/audio';
 import {
   computeAtlasMetrics,
+  createJigsawAtlasBakeCache,
   getJigsawStageArtworkSpec,
   getJigsawStageSpec,
+  JIGSAW_ART_STYLE_KEYS,
   JIGSAW_ATLAS_MAX_SIDE,
   JIGSAW_MAX_LOOSE_CLUSTERS,
   JIGSAW_MAX_PIECES,
   JIGSAW_MAX_TIME_SEC,
   JIGSAW_MIN_TIME_SEC,
+  JIGSAW_OIL_SCHOOLS,
   JIGSAW_PAINTINGS,
   JIGSAW_PIECE_BOARD,
   JIGSAW_PIECE_LOCKED,
@@ -16,8 +19,11 @@ import {
   MasterJigsawEngine,
   renderJigsawStagePainting,
   resolveJigsawBoardAspect,
+  sanitizeJigsawPreferredStyles,
+  sanitizeSavedJigsawSession,
 } from '../puzzleArcadeEngine';
 import { ParkSimulation } from '../simulation';
+import { createInitialGameState, migrateLoadedState } from '../simulationData';
 import { PuzzleArcadeModalController } from '../../ui/puzzleArcadeModal';
 
 const storageMap = new Map<string, string>();
@@ -670,8 +676,11 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
     expect(res200.remainingInTray).toBe(game200.totalPieces - JIGSAW_MAX_LOOSE_CLUSTERS);
   });
 
-  it('uses 40 real Harry Potter film-set WebP photos (<= 150 KB each) across all 7,777 stages with zero hand-drawn sprites', async () => {
+  it('uses 40 Classic Oil Painting WebPs (<= 145 KB each) across all 7,777 stages with zero hand-drawn sprites and zero adjacent painting/school collisions', async () => {
     expect(JIGSAW_PAINTINGS).toHaveLength(40);
+    expect(JIGSAW_OIL_SCHOOLS).toHaveLength(8);
+    expect(JIGSAW_ART_STYLE_KEYS).toHaveLength(8);
+
     const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as {
       existsSync: (p: string) => boolean;
       statSync: (p: string) => { size: number };
@@ -681,49 +690,73 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
     };
     const proc = (globalThis as unknown as { process: { cwd: () => string } }).process;
     const repoRoot = proc.cwd();
-    const urlPrefix = '/game/trang-trai-hang-soc/paintings/jigsaw-photos/';
+    const urlPrefix = '/game/trang-trai-hang-soc/paintings/jigsaw-art/';
     const uniqueUrls = new Set<string>();
     const uniqueIds = new Set<string>();
+    const schoolCounts = new Map<string, number>();
 
-    for (const p of JIGSAW_PAINTINGS) {
+    for (let i = 0; i < JIGSAW_PAINTINGS.length; i++) {
+      const p = JIGSAW_PAINTINGS[i];
       expect(p.imageUrl.startsWith(urlPrefix)).toBe(true);
       expect(p.imageUrl.endsWith('.webp')).toBe(true);
+      expect(p.artStyle).toBe(JIGSAW_ART_STYLE_KEYS[i % 8]);
       uniqueUrls.add(p.imageUrl);
       uniqueIds.add(p.id);
-      const rel = p.imageUrl.slice('/game/trang-trai-hang-soc/'.length);
-      const diskPath = pathMod.join(repoRoot, 'public', rel);
-      expect(fs.existsSync(diskPath)).toBe(true);
-      const bytes = fs.statSync(diskPath).size;
-      expect(bytes).toBeGreaterThan(10 * 1024);
-      expect(bytes).toBeLessThanOrEqual(150 * 1024);
+      schoolCounts.set(p.artStyle, (schoolCounts.get(p.artStyle) ?? 0) + 1);
     }
     expect(uniqueUrls.size).toBe(40);
     expect(uniqueIds.size).toBe(40);
+    for (const styleKey of JIGSAW_ART_STYLE_KEYS) {
+      expect(schoolCounts.get(styleKey)).toBe(5);
+    }
 
-    // Stages 1..40 show all 40 unique film-set photographs in sequence
+    // Stages 1..8 showcase all 8 classical oil schools immediately; Stages 1..40 show all 40 unique paintings in sequence
+    const first8Styles = new Set<string>();
     const first40Urls = new Set<string>();
     for (let s = 1; s <= 40; s++) {
       const art = getJigsawStageArtworkSpec(s);
       expect(art.basePainting.imageUrl).toBe(JIGSAW_PAINTINGS[s - 1].imageUrl);
+      expect(art.artStyle).toBe(JIGSAW_PAINTINGS[s - 1].artStyle);
       expect(art.spriteKeys).toEqual([]);
+      if (s <= 8) first8Styles.add(art.artStyle);
       first40Urls.add(art.basePainting.imageUrl);
     }
+    expect(first8Styles.size).toBe(8);
     expect(first40Urls.size).toBe(40);
 
-    // All 7,777 stages always use real film-set photos with empty spriteKeys and no adjacent identical photos after stage 40
+    // All 7,777 stages: unique ids/titles/signatures, all 8 schools, all 8 editions, empty spriteKeys,
+    // and ZERO adjacent identical paintings AND ZERO adjacent identical oil schools across 1..7777
+    const allIds = new Set<string>();
+    const allTitles = new Set<string>();
+    const allSignatures = new Set<string>();
+    const allStyles = new Set<string>();
+    const allEditions = new Set<string>();
     let prevUrl = '';
+    let prevStyle = '';
     for (let s = 1; s <= 7777; s++) {
       const art = getJigsawStageArtworkSpec(s);
       expect(art.basePainting.imageUrl.startsWith(urlPrefix)).toBe(true);
       expect(art.spriteKeys).toHaveLength(0);
+      allIds.add(art.paintingId);
+      allTitles.add(art.titleVi);
+      allSignatures.add(art.signatureKey);
+      allStyles.add(art.artStyle);
+      allEditions.add(art.editionVariant);
       if (s > 1) {
         expect(art.basePainting.imageUrl).not.toBe(prevUrl);
+        expect(art.artStyle).not.toBe(prevStyle);
       }
       prevUrl = art.basePainting.imageUrl;
+      prevStyle = art.artStyle;
     }
+    expect(allIds.size).toBe(7777);
+    expect(allTitles.size).toBe(7777);
+    expect(allSignatures.size).toBe(7777);
+    expect(allStyles.size).toBe(8);
+    expect(allEditions.size).toBe(8);
 
-    // Verify renderJigsawStagePainting renders loaded photos cleanly across all 8 photographic styles
-    // and respects waitingOnExternalImage + isPaintingFailed fallback
+    // Verify renderJigsawStagePainting renders loaded oil paintings cleanly across all 8 oil schools
+    // and all 8 edition variants, and respects waitingOnExternalImage + isPaintingFailed fallback
     const makeMockCtx = () => {
       const drawImage = vi.fn();
       const gradStub = { addColorStop: vi.fn() };
@@ -755,7 +788,7 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
       height: 720,
     } as unknown as HTMLImageElement;
 
-    const sampleStagesAll8Styles = [1, 25, 41, 42, 43, 44, 45, 46, 47];
+    const sampleStagesAll8Styles = [1, 2, 3, 4, 5, 6, 7, 8];
     const renderedStyles = new Set<string>();
     for (const s of sampleStagesAll8Styles) {
       const { ctx, drawImage } = makeMockCtx();
@@ -768,6 +801,22 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
       renderedStyles.add(res.spec.artStyle);
     }
     expect(renderedStyles.size).toBe(8);
+
+    // Verify all 8 editionVariants render cleanly (both stage-number and JigsawStageArtworkSpec overloads)
+    const sampleStagesAll8Editions = [1, 25, 41, 42, 43, 44, 45, 46, 47];
+    const renderedEditions = new Set<string>();
+    for (const s of sampleStagesAll8Editions) {
+      const spec = getJigsawStageArtworkSpec(s);
+      const { ctx, drawImage } = makeMockCtx();
+      const res = renderJigsawStagePainting(ctx, 600, 400, spec, {
+        getPaintingImage: () => fakePhoto,
+        getSpriteImage: () => null,
+      });
+      expect(res.waitingOnExternalImage).toBe(false);
+      expect(drawImage).toHaveBeenCalledTimes(1);
+      renderedEditions.add(res.spec.editionVariant);
+    }
+    expect(renderedEditions.size).toBe(8);
 
     // Loading state vs failed-load graceful termination
     const { ctx: ctxWait, drawImage: drawWait } = makeMockCtx();
@@ -786,5 +835,187 @@ describe('MasterJigsawEngine & 777 Harry Potter Paintings ("Tranh Ghép Phép Th
       isPaintingFailed: () => true,
     });
     expect(failRes.waitingOnExternalImage).toBe(false);
+
+    // Verify all 40 Classic Oil WebP files exist on disk under public/paintings/jigsaw-art/ and are <= 145 KB each
+    for (const p of JIGSAW_PAINTINGS) {
+      const rel = p.imageUrl.slice('/game/trang-trai-hang-soc/'.length);
+      const diskPath = pathMod.join(repoRoot, 'public', rel);
+      expect(fs.existsSync(diskPath)).toBe(true);
+      const bytes = fs.statSync(diskPath).size;
+      expect(bytes).toBeGreaterThan(10 * 1024);
+      expect(bytes).toBeLessThanOrEqual(145 * 1024);
+    }
+  });
+
+  it('supports jigsawPreferredStyles (Mix-All vs 1-school vs 3-school) with zero adjacent repeats and live pre-lock switching', () => {
+    // Mix-All normalization: undefined, empty [], and all-8 all match default schedule
+    expect(sanitizeJigsawPreferredStyles(undefined)).toBeUndefined();
+    expect(sanitizeJigsawPreferredStyles([])).toBeUndefined();
+    expect(sanitizeJigsawPreferredStyles([...JIGSAW_ART_STYLE_KEYS])).toBeUndefined();
+    expect(getJigsawStageArtworkSpec(1, { preferredStyles: [] }).basePainting.id).toBe(
+      getJigsawStageArtworkSpec(1).basePainting.id
+    );
+    expect(
+      getJigsawStageArtworkSpec(1, { preferredStyles: [...JIGSAW_ART_STYLE_KEYS] }).basePainting.id
+    ).toBe(getJigsawStageArtworkSpec(1).basePainting.id);
+
+    // 1-school focus (5 paintings): every stage 1..7777 stays strictly in chosen school with ZERO adjacent image repeats
+    const oneSchool = ['oil_winter_impasto'] as const;
+    let prev1Url = '';
+    const seen1Urls = new Set<string>();
+    for (let s = 1; s <= 7777; s++) {
+      const art = getJigsawStageArtworkSpec(s, { preferredStyles: oneSchool });
+      expect(art.artStyle).toBe('oil_winter_impasto');
+      expect(art.basePainting.artStyle).toBe('oil_winter_impasto');
+      if (s > 1) {
+        expect(art.basePainting.imageUrl).not.toBe(prev1Url);
+      }
+      prev1Url = art.basePainting.imageUrl;
+      seen1Urls.add(art.basePainting.imageUrl);
+    }
+    expect(seen1Urls.size).toBe(5);
+
+    // 3-school focus (15 paintings): zero adjacent image repeats AND zero adjacent school repeats across 1..7777
+    const threeSchools = [
+      'oil_candlelight_hall',
+      'oil_nocturne_moon',
+      'oil_oldtown_gaslight',
+    ] as const;
+    const threeSet = new Set<string>(threeSchools);
+    let prev3Url = '';
+    let prev3Style = '';
+    const seen3Urls = new Set<string>();
+    for (let s = 1; s <= 7777; s++) {
+      const art = getJigsawStageArtworkSpec(s, { preferredStyles: threeSchools });
+      expect(threeSet.has(art.artStyle)).toBe(true);
+      if (s > 1) {
+        expect(art.basePainting.imageUrl).not.toBe(prev3Url);
+        expect(art.artStyle).not.toBe(prev3Style);
+      }
+      prev3Url = art.basePainting.imageUrl;
+      prev3Style = art.artStyle;
+      seen3Urls.add(art.basePainting.imageUrl);
+    }
+    expect(seen3Urls.size).toBe(15);
+
+    // Live style switching via refreshArtworkPreference works when lockedCount === 0 and pins once lockedCount > 0
+    const engine = new MasterJigsawEngine(1);
+    expect(engine.artwork.artStyle).toBe('oil_twilight_castle');
+    expect(engine.refreshArtworkPreference(['oil_nocturne_moon'])).toBe(true);
+    expect(engine.artwork.artStyle).toBe('oil_nocturne_moon');
+    expect(engine.artwork.basePainting.id).toBe('oil_04_nocturne_patronus_lake');
+
+    // Lock 1 piece -> switching style must NOT swap the active painting
+    const tc0 = engine.getTargetNormCenter(0);
+    engine.spawnTrayPieceOntoBoard(0, tc0.nx, tc0.ny);
+    engine.dropClusterAndResolve(0, 600, 480);
+    expect(engine.lockedCount).toBe(1);
+    expect(engine.refreshArtworkPreference(['oil_winter_impasto'])).toBe(false);
+    expect(engine.artwork.basePainting.id).toBe('oil_04_nocturne_patronus_lake');
+  });
+
+  it('pins lockedArtworkId across save/reload mid-stage even when preferredStyles changes, and sanitizes jigsawPreferredStyles in migrateLoadedState', () => {
+    // Stage 1 started with default style -> no lockedArtworkId exported before locking any piece
+    const fresh = new MasterJigsawEngine(1);
+    const unlockedSession = fresh.exportSession();
+    expect(unlockedSession.lockedArtworkId).toBeUndefined();
+    expect(sanitizeSavedJigsawSession(unlockedSession, 1)?.lockedArtworkId).toBeUndefined();
+
+    // Lock 1 piece under oil_flemish_stilllife -> exportSession persists lockedArtworkId
+    fresh.refreshArtworkPreference(['oil_flemish_stilllife']);
+    const pinnedId = fresh.artwork.basePainting.id;
+    expect(pinnedId).toBe('oil_07_flemish_potions_dungeon');
+    const tc0 = fresh.getTargetNormCenter(0);
+    fresh.spawnTrayPieceOntoBoard(0, tc0.nx, tc0.ny);
+    fresh.dropClusterAndResolve(0, 600, 480);
+
+    const lockedSession = fresh.exportSession();
+    expect(lockedSession.lockedArtworkId).toBe(pinnedId);
+    expect(sanitizeSavedJigsawSession(lockedSession, 1)?.lockedArtworkId).toBe(pinnedId);
+
+    // Forged/unknown lockedArtworkId is stripped cleanly by sanitizer
+    const forgedSession = { ...lockedSession, lockedArtworkId: 'nonexistent_painting_xyz' };
+    expect(sanitizeSavedJigsawSession(forgedSession, 1)?.lockedArtworkId).toBeUndefined();
+
+    // Player switches preferredStyles to winter, closes & reloads -> both constructor pin and restoreSession pin keep pinnedId!
+    const reloadedByCtor = new MasterJigsawEngine(1, {
+      preferredStyles: ['oil_winter_impasto'],
+      lockedArtworkId: lockedSession.lockedArtworkId,
+    });
+    expect(reloadedByCtor.artwork.basePainting.id).toBe(pinnedId);
+    expect(reloadedByCtor.restoreSession(lockedSession)).toBe(true);
+    expect(reloadedByCtor.artwork.basePainting.id).toBe(pinnedId);
+
+    const reloadedByRestore = new MasterJigsawEngine(1, {
+      preferredStyles: ['oil_winter_impasto'],
+    });
+    expect(reloadedByRestore.artwork.artStyle).toBe('oil_winter_impasto');
+    expect(reloadedByRestore.restoreSession(lockedSession)).toBe(true);
+    expect(reloadedByRestore.artwork.basePainting.id).toBe(pinnedId);
+
+    // Atlas bake cache captures artworkSignature for automatic invalidation on style switch
+    const mockCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        save: vi.fn(),
+        restore: vi.fn(),
+        clearRect: vi.fn(),
+        fillRect: vi.fn(),
+        strokeRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        stroke: vi.fn(),
+        drawImage: vi.fn(),
+        createLinearGradient: () => ({ addColorStop: vi.fn() }),
+        createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      }),
+    };
+    const prevDoc = (globalThis as Record<string, unknown>).document;
+    vi.stubGlobal('document', { createElement: () => ({ ...mockCanvas }) });
+    try {
+      const cacheA = createJigsawAtlasBakeCache(reloadedByRestore);
+      expect(cacheA?.artworkSignature).toBe(reloadedByRestore.artwork.signatureKey);
+    } finally {
+      if (prevDoc === undefined) {
+        delete (globalThis as Record<string, unknown>).document;
+      } else {
+        vi.stubGlobal('document', prevDoc);
+      }
+    }
+
+    // migrateLoadedState sanitization of puzzleArcade.jigsawPreferredStyles
+    const baseState = createInitialGameState();
+
+    // Valid subset with duplicates + invalid tokens -> deduplicated canonical order
+    const rawMixed = JSON.parse(JSON.stringify(baseState));
+    rawMixed.puzzleArcade.jigsawPreferredStyles = [
+      'oil_oldtown_gaslight',
+      'invalid_style',
+      'oil_twilight_castle',
+      'oil_oldtown_gaslight',
+      42,
+    ];
+    const migratedMixed = migrateLoadedState(rawMixed);
+    expect(migratedMixed.puzzleArcade.jigsawPreferredStyles).toEqual([
+      'oil_twilight_castle',
+      'oil_oldtown_gaslight',
+    ]);
+
+    // Empty array -> normalized to undefined
+    const rawEmpty = JSON.parse(JSON.stringify(baseState));
+    rawEmpty.puzzleArcade.jigsawPreferredStyles = [];
+    expect(migrateLoadedState(rawEmpty).puzzleArcade.jigsawPreferredStyles).toBeUndefined();
+
+    // All 8 styles -> normalized to undefined (Mix All 8 default)
+    const rawAll8 = JSON.parse(JSON.stringify(baseState));
+    rawAll8.puzzleArcade.jigsawPreferredStyles = [...JIGSAW_ART_STYLE_KEYS];
+    expect(migrateLoadedState(rawAll8).puzzleArcade.jigsawPreferredStyles).toBeUndefined();
+
+    // Non-array garbage -> normalized to undefined
+    const rawGarbage = JSON.parse(JSON.stringify(baseState));
+    rawGarbage.puzzleArcade.jigsawPreferredStyles = 'oil_twilight_castle';
+    expect(migrateLoadedState(rawGarbage).puzzleArcade.jigsawPreferredStyles).toBeUndefined();
   });
 });

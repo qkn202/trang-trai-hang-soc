@@ -1016,6 +1016,8 @@ export interface SavedSudokuSession {
   undoStack: SavedSudokuUndoItem[];
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
@@ -1037,6 +1039,8 @@ export interface SavedCaroSession {
   status: 'playing' | 'ai_thinking' | 'lost' | 'draw';
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
@@ -1089,6 +1093,8 @@ export interface SavedChessSession {
   history: SavedChessHistoryItem[];
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
@@ -1119,6 +1125,8 @@ export interface SavedOnetSession {
   status: 'playing' | 'lost';
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
@@ -1192,10 +1200,22 @@ export interface SavedMatch3Session {
   stageExtraMovesPurchases?: number;
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
 export type JigsawTrayFilter = 'all' | 'edges' | 'q0' | 'q1' | 'q2' | 'q3';
+
+export type JigsawArtStyle =
+  | 'oil_twilight_castle'
+  | 'oil_candlelight_hall'
+  | 'oil_pastoral_valley'
+  | 'oil_nocturne_moon'
+  | 'oil_winter_impasto'
+  | 'oil_epic_romantic'
+  | 'oil_flemish_stilllife'
+  | 'oil_oldtown_gaslight';
 
 export interface SavedJigsawSession {
   stage: number;
@@ -1221,6 +1241,8 @@ export interface SavedJigsawSession {
   status: 'playing' | 'lost';
   companionCharge?: number;
   snackPieUsed?: boolean;
+  /** Ghim ID bức tranh sơn dầu đang ghép dở (khi đã khoá >= 1 mảnh) để tải lại không đổi tranh. */
+  lockedArtworkId?: string;
   savedAt: number;
 }
 
@@ -1308,6 +1330,8 @@ export interface PuzzleArcadeState {
   fishingSession?: SavedFishShooterSession | null;
   onetSession?: SavedOnetSession | null;
   jigsawSession?: SavedJigsawSession | null;
+  /** Bộ lọc trường phái tranh sơn dầu cổ điển (undefined = Trộn cả 8 trường phái mặc định). */
+  jigsawPreferredStyles?: JigsawArtStyle[];
 }
 
 export type BonusArcadeGameId = 'block_blast' | 'pvz' | 'bubble_shooter';

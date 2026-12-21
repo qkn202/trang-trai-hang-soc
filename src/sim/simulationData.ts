@@ -129,6 +129,7 @@ import {
   syncNeighborSocialDailyReset,
 } from './neighborSocial';
 import { CURRENT_ARCADE_DISCIPLINE_REV, createInitialPuzzleArcadeState } from './puzzleShared';
+import { sanitizeJigsawPreferredStyles } from './jigsawPaintingComposer';
 import { ONET_MAX_TIME_SEC, ONET_STAGE_TIME_LIMIT_SEC } from './onetEngine';
 import { sanitizeSavedMinesweeperSession } from './minesweeperEngine';
 import { sanitizeSavedFishShooterSession } from './fishShooterEngine';
@@ -3136,6 +3137,12 @@ export function migrateLoadedState(parsed: GameState): GameState {
           parsed.puzzleArcade?.jigsawSession,
           jigsawPair.stage
         ),
+        ...(() => {
+          const safeStyles = sanitizeJigsawPreferredStyles(
+            parsed.puzzleArcade?.jigsawPreferredStyles
+          );
+          return safeStyles ? { jigsawPreferredStyles: safeStyles } : {};
+        })(),
       };
     })(),
     lastPlayedMinigame: (

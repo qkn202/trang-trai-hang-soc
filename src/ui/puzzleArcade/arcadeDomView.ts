@@ -15,8 +15,10 @@ import {
   CreatureOnetEngine,
   FishShooterEngine,
   getVisualOnetShiftSpec,
+  JIGSAW_OIL_SCHOOLS,
   MasterJigsawEngine,
   MinesweeperEngine,
+  sanitizeJigsawPreferredStyles,
   SudokuPuzzleEngine,
   TurningPointReview,
 } from '../../sim/puzzleArcadeEngine';
@@ -88,6 +90,7 @@ export interface ArcadeDomViewHost {
   readonly victoryClaimed: boolean;
   readonly snackPieUsedThisAttempt: boolean;
   readonly inspectingTurningPoint: boolean;
+  readonly jigsawStylePopoverOpen: boolean;
   readonly unscoredDisciplineBadge: string;
   lossStreakResetForStage: boolean;
   canvas: HTMLCanvasElement | null;
@@ -531,7 +534,13 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
         : je.paidHintsLeft > 0
           ? formatPaidToolPill(je.hintGoldCost, je.paidHintsLeft)
           : '0';
+    const prefStyles = sanitizeJigsawPreferredStyles(st.puzzleArcade.jigsawPreferredStyles);
+    const selectedStyleCount = prefStyles ? prefStyles.length : JIGSAW_OIL_SCHOOLS.length;
+    const isStyleFiltered = Boolean(prefStyles && prefStyles.length < JIGSAW_OIL_SCHOOLS.length);
     controlsHtml = `
+      <button id="btnPaJigsawStyleFilter" type="button" class="pa-tool-btn pa-jigsaw-style-btn ${isStyleFiltered || host.jigsawStylePopoverOpen ? 'active' : ''}" aria-expanded="${host.jigsawStylePopoverOpen}" aria-controls="paJigsawStylePopover" title="Chọn trường phái tranh sơn dầu cổ điển">
+        🌟 Trường Phái <span class="pa-cost-pill">(${selectedStyleCount}/8)</span>
+      </button>
       <button id="btnPaJigsawPreview" type="button" class="pa-tool-btn ${je.showGhostPreview ? 'active' : ''}" aria-pressed="${je.showGhostPreview}" ${je.status !== 'playing' ? 'disabled' : ''} title="Bật/tắt ảnh mẫu mờ trên khung tranh (P)">
         👁️ Mẫu${je.showGhostPreview ? ' ✓' : ''}
       </button>
@@ -736,6 +745,73 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
   const bonusTabsHtml = host.bonusBridge.buildTabsHtml();
   const bonusMarkup = activeBonus ? host.bonusBridge.buildViewMarkup() : null;
 
+  let jigsawStylePopoverHtml = '';
+  if (!activeBonus && host.mode === 'jigsaw' && host.jigsawEngine) {
+    const je = host.jigsawEngine;
+    const prefStyles = sanitizeJigsawPreferredStyles(st.puzzleArcade.jigsawPreferredStyles);
+    const isMixAll = !prefStyles;
+    const prefSet = new Set<string>(prefStyles ?? []);
+    const lockNoteHtml =
+      je.lockedCount > 0
+        ? '<p class="pa-jigsaw-style-note">Tranh hiện tại đã ghép mảnh — trường phái mới sẽ áp dụng từ màn kế tiếp.</p>'
+        : '<p class="pa-jigsaw-style-note">Chọn trường phái sơn dầu yêu thích để đổi tranh ngay trước khi ghép mảnh đầu tiên.</p>';
+    const cardsHtml = JIGSAW_OIL_SCHOOLS.map((school) => {
+      const isSelected = isMixAll || prefSet.has(school.id);
+      return `
+        <button
+          type="button"
+          class="pa-jigsaw-style-card${isSelected ? ' is-selected' : ''}${isMixAll ? ' is-mix-all' : ''}"
+          data-jigsaw-oil-style="${school.id}"
+          aria-pressed="${isSelected}"
+        >
+          <span class="pa-jigsaw-style-thumb-wrap">
+            <img class="pa-jigsaw-style-thumb" src="${school.previewImageUrl}" alt="" loading="lazy" decoding="async" />
+            ${isSelected ? '<span class="pa-jigsaw-style-check" aria-hidden="true">✓</span>' : ''}
+          </span>
+          <span class="pa-jigsaw-style-card-body">
+            <span class="pa-jigsaw-style-card-name">${school.emoji} ${escapeArcadeHtml(school.nameVi)}</span>
+            <span class="pa-jigsaw-style-card-meta">${school.paintingCount} tranh</span>
+          </span>
+        </button>
+      `;
+    }).join('');
+    jigsawStylePopoverHtml = `
+      <div
+        id="paJigsawStylePopover"
+        class="pa-jigsaw-style-popover"
+        role="region"
+        aria-label="Chọn trường phái tranh sơn dầu cổ điển"
+        ${host.jigsawStylePopoverOpen ? '' : 'hidden'}
+      >
+        ${
+          host.jigsawStylePopoverOpen
+            ? `
+          <div class="pa-jigsaw-style-panel">
+            <div class="pa-jigsaw-style-head">
+              <strong class="pa-jigsaw-style-title">🌟 Trường Phái Sơn Dầu Cổ Điển</strong>
+              <button id="btnPaJigsawStyleClose" type="button" class="pa-jigsaw-style-close" aria-label="Đóng chọn trường phái">✕</button>
+            </div>
+            ${lockNoteHtml}
+            <button
+              id="btnPaJigsawStyleMixAll"
+              type="button"
+              class="pa-jigsaw-style-mix-btn${isMixAll ? ' active' : ''}"
+              aria-pressed="${isMixAll}"
+            >
+              <span>🌟 Trộn Cả 8 Trường Phái (Mặc Định)</span>
+              <span class="pa-jigsaw-style-mix-tag">${isMixAll ? '✓ 40 tranh' : '40 tranh'}</span>
+            </button>
+            <div class="pa-jigsaw-style-grid">
+              ${cardsHtml}
+            </div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
+  }
+
   let renderedLevelBarHtml = '';
   let renderedStageViewportHtml = '';
   let renderedControlsBarHtml = '';
@@ -843,6 +919,7 @@ export function renderPuzzleArcadeDom(host: ArcadeDomViewHost): void {
       ${renderedStageViewportHtml}
 
       ${renderedControlsBarHtml}
+      ${jigsawStylePopoverHtml}
       ${activeBonus ? '' : victoryOverlayHtml}
     </div>
   `;

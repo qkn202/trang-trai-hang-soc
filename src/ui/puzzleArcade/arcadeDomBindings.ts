@@ -3,8 +3,11 @@
 import {
   CreatureOnetEngine,
   FishShooterEngine,
+  JigsawArtStyle,
+  JigsawAtlasBakeCache,
   MasterJigsawEngine,
   MinesweeperEngine,
+  sanitizeJigsawPreferredStyles,
   SudokuPuzzleEngine,
 } from '../../sim/puzzleArcadeEngine';
 import { ParkSimulation } from '../../sim/simulation';
@@ -44,6 +47,8 @@ export interface ArcadeDomBindingsHost {
   jigsawWinRevealTimer: number;
   jigsawTrayCollapsed: boolean;
   jigsawActiveBoardPiece: number | null;
+  jigsawStylePopoverOpen: boolean;
+  jigsawBakeCache: JigsawAtlasBakeCache | null;
   snackPieUsedThisAttempt: boolean;
   lastSeenSosRescuedAt: number;
   inspectingTurningPoint: boolean;
@@ -480,6 +485,79 @@ export function bindPuzzleArcadeDomControls(box: HTMLElement, host: ArcadeDomBin
   });
 
   // Jigsaw Puzzle ("Tranh Ghép Phép Thuật") controls
+  const applyJigsawStylePreference = (nextRaw: JigsawArtStyle[] | undefined): void => {
+    const normalized = sanitizeJigsawPreferredStyles(nextRaw);
+    const pa = host.sim.state.puzzleArcade;
+    if (normalized) {
+      pa.jigsawPreferredStyles = normalized;
+    } else {
+      delete pa.jigsawPreferredStyles;
+    }
+    host.sim.saveToStorage();
+    host.sim.audio.playClick();
+
+    const je = host.jigsawEngine;
+    if (je && je.lockedCount === 0 && je.status === 'playing') {
+      je.refreshArtworkPreference(normalized);
+      host.jigsawBakeCache = null;
+      host.jigsawActiveBoardPiece = null;
+      host.persistModeSession('jigsaw', true);
+      host.forceImmediateRedraw = true;
+      host.renderDOM();
+      host.drawFrame();
+    } else if (je && je.lockedCount > 0) {
+      host.showToast(
+        '🌟 Đã lưu trường phái — áp dụng từ màn kế tiếp để giữ nguyên tranh đang ghép!',
+        '🌟'
+      );
+      host.renderDOM();
+    } else {
+      host.renderDOM();
+    }
+  };
+
+  box.querySelector('#btnPaJigsawStyleFilter')?.addEventListener('click', () => {
+    host.jigsawStylePopoverOpen = !host.jigsawStylePopoverOpen;
+    host.sim.audio.playClick();
+    host.renderDOM();
+  });
+
+  box.querySelector('#btnPaJigsawStyleClose')?.addEventListener('click', () => {
+    if (!host.jigsawStylePopoverOpen) return;
+    host.jigsawStylePopoverOpen = false;
+    host.sim.audio.playClick();
+    host.renderDOM();
+  });
+
+  const stylePopoverEl = box.querySelector('#paJigsawStylePopover');
+  stylePopoverEl?.addEventListener('click', (ev) => {
+    if (ev.target === stylePopoverEl && host.jigsawStylePopoverOpen) {
+      host.jigsawStylePopoverOpen = false;
+      host.sim.audio.playClick();
+      host.renderDOM();
+    }
+  });
+
+  box.querySelector('#btnPaJigsawStyleMixAll')?.addEventListener('click', () => {
+    applyJigsawStylePreference(undefined);
+  });
+
+  box.querySelectorAll<HTMLButtonElement>('[data-jigsaw-oil-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const styleId = btn.dataset.jigsawOilStyle as JigsawArtStyle | undefined;
+      if (!styleId) return;
+      const cur = sanitizeJigsawPreferredStyles(host.sim.state.puzzleArcade.jigsawPreferredStyles);
+      if (!cur) {
+        applyJigsawStylePreference([styleId]);
+        return;
+      }
+      const next = cur.includes(styleId)
+        ? cur.filter((s) => s !== styleId)
+        : [...cur, styleId];
+      applyJigsawStylePreference(next.length === 0 ? undefined : next);
+    });
+  });
+
   box.querySelector('#btnPaJigsawPreview')?.addEventListener('click', () => {
     if (!host.jigsawEngine || host.jigsawEngine.status !== 'playing') return;
     host.jigsawEngine.showGhostPreview = !host.jigsawEngine.showGhostPreview;

@@ -12,6 +12,7 @@ import {
 } from '../data/minigameToolPricing';
 import { getUnifiedMinigameBaseSickle } from '../data/minigameRewardPricing';
 import {
+  JIGSAW_PAINTINGS,
   MAX_MINIGAME_STAGE,
   PuzzleRewardSpec,
   TurningPointReview,
@@ -22,6 +23,8 @@ import {
 } from './puzzleShared';
 import {
   JigsawArtAssetProvider,
+  JigsawArtStyle,
+  JigsawArtworkOptions,
   JigsawStageArtworkSpec,
   getJigsawStageArtworkSpec,
   renderJigsawStagePainting,
@@ -371,7 +374,7 @@ export function computeAtlasMetrics(
       : gridAspect;
   const pieceAspect = Math.max(0.6, Math.min(1.85, targetBoardAspect / gridAspect));
 
-  // Nâng trần mật độ mỗi mảnh (tối đa 448px) cho các màn lưới nhỏ 3x3..5x5 để ảnh phim trường thật sắc nét trên desktop & retina,
+  // Nâng trần mật độ mỗi mảnh (tối đa 448px) cho các màn lưới nhỏ 3x3..5x5 để tranh sơn dầu cổ điển sắc nét trên desktop & retina,
   // trong khi vẫn luôn giữ chặt tổng Atlas <= 2048 × 2048 (<= 4.194.304 px) an toàn cho iOS 16+.
   const maxStrideW = Math.min(448, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeCols));
   const maxStrideH = Math.min(448, Math.floor(JIGSAW_ATLAS_MAX_SIDE / safeRows));
@@ -424,6 +427,7 @@ export interface JigsawAtlasBakeCache {
   rows: number;
   cols: number;
   boardAspect: number;
+  artworkSignature: string;
   sourceCanvas: HTMLCanvasElement;
   atlasCanvas: HTMLCanvasElement;
   lockedCanvas: HTMLCanvasElement;
@@ -441,7 +445,7 @@ export class MasterJigsawEngine {
   public readonly stage: number;
   public readonly seed: number;
   public readonly spec: JigsawStageSpec;
-  public readonly artwork: JigsawStageArtworkSpec;
+  public artwork: JigsawStageArtworkSpec;
   public readonly rows: number;
   public readonly cols: number;
   public readonly totalPieces: number;
@@ -492,14 +496,14 @@ export class MasterJigsawEngine {
   /** Phục vụ Gương Chiếu Hậu Pháp Thuật khi hết giờ / thắng màn */
   private firstEdgeCompletedSec: number | null = null;
 
-  constructor(rawStage: number) {
+  constructor(rawStage: number, opts?: JigsawArtworkOptions) {
     this.spec = getJigsawStageSpec(rawStage);
     this.stage = this.spec.stage;
     this.rows = this.spec.rows;
     this.cols = this.spec.cols;
     this.totalPieces = this.spec.totalPieces;
     this.seed = (this.stage * 2654435761 + this.rows * 40503 + this.cols * 12289) >>> 0;
-    this.artwork = getJigsawStageArtworkSpec(this.stage);
+    this.artwork = getJigsawStageArtworkSpec(this.stage, opts);
 
     this.timeLimitSec = this.spec.timeLimitSec;
     this.timeRemainingSec = this.spec.timeLimitSec;
@@ -548,6 +552,19 @@ export class MasterJigsawEngine {
 
   public get hintGoldCost(): number {
     return getMinigameToolSickleCost(this.paidHintCounter.bought);
+  }
+
+  /**
+   * Cập nhật tranh sơn dầu trực tiếp theo bộ lọc trường phái mới khi chưa khoá mảnh nào (`lockedCount === 0`).
+   * Khi đã có mảnh khoá vào khung, giữ nguyên bức tranh hiện tại để không lệch hình mảnh đã ghép.
+   */
+  public refreshArtworkPreference(preferredStyles?: readonly JigsawArtStyle[]): boolean {
+    if (this.lockedCount > 0 || this.status !== 'playing') {
+      return false;
+    }
+    this.artwork = getJigsawStageArtworkSpec(this.stage, { preferredStyles });
+    this.reward.paintingId = this.artwork.paintingId;
+    return true;
   }
 
   public get remainingPieces(): number {
@@ -1480,6 +1497,7 @@ export class MasterJigsawEngine {
       status: this.status === 'lost' ? 'lost' : 'playing',
       companionCharge: extra?.companionCharge,
       snackPieUsed: extra?.snackPieUsed,
+      ...(this.lockedCount > 0 ? { lockedArtworkId: this.artwork.basePainting.id } : {}),
       savedAt: Date.now(),
     };
   }
@@ -1513,6 +1531,17 @@ export class MasterJigsawEngine {
       }
     }
     this.lockedCount = locked;
+    if (
+      locked > 0 &&
+      typeof saved.lockedArtworkId === 'string' &&
+      saved.lockedArtworkId.length > 0 &&
+      this.artwork.basePainting.id !== saved.lockedArtworkId
+    ) {
+      this.artwork = getJigsawStageArtworkSpec(this.stage, {
+        lockedArtworkId: saved.lockedArtworkId,
+      });
+      this.reward.paintingId = this.artwork.paintingId;
+    }
 
     if (Array.isArray(saved.looseClusters)) {
       let zCounter = 10;
@@ -1594,7 +1623,7 @@ export function createJigsawAtlasBakeCache(
     srcCtx,
     metrics.sourceW,
     metrics.sourceH,
-    engine.stage,
+    engine.artwork,
     assets
   );
 
@@ -1619,6 +1648,7 @@ export function createJigsawAtlasBakeCache(
     rows: engine.rows,
     cols: engine.cols,
     boardAspect,
+    artworkSignature: engine.artwork.signatureKey,
     sourceCanvas,
     atlasCanvas,
     lockedCanvas,
@@ -1805,6 +1835,11 @@ export function sanitizeSavedJigsawSession(
         ? Math.max(0, Math.min(50, Math.round(obj.companionCharge)))
         : undefined,
     snackPieUsed: Boolean(obj.snackPieUsed),
+    ...(lockedPieces > 0 &&
+    typeof obj.lockedArtworkId === 'string' &&
+    JIGSAW_PAINTINGS.some((p) => p.id === obj.lockedArtworkId)
+      ? { lockedArtworkId: obj.lockedArtworkId }
+      : {}),
     savedAt: Math.max(0, Math.round(Number(obj.savedAt) || Date.now())),
   };
 }

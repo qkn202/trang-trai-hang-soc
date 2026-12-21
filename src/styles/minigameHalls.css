@@ -1611,3 +1611,242 @@ body:has(#hudRoot.is-pincer-mode) #gameCanvas {
 
 }
 
+@layer hpvn_d {
+/* ==========================================================================
+   Jigsaw Classic Oil School Filter Pill & Inline Popover (inside #puzzleArcadeDialog)
+   All colors strictly derived from :root custom properties.
+   ========================================================================== */
+@media (min-width: 980px) {
+  #puzzleArcadeDialog[data-mg-layout='landscape'] .pa-layout-shell > .pa-controls-bar > #btnPaJigsawStyleFilter {
+    grid-column: 1 / -1;
+  }
+}
+
+#paJigsawStylePopover[hidden] {
+  display: none;
+}
+
+.pa-jigsaw-style-popover {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  align-items: safe center;
+  justify-content: center;
+  background: var(--farm-parlor-overlay);
+  padding:
+    max(12px, var(--host-inset-top, 0px))
+    max(12px, var(--host-inset-right, 0px))
+    max(12px, var(--hpvn-bottom, 0px))
+    max(12px, var(--host-inset-left, 0px));
+}
+
+.pa-jigsaw-style-panel {
+  width: min(100%, 520px);
+  max-height: min(84dvh, 580px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--farm-brass-bright);
+  background: linear-gradient(180deg, var(--farm-sheet-top) 0%, var(--farm-sheet-bot) 100%);
+  color: var(--farm-ink-title);
+  box-shadow:
+    0 0 0 2px var(--farm-wood-darkest),
+    0 8px 24px var(--farm-shadow-deep);
+  scrollbar-width: thin;
+  scrollbar-color: var(--hud-scrollbar-thumb-parchment) var(--hud-scrollbar-track-parchment);
+}
+
+.pa-jigsaw-style-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pa-jigsaw-style-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--farm-ink-title);
+  line-height: 1.25;
+}
+
+.pa-jigsaw-style-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-brass);
+  background: linear-gradient(180deg, var(--surface-chip-top) 0%, var(--surface-chip-bot) 100%);
+  color: var(--farm-ink-title);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pa-jigsaw-style-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--farm-ink-muted);
+  line-height: 1.35;
+}
+
+.pa-jigsaw-style-mix-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-block-size: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border-brass);
+  background: linear-gradient(180deg, var(--surface-chip-top) 0%, var(--surface-chip-bot) 100%);
+  color: var(--farm-ink-title);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pa-jigsaw-style-mix-btn.active {
+  border-color: var(--farm-wood-darkest);
+  background: linear-gradient(180deg, var(--speed-active-top) 0%, var(--speed-active-bot) 100%);
+  color: var(--ts-play-cta-ink);
+}
+
+.pa-jigsaw-style-mix-tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--farm-wood-well);
+  color: var(--farm-gold-text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pa-jigsaw-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pa-jigsaw-style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 2px solid var(--farm-sheet-border);
+  background: linear-gradient(180deg, var(--ts-card-top) 0%, var(--ts-card-mid) 100%);
+  color: var(--farm-ink-title);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.pa-jigsaw-style-card.is-selected {
+  border-color: var(--brand-color);
+  background: linear-gradient(180deg, var(--farm-gnome-bg-top) 0%, var(--farm-gnome-bg-bot) 100%);
+  box-shadow: 0 0 0 1px var(--farm-note-sel-ring);
+}
+
+.pa-jigsaw-style-card:focus-visible,
+.pa-jigsaw-style-mix-btn:focus-visible,
+.pa-jigsaw-style-close:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.pa-jigsaw-style-thumb-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-brass-soft);
+  background: var(--surface-dark);
+}
+
+.pa-jigsaw-style-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pa-jigsaw-style-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-cream);
+  background: var(--farm-green-mid);
+  color: var(--ts-white);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pa-jigsaw-style-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.pa-jigsaw-style-card-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--farm-ink-title);
+  line-height: 1.25;
+}
+
+.pa-jigsaw-style-card-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--farm-ink-muted);
+}
+
+@media (hover: hover) {
+  .pa-jigsaw-style-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--brand-strong);
+  }
+}
+
+@media (max-width: 359px) {
+  .pa-jigsaw-style-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-jigsaw-style-card,
+  .pa-jigsaw-style-mix-btn {
+    transition: none;
+  }
+  .pa-jigsaw-style-card:hover {
+    transform: none;
+  }
+}
+}
+

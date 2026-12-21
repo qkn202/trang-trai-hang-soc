@@ -165,6 +165,7 @@ export class PuzzleArcadeModalController {
   private jigsawTrayScrollLeft = 0;
   private jigsawFilterScrollLeft = 0;
   private jigsawTrayCollapsed = false;
+  private jigsawStylePopoverOpen = false;
   private jigsawDragBoardPiece: number | null = null;
   private jigsawDragGrabOffsetNorm: { dx: number; dy: number } = { dx: 0, dy: 0 };
   private jigsawActiveBoardPiece: number | null = null;
@@ -224,6 +225,7 @@ export class PuzzleArcadeModalController {
     this.onetEngine = null;
     this.jigsawEngine = null;
     this.jigsawBakeCache = null;
+    this.jigsawStylePopoverOpen = false;
     this.victoryClaimed = false;
     this.rescueContext = null;
     this.rescueVictoryOutcome = null;
@@ -323,6 +325,7 @@ export class PuzzleArcadeModalController {
       this.cancelMinesLongPress();
       this.hitStopTimer = 0;
       this.inspectingTurningPoint = false;
+      this.jigsawStylePopoverOpen = false;
       this.cleanupJigsawTrayDrag();
       if (!wasBonusGame) {
         if ((this.minesWinRevealTimer > 0 || (this.mode === 'caro' && this.minesEngine?.status === 'won')) && !this.victoryClaimed) {
@@ -467,6 +470,12 @@ export class PuzzleArcadeModalController {
       if (!openDlg?.open || this.victoryClaimed || this.activeBonusGame) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && this.jigsawStylePopoverOpen) {
+        e.preventDefault();
+        this.jigsawStylePopoverOpen = false;
+        this.renderDOM();
+        return;
+      }
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
@@ -1084,6 +1093,7 @@ export class PuzzleArcadeModalController {
     this.jigsawTrayPage = 0;
     this.jigsawTrayScrollLeft = 0;
     this.jigsawFilterScrollLeft = 0;
+    this.jigsawStylePopoverOpen = false;
     this.jigsawDragBoardPiece = null;
     this.jigsawActiveBoardPiece = null;
     this.sudokuHoverCell = null;
@@ -1519,6 +1529,7 @@ export class PuzzleArcadeModalController {
       get victoryClaimed() { return self.victoryClaimed; },
       get snackPieUsedThisAttempt() { return self.snackPieUsedThisAttempt; },
       get inspectingTurningPoint() { return self.inspectingTurningPoint; },
+      get jigsawStylePopoverOpen() { return self.jigsawStylePopoverOpen; },
       unscoredDisciplineBadge: PUZZLE_ARCADE_UNSCORED_BADGE,
       get lossStreakResetForStage() { return self.lossStreakResetForStage; },
       set lossStreakResetForStage(v) { self.lossStreakResetForStage = v; },
@@ -1571,6 +1582,10 @@ export class PuzzleArcadeModalController {
       set jigsawTrayCollapsed(v) { self.jigsawTrayCollapsed = v; },
       get jigsawActiveBoardPiece() { return self.jigsawActiveBoardPiece; },
       set jigsawActiveBoardPiece(v) { self.jigsawActiveBoardPiece = v; },
+      get jigsawStylePopoverOpen() { return self.jigsawStylePopoverOpen; },
+      set jigsawStylePopoverOpen(v) { self.jigsawStylePopoverOpen = v; },
+      get jigsawBakeCache() { return self.jigsawBakeCache; },
+      set jigsawBakeCache(v) { self.jigsawBakeCache = v; },
       get snackPieUsedThisAttempt() { return self.snackPieUsedThisAttempt; },
       set snackPieUsedThisAttempt(v) { self.snackPieUsedThisAttempt = v; },
       get lastSeenSosRescuedAt() { return self.lastSeenSosRescuedAt; },
@@ -2576,6 +2591,7 @@ export class PuzzleArcadeModalController {
       this.jigsawBakeCache.stage !== engine.stage ||
       this.jigsawBakeCache.rows !== engine.rows ||
       this.jigsawBakeCache.cols !== engine.cols ||
+      this.jigsawBakeCache.artworkSignature !== engine.artwork.signatureKey ||
       Math.abs(this.jigsawBakeCache.boardAspect - desiredAspect) > 0.025
     ) {
       this.jigsawBakeCache = createJigsawAtlasBakeCache(
