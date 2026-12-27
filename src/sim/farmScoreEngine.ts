@@ -1,4 +1,5 @@
-import { MAX_MINIGAME_STAGE } from '../data/match3Levels';
+import { gameNow } from './gameClock';
+import { FARM_MILESTONE_CAP } from '../data/stageCurve';
 import {
   computeStageDifficultyPoints,
   computeWeeklyStageProgressScore,
@@ -21,7 +22,7 @@ import {
 import { getVietnamCalendarKey } from './neighborSocial';
 import type { ParkSimulation } from './simulation';
 
-export const MAX_FARM_MILESTONE = MAX_MINIGAME_STAGE; // 7777 — đồng bộ trần tháp mini-game
+export const MAX_FARM_MILESTONE = FARM_MILESTONE_CAP;
 export const FARM_SCORE_MAX_SINGLE_ACTION_XP = 260;
 export const FARM_SCORE_MAX_MILESTONE_JUMP_PER_ACTION = 4;
 export const FARM_SCORE_RECENT_LOG_LIMIT = 6;
@@ -428,7 +429,7 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
 
 function resolveFarmScoreWeekKey(nowMs: number): string {
   const cycleNow = getHouseCupWeeklyCycle(nowMs).weekKey;
-  const cycleWall = getHouseCupWeeklyCycle(Date.now()).weekKey;
+  const cycleWall = getHouseCupWeeklyCycle(gameNow()).weekKey;
   if (cycleNow !== cycleWall) {
     return cycleNow;
   }
@@ -439,7 +440,7 @@ function getPreviousVietnamDayKey(nowMs: number): string {
   return getVietnamCalendarKey(nowMs - 86_400_000);
 }
 
-export function createInitialFarmScoreState(nowMs = Date.now()): FarmScoreState {
+export function createInitialFarmScoreState(nowMs = gameNow()): FarmScoreState {
   return {
     clearedMilestones: 0,
     milestoneXp: 0,
@@ -464,7 +465,7 @@ export function createInitialFarmScoreState(nowMs = Date.now()): FarmScoreState 
 
 export function sanitizeFarmScoreState(
   raw: unknown,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): FarmScoreState | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return undefined;
@@ -565,7 +566,7 @@ export function sanitizeFarmScoreState(
   };
 }
 
-export function ensureFarmScoreState(state: GameState, nowMs = Date.now()): FarmScoreState {
+export function ensureFarmScoreState(state: GameState, nowMs = gameNow()): FarmScoreState {
   const activeWeekKey = resolveFarmScoreWeekKey(nowMs);
   const todayKey = getVietnamCalendarKey(nowMs);
   if (!state.farmScore || typeof state.farmScore !== 'object') {
@@ -636,7 +637,7 @@ export interface FarmScoreSummary {
   recentLog: FarmScoreRecentEntry[];
 }
 
-export function getFarmScoreSummary(state: GameState, nowMs = Date.now()): FarmScoreSummary {
+export function getFarmScoreSummary(state: GameState, nowMs = gameNow()): FarmScoreSummary {
   const fs = ensureFarmScoreState(state, nowMs);
   const currentMilestone = Math.min(MAX_FARM_MILESTONE, fs.clearedMilestones + 1);
   const req = getFarmMilestoneXpRequired(currentMilestone);
@@ -726,7 +727,7 @@ export function recordFarmScoreAction(
     };
   }
 
-  const nowMs = opts?.nowMs ?? Date.now();
+  const nowMs = opts?.nowMs ?? gameNow();
   const pillar = getFarmScorePillar(kind);
   // Hướng 1: thao tác canh tác thô (thu/tưới lúa thường, cho thú ăn) luôn 0 XP đua hạng để chống spam lúa 45s.
   if (pillar === 'non_competitive') {

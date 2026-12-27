@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sinh Vật: tìm đôi cho đàn của Charlie</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="chu.css" />
+<link rel="stylesheet" href="khung.css" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 8px; font: 600 15px/1.35 'Be Vietnam Pro', sans-serif; color: #3a2214; background: #55703a url(hinh/sinh-vat-nen.webp) center / cover; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body:not(.is-embed) { padding-top: 56px; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; }
+  #dau { justify-self: center; width: 100%; max-width: 620px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: #fff4da; box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(30, 24, 4, .3); }
+  #dau img { width: 46px; height: 46px; border-radius: 13px; background: #a9d8c8; } #dau p { margin: 0; flex: 1; min-width: 0; } #dau b { font-size: 16px; white-space: nowrap; }
+  #nen { position: relative; width: 100%; height: 10px; margin-top: 5px; border-radius: 9px; background: #e2c388; overflow: hidden; } #nen i { position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(90deg, #8fc25a, #e8a92f); transform-origin: left; } #nen.gap i { background: #c8452c; }
+  #san { position: relative; min-height: 0; } #ban { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+  .v { position: absolute; border-radius: 22%; background: var(--n); box-shadow: 0 var(--d) 0 var(--c), 0 calc(var(--d) + 2px) 5px rgba(30, 20, 4, .34); transition: transform .3s cubic-bezier(.3, 1.3, .5, 1), opacity .2s; }
+  .v::after { content: ''; position: absolute; inset: 4%; background: url(hinh/sinh-vat.webp) var(--x) var(--y) / 600% 600%; }
+  .v.lo { --n: #ffd97a !important; --c: #b8741a !important; z-index: 3; animation: nhun .7s ease-in-out infinite alternate; } .v.chi { z-index: 3; animation: nhun .35s ease-in-out 6 alternate; box-shadow: 0 var(--d) 0 #a8743c, 0 0 0 3px #c8452c; } .v.lac { animation: lac .3s; } .v.di { pointer-events: none; z-index: 4; animation: di .42s cubic-bezier(.4, -.3, .7, .4) forwards; } .v.vang { --n: linear-gradient(135deg, #fff2b0, #f2b632) !important; --c: #9c6a12 !important; }
+  @keyframes nhun { to { scale: 1.09; } } @keyframes lac { 25% { translate: -4px 0; } 75% { translate: 4px 0; } } @keyframes di { 30% { scale: 1.18; } to { scale: .2; opacity: 0; } }
+  #day { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 5; } #day path { fill: none; stroke-linecap: round; stroke-linejoin: round; } #day .a { stroke: #fff6cf; stroke-width: 9; } #day .b { stroke: #e2602f; stroke-width: 4; stroke-dasharray: 7 7; animation: chay .4s linear infinite; } @keyframes chay { to { stroke-dashoffset: -14; } }
+  .noi { position: absolute; z-index: 6; translate: -50% -50%; padding: 4px 12px; border-radius: 12px; background: #fff4da; font-weight: 800; font-size: 17px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 0 #a8743c; animation: noi .95s ease-out forwards; } @keyframes noi { from { scale: .5; } 20% { scale: 1.1; } 70% { opacity: 1; } to { transform: translateY(-34px); opacity: 0; } }
+  #viec { justify-self: center; width: 100%; max-width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #viec button { min-height: 54px; border-radius: 16px; background: linear-gradient(#fff4da, #f0d6a2); box-shadow: 0 4px 0 #a8743c, 0 8px 14px rgba(30, 24, 4, .3); font-size: 15px; font-weight: 800; } #viec button:disabled { background: #c9a273; color: #7f5a38; box-shadow: 0 4px 0 #855a2e; } #viec em { font-style: normal; display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-left: 6px; border-radius: 12px; background: #c8452c; color: #fff4da; font-size: 14px; } button:active:not(:disabled) { translate: 0 2px; } .v:active { translate: 0 0; } button:focus-visible { outline: 3px solid #e8a92f; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .v, .v.lo, .v.chi, #day .b { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<div id="dau" role="status"><img src="../assets/mat-charlie.webp" alt="" onerror="this.remove()"><p><span id="cau"></span><span id="nen" style="display:block"><i></i></span></p><b id="con"></b></div>
+<div id="san"><div id="ban"><svg id="day" aria-hidden="true"></svg></div></div>
+<div id="viec"><button id="goi">Mách đôi<em></em></button><button id="huyt">Huýt sáo xếp lại<em></em></button></div>
+<script src="tieng.js"></script>
+<script src="muc.js"></script>
+<script src="khung.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), ban = $('#ban'), day = $('#day');
+  const keu = (c, o) => { window.HSFoley?.unlock?.(); window.HSFoley?.play?.(c, o); };
+  const TEN = 'Đào Mỏ,Phượng hoàng,Kỳ lân,Bằng Mã,Rồng lửa,Vong Mã,Quái Lùng Nhùng,Mèo,Cừu,Bò sữa,Gà mái,Thần lùn,Cú tuyết,Ếch sô-cô-la,Snitch,Bánh táo,Bia bơ,Mật ong,Độc dược,Áo len,Giỏ trứng,Bình tưới,Vali,Chuông,Nhân sâm,Nấm đèn,Bí ngô,Dâu tây,Táo đỏ,Việt quất,Bắp,Cà rốt,Hoa hồng,Hướng dương,Oải hương,Hoa trăng'.split(',');
+  // [bậc khó tới đâu, hàng, cột, số loài, lượt huýt] như game cũ, xoay dọc cho điện thoại
+  const BAC = [[3, 4, 6, 6, 6], [7, 4, 8, 12, 6], [12, 5, 8, 15, 6], [19, 6, 8, 18, 6], [29, 6, 10, 22, 6], [44, 6, 12, 26, 6], [64, 7, 12, 30, 5], [94, 8, 12, 33, 5], [139, 8, 14, 35, 5], [199, 9, 14, 36, 5], [399, 9, 16, 36, 5], [499, 10, 16, 36, 5], [777, 8, 14, 28, 5]];
+  const DON = ['none', 'down', 'up', 'left', 'right', 'center_h', 'split_h', 'center_v', 'split_v'], NOI_DON = { none: 'Hôm nay cả đàn đứng yên.', down: 'Nối xong, đàn dồn xuống.', up: 'Nối xong, đàn dồn lên.', left: 'Nối xong, đàn dồn sang trái.', right: 'Nối xong, đàn dồn sang phải.', center_h: 'Nối xong, đàn gom vào giữa.', split_h: 'Nối xong, đàn dạt ra hai bên.', center_v: 'Nối xong, đàn gom vào hàng giữa.', split_v: 'Nối xong, đàn dạt lên và xuống.' };
+  const NHANH = 5000, huytMan = (m) => HSKit.muc('sinh-vat-huyt', m, 3); /* số giây và lượt huýt của màn nằm trong muc.js; liền tay từ đôi thứ ba thì được thêm 2 giây */ let s = null, co = 40;
+  const o = (r, c) => (r < 0 || c < 0 || r >= s.R || c >= s.C ? 0 : s.b[r * s.C + c]);
+
+  /** Đường nối hai ô: đi thẳng, rẽ tối đa hai lần, được vòng ra mép bàn. */
+  function duong(a, z) {
+    if (a === z || !s.b[a] || !s.b[z] || s.b[a].k !== s.b[z].k) return null; const C = s.C, W = C + 2, H = s.R + 2, ar = ((a / C) | 0) + 1, ac = (a % C) + 1, zr = ((z / C) | 0) + 1, zc = (z % C) + 1, trong = (r, c) => (r === zr && c === zc) || !o(r - 1, c - 1);
+    const D = [[0, 1], [1, 0], [0, -1], [-1, 0]], tot = new Int8Array(W * H * 4).fill(9), q = [[ar, ac, -1, 0, null]]; for (let i = 0; i < q.length; i++) { const n = q[i], [r, c, d, re] = n; if (r === zr && c === zc) { const p = []; for (let m = n; m; m = m[4]) p.unshift([m[0] - 1, m[1] - 1]); return p; } for (let e = 0; e < 4; e++) { const k = d >= 0 && e !== d ? re + 1 : re; if (k > 2 || (d >= 0 && (e + 2) % 4 === d)) continue; const y = r + D[e][0], x = c + D[e][1]; if (y < 0 || x < 0 || y >= H || x >= W || !trong(y, x)) continue; const t = (y * W + x) * 4 + e; if (tot[t] <= k) continue; tot[t] = k; q.push([y, x, e, k, n]); } } return null;
+  }
+  function doi() { const g = {}; s.b.forEach((v, i) => { if (v) (g[v.k] ??= []).push(i); }); for (const k in g) for (let i = 0; i < g[k].length; i++) for (let j = i + 1; j < g[k].length; j++) if (duong(g[k][i], g[k][j])) return [g[k][i], g[k][j]]; return null; }
+  function tron() { for (let n = 0; n < 60; n++) { const i = s.b.map((v, k) => (v ? k : -1)).filter((k) => k >= 0), v = i.map((k) => s.b[k]); for (let a = v.length - 1; a > 0; a--) { const b = (s.r() * (a + 1)) | 0; [v[a], v[b]] = [v[b], v[a]]; } i.forEach((k, j) => { s.b[k] = v[j]; }); if (doi()) return true; } return false; }
+
+  /** Gói đàn dở: hàng, cột, từng ô (loài, có vàng không), lượt mách, lượt huýt, giây còn lại, điểm, chuỗi dài nhất, đã mách chưa. */
+  let henGiu = 0; const giu = () => { clearTimeout(henGiu); henGiu = setTimeout(() => { if (s && !s.xong && s.con) kit.giu([s.R, s.C, s.b.map((v) => (v ? (v.k + (v.vang ? 36 : 0)).toString(36).padStart(2, '0') : '--')).join(''), s.goi, s.huyt, Math.round(s.giay), s.diem, s.dai, s.daMach ? 1 : 0].join('.')); }, 420); };
+  function moGoi(d, n) {
+    const p = d?.split('.'); if ((p?.length !== 8 && p?.length !== 9) || p[0] * p[1] !== n || p[2].length !== n * 2) return null; let id = 0; const b = Array.from({ length: n }, (_, i) => { const x = p[2].slice(i * 2, i * 2 + 2); if (x === '--') return null; const k = parseInt(x, 36); return { k: k % 36, id: id++, vang: k >= 36 }; });
+    const dem = {}; for (const v of b) if (v) dem[v.k] = (dem[v.k] ?? 0) + 1; return id && Object.values(dem).every((q) => q % 2 === 0) ? { R: +p[0], C: +p[1], b, con: id, goi: +p[3], huyt: +p[4], giay: Math.max(20, +p[5]), diem: +p[6], dai: +p[7], daMach: p.length > 8 ? p[8] === '1' : +p[3] < 3 } : null;
+  }
+  function moMan(m) {
+    const lv = HSKit.difficultyLevel(m), t = BAC.find((b) => lv <= b[0]), doc = innerHeight > innerWidth, r = HSKit.mulberry32(m * 7331 + kit.variant(m) * 101 + 17), n = t[1] * t[2]; let don = DON[(m - 1) % 9]; if (m < 4) don = 'none';
+    const loai = Array.from({ length: 36 }, (_, i) => i); for (let i = 35; i > 0; i--) { const j = (r() * (i + 1)) | 0; [loai[i], loai[j]] = [loai[j], loai[i]]; } const b = []; for (let i = 0; i < n / 2; i++) { const k = loai[i % t[3]]; for (let q = 0; q < 2; q++) b.push({ k, id: b.length, vang: i === 0 && m > 3 && n / 2 - t[3] < i + n }); }
+    s = { R: doc ? t[2] : t[1], C: doc ? t[1] : t[2], b, r, don, goi: 3, daMach: false, huyt: huytMan(m), chon: -1, con: n, giay: 0, tong: 0, diem: 0, chuoi: 0, dai: 1, luc: 0, xong: false, dem: 0 };
+    if (m > 3) { const kv = b[0].k; let q = 0; for (const v of b) { v.vang = v.k === kv && q < 2; if (v.vang) q += 1; } } else for (const v of b) v.vang = false; tron(); kit.begin(m); s.huyt += kit.giup(); s.giay = s.tong = Math.round(HSKit.muc('sinh-vat', m, n * 5) * (1 + 0.25 * kit.giup())); const cu = moGoi(kit.dangDo(), n); if (cu) { Object.assign(s, cu); quay(); if (!doi()) tron(); } ban.querySelectorAll('.v,.noi').forEach((e) => e.remove()); for (const v of s.b) { if (!v) continue; const e = (v.e = document.createElement('button')); e.type = 'button'; e.className = `v${v.vang ? ' vang' : ''}`; const mau = v.k < 12 ? ['#d8ecd0', '#7f9f68'] : v.k < 24 ? ['#fbe0c0', '#b98350'] : ['#fdf2c4', '#bd9b4c']; e.style.cssText = `--n:${mau[0]};--c:${mau[1]};--x:${(v.k % 6) * 20}%;--y:${((v.k / 6) | 0) * 20}%`; e.setAttribute('aria-label', TEN[v.k]); e.onclick = () => bam(s.b.indexOf(v)); ban.append(e); }
+    xep(true); $('#cau').textContent = cu ? 'Đàn hôm trước vẫn chờ bạn đây.' : m === 1 ? 'Chạm hai con giống nhau. Đường nối rẽ tối đa hai lần.' : NOI_DON[don]; ve();
+  }
+  function xep(ngay) { const b = $('#san').getBoundingClientRect(); co = Math.floor(Math.min((b.width - 8) / (s.C + 0.3), (b.height - 8) / (s.R + 0.3), 82)); ban.style.width = `${co * s.C}px`; ban.style.height = `${co * s.R}px`; s.b.forEach((v, i) => { if (!v) return; const e = v.e; e.style.width = e.style.height = `${co * 0.92}px`; e.style.setProperty('--d', `${Math.max(2, co * 0.07)}px`); if (ngay) e.style.transition = 'none'; e.style.transform = `translate(${(i % s.C) * co + co * 0.04}px,${((i / s.C) | 0) * co + co * 0.02}px)`; if (ngay) { void e.offsetWidth; e.style.transition = ''; } }); }
+  function ve() { $('#con').textContent = `Còn ${s.con / 2} đôi`; $('#goi em').textContent = s.goi; $('#huyt em').textContent = s.huyt; $('#goi').disabled = !s.goi; $('#huyt').disabled = !s.huyt; s.b.forEach((v, i) => { if (v) v.e.classList.toggle('lo', i === s.chon); }); }
+  /** Bàn dọc cho màn dọc, bàn ngang cho màn ngang. */
+  function quay() { const doc = innerHeight > innerWidth; if (doc === s.R >= s.C || s.R === s.C) return; const b = Array(s.R * s.C).fill(null); s.b.forEach((v, i) => { b[(i % s.C) * s.R + ((i / s.C) | 0)] = v; }); s.b = b; [s.R, s.C] = [s.C, s.R]; }
+  const tam = (r, c) => [Math.max(-0.35, Math.min(s.C - 0.65, c)) * co + co / 2, Math.max(-0.35, Math.min(s.R - 0.65, r)) * co + co / 2];
+  function noi(t, x, y) { const e = document.createElement('div'); e.className = 'noi'; e.textContent = t; e.style.left = `${Math.max(60, Math.min(co * s.C - 60, x))}px`; e.style.top = `${y}px`; ban.append(e); setTimeout(() => e.remove(), 950); }
+  /** Dồn đàn theo kiểu của màn; mỗi hàng hoặc cột gom về một phía. */
+  function don() {
+    const k = s.don; if (k === 'none') return; const doc = ['down', 'up', 'center_v', 'split_v'].includes(k), N = doc ? s.C : s.R, L = doc ? s.R : s.C, at = (n, l) => (doc ? l * s.C + n : n * s.C + l);
+    for (let n = 0; n < N; n++) { const d = Array.from({ length: L }, (_, l) => s.b[at(n, l)]), g = (a, dau) => { const c = a.filter(Boolean), t = Array(a.length - c.length).fill(null); return dau ? c.concat(t) : t.concat(c); }, h = L >> 1; let q; if (k === 'down' || k === 'right') q = g(d, false); else if (k === 'up' || k === 'left') q = g(d, true); else if (k.startsWith('center')) q = g(d.slice(0, h), false).concat(g(d.slice(h), true)); else q = g(d.slice(0, h), true).concat(g(d.slice(h), false)); q.forEach((v, l) => { s.b[at(n, l)] = v; }); }
+  }
+  function bam(i) {
+    if (s.xong || i < 0 || !s.b[i]) return; if (s.chon === i) { s.chon = -1; keu('click', { volume: 0.4 }); ve(); return; } if (s.chon < 0 || s.b[s.chon]?.k !== s.b[i].k) { s.chon = i; keu('click', { volume: 0.5 }); ve(); return; }
+    const a = s.chon, p = duong(a, i); if (!p) { for (const j of [a, i]) { const e = s.b[j].e; e.classList.remove('lac'); void e.offsetWidth; e.classList.add('lac'); } keu('step_wood', { volume: 0.6 }); s.chon = -1; s.chuoi = 0; ve(); return; }
+    const gio = performance.now(); s.chuoi = gio - s.luc < NHANH ? s.chuoi + 1 : 1; s.luc = gio; s.dai = Math.max(s.dai, s.chuoi); s.diem += 100 + 20 * Math.min(10, s.chuoi - 1); if (s.chuoi >= 3) s.giay = Math.min(s.tong, s.giay + 2); const x = p.map(([r, c]) => tam(r, c).join(' ')).join('L'); day.innerHTML = `<path class="a" d="M${x}"/><path class="b" d="M${x}"/>`; clearTimeout(s.xoa); s.xoa = setTimeout(() => { day.innerHTML = ''; }, 360);
+    const va = s.b[a], vi = s.b[i], g = p[p.length >> 1], [tx, ty] = tam(g[0], g[1]); for (const v of [va, vi]) { v.e.classList.remove('lo', 'chi'); v.e.style.scale = ''; v.e.classList.add('di'); setTimeout(() => v.e.remove(), 420); } s.b[a] = s.b[i] = null; s.con -= 2; s.chon = -1; keu(vi.k < 12 ? 'pet_chirp' : 'match_pop', { volume: 0.8 });
+    if (va.vang && vi.vang) { s.goi += 1; s.huyt += 1; s.diem += 500; noi('Đôi vàng! Thêm 1 lần mách, 1 lần huýt', tx, ty); keu('coin_chime'); } else if (s.chuoi >= 3) noi(`Liền tay ×${s.chuoi}`, tx, ty);
+    setTimeout(() => { if (s.xong || !s.con) return; const giu0 = s.b[s.chon]; don(); s.chon = giu0 ? s.b.indexOf(giu0) : -1; /* đàn dồn thì con đang chọn đổi ô: nhớ con vật, đừng nhớ ô */ xep(); if (!doi()) het(); ve(); giu(); }, 240); ve(); if (!s.con) thang();
+  }
+  function het() { if (s.huyt > 0) { s.huyt -= 1; s.chon = -1; tron(); xep(); $('#cau').textContent = 'Hết đôi nối được. Charlie huýt sáo, cả đàn đổi chỗ.'; keu('villager_hello_warm'); ve(); } else thua('Đàn rối cả lên, không còn đôi nào nối được'); }
+  const phut = (g) => `${(g / 60) | 0}:${String(Math.floor(g % 60)).padStart(2, '0')}`;
+  function thang() { s.xong = true; s.diem += Math.round(s.giay) + s.goi * 100 + s.huyt * 60; keu('build_complete'); setTimeout(() => kit.win({ score: s.diem, combo: s.dai, sao: [!s.daMach, s.dai >= daiSao(kit.stage)], stats: [['Điểm', s.diem.toLocaleString('vi-VN')], ['Thời gian', phut(kit.elapsedMs() / 1000)], ['Liền tay', `×${s.dai}`]] }), 800); }
+  function thua(note) { s.xong = true; kit.lose({ note, stats: [['Còn lại', `${s.con / 2} đôi`], ['Liền tay', `×${s.dai}`]] }); }
+  $('#goi').onclick = () => { if (s.xong || !s.goi) return; const d = doi(); if (!d) return; s.goi -= 1; s.daMach = true; keu('wand_spell', { volume: 0.5 }); for (const i of d) { const e = s.b[i].e; e.classList.add('chi'); setTimeout(() => e.classList.remove('chi'), 2100); } ve(); giu(); };
+  $('#huyt').onclick = () => { if (s.xong || !s.huyt) return; s.huyt -= 1; s.chon = -1; tron(); xep(); keu('villager_hello_jolly'); ve(); };
+  addEventListener('resize', () => { if (!s) return; quay(); xep(true); });
+  const daiSao = (m) => (m <= 10 ? 5 : m <= 60 ? 8 : 12); // chuỗi liền tay cần có để được sao thứ ba
+  let dung = false; const kit = HSKit.create({
+    sao: (m) => ['Không nhờ mách đôi', `Liền tay ×${daiSao(m)}`], id: 'blocks', help: [['Tìm đôi.', 'Chạm hai con giống nhau. Nối được khi đường đi giữa chúng trống và rẽ tối đa hai lần.'], ['Dồn đàn.', 'Mỗi màn đàn dồn một kiểu sau khi nối. Đọc lời Charlie ở trên cùng.'], ['Đôi vàng.', 'Nối được đôi vàng thì thêm một lần mách và một lần huýt sáo.'], ['Liền tay.', 'Nối đôi kế trong 5 giây để tăng điểm. Từ đôi thứ ba, mỗi đôi thêm 2 giây trời sáng.']],
+    loadStage: moMan, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: (p) => { dung = p; }, setReducedMotion: () => {}, applyBoost: () => { s.huyt += 2; s.goi += 1; ve(); },
+  });
+  setInterval(() => { if (!s || s.xong || dung || kit.isCardOpen()) return; s.giay -= 0.25; const k = Math.max(0, s.giay / s.tong); $('#nen i').style.transform = `scaleX(${k})`; $('#nen').classList.toggle('gap', k < 0.15); if (s.giay <= 0) thua('Trời tối mất rồi'); }, 250);
+  window.sinhVat = { get s() { return s; }, bam, doi, kit }; kit.start();
+})();
+</script>
+</body>
+</html>

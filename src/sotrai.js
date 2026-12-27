@@ -1,0 +1,232 @@
+// Sổ trại: cấp trại và quà lên cấp, bốn khu đất, bốn món lớn, xe hàng cuối tuần. Chỉ dựng bảng và gọi luật ở cap.js.
+import { GIONG, SO_GIONG, coLai, daCo } from './laigiong.js';
+import { CAN, CHUONG1, CROPS, GOODS, ITEMS, NHA_MUA, RECIPES, TAY, UOM_NGAY, bacLon, coCan, coKhu, coMon, conUom, demVang, doDai, duCho, duGio, duSang, hoiNay, huyCua, kgCua, ready, sangNay, soMon, stock, tayNghe, uomHoa, LIEM, LUONG_KHU, bacLiem, soTay } from './rules.js';
+import { VIEC, chonQuaNgay, coQuaNgay, homNay, mucTieu, quaNgay, soXong } from './homnay.js';
+import { MAU, demNhuom, mauDat, tenAo } from './ao.js';
+import { BAI_NAM, MOC_DAT, PHU_SA, conBoi, conHat, daBoi, daHat } from './viecdat.js';
+import { hinhGiong } from './sogiong.js';
+import { AN_TRUA, DAT_MO, LON, QUA_MOC, XE, anTrua, canCap, capCua, capMo, capTrai, changKe, coTran, coXe, daGop, daMua, gioTrai, goiTho, gopVao, hangTrai, hangXe, moAn, moCap, moDat, moDuoc, moRong, muaXe, quaCap, tenChang, khenTu, thieu, tuBo, tuanTrai, xayDuoc, SO_PHAN, conXu, daGopXu, gopDuoc, gopXu, phanXu, soPhan } from './cap.js';
+import { LANG, MOC_LANG, daGopLang, donLang, duLang, giaoLang, gopLang, soLang, thieuLang } from './donlang.js';
+import { giuaKe } from './chuyengiua.js';
+
+import { ANH, SO_ANH, anhDuoc, anhNho, soAnh } from './albumanh.js';
+import { CUOI, buocCuoi, capThu, chang, choCap, conNgay, cuoiDuoc, cuoiMo, cuoiXong, daGopCuoi, duCuoi, gopCuoi, thieuCuoi, viecCuoi, xongDuoc } from './chuongbon.js';
+import { DS, MAN, MOCSAO, bacPhao, dangMo, tongSao } from './luattro.js';
+import { tinCon } from './tin.js';
+import { SO_CHUYEN_THAN, daNgheThan, thanMo } from './than.js';
+
+const so = (n) => Math.round(n).toLocaleString('vi-VN'), thuong = (t) => t.replace(/^./, (c) => c.toLowerCase());
+/** Huy hiệu cấp: khiên gỗ viền vàng, vòng ngoài là phần đã đi được tới cấp kế. */
+export const huyCap = (cap, k, to = '') => `<svg class="huyCap ${to}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e2c48b" stroke-width="4.500"/><circle cx="24" cy="24" r="21" fill="none" stroke="#4d8b3a" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="${(k * 131.95).toFixed(1)} 132" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="17" fill="#c9742c"/><circle cx="24" cy="24" r="17" fill="none" stroke="#8a4418" stroke-width="1.500"/><text x="24" y="${cap > 99 ? 29.5 : 30.5}" text-anchor="middle" fill="#fff4da" font-size="${cap > 99 ? 15 : 19}" font-weight="800">${cap}</text></svg>`;
+const HINH = { ao: 'dautay', doi: 'x-cuu', sau: 'x-luong', rung: 'sam' }, LOAI_MAU = { m: 'màu mái', t: 'màu tường', g: 'màu khung' };
+const THE_SO = { nay: 'Hôm nay', suu: 'Sưu tầm', dat: 'Đất và món lớn' };
+const CHOM_SAO = ['Chòm Sư Tử', 'Chòm Thiên Nga', 'Sao Thiên Lang', 'Chòm Thợ Săn', 'Chòm Đại Hùng', 'Sao Hôm', 'Sao băng', 'Chòm Con Rồng'];
+
+/** Mỗi phần tiền góp thì có một chuyến vật liệu về trại, kèm một câu chuyện. */
+const LOI_GOP = {
+  guong: ['Fred chở về xe đá đầu tiên, có cả một con ếch đi nhờ.', 'Gỗ sồi tới rồi. Charlie vác hai cây một lúc.', 'Bác Arthur đếm đinh. Đếm tới lần thứ ba rồi.', 'Dây thừng đã về, Ron đang tự gỡ mình ra khỏi dây.', 'Đủ cả. Thợ chỉ còn chờ được gọi.'],
+  coixay: ['Đá xây chở từ mỏ cũ về, còn dính nguyên rêu.', 'Trục gỗ dài quá, phải bắc qua hàng rào mà khiêng.', 'Percy dán nhãn từng thùng đinh, có đánh số.', 'Dây buồm tới rồi. Ginny đo được mười hai sải.', 'Đủ cả. Gió cũng đang thổi đúng hướng.'],
+  nhakinh: ['Đá kê móng về tới nơi, Luna đặt tên cho từng viên.', 'Khung gỗ được Bill gỡ hết lời nguyền mối mọt.', 'Đinh đồng sáng loáng. Neville xin giữ một cái làm kỷ niệm.', 'Dây leo cũng được đặt mua, vì nó đòi đi cùng.', 'Đủ cả. Mầm cây trong chậu đã xếp hàng chờ.'],
+  sanbong: ['Đá lát khán đài về rồi, Ron ngồi giữ chỗ luôn.', 'Gỗ làm cột gôn cao quá, cú nhà bên đậu lên ngủ.', 'Thùng đinh lăn xuống dốc, George đuổi theo tới tận suối.', 'Dây cờ bốn nhà bị Fred khâu nhầm thành quần.', 'Đủ cả. Quả Snitch thì trốn mất từ sáng.'],
+  rung: ['Bác Hagrid dọn xong lối mòn, chỉ chừa lại mấy bụi gai cho đẹp.', 'Cọc mốc đã dựng. Nhím mượn tạm một cây để gãi lưng.', 'Luna xin phép từng gốc cây. Cây nào cũng đồng ý.', 'Đèn lồng treo dọc lối, đom đóm hơi ghen.', 'Đủ cả. Khu rừng đang nín thở chờ.'],
+};
+
+export class SoTrai {
+  /** g: S, open, sheet, snd, hint, icon, luu, bay, gio, chuan (tải hình), khoe (hiệu ứng), xem (đưa máy quay tới), xong. */
+  constructor(g) { this.g = g; this.the = null; g.sheet?.addEventListener?.('close', () => { this.the = null; }); }
+  get S() { return this.g.S; }
+  hinh(k) { const s = LON[k] || k === 'xehang' || k === 'x-cuu' ? `assets/hinh-${k.replace('x-', '')}.webp` : (this.g.icon(k) ?? this.g.icon(`x-${k}`)); return s ? `<img src="${s}" alt="">` : ''; }
+  /** Đóng bảng đang mở rồi mở bảng khác mà không chớp nền. */
+  bam(b, viec) {
+    b.querySelectorAll('[data-the]').forEach((x) => { x.onclick = () => { if (x.dataset.the === this.the) return; this.g.snd.tick(); this.mo(x.dataset.the); b.querySelector('.theSo [aria-selected=true]')?.focus({ preventScroll: true }); }; });
+    b.querySelectorAll('[data-viec]').forEach((x) => { x.onclick = () => { this.g.snd.pop(); this.g.lamViec(x.dataset.viec); }; }); b.querySelectorAll('[data-di]').forEach((x) => { x.onclick = () => { this.g.snd.pop(); const [t, k] = x.dataset.di.split(':'); this[t](k); }; }); const u = b.querySelector('[data-uom]'); if (u) u.onclick = () => { if (!uomHoa(this.S)) return this.g.snd.no(); this.g.snd.win(); this.g.luu(); this.g.hint('Bác Molly ươm 1 bồn hoa cất vào khay Xây.', 4); this.lai(() => this.mo()); }; viec?.(b);
+  }
+  /** Thẻ nào đang có quà nhận hoặc việc làm được ngay thì hiện chấm đỏ. */
+  chamDo(s) {
+    if (s.story >= CHUONG1) sangNay(s);
+    const thu = (cuoiDuoc(s) && !cuoiMo(s)) || ((s.tin?.moi ?? 0) > 0 && tinCon(s, this.g.gio()).length > 0);
+    const don = ready(s) || (s.cho ?? []).some((_, i) => duCho(s, i)) || duSang(s, 'lon') || duSang(s, 'qua');
+    const xe = coXe(s) && hangXe(tuanTrai(s)).some((k) => !daMua(s, k) && s.xu >= XE[k]);
+    return {
+      nay: coQuaNgay(s) || thu || xongDuoc(s) || duLang(s) || (!!donLang(s) && s.lang.xem !== soLang(s)) || don || duGio(s) || xe,
+      suu: coLai(s) && Object.keys(GIONG).some((id) => !daCo(s, id) && (s.lai?.phan?.[id] ?? 0) >= GIONG[id][4] && !s.plots.some((p) => p.giong === id)),
+      dat: Object.keys(DAT_MO).some((k) => moDuoc(s, k)) || Object.keys(LON).some((k) => xayDuoc(s, k)) || moAn(s) || (s.bag.phan >= 8 && conUom(s) > 0),
+    };
+  }
+
+  mo(the) {
+    const s = this.S, c = capCua(s), m = capMo(s), t = s.tho, do_ = this.chamDo(s); this.g.chuan();
+    if (the && THE_SO[the]) this.the = the; else if (!this.the) this.the = Object.keys(THE_SO).find((k) => do_[k]) ?? 'nay';
+    const theHtml = `<div class="theSo" role="tablist" aria-label="Sổ trại">${Object.entries(THE_SO).map(([k, ten]) => `<button role="tab" data-the="${k}" aria-selected="${this.the === k}">${ten}${do_[k] ? '<i class="chamDo" aria-hidden="true"></i>' : ''}</button>`).join('')}</div>`;
+    const than = this.the === 'nay' ? this.theNay(s, c) : this.the === 'suu' ? this.theSuu(s, c) : this.theDat(s, m, t);
+    this.g.open(`<div class="dauSo">${huyCap(c.cap, c.co / c.can, 'to')}<div><h2>Trại cấp ${c.cap}</h2><p>${hangTrai(c.cap)}. Đi được ${Math.floor((c.co / c.can) * 100)}% tới cấp ${c.cap + 1}.</p><i class="vach" style="--k:${((c.co / c.can) * 100).toFixed(0)}%"></i></div></div>${theHtml}<div class="thanSo" role="tabpanel">${than}</div>`, (b) => this.bam(b));
+  }
+  theNay(s, c) {
+    const ke = this.quaChu(quaCap(c.cap + 1)), mo = moCap(c.cap + 1), xe = coXe(s), L = tinCon(s, this.g.gio()), thuBill = cuoiDuoc(s) && !cuoiMo(s);
+    const duDon = (ready(s) ? 1 : 0) + (s.cho ?? []).filter((_, i) => duCho(s, i)).length + (duSang(s, 'lon') ? 1 : 0) + (duSang(s, 'qua') ? 1 : 0), tongDon = 1 + (s.cho?.length ?? 0) + (s.sang?.lon ? 1 : 0) + (s.sang?.qua ? 1 : 0), h = hoiNay(s);
+    return `${chang(s) ? this.hangCuoi() : ''}${this.hangLang()}${giuaKe(s) ? `<div class="row">${this.hinh('molly')}<span><b>Ở nhà sắp có chuyện</b><small>Trại lên cấp ${giuaKe(s)} thì có người tới kể</small></span></div>` : ''}${capThu(s) ? `<div class="row">${this.hinh('cu')}<span><b>Có lá thư đang trên đường</b><small>Con cú già bay chậm lắm. Trại lên cấp ${capThu(s)} thì nó tới</small></span></div>` : ''}${thuBill ? `<button class="row dt cuoi" data-di="moCuoi:">${this.hinh('bill')}<span><b>Thư của Bill đang chờ</b><small>Anh Bill gửi thư về nhà, mùi hoa ly thơm cả giỏ cú</small></span><em>Mở</em></button>` : ''}${L.length ? `<button class="row dt ${(s.tin?.moi ?? 0) > 0 ? 'du' : ''}" data-di="tin:">${this.hinh('cu')}<span><b>${(s.tin?.moi ?? 0) > 0 ? `Có ${s.tin.moi} thư mới từ cú` : L[0].ten}</b><small>${L[0].loi.slice(0, 72)}${L[0].loi.length > 72 ? '…' : ''}</small></span><em>Đọc</em></button>` : ''}${this.hangNay()}${this.hangCho()}
+      <p class="phu">Việc gì ở trại cũng giúp lên cấp, giao đơn là nhiều nhất. Lên cấp ${c.cap + 1} được ${ke}${mo.length ? `. ${mo.join('. ')}` : ''}.</p>
+      ${xe ? `<button class="row dt xe" data-di="xe:">${this.hinh('xehang')}<span><b>Xe hàng Hẻm Xéo</b><small>Đang đỗ trong trại, tối Chủ nhật thì đi</small></span><em>Xem</em></button>` : ''}
+      <button class="row dt ${duDon ? 'du' : ''}" data-di="don:">${this.hinh(s.order.who ?? 'molly')}<span><b>Đơn cú hôm nay</b><small>${duDon ? `Có ${duDon} đơn đã đủ hàng để giao ngay` : `Đang có ${tongDon} lời nhờ của cả nhà`}</small></span><em>${duDon ? 'Giao' : 'Xem'}</em></button>
+      ${dangMo(s).length ? `<button class="row dt" data-di="sao:">${this.hinh('cup')}<span><b>Chơi với cả nhà</b><small>${dangMo(s).length < DS.length ? `Đã mở ${dangMo(s).length} trên ${DS.length} trò, trò nào cũng chơi lúc nào cũng được` : `Cả ${DS.length} trò đang mở, chơi lúc nào cũng được`}</small></span><em>Chơi</em></button>` : ''}
+      ${h ? `<button class="row dt ${duGio(s) ? 'du' : ''}" data-viec="hoi">${this.hinh(`x-${h.mon}`)}<span><b>${h.vi}</b><small>${h.het ? 'Đã giao đủ 5 giỏ của mùa này' : duGio(s) ? `Giỏ ${h.buoc + 1} trên ${h.tong} đủ hàng rồi` : h.con <= 0 ? `Đã giao ${h.buoc}/${h.tong} giỏ, mai giao tiếp` : `Giỏ ${h.buoc + 1} trên ${h.tong}`}</small></span><em>${duGio(s) ? 'Giao' : 'Xem'}</em></button>` : ''}`;
+  }
+  theSuu(s, c) {
+    const soHuy = Object.values(s.can ?? {}).reduce((a, d) => a + huyCua(d), 0), maxHuy = 3 * Object.keys(CAN).length, bi = s.can?.bi ? kgCua('bi', s.can.bi) : null;
+    const coKinh = soMon(s, 'kinhthienvan') > 0, chom = CHOM_SAO[s.day % CHOM_SAO.length], sao = tongSao(s), bp = bacPhao(s), mocS = MOCSAO[bp];
+    return `${coLai(s) ? this.hangGiong() : `<h3 class="tieu">Sổ giống lạ</h3><div class="row dt khoa">${this.hinh('bi')}<span><b>Mười sáu giống lạ</b><small>Mở khi trồng được mận bay ở chương ba</small></span><em>Chờ</em></div>`}
+      ${thanMo(s) ? `<h3 class="tieu">Thân thiết</h3><button class="row dt" data-di="than:">${this.hinh('molly')}<span><b>Đã nghe ${daNgheThan(s)} trên ${SO_CHUYEN_THAN} chuyện riêng</b><small>Giao đẹp, kèm món người nhờ thích, thì được tim</small></span><em>Mở</em></button>` : ''}
+      ${this.hangDat()}
+      <h3 class="tieu">Bí thi cân</h3><button class="row dt ${demVang(s) ? 'du' : coCan(s) ? '' : 'khoa'}" ${coCan(s) ? 'data-di="can:"' : 'disabled'}>${this.hinh(soMon(s, 'bigiai') ? 'x-bigiai' : 'bi')}<span><b>${s.can ? `${soHuy} trên ${maxHuy} huy chương` : 'Sổ cân của bác Hagrid'}</b><small>${bi ? `Kỷ lục bí đỏ ${bi}${demVang(s) ? ', đã có Quả bí giải nhất' : ''}` : 'Gặt luống đầu sau chương một bác Hagrid sẽ cân'}</small></span><em>${coCan(s) ? 'Mở' : 'Chờ'}</em></button>
+      <h3 class="tieu">Chòm sao</h3><button class="row dt ${coKinh ? '' : 'khoa'}" ${coKinh ? 'data-di="chom:"' : 'disabled'}>${this.hinh('x-kinhthienvan')}<span><b>${coKinh ? 'Tám cảnh sao trên đồi' : 'Kính thiên văn'}</b><small>${coKinh ? `Đêm nay trên trời: ${chom}` : 'Cấp 80 tặng kính thiên văn để mỗi đêm ngắm một chòm sao'}</small></span><em>${coKinh ? 'Ngắm' : 'Cấp 80'}</em></button>
+      ${anhDuoc(s) ? this.hangAnh() : `<h3 class="tieu">Album ảnh</h3><div class="row dt khoa">${this.hinh('arthur')}<span><b>Năm mươi khoảnh khắc</b><small>Mở sau khi hoàn thành chương một</small></span><em>Chờ</em></div>`}
+      <h3 class="tieu">Sao các trò</h3><button class="row dt ${dangMo(s).length ? '' : 'khoa'}" ${dangMo(s).length ? 'data-di="sao:"' : 'disabled'}>${this.hinh(soMon(s, 'phaohoa') ? 'x-phaohoa' : 'cup')}<span><b>${so(sao)} trên ${so(DS.length * MAN * 3)} sao</b><small>${mocS ? (bp ? `Tới ${so(mocS)} sao, pháo hoa lên bậc ${bp + 1}` : `Đủ ${mocS} sao được hộp pháo hoa Weasley`) : 'Hộp pháo hoa đã đủ sáu bậc'}</small></span><em>${dangMo(s).length ? 'Xem' : 'Chờ'}</em></button>
+      <h3 class="tieu">Cột mốc cấp</h3>${QUA_MOC.map(([mc, mk]) => { const da = c.cap >= mc || soMon(s, mk) > 0; return `<div class="row dt ${da ? 'du' : 'khoa'}">${this.hinh(`x-${mk}`)}<span><b>${ITEMS[mk].vi}</b><small>${ITEMS[mk].giup}</small></span><em>${da ? 'Đã có' : `Cấp ${mc}`}</em></div>`; }).join('')}`;
+  }
+  theDat(s, m, t) {
+    const dat = Object.entries(DAT_MO).map(([k, d]) => { const co = coKhu(s, k), du = m >= d.cap; return `<button class="row dt ${co ? 'du' : du ? '' : 'khoa'}" data-di="dat:${k}">${this.hinh(HINH[k])}<span><b>${d.vi}</b><small>${co ? d.moi : du ? d.moi : `Mở được từ cấp ${d.cap}`}</small></span><em>${co ? 'Đã mở' : du ? `${so(d.xu)}` : `Cấp ${d.cap}`}</em></button>`; }).join('');
+    const lon = Object.entries(LON).map(([k, d]) => { const b = bacLon(s, k), du = m >= d.cap, xay = t?.k === k; return `<button class="row dt ${b === 3 ? 'du' : du ? '' : 'khoa'}" data-di="lon:${k}">${this.hinh(k)}<span><b>${d.vi}</b><small>${xay ? `Đang ${b < 3 ? 'xây ' : ''}${thuong(tenChang(s, k))}, còn ${this.con()}` : tuBo(s, k) ? `Đã tu bổ ${tuBo(s, k)} lần` : b ? d.y[b - 1] : du ? d.y[0] : `Gọi được thợ từ cấp ${d.cap}`}</small><i class="bac">${[0, 1, 2].map((i) => `<i class="${i < b ? 'on' : i === b && xay ? 'dang' : ''}"></i>`).join('')}</i></span><em>${b === 3 ? 'Tu bổ' : du ? 'Xem' : `Cấp ${d.cap}`}</em></button>`; }).join('');
+    const tay = Object.entries(RECIPES).filter(([k]) => coMon(s, k)).map(([k, r]) => { const b = tayNghe(s, k), sau = TAY[b], no = r.o ?? 'oven'; return `<button class="row dt ${b === 3 ? 'du' : ''}" data-di="lo:${no}">${this.hinh(k)}<span><b>${r.vi}</b><small>${sau ? `Đã làm ${s.dem?.[k] ?? 0}/${sau} mẻ lên bậc ${b + 1}` : 'Đã đạt bậc 3 (nhanh hơn 36%)'}</small><i class="bac">${TAY.map((_, i) => `<i class="${i < b ? 'on' : ''}"></i>`).join('')}</i></span><em>${b === 3 ? 'Bậc 3' : `Bậc ${b}`}</em></button>`; }).join('');
+    return `${this.hangUom()}${chang(s) ? '' : this.hangCuoi()}<h3 class="tieu">Mở đất</h3><p class="phu">Mỗi khu cho trại thêm ${LUONG_KHU} luống, chỗ bày đồ và việc mới để làm.</p>${dat}
+      ${t ? `<h3 class="tieu">Thợ xây</h3><button class="row dt ${moAn(s) ? 'du' : ''}" data-di="lon:${t.k}">${this.hinh('banh')}<span><b>Đang làm ở ${thuong(LON[t.k].vi)}</b><small>Còn ${this.con()}${moAn(s) ? ' · Đủ bánh mời thợ ăn trưa' : ''}</small></span><em>${moAn(s) ? 'Mời ăn' : 'Xem'}</em></button>` : ''}
+      <h3 class="tieu">Món lớn</h3><p class="phu">Góp hàng dần dần, đủ thì gọi thợ. Mỗi lúc chỉ xây được một món.</p>${lon}
+      <h3 class="tieu">Tay nghề</h3><p class="phu">Làm đủ 5, 20 và 60 mẻ thì lên bậc, mỗi bậc nhanh hơn 12%.</p><div class="row dt ${bacLiem(s) >= LIEM.length ? 'du' : ''}">${this.hinh('lua')}<span><b>Liềm sắc</b><small>${bacLiem(s) >= LIEM.length ? 'Đường quét rộng nhất rồi' : `Đã gặt ${so(soTay(s, 'gat'))}/${so(LIEM[bacLiem(s)])} luống, tới mốc thì mỗi đường quét rộng hơn`}</small><i class="bac">${LIEM.map((_, i) => `<i class="${i < bacLiem(s) ? 'on' : ''}"></i>`).join('')}</i></span><em>Bậc ${bacLiem(s)}</em></div>${tay}`;
+  }
+  moCuoi() { this.g.sheet.close(); this.g.moCuoi?.(); }
+  tin() { this.g.moTin?.(); }
+  don() { this.g.moDon?.(); }
+  can() { this.g.moCan?.(); }
+  /** Hai bộ sưu tầm của khu đất cuối, chỉ hiện khi đã mở đất. */
+  hangDat() {
+    const s = this.S, a = daBoi(s).length, b = daHat(s), ke = (n, l) => { const m = MOC_DAT.find((q) => q > n); return m ? `đủ ${m} thì có màu sơn ${mauDat(l, m)}` : 'đã đủ bộ'; }, r = [];
+    if (coKhu(s, 'sau')) r.push(`<button class="row dt ${a >= PHU_SA.length ? 'du' : ''}" data-di="phusa:">${this.hinh('arthur')}<span><b>Đồ suối để lại, ${a} trên ${PHU_SA.length}</b><small>${conBoi(s) ? 'Sáng nay bờ suối có món chưa bới' : 'Mai suối lại mang tới món khác'}, ${ke(a, 'p')}</small></span><em>Xem</em></button>`);
+    if (coKhu(s, 'rung')) r.push(`<button class="row dt ${b >= BAI_NAM.length ? 'du' : ''}" data-di="nam:">${this.hinh('luna')}<span><b>Vòng nấm hát, ${b} trên ${BAI_NAM.length} bài</b><small>${conHat(s) ? 'Tối nay còn một bài' : 'Mai nấm dạy bài khác'}, ${ke(b, 'n')}</small></span><em>Xem</em></button>`);
+    const [c, d] = demNhuom(s); return (r.length ? `<h3 class="tieu">Bờ suối và bìa rừng</h3>${r.join('')}` : '') + (c ? `<p class="phu">Đã tự nhuộm ${c} trên ${d} màu sơn nhà.</p>` : '');
+  }
+  phusa() {
+    const s = this.S, co = new Set(daBoi(s)); this.g.open(`<div class="dauLon">${this.hinh('arthur')}<h2>Đồ suối để lại</h2></div><p>Mỗi sáng nước rút, bãi phù sa bên kia suối lại lộ ra một món. Đã tìm được ${co.size} trên ${PHU_SA.length}.</p>${PHU_SA.map(([id, ten, ai, loi]) => (co.has(id) ? `<div class="row dt du">${this.hinh(ai)}<span><b>${ten}</b><small>${loi}</small></span></div>` : '<div class="row dt khoa"><span><b>Còn nằm dưới bùn</b></span></div>')).join('')}<button class="plain" data-di="mo:">Về sổ trại</button>`, (x) => this.bam(x));
+  }
+  nam() {
+    const s = this.S, n = daHat(s); this.g.open(`<div class="dauLon">${this.hinh('luna')}<h2>Vòng nấm hát</h2></div><p>Trời tối, năm cây nấm bên bìa rừng hát một bài. Chạm lại đúng thứ tự thì thuộc bài đó. Đã thuộc ${n} trên ${BAI_NAM.length}.</p><ol class="chang">${BAI_NAM.map((t, i) => `<li class="${i < n ? 'xong' : ''}"><i>${i < n ? '✓' : i + 1}</i><span><b>${i <= n ? t : 'Chưa nghe'}</b></span></li>`).join('')}</ol><button class="plain" data-di="mo:">Về sổ trại</button>`, (x) => this.bam(x));
+  }
+  sao() { this.g.moTro?.(); }
+  lo(k) { this.g.moLo?.(k); }
+  chom() { this.g.ngamSao?.(); }
+  con() { const s = this.S; if (!s.tho) return ''; const ms = Math.max(0, s.tho.den - gioTrai(s, this.g.gio())); return s.that ? doDai(ms / 1000) : `${Math.max(1, Math.round((ms / 86_400_000) * 60))} giây chơi`; }
+  quaChu(q) { return [...(q.mau ? [`${LOAI_MAU[q.mau[0]]} ${thuong(tenAo(...q.mau))}`] : []), ...Object.entries(q).filter(([k]) => k !== 'mon' && k !== 'mua' && k !== 'mau').map(([k, n]) => `${n} ${GOODS[k]}`), ...Object.entries(q.mon ?? {}).map(([k, n]) => `${n} ${thuong(ITEMS[k].vi)}`)].join(' và ') || 'quà'; }
+
+  /** Đầu sổ: ba việc của hôm nay và mục tiêu của mùa. Chạm vào việc nào thì tới thẳng chỗ làm việc đó. */
+  hangNay() {
+    const s = this.S, h = homNay(s); if (!h) return ''; const n = soXong(s), m = mucTieu(s), chon = coQuaNgay(s), hinh = (k) => (k === '' ? '<svg viewBox="0 0 24 24" class="muaNho" aria-hidden="true"><path d="M12 3c3 4.500 6 7.800 6 11.500A6 6 0 0 1 6 14.500C6 10.800 9 7.500 12 3Z"/></svg>' : k.startsWith('mat-') ? `<img src="assets/${k}.webp" alt="">` : this.hinh(k));
+    return `<section class="homNay"><header><b>Hôm nay</b><small>${n >= h.L.length ? (h.nhan ? 'Đủ ba việc rồi, đã nhận quà hôm nay' : 'Đủ ba việc rồi, chọn một món quà nhé') : `Xong ${n} trên ${h.L.length}, đủ cả ba thì được chọn quà`}</small></header>${h.L.filter((k) => VIEC[k]).map((k) => { const v = VIEC[k], x = v.xong(s); return `<button data-viec="${k}" class="${x ? 'xong' : ''}">${hinh(v.hinh(s))}<span><b>${v.ten(s)}</b><small>${v.nho(s)}</small></span><i>${x ? '✓' : ''}</i></button>`; }).join('')}${m ? `<button data-viec="hoi" class="mua">${hinh(m.hinh)}<span><b>${m.ten}</b><small>${m.nho}</small><em class="vach" style="--k:${(m.k * 100).toFixed(0)}%"></em></span><i class="so">${m.so}</i></button>` : ''}</section>${chon ? '<button class="go wide chonNgay" data-di="chonQua:">Chọn quà hôm nay</button>' : ''}`;
+  }
+  hangUom() {
+    const s = this.S; if (s.bag.phan < 8) return ''; const c = conUom(s);
+    return `<div class="row uom">${this.hinh('bon')}<span><b>Bác Molly ươm hoa: 4 phân đổi 1 bồn hoa</b><small>${c ? `Đang có ${s.bag.phan} phân bò, hôm nay còn đổi ${c}/${UOM_NGAY} lần` : 'Hôm nay đã đổi đủ 3 lần, mai ươm tiếp'}</small></span><button class="go" data-uom ${c ? '' : 'disabled'}>${c ? 'Đổi' : 'Hết lượt'}</button></div>`;
+  }
+  chonQua() {
+    const s = this.S, L = quaNgay(s); if (!coQuaNgay(s) || !L.length) return this.mo();
+    this.g.open(`<h2>Chọn quà hôm nay</h2><p>Đủ ba việc của hôm nay rồi. Chọn một món mang về trại:</p><div class="baQua">${L.map((q, i) => `<button class="theQua" data-qua="${i}"><span class="anhQua">${this.hinh(q.hinh)}<i>+${q.giong ? 1 : q.n ?? q.phan}</i></span><span class="chuQua"><b>${q.ten}</b><small>${q.nho}</small></span><em class="chonNut">Chọn</em></button>`).join('')}</div><button class="plain" data-di="mo:">Xem sổ trại</button>`, (b) => this.bam(b, () => {
+      b.querySelectorAll('[data-qua]').forEach((x) => { const q = L[+x.dataset.qua]; if (q?.giong) { const img = x.querySelector('img'); if (img) hinhGiong(q.giong, img.src).then((u) => { img.src = u; }).catch(() => 0); } x.onclick = () => { const r = chonQuaNgay(s, +x.dataset.qua); if (!r) return this.g.snd.no(); this.g.snd.win(); this.g.luu(); this.g.sheet.close(); this.g.daChonQua?.(r); }; });
+    }));
+  }
+  /** Sổ giống lạ: đang có mấy giống, phấn nào gần đủ nhất. */
+  hangGiong() { const s = this.S; if (!coLai(s)) return ''; const n = s.lai?.co?.length ?? 0, g = Object.entries(s.lai?.phan ?? {}).filter(([id]) => GIONG[id]).sort((a, b) => b[1] / GIONG[b[0]][4] - a[1] / GIONG[a[0]][4])[0]; return `<h3 class="tieu">Sổ giống lạ</h3><button class="row dt" data-di="giong:">${this.hinh('bi')}<span><b>Có ${n} trên ${SO_GIONG} giống</b><small>${g ? (g[1] >= GIONG[g[0]][4] ? `Đủ phấn rồi, gieo ${thuong(CROPS[GIONG[g[0]][0]].vi)} là ra giống lạ` : `${CROPS[GIONG[g[0]][0]].vi} lai ${thuong(CROPS[GIONG[g[0]][1]].vi)}: ${g[1]} trên ${GIONG[g[0]][4]} lần gặt`) : 'Trồng hai giống khác nhau sát bên nhau rồi tưới đều'}</small></span><em>Mở</em></button>`; }
+  giong() { this.g.giong(); }
+  than() { this.g.moThan(); }
+  /** Việc đang chờ ngoài trại mà bong bóng chưa có chỗ hiện (mỗi lúc chỉ ba cái). Thứ đã có hàng riêng trong thẻ này thì thôi. */
+  hangCho() { this.cho = (this.g.pinCho?.() ?? []).filter(([n]) => !/^(Thư|Kim|Làng|Đơn chờ|Hội|Xe hàng|Trò)/.test(n)); return this.cho.length ? `<h3 class="tieu">Đang chờ ngoài trại</h3><div class="choNgoai">${this.cho.map(([n, , , h], i) => `<button data-di="ngoai:${i}">${h}<span>${n}</span></button>`).join('')}</div>` : ''; }
+  ngoai(i) { const p = this.cho?.[+i]; this.g.sheet.close(); p?.[4](); }
+  /** Album ảnh: đã có bao nhiêu thứ, hôm nay bác Arthur nhờ chụp gì. */
+  hangAnh() { const s = this.S; if (!anhDuoc(s)) return ''; const n = anhNho(s); return `<h3 class="tieu">Album ảnh</h3><button class="row dt" data-di="album:">${this.hinh('arthur')}<span><b>Đã chụp ${soAnh(s)} trên ${SO_ANH} thứ</b><small>${n.xong ? 'Hôm nay bác Arthur có ảnh rồi' : `Hôm nay bác nhờ chụp ${ANH[n.id][1]}`}</small></span><em>Mở</em></button>`; }
+  album() { this.g.album(); }
+  /** Hàng "Kim thứ mười" ở đầu sổ: đang ở chặng nào, còn thiếu gì. */
+  hangCuoi() {
+    const s = this.S, c = chang(s), b = buocCuoi(s); if (!s.cuoi) return ''; const ngay = conNgay(s), cap = choCap(s), du = duCuoi(s), v = viecCuoi(s), can = [...(v && !v.du ? [`${this.g.tenTay(v.k).toLowerCase()} ${v.n - v.co} lần`] : []), ...Object.keys(thieuCuoi(s)).map((g) => GOODS[g])];
+    return `<h3 class="tieu">Kim thứ mười</h3><button class="row dt cuoi" data-di="cuoi:">${this.hinh(c?.who ?? 'fleur')}<span><b>${c ? c.ten : 'Đủ mười một kim'}</b><small>${!c ? CUOI.at(-1).tin : du ? (cap ? `Đủ hàng rồi, tin kế tới khi trại lên cấp ${cap}` : ngay ? `Đủ hàng rồi, còn ${ngay} ngày nữa tới hẹn` : 'Xong rồi, vào xem nhé') : `Chặng ${b + 1} trên ${CUOI.length}, đang cần ${can.join(' và ')}`}</small><i class="vach" style="--k:${(b / CUOI.length) * 100}%"></i></span><em>${xongDuoc(s) ? 'Xem ngay' : 'Xem'}</em></button>`;
+  }
+  /** Chương bốn: lời nhờ của chặng đang làm, thùng góp hàng, các chặng đã qua. */
+  cuoi() {
+    const s = this.S, c = chang(s), b = buocCuoi(s); this.g.chuan('cuoi'); const qua = CUOI.slice(0, b).map((q) => `<li class="xong"><i>✓</i><span><b>${q.ten}</b><small>${q.tin}</small></span></li>`).reverse().join('');
+    if (!c) return this.g.open(`<div class="dauLon">${this.hinh('dongho10')}<h2>Kim thứ mười</h2></div><p>Đồng hồ nhà Weasley giờ có mười một kim. Kim khắc tên bạn trỏ Ở nhà.</p><ol class="chang">${qua}</ol><button class="plain" data-di="mo:">Về sổ trại</button>`, (x) => this.bam(x));
+    const ngay = conNgay(s), cap = choCap(s), th = thieuCuoi(s), het = duCuoi(s), v = viecCuoi(s), tay = v ? `<div class="row gop ${v.du ? 'du' : ''}">${this.g.hinhTay(v.k)}<span><b>${v.co}/${v.n} ${this.g.tenTay(v.k)}</b><i class="vach" style="--k:${((v.co / v.n) * 100).toFixed(0)}%"></i></span>${v.du ? '<em>Đủ</em>' : `<button class="go" data-tay="${v.k}">Làm luôn</button>`}</div>` : '', hang = Object.entries(c.need).map(([g, n]) => { const co = daGopCuoi(s, g), giu = s.order.need?.[g] ?? 0, gop = Math.min(n - co, Math.max(0, s.bag[g] - giu)); return `<div class="row gop ${co >= n ? 'du' : ''}">${this.hinh(g)}<span><b>${co}/${n} ${GOODS[g]}</b><i class="vach" style="--k:${((co / n) * 100).toFixed(0)}%"></i>${co < n && giu && s.bag[g] ? `<small>Chừa ${Math.min(giu, s.bag[g])} cho việc của ${this.g.ten(s.order.who)}</small>` : ''}</span>${co >= n ? '<em>Đủ</em>' : `<button class="go" data-gop="${g}" ${gop ? '' : 'disabled'}>${gop ? `Góp ${gop}` : 'Chưa có'}</button>`}</div>`; }).join('');
+    this.g.open(`<div class="speaker">${this.hinh(c.who)}<div><h2>${c.ten}</h2><p>${c.say}</p></div></div>${tay}${hang}${c.qua ? `<div class="row">${this.hinh(c.qua)}<span><b>${ITEMS[c.qua].vi}</b><small>Xong chặng này thì bày được trong sân trại</small></span></div>` : ''}
+      <button class="go wide" data-xem ${xongDuoc(s) ? '' : 'disabled'}>${!het ? (Object.keys(th).length ? 'Góp đủ hàng rồi mình đi tiếp' : 'Còn một việc nữa thôi') : cap ? `Đủ hàng rồi, chờ trại lên cấp ${cap}` : ngay ? `Đủ hàng rồi, còn ${ngay} ngày nữa tới hẹn` : 'Xem chuyện gì xảy ra'}</button>${qua ? `<h3 class="tieu">Chuyện đã qua</h3><ol class="chang">${qua}</ol>` : ''}<button class="plain" data-di="mo:">Về sổ trại</button>`, (x) => this.bam(x, () => {
+      x.querySelectorAll('[data-gop]').forEach((n) => { n.onclick = () => { const g = n.dataset.gop; if (!gopCuoi(s, g, s.order.need?.[g] ?? 0)) return this.g.snd.no(); this.g.snd.go(); this.g.snd.pop(); this.g.luu(); this.lai(() => this.cuoi()); }; });
+      const lt = x.querySelector('[data-tay]'); if (lt) lt.onclick = () => this.g.lamTay(lt.dataset.tay);
+      x.querySelector('[data-xem]').onclick = () => { this.g.sheet.close(); this.g.xongCuoi(); };
+    }));
+  }
+
+  /** Đơn của làng: một dòng ở thẻ Hôm nay. */
+  hangLang() {
+    const s = this.S, c = donLang(s), n = soLang(s); if (!s.lang) return ''; const th = Object.keys(thieuLang(s)), tong = c ? Object.values(c.need).reduce((a, b) => a + b, 0) : 1, co = c ? Object.keys(c.need).reduce((a, g) => a + daGopLang(s, g), 0) : 1;
+    return `<button class="row dt cuoi" data-di="lang:">${this.hinh(c?.who ?? 'cu')}<span><b>${c ? c.ten : 'Đơn của làng'}</b><small>${!c ? `Đã giúp làng ${n} lần, đầu tuần sau có việc mới` : th.length ? `Làng nhờ, còn thiếu ${th.map((g) => GOODS[g]).join(', ')}` : 'Đủ hàng rồi, chở sang làng thôi'}</small><i class="vach" style="--k:${((co / tong) * 100).toFixed(0)}%"></i></span><em>${duLang(s) ? 'Giao' : 'Xem'}</em></button>`;
+  }
+  /** Bảng đơn của làng: lời nhờ, các hàng cần góp, quà, và những lần đã giúp. */
+  lang() {
+    const s = this.S, c = donLang(s), n = soLang(s), moc = MOC_LANG.find((q) => q > n), qua = Array.from({ length: Math.min(n, LANG.length) }, (_, i) => LANG[(n - 1 - i) % LANG.length]).map((q) => `<li class="xong"><i>✓</i><span><b>${q.ten}</b><small>${q.tin}</small></span></li>`).join('');
+    const cu = `${qua ? `<h3 class="tieu">Đã giúp làng ${n} lần</h3><ol class="chang">${qua}</ol>` : ''}<button class="plain" data-di="mo:">Về sổ trại</button>`; if (s.lang) s.lang.xem = n; this.g.luu();
+    if (!c) return this.g.open(`<div class="dauLon">${this.hinh('cu')}<h2>Làng Ottery</h2></div><p>Tuần này làng yên ổn rồi. Đầu tuần sau cú mang lời nhờ mới tới.</p>${cu}`, (x) => this.bam(x));
+    const hang = Object.entries(c.need).map(([g, q]) => { const co = daGopLang(s, g), giu = s.order.need?.[g] ?? 0, gop = Math.min(q - co, Math.max(0, s.bag[g] - giu)); return `<div class="row gop ${co >= q ? 'du' : ''}">${this.hinh(g)}<span><b>${co}/${q} ${GOODS[g]}</b><i class="vach" style="--k:${((co / q) * 100).toFixed(0)}%"></i>${co < q && giu && s.bag[g] ? `<small>Chừa ${Math.min(giu, s.bag[g])} cho việc của ${this.g.ten(s.order.who)}</small>` : ''}</span>${co >= q ? '<em>Đủ</em>' : `<button class="go" data-gop="${g}" ${gop ? '' : 'disabled'}>${gop ? `Góp ${gop}` : 'Chưa có'}</button>`}</div>`; }).join('');
+    this.g.open(`<div class="speaker">${this.hinh(c.who)}<div><h2>${c.ten}</h2><p>${c.say}</p></div></div><p class="phu">Góp dần trong tuần cũng được, để sang tuần cũng không sao.</p>${hang}<div class="row">${this.hinh(c.tang[0])}<span><b>${c.tang[1]} ${thuong(ITEMS[c.tang[0]].vi)} và 1 phấn giống lạ</b><small>${moc ? `Giúp đủ ${moc} lần thì có màu sơn ${thuong(mauDat('l', moc))}` : 'Làng đã tặng đủ bốn màu sơn'}</small></span></div>
+      <button class="go wide" data-giao ${duLang(s) ? '' : 'disabled'}>${duLang(s) ? 'Chở sang làng' : 'Góp đủ hàng rồi mình chở đi'}</button>${cu}`, (x) => this.bam(x, () => {
+      x.querySelectorAll('[data-gop]').forEach((b) => { b.onclick = () => { const g = b.dataset.gop; if (!gopLang(s, g, s.order.need?.[g] ?? 0)) return this.g.snd.no(); this.g.snd.go(); this.g.snd.pop(); this.g.luu(); this.lai(() => this.lang()); }; });
+      x.querySelector('[data-giao]').onclick = () => { const r = giaoLang(s); if (!r) return this.g.snd.no(); this.g.sheet.close(); this.g.luu(); this.g.xongLang(r); };
+    }));
+  }
+  /** Tiền công của món đắt, góp làm năm phần. */
+  gopTien(k) {
+    const s = this.S, n = soPhan(s, k), p = phanXu(s, k); if (!gopDuoc(s, k) && !daGopXu(s, k)) return '';
+    return `<div class="row gop ${p ? '' : 'du'}">${this.hinh('xu')}<span><b>Tiền công: ${n}/${SO_PHAN} phần</b><i class="vach" style="--k:${(n / SO_PHAN) * 100}%"></i><small>${n ? LOI_GOP[k]?.[n - 1] ?? '' : 'Góp phần nào thì chở về phần đó, khỏi chờ đủ một lần'}</small></span>${p ? `<button class="go" data-xu ${s.xu >= p ? '' : 'disabled'}>${so(p)}</button>` : '<em>Đủ</em>'}</div>`;
+  }
+  noiGop(b, k, ve) { const x = b.querySelector('[data-xu]'); if (x) x.onclick = () => { if (!gopXu(this.S, k)) return this.g.snd.no(); this.g.snd.coin(); this.g.snd.go(); this.g.luu(); this.lai(ve); }; }
+
+  /** Một khu đất: lời bác Arthur, thứ mới có, giá. */
+  dat(k) {
+    const s = this.S, d = DAT_MO[k], co = coKhu(s, k), du = capMo(s) >= d.cap, tien = s.xu >= conXu(s, k); this.g.xem(k);
+    this.g.open(`<div class="speaker">${this.hinh('arthur')}<div><h2>${d.vi}</h2><p>${d.loi}</p></div></div><div class="row">${this.hinh(HINH[k])}<span><b>${d.moi}</b><small>Trại có thêm ${LUONG_KHU} luống, và ${k === 'ao' ? 'chừng 100' : k === 'doi' ? 'chừng 160' : 'chừng 70'} ô đất để bày đồ đạc</small></span></div>${co ? '' : this.gopTien(k)}
+      ${co ? '<p>Khu này đã phát quang, cứ mở Xây mà bày.</p>' : `<button class="go wide" ${moDuoc(s, k) ? '' : 'disabled'}>${!du ? `Trại lên cấp ${d.cap} thì mở được` : tien ? (conXu(s, k) ? `Phát quang, hết ${so(conXu(s, k))} Sickle` : 'Phát quang thôi') : `Còn cần ${so(conXu(s, k))} Sickle, bạn có ${so(s.xu)}`}</button>`}<button class="plain" data-di="mo:">Về sổ trại</button>`,
+    (b) => this.bam(b, () => { this.noiGop(b, k, () => this.dat(k)); const n = b.querySelector('.go.wide'); if (n) n.onclick = () => { if (!moDat(s, k)) return this.g.snd.no(); this.g.sheet.close(); this.g.luu(); this.g.phat(k); }; }));
+  }
+
+  /** Một món lớn: ba chặng, thùng góp hàng, gọi thợ, bữa trưa. */
+  lon(k) {
+    const s = this.S, d = LON[k], b = bacLon(s, k), c = changKe(s, k), t = s.tho, xay = t?.k === k, du = capMo(s) >= d.cap, th = thieu(s, k), het = !Object.keys(th).length; this.g.chuan(k);
+    const chang = d.ten.map((ten, i) => `<li class="${i < b ? 'xong' : i === b ? 'nay' : ''}"><i>${i < b ? '✓' : i + 1}</i><span><b>${ten}</b><small>${d.y[i]}</small></span></li>`).join('');
+    const thung = !c || xay || !du ? '' : `<h3 class="tieu">Hàng cho ${b < 3 ? `chặng ${b + 1}` : thuong(tenChang(s, k))}</h3><p class="phu">Góp bao nhiêu cũng được, hôm sau góp tiếp. Công thợ ${so(c.xu)} Sickle, xây ${c.ngay} ngày.</p>${this.gopTien(k)}${Object.entries(c.need).map(([g, n]) => { const co = daGop(s, k, g), giu = s.order.need?.[g] ?? 0, gop = Math.min(n - co, Math.max(0, s.bag[g] - giu)); return `<div class="row gop ${co >= n ? 'du' : ''}">${this.hinh(g)}<span><b>${co}/${n} ${GOODS[g]}</b><i class="vach" style="--k:${((co / n) * 100).toFixed(0)}%"></i>${co < n && giu && s.bag[g] ? `<small>Chừa ${Math.min(giu, s.bag[g])} cho việc của ${this.g.ten(s.order.who)}</small>` : ''}</span>${co >= n ? '<em>Đủ</em>' : `<button class="go" data-gop="${g}" ${gop ? '' : 'disabled'}>${gop ? `Góp ${gop}` : 'Chưa có'}</button>`}</div>`; }).join('')}`;
+    const tho = xay ? `<div class="row tho">${this.hinh('banh')}<span><b>Còn ${this.con()}</b><small>${moAn(s) ? 'Mời thợ ăn trưa thì xong sớm hơn 4 giờ' : t.an ? 'Hôm nay thợ ăn rồi, mai mời tiếp' : `Mời ăn trưa cần ${AN_TRUA.banh} ổ bánh mì`}</small></span><button class="go" data-an ${moAn(s) ? '' : 'disabled'}>Mời ăn</button></div>`
+      : `<button class="go wide" data-tho ${xayDuoc(s, k) ? '' : 'disabled'}>${!du ? `Trại lên cấp ${d.cap} thì gọi được thợ` : t ? `Thợ đang bận ở ${thuong(LON[t.k].vi)}` : !het ? 'Góp đủ hàng rồi gọi thợ' : s.xu >= conXu(s, k) ? (conXu(s, k) ? `Gọi thợ, hết ${so(conXu(s, k))} Sickle` : 'Gọi thợ thôi') : `Còn cần ${so(conXu(s, k))} Sickle, bạn có ${so(s.xu)}`}</button>`;
+    this.g.open(`<div class="dauLon">${this.hinh(k)}<h2>${d.vi}</h2></div>${b < 3 ? `<ol class="chang">${chang}</ol>` : `<p>Đã xây xong cả ba chặng: ${d.y.at(-1).toLowerCase()}. ${tuBo(s, k) ? `Trại đã tu bổ ${tuBo(s, k)} lần. ${khenTu(tuBo(s, k))}` : 'Từ giờ gọi thợ tu bổ được mãi, mỗi lần cả nhà treo thêm một dây cờ.'}</p>`}${thung}${tho}<button class="plain" data-di="mo:">Về sổ trại</button>`, (x) => this.bam(x, () => {
+      x.querySelectorAll('[data-gop]').forEach((n) => { n.onclick = () => { const g = n.dataset.gop; if (!gopVao(s, k, g, s.order.need?.[g] ?? 0)) return this.g.snd.no(); this.g.snd.go(); this.g.snd.pop(); this.g.luu(); this.lai(() => this.lon(k)); }; });
+      this.noiGop(x, k, () => this.lon(k)); const an = x.querySelector('[data-an]'); if (an) an.onclick = () => { if (!anTrua(s)) return; this.g.snd.win(); this.g.luu(); this.g.hint('Thợ ăn no, làm nhanh hẳn!', 3.5); this.lai(() => this.lon(k)); };
+      const go = x.querySelector('[data-tho]'); if (go) go.onclick = async () => { const r = goiTho(s, k, gioTrai(s, this.g.gio())); if (r === 'chat') { this.g.snd.no(); this.g.hint(`Chưa đủ chỗ trống ${ITEMS[k].w} x ${ITEMS[k].d} ô để xây. Dời bớt đồ hoặc mở thêm đất nhé.`, 6); this.g.sheet.close(); return; } if (!r) return; this.g.luu(); this.g.sheet.close(); this.g.khoiCong(k); };
+    }));
+  }
+  /** Vẽ lại bảng tại chỗ, giữ nguyên chỗ đang cuộn. */
+  lai(f) { const y = this.g.sheet.scrollTop; f(); this.g.sheet.scrollTop = y; }
+
+  /** Xe hàng Hẻm Xéo: ba món tuần này. */
+  xe() {
+    const s = this.S; if (!coXe(s)) return this.g.hint('Xe hàng ghé vào thứ Bảy và Chủ nhật.', 4); this.g.xem('xe');
+    this.g.open(`<div class="dauLon">${this.hinh('xehang')}<h2>Xe hàng Hẻm Xéo</h2></div><p>Mỗi tuần ba món khác nhau, mỗi món một cái. Mua về nằm trong khay Xây.</p>${hangXe(tuanTrai(s)).map((k) => { const het = daMua(s, k), du = s.xu >= XE[k], co = stock(s, k) + s.do.filter((o) => o.k === k).length; return `<div class="row gian">${this.hinh(k)}<span><b>${ITEMS[k].vi}</b><small>${ITEMS[k].giup ?? (co ? `Trại đang có ${co}` : 'Trại chưa có')}</small></span><button class="go" data-mua="${k}" ${het || !du ? 'disabled' : ''}>${het ? 'Đã mua' : so(XE[k])}</button></div>`; }).join('')}<p class="phu">Bạn có ${so(s.xu)} Sickle.</p>`, (b) => {
+      b.querySelectorAll('[data-mua]').forEach((n) => { n.onclick = () => { const k = n.dataset.mua; if (!muaXe(s, k)) return this.g.snd.no(); this.g.snd.coin(); this.g.snd.win(); this.g.luu(); this.g.hint(`${ITEMS[k].vi} nằm trong khay Xây rồi.`, 4); this.lai(() => this.xe()); }; });
+    });
+  }
+
+  hinhMo(m) { const d = Object.entries(DAT_MO).find(([, v]) => m.endsWith(v.vi)), l = Object.entries(LON).find(([, v]) => m.endsWith(v.vi)), n = NHA_MUA.find((k) => m.endsWith(thuong(ITEMS[k].vi))); return this.hinh(d ? HINH[d[0]] : l ? l[0] : n ?? (m.includes('Xe hàng') ? 'xehang' : '')); }
+  /** Thiệp lên cấp. r: kết quả của nhanCap. dau: lần đầu thấy sổ trại. */
+  len(r, dau) {
+    this.the = null;
+    const mau = r.mau ?? [], moDau = !dau && r.mo.length > 0 && !mau.length && !Object.keys(r.mon).length && Object.keys(r.bag).every((k) => k === 'phan');
+    if (moDau) {
+      this.g.open(`<div class="dauCap">${huyCap(r.toi, 1)}<div><h2>Trại lên cấp ${r.toi}!</h2><small>${hangTrai(r.toi)}</small></div></div><div class="quaCap moDau">${r.mo.map((m) => `<div class="moiTo">${this.hinhMo(m)}<b>${m}</b></div>`).join('')}</div><p class="phu phanCuoi">Tặng kèm ${r.bag.phan} ${GOODS.phan}</p><button class="go wide">Mở sổ trại</button>`, (b) => { b.querySelector('.go').onclick = () => this.mo(); });
+      return;
+    }
+    const q = [...Object.entries(r.mon).map(([k, n]) => [k, n, thuong(ITEMS[k].vi)]), ...Object.entries(r.bag).map(([k, n]) => [k, n, GOODS[k]])], oMau = mau.map(([l, id]) => `<div class="theMau"><i class="mau" style="--c:${MAU[l][id][1]}"></i><b>${tenAo(l, id)}</b><small>${LOAI_MAU[l]}</small></div>`).join('');
+    this.g.open(`<div class="le">${huyCap(r.toi, 1, 'to')}<h2>${dau ? `Sổ trại, cấp ${r.toi}` : `Trại lên cấp ${r.toi}!`}</h2><p>${dau ? 'Bác Arthur đóng cho trại một cuốn sổ. Việc gì cháu làm cũng được ghi vào, càng nhiều thì trại càng lên cấp, càng có thêm đất và thêm thứ để xây.' : `${hangTrai(r.toi)}. Cả nhà ghi thêm một trang vào sổ trại.`}</p></div>
+      <div class="quaCap">${oMau}${q.map(([k, n, t]) => `<div>${this.hinh(k)}<b>${n}</b><small>${t}</small></div>`).join('')}</div>${mau.length ? '<button class="sonNgay" data-son-thu>Sơn thử ngay</button>' : ''}${r.mo.map((m) => `<div class="row moi1"><span><b>${m}</b></span></div>`).join('')}
+      <button class="go wide">${r.mo.length ? 'Mở sổ trại' : 'Cảm ơn bác'}</button>`, (b) => { const s = b.querySelector('[data-son-thu]'); if (s) s.onclick = () => { this.g.snd.pop(); this.g.sheet.close(); this.g.sonNha?.(mau.at(-1)); }; b.querySelector('.go').onclick = () => { if (r.mo.length) this.mo(); else this.g.sheet.close(); }; });
+  }
+}
+export { canCap, capTrai, moRong, coTran, CHUONG1 };

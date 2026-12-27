@@ -1,0 +1,375 @@
+# Kế hoạch nâng cấp (chủ game giao 2026-12-24)
+
+Yêu cầu: làm hết các việc đã đề xuất, kỹ, đẹp, có chiều sâu, giữ chân người chơi; tự chấm và sửa tới khi trên 9 điểm. Được dùng Antigravity và Blender không cần hỏi. Không commit, không cập nhật trang riêng tư khi chưa được bảo. Không sửa `public/sprites`, `tools/previews/hogwarts-rogue`, hai bản làng quê cũ và `src/` của game đang chạy.
+
+## Quyết định thiết kế
+- Trò mới nằm ở `tro/` trong thư mục này, chép từ `public/minigames/` rồi sửa, để game đang chạy không đổi. Khung chung `tro/khung.js`, `tro/khung.css`.
+- 9 môn Cúp ứng với 9 kim: Molly nông trại, Arthur Gỡ Ấn, Ron Chiếm Thành, Ginny Khảm Ngọc (hộp trang sức dì Muriel), Fred Vườn Thủ, George Soi Tranh, Percy Số Học, Charlie Sinh Vật, Bill Kính Màu.
+- Trò mở khi người đó về nhà; trại chuyển từ bản cũ thì mở sẵn trò đã qua màn. Quà là đồ giúp việc trại, ba màn thắng đầu mỗi ngày, không trả Sickle.
+- Giữ 150 màn, giữ luật và cách tính điểm. Giữ tên ô số màn trong bản lưu như game cũ để máy chủ Cúp đọc được.
+- Vườn Thủ: sân dọc, thần lùn đi từ hàng rào trên xuống nhà phía dưới. Soi Tranh: ảnh chụp từ cảnh 3D, đổi vật thật. Kính Màu: tranh kính dựng bằng mã.
+- Đổi mùa dời sang thứ Bảy. Cúp: bốn đồng hồ cát trước nhà, nhà thắng tuần treo cờ.
+
+## Tiến độ (đánh dấu khi xong và đã thử)
+- [x] 1 Hình đợt 2 (`ve/hang2.sh`, chạy lại được, chỉ vẽ hình còn thiếu; xong thì `python3 tach.py`)
+- [x] 2 Khung nối trò với trại, quà giúp việc (`node thu/tro.mjs` thử cả đường đi; còn thiếu: món kỷ niệm màn 10 trong khay Xây, xem khi có hình)
+- [x] 3 Gỡ Ấn (còn chờ hình nền b-arthur → `tro/hinh/go-an-nen.webp`)
+- [x] 4 Khảm Ngọc (`tro/kham-ngoc-hinh.js`; chờ nền b-ginny → `tro/hinh/kham-ngoc-nen.webp`)
+- [x] 5 Chiếm Thành
+- [x] 6 Sinh Vật
+- [x] 7 Số Học
+- [x] 8 Soi Tranh
+- [x] 9 Kính Màu: đủ 30 ô vẽ tay, 43 tới 175 mảnh, cắt bằng dò tương phản đường chì (`ve/kinh.py`); bốn hình Vườn Thủ vẽ tay
+- [x] 10 Vườn Thủ
+- [x] 11 Cúp Nhà trong trại, đổi mùa thứ Bảy (`src/cup.js` luật, `src/cup3d.js` đồng hồ cát, `src/bangcup.js` bảng; thử `node thu/cup.mjs`, `node thu/mang.mjs cup`)
+- [x] 11b Chương hai "Năm kim còn lại" (7 việc nối vào `STORY`, `CHUONG1 = 6`; cảnh trong `src/chuyen.js`; thử `node thu/canh.mjs fred,george,thu,percy,charlie,bill,canha`, PC=1 cho khung máy tính; ô kính chín cánh `src/cuaso.js`)
+- [x] 12 Chống gian lận (`src/kiem.js`), kinh tế (`node thu/thunhap.mjs 30`), dọn trại cũ (`src/doitrai.js`, biển gỗ `src/bien3d.js`), quầy Gringotts (`src/ket.js`), đơn cú chờ thêm và sáu việc sửa sang (`NANG` trong `src/rules.js`); hợp đồng máy chủ ở `MAY-CHU.md`; thử `node thu/kiem.mjs`, `node thu/don.mjs`, `node thu/mang.mjs don,vi`
+- [x] 12b Sửa sang thấy được trong trại: 6 món, mỗi bậc thêm một phần (`blender/suasang.py`, `assets/suasang/`, `bayNang` trong `src/rules.js`; thử `node thu/don.mjs`)
+- [x] 12c Hội mùa (thử `node thu/hoi.mjs`, chống gian lận trong `src/kiem.js`) (giữ chân sau chương hai): mỗi mùa một hội 5 giỏ, mỗi ngày một giỏ, quà không phải Sickle, giỏ cuối cho món riêng của mùa (`blender/hoimua.py`: conghoa, duhe, thapbi, caythong; luật `HOI` trong `src/rules.js`, bảng ở phiếu mùa trong `src/main.js`)
+- [x] 12d Ba sao mỗi màn (mục tiêu riêng từng trò, `sao:` trong `HSKit.create`), bản đồ 150 màn, bảng thắng mới có người giữ trò, lời thắng riêng từng người. Thử `node thu/sao.mjs`, `node thu/thang.mjs`
+- [x] 12e Hộp pháo hoa Weasley (25/90/240/500/1000/2000 sao), Bột Tối Peru, máy quay ngẩng lên trời đêm (`src/troidem.js`, `src/phao.js`, `src/phaohinh.js`), dùng cả ở hai cảnh cuối chương. Thử `node thu/phao.mjs`
+- [x] 12f Chuyện nhà mỗi ngày (`src/chuyenngay.js`): 28 mẩu, mỗi ngày một mẩu, có năm chuyện nhiều kỳ, tặng món nhỏ, đọc lại trong Sổ chuyện nhà. Bong bóng lời không còn che mặt người đứng cạnh, ở cả cảnh truyện. Thử `node thu/ngay.mjs`
+- [x] 12g Chiều sâu nông trại + chương ba "Sinh nhật bác Molly" (chấm lần 1: trồng trọt chỉ 6,5 vì có 3 cây, 4 món). Thử `node thu/phepcay.mjs`, `node thu/choi.mjs dt 3`, `node thu/canh.mjs trung,man,tao,ken,vac,nhay,sinhnhat`. Thiết kế:
+  - Ba cây phép, mỗi cây gặt một kiểu: `ken` thủy tiên kèn (Xuân, 15 phút, quét qua là kêu thành giai điệu, đất -1), `man` mận khí cầu (Hạ, 90 phút, hái là bay lên, đất -2), `cu` củ nhảy (Đông, 150 phút, nhảy tưng khi gặt, đất +1).
+  - `trung` trứng gà (chạm chuồng gà, cho ăn lúa mì), `tao` táo (chạm cây táo, mỗi cây một lần mỗi ngày, tối đa 4 cây).
+  - Vạc của Hermione (nhà, 2x2): `keo` kẹo kèn (ken 2, sua 1), `nuoc` nước mận bay (man 2, tao 1), `sup` súp củ nhảy (cu 2, dau 1). Lò thêm `banhtao` bánh táo (tao 2, lua 1, trung 1).
+  - Sổ công thức: làm món nào nhiều thì lên tay nghề (3 bậc), mỗi bậc món đó xong nhanh hơn. Không tăng Sickle.
+  - Chương ba, 6 việc, mọi người giấu bác Molly chuẩn bị sinh nhật; cuối chương thả đèn trời buộc mận khí cầu, dùng góc máy ngẩng và trời đêm.
+  - Đơn cú có món mới chỉ khi món đó đã mở; tiền mỗi đơn vẫn ≤ 500, thu nhập ngày không được tăng (đo bằng `node thu/thunhap.mjs 30`).
+- [x] 12h Âm thanh: bảy bản nhạc (`nhac/nhac.py`, ba bài gốc), ba nền thiên nhiên, 17 tiếng động mộc (`nhac/tieng.py`), trình phát `src/nhac.js`, nút loa ba mức. Thử `node thu/am.mjs`
+- [x] 12i Hội cân nông sản của bác Hagrid (`node thu/hoican.mjs`), món `bigiai`
+- [x] 13 Chấm điểm từng trò và cả trại, sửa tới khi trên 9
+- [x] 14 Chạy toàn bộ bài thử, cập nhật README, ghi nhớ, báo cáo
+
+## Đợt 2: chơi dài hạn (chủ game giao 2026-12-25: "Làm cả bước 1: mở đất bên kia suối, cấp trại, món lớn; chưa làm phần chơi cùng bạn")
+Lý do: mô phỏng 30 ngày cho thấy ai cũng mở hết 12 luống và mọi món sửa sang (120.700 Sickle), người chơi đều còn dư 149.475 Sickle, chuyện ngày lặp lại sau 28 ngày.
+Luật giữ: thu nhập Sickle mỗi ngày KHÔNG tăng (Ít 5.621, Đều 10.391, Nhiều 36.959, 24 giờ 52.189, đo `node thu/thunhap.mjs 30`); mỗi đơn vẫn ≤ 500. Không làm thăm bạn, quà, việc chung của làng. Không commit, không cập nhật trang riêng tư. Hình dựng bằng Blender; Antigravity chỉ dùng khi thật cần nhân vật vẽ tay.
+Lưới ô trong `src/dat.js` hiện là I0=-13..I1=12, J0=-20..J1=13, cạnh 0,73; suối ở z = streamZ(x) khoảng -6,5, sân nhà đã ở bên kia suối. Khu mới nằm ngoài lưới cũ, địa hình phải là phẳng (`groundY` đang dốc lên từ |x| > 11).
+- [x] D1 Bốn khu đất (`KHU` trong dat.js, `s.khu`), mỗi khu có bụi rậm, đá, biển gỗ; mở thì dọn cỏ có hoạt cảnh, quây rào:
+  - `ao` Bãi ven ao, đông, i 13..22, j -3..13, cấp 5, 12.000
+  - `doi` Đồi cừu, tây, i -23..-14, j -3..13, cấp 10, 30.000, có đàn cừu
+  - `sau` Vườn bên kia suối, tây bắc, i -23..-14, j -20..-10, cấp 18, 60.000
+  - `rung` Bìa rừng bên kia suối, đông bắc, i 13..22, j -20..-9, cấp 26, 120.000
+- [x] D2 Cấp trại không trần (`src/cap.js`): kinh nghiệm từ gặt, giao đơn, con vật, hội mùa, huy chương, sao trò. Mỗi cấp một thứ nhỏ (phân bón, món trang trí, giống cây, quyền mở khu); sau bảng quà thì quà xoay vòng, không bao giờ là Sickle. Trại đã chơi lâu được tính ngược từ `s.dem`. Kiểm `level` gửi lên HPVN trong `src/mang.js` vì đổi Galleon cần cấp 10.
+- [x] D3 Giống mới, mỗi cây một kiểu: `dautay` dâu tây (hái xong mọc lại, ba lượt mới tàn), `sam` nhân sâm (nhổ thì hét, nhổ ban đêm lúc nó ngủ được thêm 1).
+- [x] D4 Đàn cừu trên đồi (ăn lúa, cho len) và que đan tự động của bác Molly: `len` thành `ao` áo len chữ W.
+- [x] D5 Bốn món lớn, mỗi món ba chặng, trả Sickle và nông sản, thợ làm 1, 2, 3 ngày thật, thấy mọc dần trong trại: Guồng nước 15k/40k/90k (sáng nào luống cũng ẩm sẵn), Cối xay gió 25k/80k/160k (lò nhanh hơn), Nhà kính số Ba 20k/60k/120k (luống ở gần coi như đúng mùa), Sân Quidditch 50k/150k/300k (chiều thứ Bảy cả nhà bay).
+- [x] D6 Xe hàng Hẻm Xéo: thứ Bảy ghé, ba món trang trí mỗi tuần, chỗ tiêu tiền không cạn.
+- [x] D7 Chống gian lận (`src/kiem.js`), MAY-CHU.md, dọn trại cũ, mô phỏng 90 ngày.
+- [x] D8 Thử, chụp, sửa; chạy lại mọi bài; README, ghi nhớ, báo cáo.
+
+Kết quả (2026-12-25):
+- Thu nhập 14 ngày cuối của 90 ngày, chưa có phần này → có: Ít 5.534 → 5.361, Đều 10.865 → 10.034, Nhiều 39.913 → 39.808. Tiền còn thừa sau 90 ngày: Ít 356.380 → 35.405, Đều 823.705 → 12.850, Nhiều 3.325.835 → 1.772.590.
+- Cấp trại ngày 30 / 60 / 90: Ít 36 / 55 / 69, Đều 55 / 83 / 107, Nhiều 121 / 208 / 296.
+- Người chơi đều mở đất ngày 14, 22, 32, 59; tới ngày 90 còn cối xay chặng ba, nhà kính chặng ba và sân bóng chặng hai, ba để theo đuổi. Người mở game 10 tiếng mỗi ngày xong hết ở ngày 49, sau đó chỉ còn xe hàng, cấp trại, hội cân và Cúp Nhà.
+- Đổi so với dự tính: thiệp lên cấp không tự bật ra nữa, người chơi bấm huy hiệu để nhận; cừu cho len nhanh gấp đôi bản nháp vì len từng làm nghẽn đơn của người chơi nhiều.
+
+## Đợt 3: cân bằng (chủ game giao 2026-12-25: "cân bằng kinh tế, cân bằng game, nâng độ khó của mini game")
+Đo trước khi sửa: món nấu rẻ hơn cả nguyên liệu (súp, kẹo, bánh bí); người mở game 10 tiếng xong hết ở ngày 49 rồi dư 1,77 triệu Sickle; khu đất đầu tiên phải chờ tới ngày 14 hoặc 21; Sinh Vật và Gỡ Ấn gần như không thể thua, Kính Màu không có cách nào thua, Chiếm Thành quá dễ tới màn 75.
+- [x] Giá đơn suy ra từ bảng `GIA`, cú mệt từ đơn thứ 25 và 41 trong ngày (`CU_MET`; từ Đợt 11 là 21 và 37).
+- [x] Đất đầu tiên rẻ hơn: Bãi ven ao 12.000 → 6.000, Đồi cừu 30.000 → 20.000. Hàng góp cho chặng hai và ba của món lớn bớt khoảng một phần ba tới một nửa.
+- [x] Đường cấp chậm và đều hơn: `canCap(n) = 96 × min(n, 60)`. Trại lưu trước đó giữ cấp cũ ở `capGiu` nên không mất đất, không mất quà.
+- [x] Tu bổ không có điểm dừng cho bốn món lớn, dây cờ bốn màu rồi đổi sang vàng kim.
+- [x] Tám trò khó dần theo một đường chung (`dich` trong `thu/maytro.mjs`), con số từng màn ở `tro/muc.js`. Luật mới: Khảm Ngọc có số khối, Kính Màu có giờ và số lần gắn nhầm, Sinh Vật và Soi Tranh tính giờ chặt hơn, Gỡ Ấn bớt đồ trợ giúp, 150 bàn Số Học mới, vua lùn hết kiên nhẫn sau 80 giây. Thua ba ván liền thì ván sau nhẹ bớt.
+
+Kết quả máy đo, 90 ngày:
+- Thu nhập 14 ngày cuối: Ít 5.361 → 5.174, Đều 10.034 → 9.814, Nhiều 39.808 → 16.500, máy cày 24 giờ 70.878 → 23.976.
+- Khu đất đầu tiên: Ít ngày 21 → 10, Đều ngày 14 → 7. Người mở game 10 tiếng không còn lúc nào hết việc: ngày 90 vẫn còn sân bóng chặng ba và các lần tu bổ.
+- Cấp trại ngày 30 / 60 / 90: Ít 22 / 33 / 41, Đều 33 / 49 / 61, Nhiều 67 / 104 / 140.
+
+## Đợt 4: nâng tới mức hàng đầu (chủ game giao 2026-12-25: "sửa tất cả, làm đến khi nào bạn tự chấm game trên 9, khắt khe vào")
+Chấm khắt khe trước khi sửa: 5,8/10 (cảnh vật 8; trồng trọt 7; truyện 7; tám trò 6,5; tải 6,5; phút đầu 6; giao diện 6; giữ chân 5,5; nhân vật 5; sẵn sàng phát hành 4; online 2; âm thanh chưa chấm). Thước: 10 là game nông trại hàng đầu. Vẫn không commit, không đụng trang riêng tư, không tăng thu nhập Sickle.
+- [x] E1 Giao diện: lời nhắc và hai cột nút tự né theo cỡ thật (`datKhung`), bong bóng tự tìm chỗ trống (`choTrong`); bài thử mới `thu/giaodien.mjs` soi năm cỡ màn qua mọi đơn.
+- [x] E2 Mở đầu: 22 giây xuống 8,6 giây là chạm được ruộng; bàn tay mẫu (`chiTay`) dẫn tới lúc giao đơn đầu; cảnh đồng hồ dời sang sau đơn đầu; bài thử `thu/modau.mjs`.
+- [x] E3 Vườn Thủ: Vạc Nổ hạ một lùn khổng lồ, soạn lại 150 màn. Máy "giỏi" cũ chỉ bấm nhanh nên đo sai; máy có chiến thuật nằm ở `thu/caotay.mjs`.
+- [x] E4 Nhân vật: 41 hình mới bằng Antigravity (dáng đi, dáng làm, dáng vui của 11 người; lễ phục Bill và Fleur; mèo, chim cổ đỏ). `src/sinhhoat.js` cho mỗi người việc riêng và lịch trong ngày. Sinh lại lời vẽ `ve/loi-ve6.py`, tách nền `ve/tach6.py`.
+- [x] E5 Ruộng ban đêm sáng hơn; chim, bướm vẽ tay (`src/vatnho.js`), mèo Crookshanks vuốt được (`src/meo.js`).
+- [x] E6 Chương bốn đám cưới Bill và Fleur (`src/chuongbon.js`, `src/canhcuoi.js`), album ảnh, lai mười sáu giống lạ (`src/laigiong.js`, `src/sogiong.js`).
+- [x] E7 Sang thăm và giúp bạn qua lò sưởi Floo, báo lỗi tự động, thư báo HPVN; máy chủ viết sẵn `may-chu/`, chưa chạy trên Firestore thật.
+- [x] E8 Cài đặt, bàn phím, bản nháp khi mất mạng. Xoay góc nhìn (thêm ngoài danh sách).
+- [x] E9 `dong-goi.mjs`, `thu/goi.mjs`, `thu/tatca.mjs`; cổng kiểm của dự án chạy luật bản 3D (`farm3d_rules`).
+- [x] E10a Sáu quà mốc cấp (`blender/moccap.py`), máy chủ viết sẵn soi lại cấp, thư và Sickle (41 điều kiểm).
+- [x] E10b Đỡ lặp: 56 đơn cú mỗi đơn bốn lời (`src/loidon.js`; một câu nghe lại sau chừng 56 đơn, trước là 20), chuyện nhà 42 lên 69 mẩu, lời nói bâng quơ 86 lên 170 câu theo mùa và trời.
+- [x] E10c Dòng đơn cú rộng hết khung, lời nhắc xây tắt khi bấm Xong, thẻ hạt giống trên máy tính rộng hơn.
+- [x] E10d Lửa trại buổi tối: mười ba dáng ngồi (`ve/loi-ve8.py`), bếp lửa (`blender/luatrai.py`), `src/luatrai.js`, bài thử `thu/luatrai.mjs`.
+- [x] E10e Soi Tranh: gần nửa số chỗ khác nhau mờ tới mức không thấy, giờ mỗi cảnh soạn tay các vật bỏ đi, thêm vào, đổi màu (`ve/soi_vat.py`), soạn lại 150 mốc giờ.
+- [x] E10f Người trong trại sống động hơn: 73 dáng có khớp cổ, 62 dáng biết chớp mắt (`ve/khop.py` ra `src/khop.js`), đầu gật theo lời nói, ngực thở; hai chân đánh đổi trước sau, bước khớp quãng đường (trước đó chân bị bóp thành mũi nhọn giữa bước); bài thử `thu/songdong.mjs`.
+- [x] E10g Chạm: việc đang chờ (trứng, sữa, bánh, táo) được nhường trước người đi ngang. Trước đó George đứng chắn chuồng gà thì chạm vào ra bảng mời Soi Tranh; người chơi máy kẹt vì chỗ này 2 trên 9 lần.
+- [x] E10h Mùa đông giữa trưa hết cháy sáng (`DONG` trong `src/light.js`), chân đồi quanh khu đất lượn sóng thay vì thẳng tắp (`phang` trong `src/dat.js`), bong bóng mời chơi né chuồng gà, bò, lò, vạc (`viecO`).
+- [x] E10 Chạy lại toàn bộ, chấm lại. E11 Tài liệu, báo cáo.
+
+## Đợt 5: nhẹ và mượt (chủ game giao 2026-12-25: "xử lý cho chạy mượt, nhẹ nhất có thể trên trình duyệt web, có thể giảm poly, nén gzip")
+Đo trên máy Mac M4 với Chrome giả lập điện thoại 390 × 844, trại cuối game. Chưa đo trên điện thoại thật.
+
+| | Trước | Sau |
+|---|---|---|
+| Tam giác mỗi khung, kể cả bóng đổ | 1.006.594 | 518.112 |
+| Bộ nhớ lưới 3D | 46,7 MB | 15,6 MB |
+| Bộ nhớ hình của cảnh đang thấy | 112 MB | khoảng 80 MB |
+| Card đồ hoạ vẽ một khung (đo luân phiên ba lượt) | 4,4 tới 4,9 mili giây | 3,1 tới 3,7 mili giây |
+| Vào trại, bộ xử lý chậm 6 lần | 3,3 giây | 2,0 giây |
+| Trại mới, tải trong sáu giây sau khi vào | 7,3 MB, 111 tệp | 1,3 MB, 47 tệp |
+| Trại mới, tải trước khi vào | 2,4 MB | 2,1 MB |
+| Cả gói, chưa tính bản nén sẵn | 39,1 MB | 34,1 MB |
+
+- Cách làm nằm ở mục *Nhẹ và mượt* trong `README.md`; việc của máy chủ ở mục *Gửi tệp tĩnh* trong `MAY-CHU.md`.
+- Hình trước và sau so bằng mắt ở 12 cảnh (hai cỡ màn hình; ngày, đêm, mưa, đông, phóng to nhà và ruộng): không thấy khác, chỉ lệch hạt cỏ và bóng người đi lại.
+- Còn nặng nhất: viền mực của nhà (chừng 28.000 tam giác), tán cây và bụi hoang. Muốn nhẹ thêm nữa thì phải đổi nét vẽ, nên dừng ở đây.
+
+## Đợt 6: mỗi trại một dáng (chủ game giao 2026-12-26: "Cho dời nhà và xưởng, thêm màu và kiểu mái; chưa sửa địa hình")
+- [x] Dời Hang Sóc và chỗ đậu xe bay của bác Arthur tới bất cứ chỗ nào còn trống trên đất đã mở. Nhà kho vốn đã dời được từ trước. Người nhà, lối đá, bụi cây, khói bếp và mọi cảnh truyện đi theo.
+- [x] Nhà đứng chắn trước ruộng thì mờ đi khi trỏ vào luống phía sau; lúc xây có nút Nhìn xuyên.
+- [x] Bốn kiểu mái (ngói gốc, rơm 8.000, vảy cá 18.000, cỏ hoa 35.000 Sickle), ba bộ mới dựng bằng Blender trên đúng khung nhà cũ.
+- [x] Tám màu mái, tám màu tường, tám màu khung và cửa cho nhà; nhà kho sơn được mái tôn, ván gỗ, khung. Màu bốn Nhà và vài màu cơ bản cho không, còn lại 2.000 Sickle một màu, mua một lần dùng mãi. Giá do Claude đặt, chủ game chưa góp ý.
+- [x] Khách sang thăm thấy đúng nhà của chủ trại; bốn trại bạn học mỗi trại một kiểu.
+- [x] Luật máy chủ (`src/kiem.js`) soi hai phần mới; không thêm Sickle cho ai.
+- Chưa làm theo đúng lời giao: đào suối, đắp gò, đổi địa hình.
+
+## Đợt 7: áo mùa đông, cửa hàng, năm căn nhà (chủ game giao 2026-12-26: "Vẽ khăn, mũ, áo ấm cho mọi nhân vật rồi ghép vào mùa đông" và "Làm cửa hàng Hẻm Xéo và dựng năm căn nhà bằng Blender, chỉ để trang trí")
+- [x] Áo mùa đông cho 71 dáng (Antigravity, `ve/hang9.txt`, ghép bằng `ve/tach9.py`): đủ cả 71, đã nhìn từng hình.
+- [x] Mùa đông cả nhà thay áo cùng một khung hình, hết đông mặc lại đồ cũ (`src/tudo.js`).
+- [x] Nút Cửa hàng riêng dưới nút Xây, bốn gian Nhà cửa, Trang trí, Nông trại, Sưu tầm. Bấm Đặt mới trừ tiền. Món không bán ghi rõ cách kiếm.
+- [x] Năm căn nhà dựng theo tranh bản cũ (`blender/xom.py`): chòi trà, tháp cú, nhà trên cây, nhà gỗ của bác Hagrid, tiệm của Fred và George. Đặt đâu cũng được, xoay bốn hướng, sơn riêng từng căn, bán lại đúng giá mua. Tổng cộng 230.000 Sickle, không căn nào cho thêm hàng hay Sickle. Giá và cấp mở do Claude đặt, chủ game chưa góp ý.
+- [x] Luật máy chủ (`mon-nha` trong `src/kiem.js`): bắt nhà chưa tới cấp, nhà trùng, nhà không trả tiền.
+- [x] Bày cả năm căn: 9,3 tới 9,6 ms mỗi khung, không bày: 9,4 tới 10,0 ms (điện thoại giả lập, đo luân phiên hai lượt, máy đang bận), tức là không chậm hơn.
+
+## Đợt 8: mười một lỗi hình, lượt chấm thứ hai (2026-12-26, bản trước 6,5/10)
+- [x] Mảnh lạ trên sân, đồ chồng vào nhau, lối đi và suối, khói, dây cờ, cánh thông, tuyết mùa đông.
+- [x] Lỗ thủng sau cửa sổ nhà: thêm vách tối bên trong (`lot` trong `src/world.js`).
+- [x] Đuôi bong bóng không vẽ chéo qua bong bóng khác (`pin` trong `src/main.js`).
+- [x] Trại của bạn: nhà, biển tên, người của trại đó.
+- [x] Soi Tranh: bỏ 63 vệt màu đánh dấu, 24 cảnh nay chỉ khác nhau ở đồ vật thật, đèn tắt hay sáng (`ve/soi_vat.py`, rồi `ve/soi_tuoi.py`, rồi `node thu/soanman.mjs --write soi-tranh`).
+- [x] Gỡ Ấn: tấm gỗ phóng to và canh giữa, bỏ vòng cam và vết ấn chìm.
+- [x] Danh sách trò: mỗi trò một màu, một tranh (`ve/thetro.py`), mặt người giữ trò ở góc.
+- [x] Kính Màu: đường chì cong mượt, mảnh nhỏ cũng có số (`ve/kinh_muot.py`). Số mảnh, số màu, màn chơi giữ nguyên nên ván dở của người chơi không hỏng.
+- [x] Vườn Thủ màn ngang: hai mảng vườn vẽ liền với sân, mỗi bên một cảnh (`ve/vuon_ben.py`), bỏ hai dải xanh cạnh cứng. Bong bóng sát mép trên chĩa đuôi ngang vào mặt người. Xe hàng chừa lối đi và chặn đường đi; cả nhà không chọn chỗ đứng khuất sau cây.
+- [x] Lỗi nhỏ: tay chỉ né lời nhắc, mặt trăng ban đêm, lúa bớt sáng ban đêm, thẻ hạt khoá đặc màu, hình bụi hoa và bồn hoa đủ lá, hai bên Vườn Thủ trên máy tính, chữ tiếng Anh trong Khảm Ngọc, món lớn tự đặt không sát hàng rào.
+- [x] Áo mùa đông: xem Đợt 7.
+
+## Đợt 9: lỗi còn lại sau lượt chấm thứ ba (chủ game giao 2026-12-26: "sửa tiếp", chỉ bằng mã và Blender; bản trước 7,0 và 6,8)
+- [x] Không ai đứng xuyên bàn, dây phơi, thùng heo: nhà tự ghi ô sân đang bị chiếm (`doSan` trong `src/world.js`, `nav.chanThem` trong `src/dat.js`). Bong bóng của người ngoài màn hình nằm ở mép, có mũi tên chỉ hướng. Lời nhắc trên điện thoại nằm ngay dưới thanh đơn.
+- [x] Suối gợn mềm, bọt mỏng; mưa có vòng nước và lối đi ướt; hoàng hôn vàng ấm; luống mùa đông phủ tuyết từng mảng.
+- [x] Ba dáng cây mới và tán nhiều sắc, đá bờ suối đứng thành cụm, cỏ có mảng ba lá và hoa dại, lối đất nối tới cối xay, nhà kính, chuồng cừu, sân bóng. Món lớn tự đặt không che món khác.
+- [x] Dựng lại bằng Blender: mái cỏ liền tấm có viền rủ, chân heo (mái rơm vẫn còn một khe thủng cạnh ống khói, xem lượt chấm thứ tư); nhân sâm và dâu tây dựng lại trong `src/crops.js`.
+- [x] Cảnh pháo hoa: máy quay lùi và mở góc, thấy trọn nhà, cả gia đình và bầu trời; pháo có vệt, có lõi sáng, hắt màu xuống sân.
+- [x] Chiếm Thành bỏ đường thừa, huy hiệu quân về chân thành, lính to hơn. Gỡ Ấn: ốc bị che thì mờ hẳn. Vườn Thủ: cây gọn trong ô, thanh máu luôn ở trên cùng, hai bên vườn tối dần.
+- [x] Bốn trại bạn học mỗi trại một bản vẽ (`bo` trong `src/banbe.js`). Trại Neville có Neville ra đón (`src/hinhban.js`, hình lấy từ bộ dân làng cũ), bỏ dây áo len và xe bay. Cây cao không đứng trước ruộng và chuồng bò.
+- [x] Lỗi nhỏ: bờ ao tròn, lá thu có gân và đung đưa, khiên bốn nhà đúng thứ tự, huy hiệu Cúp Nhà mới, nền cỏ cho hình trong cửa hàng, lò sưởi không tự đứng trước lò bánh, đầu trang trò hiện hình trò thay cho mặt người bị lặp, chân người trong bảng thắng không mờ.
+- [x] Cảnh cưới: bánh cưới lộ ra, chú rể mặc đồ cưới cả lúc khiêu vũ, khách không dồn vào một chỗ (`datNhom` trong `src/actors.js`), đá trước sân nhỏ lại.
+- Soi Tranh giữ tranh tả thực: chủ game quyết ngày 2026-12-26 ("bỏ sửa phần soi tranh, giữ tranh tả thực"). Không tính là lỗi.
+
+## Đợt 10: chín lỗi hình sau lượt chấm thứ tư (chủ game giao 2026-12-26: "Sửa cả chín lỗi", chỉ dùng mã và Blender, không vẽ thêm hình)
+
+- [x] Dâu tây (`quaDau` trong `src/crops.js`): năm lá đài nhọn ôm vai quả, phồng cùng quả khi chín; quả thót đuôi, có hạt.
+- [x] Nhân sâm (`mandrake`): củ một khối có nếp và ngấn, tay chân là rễ cong, mi mắt liền nét, không còn lá đâm qua mặt. Bề mặt loại 6 trong `src/kit.js` là vỏ nhám, không bóng.
+- [x] Mái rơm: khe thủng do `loc_mat` (`blender/hangsoc.py`) dò quá thưa nên bỏ nhầm mặt của bó rơm nằm dưới. Nay có `DO_DAY` dò theo lưới cho mặt nhỏ, chỉ bật cho mái rơm.
+- [x] Bong bóng ở mép: mũi tên mọc ra từ viền (`muiTen` trong `src/main.js`); nhiều bong bóng cùng mép thì xếp thành một hàng.
+- [x] Pháo hoa trên máy tính: máy quay lùi và cúi xuống, thấy đủ chân mọi người.
+- [x] Điện thoại xoay ngang: lời nhắc nằm ở cột trái, dưới thẻ ngày.
+- [x] Chỗ đứng trước nhà: Ginny sang trái bác Molly, Ron và Hermione tách ra.
+- [x] Trại bạn: ghế và xích đu cách luống, nhà, chuồng ít nhất một ô (`satQua` trong `src/banbe.js`, có bài thử trong `thu/banbe.mjs`).
+- [x] Chiếm Thành: vương miện của thành trùm nằm trên huy hiệu quân của chính thành đó.
+
+## Đợt 11: lối chơi (chủ game giao 2026-12-26: "làm tất cả"; bản trước chấm lối chơi 6,8/10)
+
+Bảy lỗi tìm được khi chơi thử:
+- [x] Mua luống rồi bán lại không còn bị nghi gian và khoá đổi Sickle (`tienLuong`, `cuaCai` trong `src/kiem.js`).
+- [x] Cả tám trò giữ ván dở (trước đây năm trò mất ván khi thoát giữa chừng).
+- [x] Chương một rơi vào mùa đông: bác Hagrid mở hầm cho đúng phần còn thiếu, một lần mỗi việc (`hangHam`); đất đóng băng thì nói rõ còn mấy ngày.
+- [x] Đồng hồ chín kim hiện đủ khuôn mặt cả nhà, kể cả Fred, George, Percy.
+- [x] Kính Màu sáu màn ghi 90.000 giây: đo lại giờ, màn nào cũng có số thật.
+- [x] Nhà kính bậc 3: giờ còn lại game báo khớp giờ thật (`conLai`).
+- [x] "Chơi lại từ đầu" hỏi lại, nút chính là giữ trại.
+
+Lỗi nhỏ sửa kèm: đóng trò này mở ngay trò khác không còn kẹt màn hình; mất mạng lúc mở game thì game tự thử lại; bong bóng không bao giờ đè nhau; khung vừa thấp vừa hẹp (320×440) xếp như màn dọc, trước đó khay hạt bị ép dẹp; tay chỉ không che nút.
+
+Nâng cấp lối chơi:
+- [x] Chọn đơn: đơn chính đổi được sau truyện, mỗi sáng có một đơn lớn hẹn hai ngày và một đơn trả bằng đồ, mỗi ngày tối đa ba đơn nhỏ. Giao mà làm thiếu hàng cho việc của người nhà thì nhắc trước (`layMat`).
+- [x] Đồ dư: sạp làng trong bảng Hội mùa, năm mốc quà mỗi mùa, không trả Sickle.
+- [x] Bớt chờ: lò, vạc giữ ba mẻ, ghế đan hai; vun gốc hai lần mỗi vụ, mỗi lần cây lớn thêm 10%.
+- [x] Bảng "Hôm nay": ba việc và một mục tiêu mùa. Bong bóng tối đa 4 cái ở điện thoại, 6 cái ở máy tính.
+- [x] Gặt khéo: quét kín cả luống trong một lần chạm thì nặng cân hơn; quét thiếu thì game nói còn bỏ sót.
+- [x] Mùa Đông: quét tuyết, nặn người tuyết. Dựng bằng mã, không vẽ thêm hình.
+- [ ] Chơi cùng bạn: chờ máy chủ HPVN.
+
+Đo bằng người chơi máy ở nhịp giờ thật (`node thu/thunhap.mjs`), trước và sau:
+
+| Kiểu chơi | Sickle mỗi ngày sau truyện | Xong truyện | Phần thời gian có việc làm | Lúa dư |
+|---|---|---|---|---|
+| 1 lần, 15 phút | chưa đo riêng | ngày 28 → 24 | 29–35% → 43–54% | hàng nghìn → dưới 50 |
+| Ít: 3 lần, mỗi lần 8 phút (thu nhập: 6 phút) | 5.184 → 5.310 | ngày 12 → 8 | 66–81% (sau) | dưới 50 |
+| Đều: 6 lần, mỗi lần 12 phút | 9.440 → 8.440 | ngày 5 (sau) | 52–63% (sau) | dưới 50 |
+| Nhiều: mở game 10 tiếng | 19.151 → 17.037 | | | |
+| Máy cày 24 giờ | 28.886 → 27.764 | | | |
+
+Mục tiêu "có việc ít nhất 60% mỗi lần vào" CHƯA đạt với người chỉ vào một lần mỗi ngày. Đã thử cho máng bò và máng gà chứa ba bữa: thu nhập tăng 50 tới 80% nên gỡ ra. Muốn kéo thêm thì phải bằng việc không ra Sickle.
+
+## Đợt 12: năm việc về hình (chủ game giao 2026-12-27: "làm tất cả các việc", chỉ dùng mã và Blender, không vẽ thêm hình)
+
+- [x] Bóng và ánh sáng nhân vật: mặt trời luôn ở bên trái, viền bóng mềm theo cỡ bản đồ bóng (`src/light.js`, `vaoBac` trong `src/main.js`); người có khối sáng tối, bóng chạm đất hai lớp, xoay người không còn lúc mỏng như tờ giấy (`uFlip` trong `src/painted.js`).
+- [x] Mặt đất nhiều lớp: bốn tấm nền dựng bằng Blender (cỏ ngắn, cỏ cao, đất, sỏi), cỏ cao mọc đúng chỗ nền tô cỏ cao, hoa dại mọc thành đám, mùa thu có lá rụng, mùa đông có ngọn cỏ ló qua tuyết.
+- [x] Nước có chiều sâu: thấy đáy sỏi, có cá, bóng lá súng, vệt nước quanh đá, vòng mưa; mùa đông băng nứt có mép tuyết.
+- [x] Dáng cây khác nhau: bạch dương, dương cột, liễu rủ, sồi già, thông đỏ, thông non (`src/caykhac.js`). Cây người chơi trồng giữ nguyên.
+- [x] Chất liệu các bảng: giấy da, khung gỗ góc đồng, thanh ván, nút nổi (`blender/giao.py`, mục "chất liệu" cuối `style.css`).
+
+| Đo trên máy Mac, điện thoại giả lập | Trước | Sau |
+|---|---|---|
+| Khung hình ban ngày, điện thoại | 10,1 ms | 10,5 và 11,2 ms |
+| Khung hình đêm tiệc, điện thoại | 10,8 ms | 10,8 và 11,0 ms |
+| Khung hình ban ngày, máy tính 2x | 23,3 ms | 22,7 và 21,2 ms |
+| Số tam giác ban ngày, điện thoại | 544k | 613k |
+| Vào trại, 4G giả lập và máy yếu (mức 3,9), máy rảnh | 3,7 giây | 3,7 giây |
+| Như trên, đo xen kẽ chín lượt lúc máy bận | 3,96 giây | 3,96 giây |
+| Bản đóng gói | 40,7 MB | 40,9 MB |
+
+Cột sau có hai lượt đo: trước và sau khi tỉa bớt lá cây rừng, cỏ cao (630k xuống 613k tam giác). Cột trước chỉ có một lượt đo cũ, nên chênh lệch chừng 1 ms chưa kết luận được là chậm hơn. Chưa đo trên điện thoại thật.
+
+## Đợt 13: vòng lặp tới 9 điểm (chủ game giao 2026-12-27: "chấm, đề xuất cải tiến, sửa liên tục cả phần hình ảnh lẫn gameplay đến khi nào đạt 9 điểm"; vòng một: hình 7,5, gameplay 8,4)
+
+Cách làm: người chấm mới mỗi vòng, cùng một đề bài; Antigravity sửa theo bản giao viết sẵn; mỗi việc được đọc mã, xem ảnh và chạy bài kiểm trước khi gộp.
+
+- [x] Bong bóng gọn: tin quan trọng (thư, giống lạ, bác Hagrid) luôn hiện, sự kiện có hạn đứng trước lời mời thường.
+- [x] Lúa, suối và đất, người trong sân, mưa hai lớp có vòng gợn, hoàng hôn vàng mật.
+- [x] Cảnh truyện có bố cục (không cắt người trên điện thoại), pháo hoa có vệt cong, khung ngẩng thấy cả nhà lẫn trời.
+- [x] Heo, đèn cầu, cỡ người (Bill, Fleur, bác Arthur), bốn con cừu khác cỡ khác màu.
+- [x] Giao diện: số trong giỏ tăng theo từng bó bay tới, món bằng 0 thì ẩn, thẻ cuối mờ dần, lời nhắc gặt tắt ngay khi chạm luống và không hiện lại sau ba lần gặt.
+- [x] Các trò: màn đầu có bàn tay mẫu và lời chỉ (Chiếm Thành, Khảm Ngọc), "Chạm để đánh tiếp", sao tính đúng (Sinh Vật, Vườn Thủ), năm tranh đầu của Kính Màu sáng hơn, nút "Về trại" ở bảng thắng và thua.
+- [x] Lông cừu có lọn, tuyết không phủ mặt.
+- [x] Tuyết trên mái và quầng đèn.
+- [x] Thao tác trên điện thoại.
+- [x] Quà ngày chọn một trong ba, mỗi cấp một thứ nhìn thấy được.
+- [x] Chậu giống lạ để khoe trong sân, kệ hạt đúng số giống, câu đố thay công thức, Sổ trại chia ba thẻ.
+- [x] Chạy đủ bài, đưa vào thư mục thật, chấm lại vòng hai: hình 7,8, gameplay 8,7.
+
+## Đợt 14: lỗi lối chơi từ lượt chấm vòng hai (chủ game bảo 2026-12-27: "chỉ sửa cái quan trọng, phần nhìn có thể bỏ qua lúc này")
+
+Phần nhìn dừng ở đây: cảnh truyện, đất đá, mùa đông và hình người nhìn từ sau lưng chưa làm. Chỉ sửa thứ ảnh hưởng lúc chơi.
+
+- [x] Người trong sân không giẫm lên luống; lời mời ở mép màn hình không che nhau; ốc trong Gỡ Ấn không đè nhau.
+- [x] Lúa, đậu, dâu, nhân sâm chín nhìn là biết.
+- [x] Sinh Vật không kẹt bàn khi chạm nhanh (`thu/chamnhanh.mjs`).
+- [x] Chạm mặt người nhờ thì mở tờ đơn, chỉ nút Giao mới giao; mười lăm người có lời cảm ơn riêng (`src/loicamon.js`).
+- [x] Ảnh không ghi tên người đang trú mưa; Cúc không khuyên để dành khi đơn chính cần sữa; cầm phân bò vẫn xoa được mầm; rải rào không tự buông (`thu/loichoi.mjs`).
+- [x] Chương bốn mở từ cấp 14 thay vì 38, mỗi chặng một mốc cấp.
+- [x] Hai khu đất cuối có việc riêng, giống lạ nấu thành màu sơn (`thu/viecdat.mjs`).
+- [x] Ba màn đầu Chiếm Thành quân địch đợi mình ra tay (tối đa 25 giây); tab "Hôm nay" có lối vào tám trò; trại bạn vắng chủ có mẩu giấy; sang trại bạn không ai đứng trên luống (`thu/gopy.mjs`).
+- [x] Trên điện thoại, xe hàng Hẻm Xéo và trận Quidditch mỗi tuần không còn bị lời mời khác giấu mất (`thu/lon.mjs`).
+- [x] Chạy đủ bài, đưa vào thư mục thật, chấm lại gameplay: 8,8 (người chấm mới, 2026-12-27).
+
+## Đợt 15: lỗi và việc người chấm vòng ba nói là phải làm để lên 9 (2026-12-27)
+
+- [x] Thẻ cảm ơn trong bảng đơn thôi che đơn sau vài giây; tin của hầm bác Hagrid, đổi đơn, sạp làng, giỏ hội nằm ngay trong bảng thay vì bị bảng che.
+- [x] Không chạm trúng người đang ẩn; khay hạt sang mùa thì về đầu; quét bắt đầu lệch mép luống vẫn làm luống đó.
+- [x] Dấu khát và dấu mầm nằm giữa luống của nó. Mỗi mảng ruộng một dấu mầm, một đường quét vừa tưới vừa vun.
+- [x] Món còn thiếu trong tờ đơn chạm được: cầm sẵn hạt, mở lò, mở vạc, hoặc đưa máy quay tới bò, gà, cây táo, cừu.
+- [x] Đang cầm món mới trong Xây thì không nhấc nhầm đồ đã bày; nút đổi kiểu mái lên đầu khay; chữ nổi ở Vườn Thủ không bị mép cắt.
+- [x] Khuấy vạc bằng ngón tay, mỗi ngày một lượt (`src/khuay.js`, `khuayVac` trong `src/viecdat.js`).
+- [x] Năm chặng cưới và mỗi hội một giỏ nhờ việc tay thay vì góp hàng (`VIEC_TAY` trong `src/rules.js`). Số hàng ở các chặng khác tăng lên để thu nhập ngày không đổi.
+- [x] Bài kiểm mới: `thu/vong3.mjs`, `thu/viectay.mjs`.
+- [x] Chạy đủ bài, đưa vào thư mục thật, chấm lại gameplay: 8,7 (người chấm mới, 2026-12-27). Hai lỗi mức vừa kéo điểm xuống: lai giống im lặng và bong bóng thư Bill kẹt lại.
+
+## Đợt 16: việc bắt buộc của vòng bốn (2026-12-27)
+
+Luật giữ nguyên: Sickle mỗi ngày không tăng, phần thưởng mới không bao giờ là Sickle.
+
+- [x] Gieo tiếp giống lạ đã có cạnh cây khác vẫn được phấn của giống khác (`thuPhan`). Bong bóng "Thư của Bill" và "Kim thứ mười" là hai cái riêng.
+- [x] Trại bạn có mưa thì luống ướt; Khảm Ngọc không nhảy bàn khi lời nhắc tan; Chiếm Thành khuyên theo đúng ván vừa thua; cảnh truyện diễn lúc trời tạnh; đống tuyết to hơn và cắm xẻng đỏ.
+- [x] Đang cầm hạt thì luống trống vụ trước trồng đúng giống đó hiện dấu hai mũi tên xoay (`Lap` trong `src/fx.js`).
+- [x] Trại lớn tiếp sau 12 luống: mỗi khu đất cho thêm 2 luống, đủ bốn khu là 20 (`maxLuong` trong `src/rules.js`).
+- [x] Liềm sắc dần ở 100, 400, 1.200 luống đã gặt, mỗi đường quét rộng hơn (`LIEM`, `tamLiem`).
+- [x] Đơn của làng từ cấp 15, mỗi tuần một đơn, mười hai chuyện, gom hàng của nhiều khu; trả bằng món trang trí, phấn giống lạ và bốn màu sơn (`src/donlang.js`, cảnh ở `src/canhlang.js`).
+- [x] Món từ 80.000 Sickle góp thành năm phần, mỗi phần một chuyến vật liệu và một câu chuyện (`gopXu` trong `src/cap.js`, `src/vatlieu.js`).
+- [x] Ba chuyện ngắn ở cấp 8, 10, 12 lấp quãng trước lá thư của Bill (`src/chuyengiua.js`).
+- [x] Trang trí giá vừa: món kỷ niệm đã có thì nhờ bác Arthur làm thêm, 300 tới 1.200 Sickle (`THEM` trong `src/cap.js`). Đường đá, gạch, rào, bụi hoa rải được theo tay (`raiO` trong `src/xaydung.js`).
+- [x] Vừa hết chương một thì mỗi lúc chỉ ba bong bóng; chuyện nhà và lò Floo đợi một, hai việc sau mới tới.
+- [x] Bài kiểm mới: `thu/donlang.mjs` (luật), `thu/vong4.mjs` (màn hình).
+- [x] Chạy đủ bài, đưa vào thư mục thật, chấm lại gameplay: vòng năm được **8,4**.
+
+## Sau vòng năm: chưa làm, chủ game bảo dừng (2026-12-27)
+
+Điểm vòng năm: phút đầu 9,0; tay 8,7; vòng chơi 8,4; nhịp 8,2; xây 8,5; truyện 9,4; tám trò 7,6; dễ dùng 7,9; ổn định 7,6; bất ngờ 9,1. Người chấm nhảy thẳng từ cấp 6 lên cấp 30, và báo cáo không nhắc tới đơn của làng, ba chuyện cấp 8, 10, 12 hay góp tiền năm phần.
+
+Lỗi:
+- [x] (Đợt 17) NẶNG, đã đo lại (vẽ 642, hiện 538 ở 390×844): Kính Màu chạm lệch chỗ vì `co()` ở `tro/kinh-mau.html:117` chỉ chạy khi cửa sổ đổi cỡ. Dùng `ResizeObserver` cho `#san` như Khảm Ngọc và Gỡ Ấn, thêm bài kiểm ba cỡ màn.
+- [x] (Đợt 17) VỪA: xem thử mái thì hàng thẻ nhảy lên, nút Mua hiện đúng chỗ ngón tay (`src/bangao.js:27`). Chừa sẵn chỗ cho nút, hỏi lại khi giá từ 5.000 Sickle.
+- [ ] NHẸ: Soi Tranh nhảy 11 điểm ảnh khi lời ngắn lại; lời Ginny che mục tiêu Khảm Ngọc ở 360×640; lúa gần chín trông như lúa chín; câu "Nắng gắt quá" nói lúc mưa hoặc đêm (`src/rules.js:317`); ống khói lò Floo và mái kho che người đang nói.
+
+Việc nâng lối chơi người chấm đòi:
+- [x] (Đợt 17) Lời nhờ dạy mua thêm luống ở đầu chương hai; thẻ Luống đất và hạt mới đứng đầu khay.
+- [ ] Quãng cấp 6 tới 14: xem lại vì ba chuyện ở Đợt 16 chưa được người chấm nào chơi tới.
+- [x] (Đợt 17) Đơn hằng ngày về sau lớn lên và có lựa chọn; bớt bong bóng cùng lúc.
+- [ ] Mấy màn đầu Khảm Ngọc dễ hơn; Chiếm Thành chỉ rõ vì sao thua.
+
+## Đợt 17: đơn hàng có lựa chọn, dẫn đường rõ hơn (2026-12-27)
+Chủ game duyệt mục 1, mục 2 và hai lỗi ở trên, bảo chỉ sửa, không chấm lại.
+
+- **Kính Màu**: `ResizeObserver` cho khung tranh, vẽ lại mỗi khi khung lời cao thấp đổi.
+- **Khung mái và màu**: chừa sẵn chỗ cho nút Mua nên hàng thẻ đứng yên; từ 5.000 Sickle phải bấm lần hai (`HOI_LAI` trong `src/bangao.js`).
+- **Đơn cả mâm** (`lonDan` trong `src/rules.js`): từ cấp 8, đơn cú có lúc xin thêm một món nhiều công. Cấp 10 khoảng 24% số đơn, cấp 30 khoảng 48%. Đơn nhỏ thưa dần: ngày 3, rồi 2 từ cấp 12, rồi 1 từ cấp 20.
+- **Giao đẹp** (`src/than.js`): từ chương ba, kèm một món người nhờ thích thì được 1 tim (đơn cả mâm 2 tim), Sickle vẫn như cũ. Mỗi người mỗi ngày một lần. Đủ 3, 8, 15 tim thì người đó kể một chuyện và tặng một món bày sân. 13 người, 39 chuyện, đọc lại ở Sổ trại, thẻ Sưu tầm, hàng Thân thiết.
+- **Dẫn đường**: bác Arthur nhờ cày thêm cho đủ tám luống, bấm là cầm sẵn luống trong Xây; thẻ Luống đất và hạt vừa mở đứng đầu khay; mỗi lúc ba bong bóng trên mọi màn hình, phần còn lại nằm ở Sổ trại, thẻ Hôm nay, "Đang chờ ngoài trại".
+- **Sickle mỗi ngày** (24 hạt giống, `thu/daihan.mjs`): chơi nhiều 14.405 ± 53 (trước 15.564 ± 56), chơi đều 7.253 ± 72 (trước 7.277 ± 46). Người chơi nhiều nhận ít hơn chừng 7% vì hàng dồn vào đơn lớn chứ không ra chợ; muốn bù thì tăng `TY_MAM`, đang là 1,6.
+
+## Điểm tự chấm lần cuối, 2026-12-25
+Thước: 10 là game nông trại hàng đầu. Bảng cũ (toàn 9,1 tới 9,3) quá cao, đã bỏ. Trung bình 11 mặt: **8,1** (trước đợt 4 là 5,8). Riêng chín mặt nằm trong tầm mã và hình: 8,6. **Chưa đạt mốc 9** chủ game đặt ra.
+
+| Mặt | Trước | Nay | Còn thiếu gì để cao hơn |
+|---|---|---|---|
+| Cảnh vật, mô hình | 8 | 9,0 | |
+| Cốt truyện | 7 | 8,8 | Chưa ai đọc thử ngoài máy |
+| Giao diện | 6 | 8,8 | Chưa có ngón tay thật |
+| Tám trò | 6,5 | 8,6 | Độ khó đo bằng máy chơi |
+| Trồng trọt | 7 | 8,5 | Vòng gặt, nấu, giao vẫn là trục chính về lâu dài |
+| Phút đầu | 6 | 8,5 | 9 giây mới chạm được ruộng; chưa có người mới chơi thử |
+| Tải và tốc độ | 6,5 | 8,8 | Số đo từ mạng và điện thoại giả lập (sau đợt 5) |
+| Giữ chân lâu dài | 5,5 | 8,4 | Mốc rải tới ngày 87 theo mô phỏng, chưa có số quay lại thật |
+| Nhân vật | 5 | 8,3 | Mỗi dáng là một hình phẳng, tay chưa cử động riêng |
+| Online và vận hành | 2 | 6,0 | Máy chủ viết sẵn, chưa chạy trên Firestore thật |
+| Sẵn sàng phát hành | 4 | 5,5 | Chưa có người thật chơi thử (`CHOI-THU.md`) |
+| Âm thanh | chưa chấm | chưa chấm | Phải có người nghe |
+
+Hai mặt cuối cần HPVN và người thật. Giữ nguyên hai điểm đó thì chín mặt kia có lên 9,5 hết, trung bình cũng chỉ 8,8.
+
+## Nhật ký
+- 2026-12-24 23:40: đã có `src/luattro.js` (luật, quà), `src/chuyentro.js` (lời kể), `src/tro.js` (PhongTro), `tro/*.html` chép từ game cũ, `tro/khung.js` đã vá (mặt người giữ trò trong bảng kết quả). Hình đợt 2 đang vẽ nền: `ve/out/hang2.log`. Đang nối PhongTro vào `src/main.js`.
+- Việc hình: trò còn trỏ tới `../sprites`, `../paintings` (chưa có ở đây): khi sửa từng trò thì chép hình cần dùng vào `tro/hinh/`. Nền trò: `ve` b-<người>, đích `assets/<tệp trò>.webp`. Người giữ trò: đích `assets/n-<tên>.webp`, mặt `assets/mat-<tên>.webp`.
+- Gỡ Ấn đang sửa trong `tro/go-an.html`: giữ luật, sinh màn và vật lý (dòng 554-2220), chỉ đổi phần vẽ (`drawPlate`, `drawWorkshopPegboard`, `drawToolbox`, `drawNextToolboxPreview`, `drawSpareDockTray`) và bảng màu CSS đầu tệp. Hướng: bàn thợ gỗ, tấm thiếc sơn men, đồng, da; ốc đồng nhiều màu; hộp thiếc đựng ốc.
+- 23:40: Gỡ Ấn xong phần vẽ. `node thu/anhtro.mjs <tệp trò> 1,24,90` rồi `python3 thu/gop.py 760 t-<tệp>-1 …` để xem. Đang làm Khảm Ngọc (`tro/kham-ngoc.html`).
+- 23:50: Khảm Ngọc xong. Mẹo: máy chủ dev trả index.html cho đường dẫn hình sai nên không báo 404, phải nhìn ảnh chụp. Tiếp: Chiếm Thành.
+- 00:00: Chiếm Thành xong phần chữ, nút, khung (hình cũ đã đẹp, chép vào `tro/hinh/chiem-thanh/`). Vẽ hình phải chạy TỪNG HÌNH MỘT (`ve/hang2.sh` đã sửa): chạy hai hàng thì n-fred nhận nhầm hình thần lùn; hình hỏng để ở `ve/out/hong-n-fred`. Hình đã xem và đạt: t-thuong, t-noi, t-nhanh, t-to, t-dao, t-vua, n-ginny, b-arthur.
+- 00:15: Số Học viết mới (`tro/so-hoc.html`, 150 bàn cũ trong `so-hoc-ban.js`, thử `node thu/giaisohoc.mjs`). `khung.css` đã theo giấy và gạch của trại. Tiếp: Sinh Vật (dùng `src/sim/onetEngine.ts` làm chuẩn luật), rồi Kính Màu, Soi Tranh, Vườn Thủ.
+- 00:25: Sinh Vật viết mới (`tro/sinh-vat.html`, thử `node thu/giaisinhvat.mjs 1,30,150`, tờ hình `ve/bo-sinhvat.py`; chạy lại sau khi có `assets/t-thuong.webp` để thần lùn thay ô 12). Tiếp: Kính Màu (`tro/kinh-mau.html`).
+- 23:50 (giờ thật, các mốc trên ghi lệch vài chục phút): `node thu/tro.mjs` đi qua cả 8 trò trong 13 giây. `ve/tach2.py` tách hình đợt 2, chạy lại mỗi khi có hình mới (nền vào `tro/hinh/<trò>-nen.webp`, người vào `assets/n-*.webp`, mặt vào `assets/mat-*.webp`). Hình đạt thêm: n-fred, n-george, b-ginny, b-ron.
+- VIỆC KẾ TIẾP, theo thứ tự:
+  1. `cat ve/out/hang2.log`; hình thiếu thì chạy lại `ve/hang2.sh` (nền, từng hình một). Rồi `python3 ve/tach2.py`, NHÌN từng hình mới.
+  2. Lỗi cần tìm: Vườn Thủ nhận quà 2 lần cho một ván thắng giả (`qua` = 2). Thêm chặn trùng `runId` trong `src/tro.js` (`nghe`), rồi xem vuon-thu.html có tự gửi victory không.
+  3. Kính Màu viết mới `tro/kinh-mau.html`: khung cửa kính vòm dọc 3:4, 30 bức vẽ bằng mã (hoa, cú, rồng, xe bay, Hang Sóc, bốn nhà…), mỗi bức chia 24 tới 110 mảnh có đường chì dày; mảnh chưa tô là kính mờ có số, tô xong sáng rực màu trong, nắng rọi xuyên qua sàn khi xong. Giữ luật cũ: chọn màu, chạm mảnh cùng số, quét liền, tìm mảnh sót, chuỗi, 150 màn. Số mảnh theo `REGION_CURVE` bản cũ.
+  4. Soi Tranh `tro/soi-tranh.html`: hiện thiếu hình (`../paintings/jigsaw-art`). Chụp cặp ảnh từ cảnh 3D của trại, đổi vật thật (đổi màu, dời chỗ, mất, thêm), ghi sẵn tọa độ chỗ khác; không dùng hai bản tranh dầu bị tô đè nữa.
+  5. Vườn Thủ màn dọc với thần lùn mới (t-*) và cây mới (y-*).
+  6. Món kỷ niệm màn 10 trong khay Xây (tên khóa ở `ky` trong `src/luattro.js`).
+  7. Cúp Nhà, đổi mùa thứ Bảy, chống gian lận, kinh tế, chuyển trại cũ; rồi chấm điểm và sửa.
+- 2026-12-25 00:12: ĐỦ 34 hình, đã tách nền và xem từng hình, tất cả đạt (tờ xem `thu/out/dot2.jpg`). Bỏ qua bước 1 ở trên, bắt đầu từ bước 2. Harry, Hermione, Luna, bác Hagrid có bản vẽ mới `assets/n-*.webp`: thay cho hình cũ trong cảnh và bảng thoại khi chấm điểm trại.
+- 2026-12-25 01:55: lỗi quà hai lần ĐÃ SỬA (`tro/khung.js` chỉ nhận thắng khi đang chơi; Vườn Thủ báo thắng lúc sân còn trống). Kính Màu viết mới `tro/kinh-mau.html` + bộ tách mảnh `ve/kinh.py` (đọc `ve/out/k-*`, xuất `tro/hinh/kinh/*` và `tro/kinh-ds.js`; tờ xem `thu/out/kinh.jpg`), 30 bức đang vẽ nền bằng `ve/hang3.sh` (log `ve/out/hang3.log`, chạy lại thì bỏ qua hình đã có). Khi đủ hình: chạy `python3 ve/kinh.py`, nhìn tờ xem, `node thu/giaikinh.mjs 1,7,33,64,150`. Trong lúc chờ: làm Soi Tranh.
+- 2026-12-25 02:40: Soi Tranh viết mới (`tro/soi-tranh.html`, ảnh `tro/hinh/soi/` và `tro/soi-ds.js` do `node ve/chupcap.mjs` chụp từ trại 3D: 24 cảnh, mỗi cảnh 10 tới 18 chỗ đổi; thử `node thu/giaisoi.mjs 1,5,8,13,10,150,2p`). Đang viết lại Vườn Thủ `tro/vuon-thu.html` cho màn dọc.
+- 2026-12-25 03:20: Vườn Thủ viết mới (`tro/vuon-luat.js` luật thuần, `tro/vuon-thu.html` hình; máy tự đấu `node thu/dauvuon.mjs 6`, chơi trong trang `node thu/giaivuon.mjs 1,27,60p`). Hình bù nhìn, cà rốt, nắng, ụ đất đang vẽ (`ve/hang4.sh`, log `ve/out/hang4.log`): xong thì chạy `python3 ve/tach2.py` rồi nhìn lại trò. Đang làm món kỷ niệm (khóa `ky`).
+- 2026-12-25 02:40 (giờ máy): món kỷ niệm (`blender/kyniem.py`, `assets/kyniem/`), Cúp Nhà, chương hai và 23 đơn cú mới đã xong, đã nhìn ảnh. Người trong sân giờ là hình mới `n-*` (Harry, Hermione, Luna, Hagrid, Fred, George, Percy, Charlie, Bill), chạm vào người là được mời chơi. Tiếp: mục 12.
+- 2026-12-25 03:00 (giờ máy): xong mục 12. Hình Kính Màu còn thiếu 15 bức vì Antigravity hết hạn mức, `ve/hang5.sh` tự chờ rồi vẽ tiếp. Tiếp: 12b, rồi 13 chấm điểm.
+- 2026-12-25 04:20: 12g xong: `src/dentroi.js` (đèn trời), `blender/chuongba.py` (vạc, bánh kem, cây đèn trời), bảy cảnh trong `src/chuyen.js`, bảng lò và vạc có tay nghề, đổi đơn, táo đỏ chỉ hiện ở cây chín. Người chơi máy đi hết ba chương 46,9 phút giờ trong game. Tiếp: mục 13 (chấm điểm), hình còn thiếu của mục 9.
+- 2026-12-25 04:10 (giờ thật): 12h xong. Chủ game chưa nghe nhạc: nhắc trong báo cáo cuối.
+- 2026-12-25 04:30: Kính Màu đủ 30 ô (15 ô vẽ bằng mã `ve/kinhmau.py` + `ve/kinhve.py`, `ve/kinh.py` tự ưu tiên bức vẽ tay nếu có). Bốn món Vườn Thủ dựng bằng Blender (`blender/vatvuon.py` → `ve/vatvuon.py`, bù nhìn có mặt trước và mặt sau). Ván dở giữ được ở Số Học, Kính Màu, Sinh Vật (`kit.giu`, `kit.dangDo` trong `tro/khung.js`, `giuVan` trong `src/luattro.js`, mã `do-la` trong `src/kiem.js`; thử `node thu/vando.mjs`). Percy giảng mẹo khó (khóa số, cặp đóng), kiểm đúng cả 150 bàn. Ron nói theo thế trận (`node thu/ron.mjs`).
+- Antigravity có lượt lại từ 04:21, `ve/hang5.sh` đang vẽ tiếp. Khi có hình: `python3 ve/tach2.py` (t-*), `cd ve && python3 kinh.py` (k-*), NHÌN `thu/out/kinh.jpg`, bức nào vẽ tay kém hơn bức vẽ mã thì đổi tên thư mục `ve/out/k-<tên>` thành `ve/out/hong-k-<tên>` rồi chạy lại kinh.py.
+- 2026-12-25 04:35: bốn hình Vườn Thủ dùng bản vẽ tay của Antigravity (đẹp hơn bản Blender). MAY-CHU.md và `thu/kiem.mjs` đã có trường `do` (60 ca đúng cả). Khay hạt ở máy tính xếp hai hàng, nút đồng hồ vẽ đủ chín kim, thử mười cỡ màn hình bằng `node thu/toancanh.mjs` (tự bắt nút đè nhau). WebKit giải mã đủ nhạc, `npm run gate:fast` đạt.
+- 2026-12-25 05:06: XONG cả đợt. Chạy lại sau lần sửa cuối: choi dt 3, choi pc 3, mang, kiem 63/63, hoican, phepcay, hoi, don, toancanh, vando, tro, xay, ngay, sao, gio, webkit, gate:fast đều đạt. Thu nhập không đổi (Ít 5.621, Đều 10.391, Nhiều 36.959 Sickle mỗi ngày). Việc chờ chủ game: nghe nhạc, chơi thử, cho phép commit và cập nhật trang riêng tư; máy chủ thật theo MAY-CHU.md; bước thăm bạn.
+- 2026-12-25 (chủ game giao "đối chiếu các asset trong bản cũ để dựng lại mô hình 3D bằng blender tương đương, chỉnh sửa liên tục đến khi giống nhất"): dựng lại theo tranh cũ nhà, xưởng, xe, chuồng gà, 16 món vườn, chuồng cú, cột đèn đôi, giá Cúp Nhà, cổng hoa, quầy nước, cây thông, rào trắng, thùng thư, góc đan, bàn tiệc, lều, cối xay, guồng, nhà kính, sân Quidditch. Các món khác đổi chất liệu. Thêm viền mực, khung gỗ quanh luống, đá phủ rêu, ao sen viền đá; gà đi trong sân chuồng.
+  Trùng hình bóng với tranh sau vòng cuối: nhà 86%, quầy nước 87%, cối xay và nhà kính 82%, chuồng gà 82%, giếng, cầu, cây thông 80%, xe bò 75%, kho 72%, lều 70%. Cố ý khác tranh: sân đấu giữ sân cỏ, giá Cúp Nhà là một hàng dài (game đặt đồng hồ cát ở đó), áo len chữ W chỉ hiện khi que đang đan, không chép tuyết trên cột đèn, thùng thư, giá Cúp Nhà. Đo `do.mjs`: máy tính 7,5 ms ngày, 7,8 ms đêm tiệc (trước 7,1 và 7,3); điện thoại giả lập 4,7 ms (trước 4,5). Bài thử, WebKit, `gate:fast` đều đạt. `thang` và `tro` có thể báo quá giờ nếu chạy cùng lúc với Blender, chạy lại lúc máy rảnh là đạt.
+- 2026-12-25 (chủ game bảo "Sửa tiếp món còn lệch": góc đan và cổng hoa): dựng lại cả hai theo số đo trên tranh. Góc đan 52% lên 73%, cổng hoa 63% lên 74% (cùng một thước; `doichieu.py` giờ bỏ chấm lạc trong tranh nên điểm góc đan cũ 46% đọc lại là 52%). Góc đan xoay sẵn 0,42 trong `que()`. Áo len chữ W nay luôn hiện ở góc đan, chỗ đặt là `H.LECH_MAU` trong `dodung.py` và `kim` trong `src/datmoi.js`, phải đổi cùng nhau; đang đan thì que chạy và có bụi phép. Khối mới trong `bocu.py`: `uon` (thanh gỗ uốn liền), `hong_canh`, `la_bau`, `cum_la`, `muot`; chất liệu mới `hoa` trong `chatlieu.py`. Mái giàn cao hơn tranh một chút để thấy ghế từ góc máy quay trong game.
+- 2026-12-25 (chủ game bảo "xử lý cho chạy mượt, nhẹ nhất có thể trên trình duyệt web, có thể giảm poly, nén gzip"): xong Đợt 5, số đo ở bảng trên. Lượt chạy hết có 69 trên 71 bài đạt; hai bài hỏng (`album`, `phepcay nho`) là do người đi ngang trúng chỗ bấm của bài thử, đã dời người ra rồi chạy lại nhiều lượt đều đạt. Trại đã chơi hết truyện tải nhiều hơn trại mới: 2,5 MB trước khi vào, thêm 6,0 MB trong bảy giây sau đó (chưa đo bản cũ ở cảnh này). Chưa commit, trang riêng tư chưa đụng.
+- 2026-12-26 (chủ game bảo "Cho dời nhà và xưởng, thêm màu và kiểu mái; chưa sửa địa hình"): xong Đợt 6. Trại để kiểu gốc nhìn y như trước và không nặng thêm; đổi mái, đổi màu cũng không chậm hơn (3,4 tới 3,7 ms mỗi khung trên điện thoại giả lập). Trại đã đổi mái tải thêm chừng 0,3 tới 0,4 MB trước khi vào. Bộ thử 77 bài: 76 đạt ngay, bài `bo` hỏng vì chưa biết ba bộ mái mới, đã thêm phần kiểm cho mái rồi chạy lại đạt. `npm run gate`, WebKit (có thêm trang `thu/webkit/ao.html`) và bản đóng gói đều đạt. Chưa commit, trang riêng tư chưa đụng.
+- 2026-12-26 (chủ game cho chuyển 11 lỗi hình từ lượt chấm khắt khe 6,3/10 sang để sửa): đã sửa cả 11, riêng áo mùa đông của nhân vật còn chờ vẽ. Tán cây, bụi, thông dùng lá dán hình (`src/lacay.js`); bướm, bông lúa, bí non, nến dựng lại; đèn đêm màu mật ong; ban ngày mỗi người một chỗ; đầu Bill, Fleur, Percy to thêm; cừu nướng lại; Soi Tranh 24 bức và Kính Màu 6 bức nhuộm lại bằng mã, bản gốc còn trong `ve/out/`; nền Vườn Thủ bỏ ủng và đồ lặt vặt. Giao diện trên điện thoại che 22,6% màn hình 390 × 844 (trước 36%), 30,9% ở 360 × 640 (trước 40,5%), 23% ở 844 × 390 (trước 28,2%); khi có dòng nhắc là 26,3%, 37,2%, 26,8%.
+  Lúc kiểm WebKit thấy thêm lỗi do chính tán lá mới: mép lá ghi độ trong suốt vào khung hình, Safari ra chấm đen trên cây tuyết. Đã sửa ở `mat()` trong `src/kit.js`, thêm bài `ducthung` canh. Tam giác tăng 6% (525k lên 558k); so luân phiên bốn lượt cùng máy, lúc máy bận: bản cũ 7,3 tới 11,1 ms, bản mới 7,1 tới 9,9 ms, chưa thấy chậm hơn. Bộ thử 78 bài: 73 đạt ngay, năm bài (`am`, `thang`, `songdong dt`, `luatrai pc`, `modau`) hỏng vì phiên khác sửa Hogwarts Rogue làm Vite nạp lại trang hoặc máy bận, chạy riêng đều đạt. `npm run gate`, WebKit, bản đóng gói (35,3 MB) đều đạt. Địa hình giữ nguyên. Chưa commit, trang riêng tư chưa đụng.
+- 2026-12-26 (chủ game bảo "Vẽ khăn, mũ, áo ấm cho mọi nhân vật", "Làm cửa hàng Hẻm Xéo và dựng năm căn nhà", rồi lượt chấm hình thứ hai 6,5/10): cửa hàng, năm căn nhà và cả 11 lỗi hình đã xong (Đợt 7, Đợt 8). Áo mùa đông có 46 trên 71 dáng: Google báo hết chỗ vẽ từ 09:22, hàng chờ `HANG=hang9.txt bash ve/hang6.sh` tự thử lại. Bill, Ginny, Harry, Hermione, Luna, bác Hagrid chưa đủ dáng nên mùa đông vẫn mặc đồ thường (`chuaDu` trong `src/tudo.js`), vẽ đủ là tự thay. Khung hình 14,5 ms trên máy tính 2x, 6,6 tới 7,2 ms trên điện thoại giả lập. Safari chạy riêng từng trang đều đúng; chạy năm trang cùng lúc lúc máy bận thì ảnh chụp trúng màn chờ, đó là do bài thử. Chưa commit, trang riêng tư chưa đụng.
+- 2026-12-26 (chủ game bảo "sửa tiếp" sau lượt chấm hình thứ ba, 7,0 và 6,8): xong Đợt 9, đủ 71 hình áo mùa đông. Cổng dự án đạt 10 trên 10. Luật 15 trên 15. Trình duyệt 65 trên 69 ở lượt chạy chung, bốn bài hỏng (`vando`, `tro`, `ngay`, `modau`) chạy riêng đều đạt; `modau` sát mức (9,7 giây mới chạm được ruộng, mức là 10). Bài `goi` CHƯA đạt: 4G giả lập máy yếu 4,2 giây, mức là 3,9. Đo xen kẽ bốn lượt cùng lúc đó, bản trước Đợt 9 mất 4,28 tới 4,57 giây, bản này 4,38 tới 4,48 giây, tức là không nặng thêm; máy đang bận việc khác, cần chạy lại `node thu/goi.mjs` lúc máy rảnh. Chưa commit.
+- 2026-12-26, lượt chấm hình thứ tư (một người chấm mới, 43 ảnh cũ và 43 ảnh mới, tên bộ bị giấu): bản cũ 6,4, bản mới 7,1. Người chấm có lỡ thấy ghi chú dự án kèm điểm cũ nên không mù hẳn. Lỗi còn lại của bản mới, đã soi lại bằng ảnh cắt: đài lá dâu che quả (bản cũ đẹp hơn), khe thủng mái rơm cạnh ống khói, mũi tên rời khỏi bong bóng ở mép màn hình (lỗi mới của Đợt 9), nhân sâm như nhựa, pháo hoa máy tính cắt chân Ron và Luna, lời nhắc màn ngang che bác Hagrid, bác Molly bị Ginny che trước nhà, ghế sát luống và chuồng gà ở trại Neville, vương miện Chiếm Thành lạc chân tháp. Chủ game bảo chưa sửa.
+- 2026-12-26 (chủ game bảo "Sửa cả chín lỗi", chỉ dùng mã và Blender): xong Đợt 10. Luật 15 trên 15, trình duyệt 69 trên 69 trong một lượt chạy chung, cổng dự án 10 trên 10. Bài `goi` nay đạt: 4G giả lập máy yếu 3,7 giây, mức là 3,9 (lượt trước 4,2 giây là do máy bận). Chụp lại 43 góc, chín chỗ đều đã hết lỗi khi so ảnh cắt. Chưa cho người chấm mới xem lại, nên điểm 7,1 vẫn là điểm của bản trước. Chưa commit.
+- 2026-12-26 (chủ game bảo "làm tất cả" sau lượt chấm lối chơi 6,8/10): xong Đợt 11, trừ chơi cùng bạn còn chờ máy chủ HPVN. Luật 16 trên 16, trình duyệt 70 trên 70 trong một lượt chạy chung, cổng dự án đạt cả, bài `goi` đạt (4G giả lập máy yếu 3,7 giây, mức là 3,9), Safari vào được cả ba kiểu mở. Bài thử mới: `viecmoi`, `homnay`. Lúc kiểm thấy thêm hai lỗi và đã sửa: quét tuyết trên máy chậm bị tính thiếu vì chỉ đọc điểm cuối của mỗi khung hình; khung 320×440 ép dẹp khay hạt. `thu/webkit/chay.sh` nay để công cụ ở thư mục riêng, vì WebKit tạo thư mục đệm trùng tên. Chưa ai chấm lại điểm. Chưa commit.
+- 2026-12-27 (chủ game bảo "làm tất cả các việc", chỉ dùng mã và Blender, không vẽ thêm hình): xong Đợt 12, cả năm việc về hình. Trình duyệt 70 trên 70 trong một lượt chạy chung. Sau đó sửa thêm ba tệp (`src/matdat.js`, `src/caykhac.js`, `src/vuon.js`) rồi chạy lại trọn bộ: 80 trên 87 đạt ngay, `luat` và `goi` đạt (4G giả lập máy yếu 3,8 giây, mức là 3,9); bảy bài trình duyệt quá giờ vì phiên khác chạy nhiều Chrome cùng lúc (tải máy trên 20), chạy riêng từng bài đều đạt. Cổng dự án 10 trên 10. Chụp lại 43 góc, so với bộ trước đợt. Số tam giác tăng 13% (544k lên 613k ở điện thoại giả lập); thời gian mỗi khung chênh chừng 1 ms, chưa đủ lượt đo để kết luận. Nhân Safari mở được cả năm kiểu trang khi chạy lần lượt; chạy `thu/webkit/chay.sh` (năm trang cùng lúc) thì ảnh vẫn trúng màn chờ. Lúc kiểm Safari thấy lớp chi tiết mặt cỏ không nạp được trong khung cách ly, đã sửa bằng `crossOrigin` ở `src/matdat.js`. Cành trụi lá mùa đông trước dựng ngay lúc mở, nay dựng khi cần. Chưa đo trên điện thoại thật. Chưa ai chấm lại điểm hình. Chưa commit, trang riêng tư chưa đụng.

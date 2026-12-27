@@ -1,5 +1,7 @@
+import { gameCalendar, gameDate, gameNow } from './gameClock';
 import { FARM_CROPS, FARM_GOODS, getFarmItemMeta } from '../data/catalog';
-import { resolveSeasonFromDayCount, type SeasonId } from '../engine/presentationCeiling';
+import { getValleySeason, type SeasonId } from '../data/valleySeasons';
+import { DAYS_PER_SEASON, resolveSeasonForDate } from '../engine/presentationCeiling';
 import type { FarmCropId, FarmGoodId, FarmItemId, GameState, ValleyVillagerId } from '../types/game';
 import { computeMineOreFarmXp, computeShippingBinFarmXp } from './farmScoreEngine';
 import {
@@ -182,19 +184,19 @@ export interface ToolUpgradeRecipe {
 export function getNextToolUpgradeRecipe(currentTier: FarmToolTier): ToolUpgradeRecipe | null {
   switch (currentTier) {
     case 0:
-      return { targetTier: 1, oreId: 'copper_ore', oreQty: 4, sickleCost: 18_000, labelVi: 'Rèn Bậc Đồng Đỏ' };
+      return { targetTier: 1, oreId: 'copper_ore', oreQty: 4, sickleCost: 900, labelVi: 'Rèn Bậc Đồng Đỏ' };
     case 1:
-      return { targetTier: 2, oreId: 'silver_ore', oreQty: 5, sickleCost: 42_000, labelVi: 'Rèn Bậc Bạc Sáng' };
+      return { targetTier: 2, oreId: 'silver_ore', oreQty: 5, sickleCost: 2_100, labelVi: 'Rèn Bậc Bạc Sáng' };
     case 2:
-      return { targetTier: 3, oreId: 'gold_ore', oreQty: 6, sickleCost: 88_000, labelVi: 'Rèn Bậc Vàng Ròng' };
+      return { targetTier: 3, oreId: 'gold_ore', oreQty: 6, sickleCost: 4_400, labelVi: 'Rèn Bậc Vàng Ròng' };
     case 3:
-      return { targetTier: 4, oreId: 'mithril_ore', oreQty: 6, sickleCost: 165_000, labelVi: 'Rèn Bậc Mithril Phép' };
+      return { targetTier: 4, oreId: 'mithril_ore', oreQty: 6, sickleCost: 8_250, labelVi: 'Rèn Bậc Mithril Phép' };
     case 5:
       return {
         targetTier: 6,
         oreId: 'sea_crystal',
         oreQty: 3,
-        sickleCost: 220_000,
+        sickleCost: 11_000,
         requiresElixir: true,
         labelVi: 'Giải Nguyền Thành Thần Khí',
       };
@@ -252,22 +254,23 @@ export const POWER_BERRY_META: Record<PowerBerryId, { id: PowerBerryId; nameVi: 
 
 export interface VillagerBirthdayDef {
   villagerId: ValleyVillagerId;
-  season: SeasonId;
-  dayInSeason: number;
+  /** Ngày sinh theo nguyên tác, tháng 1–12. */
+  month: number;
+  day: number;
   heartPerkVi: string;
 }
 
 export const VILLAGER_BIRTHDAYS: Record<string, VillagerBirthdayDef> = {
-  molly: { villagerId: 'molly', season: 'spring', dayInSeason: 5, heartPerkVi: '−5% thời gian nướng Lò Bánh Bà Molly' },
-  ron: { villagerId: 'ron', season: 'spring', dayInSeason: 10, heartPerkVi: '+10% thưởng điểm Khảo Thí & Cúp Nhà' },
-  dobby: { villagerId: 'dobby', season: 'spring', dayInSeason: 13, heartPerkVi: 'Dobby chăm vườn nhanh hơn +10%' },
-  ginny: { villagerId: 'ginny', season: 'summer', dayInSeason: 4, heartPerkVi: '+10% giá bán Hoa Cảnh & Bó Hoa' },
-  neville: { villagerId: 'neville', season: 'summer', dayInSeason: 11, heartPerkVi: '+10% tốc độ lớn cây Thảo Dược & Hồ Sen' },
-  harry: { villagerId: 'harry', season: 'summer', dayInSeason: 15, heartPerkVi: '+10% tỉ lệ câu Cá Hiếm & Biển Sâu' },
-  hermione: { villagerId: 'hermione', season: 'autumn', dayInSeason: 8, heartPerkVi: '+15% XP Học Viện Thần Chú Đa Ngữ' },
-  hagrid: { villagerId: 'hagrid', season: 'winter', dayInSeason: 6, heartPerkVi: '+10% cân nặng Nông Sản Khổng Lồ (kg)' },
-  luna: { villagerId: 'luna', season: 'winter', dayInSeason: 3, heartPerkVi: '+10% tỉ lệ đột biến Nguyệt Quang & Tinh Tú' },
-  arthur: { villagerId: 'arthur', season: 'winter', dayInSeason: 12, heartPerkVi: '−10% chi phí Sickle khi Rèn Nông Cụ' },
+  molly: { villagerId: 'molly', month: 10, day: 30, heartPerkVi: '−5% thời gian nướng Lò Bánh Bà Molly' },
+  ron: { villagerId: 'ron', month: 3, day: 1, heartPerkVi: '+10% thưởng điểm Khảo Thí & Cúp Nhà' },
+  dobby: { villagerId: 'dobby', month: 6, day: 28, heartPerkVi: 'Dobby chăm vườn nhanh hơn +10%' },
+  ginny: { villagerId: 'ginny', month: 8, day: 11, heartPerkVi: '+10% giá bán Hoa Cảnh & Bó Hoa' },
+  neville: { villagerId: 'neville', month: 7, day: 30, heartPerkVi: '+10% tốc độ lớn cây Thảo Dược & Hồ Sen' },
+  harry: { villagerId: 'harry', month: 7, day: 31, heartPerkVi: '+10% tỉ lệ câu Cá Hiếm & Biển Sâu' },
+  hermione: { villagerId: 'hermione', month: 9, day: 19, heartPerkVi: '+15% XP Học Viện Thần Chú Đa Ngữ' },
+  hagrid: { villagerId: 'hagrid', month: 12, day: 6, heartPerkVi: '+10% cân nặng Nông Sản Khổng Lồ (kg)' },
+  luna: { villagerId: 'luna', month: 2, day: 13, heartPerkVi: '+10% tỉ lệ đột biến Nguyệt Quang & Tinh Tú' },
+  arthur: { villagerId: 'arthur', month: 2, day: 6, heartPerkVi: '−10% chi phí Sickle khi Rèn Nông Cụ' },
 };
 
 export interface SeasonalFestivalCalendarDef {
@@ -326,7 +329,7 @@ export function createInitialHarvestMoonState(): HarvestMoonState {
       sea_crystal: 0,
     },
     mineStamina: BASE_MINE_STAMINA,
-    lastStaminaRegenAt: Date.now(),
+    lastStaminaRegenAt: gameNow(),
     lastHotSpringAt: 0,
     powerBerries: [],
     springMineFloor: 1,
@@ -398,7 +401,7 @@ export function sanitizeHarvestMoonState(raw: Partial<HarvestMoonState> | undefi
       sea_crystal: Math.max(0, Math.min(9999, Math.floor(Number(raw.ores?.sea_crystal) || 0))),
     },
     mineStamina: Math.max(0, Math.min(maxStam, Math.floor(Number(raw.mineStamina ?? maxStam)))),
-    lastStaminaRegenAt: Math.max(0, Math.round(Number(raw.lastStaminaRegenAt) || Date.now())),
+    lastStaminaRegenAt: Math.max(0, Math.round(Number(raw.lastStaminaRegenAt) || gameNow())),
     lastHotSpringAt: Math.max(0, Math.round(Number(raw.lastHotSpringAt) || 0)),
     powerBerries,
     springMineFloor: Math.max(1, Math.min(100, Math.floor(Number(raw.springMineFloor) || 1))),
@@ -432,7 +435,7 @@ export function getMaxMineStamina(hm: HarvestMoonState): number {
   return BASE_MINE_STAMINA + Math.min(MAX_POWER_BERRIES, hm.powerBerries.length) * POWER_BERRY_STAMINA_BONUS;
 }
 
-export function syncMineStamina(sim: ParkSimulation, nowMs = Date.now()): { current: number; max: number } {
+export function syncMineStamina(sim: ParkSimulation, nowMs = gameNow()): { current: number; max: number } {
   const hm = ensureHarvestMoonState(sim);
   const max = getMaxMineStamina(hm);
   if (hm.lastStaminaRegenAt <= 0) {
@@ -460,7 +463,7 @@ export function grantPowerBerry(sim: ParkSimulation, berryId: PowerBerryId): boo
   return true;
 }
 
-export function soakInHotSpring(sim: ParkSimulation, nowMs = Date.now()): { ok: boolean; msg: string; stamina: number } {
+export function soakInHotSpring(sim: ParkSimulation, nowMs = gameNow()): { ok: boolean; msg: string; stamina: number } {
   if (sim.isVisitingNeighbor) return { ok: false, msg: 'Hãy về Hang Sóc để ngâm Suối Nước Nóng!', stamina: 0 };
   const hm = ensureHarvestMoonState(sim);
   const { current, max } = syncMineStamina(sim, nowMs);
@@ -486,7 +489,7 @@ export function soakInHotSpring(sim: ParkSimulation, nowMs = Date.now()): { ok: 
 export function eatDishForMineStamina(
   sim: ParkSimulation,
   goodId: FarmGoodId,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; stamina: number } {
   if (sim.isVisitingNeighbor) return { ok: false, msg: 'Hãy về nhà bạn để dùng bữa!', stamina: 0 };
   const restore = DISH_STAMINA_RESTORE[goodId];
@@ -513,7 +516,7 @@ export function eatDishForMineStamina(
 export function mineRockTile(
   sim: ParkSimulation,
   mineKind: MineDepthKind = 'spring_mine',
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   seedOverride?: number
 ): {
   ok: boolean;
@@ -830,7 +833,7 @@ export function depositToShippingBin(
 
 export function settleShippingBin(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; summary: ShippingSettlementSummary | null; msg: string } {
   if (sim.isVisitingNeighbor) return { ok: false, summary: null, msg: 'Hãy về Hang Sóc để chốt sổ xuất hàng!' };
   const hm = ensureHarvestMoonState(sim);
@@ -889,11 +892,10 @@ export function getVillagerHeartCount(sim: ParkSimulation, villagerId: ValleyVil
   return Math.max(0, Math.min(10, Math.floor(lv)));
 }
 
-export function isVillagerBirthdayToday(sim: ParkSimulation, villagerId: ValleyVillagerId): boolean {
+export function isVillagerBirthdayToday(villagerId: ValleyVillagerId, now = gameDate()): boolean {
   const bday = VILLAGER_BIRTHDAYS[villagerId];
-  if (!bday) return false;
-  const season = resolveSeasonFromDayCount(sim.state.level ?? 1);
-  return season.id === bday.season && season.dayInSeason === bday.dayInSeason;
+  const { month, day } = gameCalendar(now);
+  return Boolean(bday && month === bday.month && day === bday.day);
 }
 
 export function claimVillagerHeartEvent(
@@ -938,7 +940,7 @@ export function claimVillagerHeartEvent(
   return { ok: true, msg };
 }
 
-export function getSeasonalFestivalStatus(sim: ParkSimulation): {
+export function getSeasonalFestivalStatus(sim: ParkSimulation, now = gameDate()): {
   seasonId: SeasonId;
   seasonNameVi: string;
   dayInSeason: number;
@@ -947,10 +949,11 @@ export function getSeasonalFestivalStatus(sim: ParkSimulation): {
   seasonKey: string;
   alreadyEnteredThisSeason: boolean;
 } {
-  const dayProgress = Math.max(1, sim.state.level ?? 1);
-  const prof = resolveSeasonFromDayCount(dayProgress);
-  const yearNum = Math.floor((dayProgress - 1) / 60) + 1;
-  const seasonKey = `y${yearNum}_${prof.id}`;
+  const prof = resolveSeasonForDate(now);
+  const season = getValleySeason(now);
+  // Mỗi mùa chia thành các kỳ hội thi 15 ngày
+  const round = Math.floor((season.dayIndex - 1) / DAYS_PER_SEASON) + 1;
+  const seasonKey = `${season.id}#${round}`;
   const hm = ensureHarvestMoonState(sim);
   return {
     seasonId: prof.id,
@@ -976,6 +979,10 @@ export function enterHarvestContest(
   const hm = ensureHarvestMoonState(sim);
   const gg = ensureGrowGardenState(sim);
   const status = getSeasonalFestivalStatus(sim);
+  if (status.alreadyEnteredThisSeason && !sim.state.sandboxMode) {
+    const daysLeft = DAYS_PER_SEASON - status.dayInSeason + 1;
+    return { ok: false, result: null, msg: `Bạn đã dự ${status.festival.titleVi} kỳ này rồi. Kỳ tới mở sau ${daysLeft} ngày.` };
+  }
 
   let score = 0;
   let entryLabelVi = '';
@@ -1019,7 +1026,7 @@ export function enterHarvestContest(
     rank,
     rewardSickle,
     rewardStars,
-    judgedAt: Date.now(),
+    judgedAt: gameNow(),
   };
 
   hm.lastContestSeasonKey = status.seasonKey;

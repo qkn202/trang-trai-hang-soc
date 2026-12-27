@@ -10,6 +10,14 @@ import {
   SoilFertilityTier,
   YuleCollectionId,
 } from '../types/game';
+import {
+  collectableCyclesPerDay,
+  incomeBuildingPrice,
+  passiveIncomePerDay,
+  scaledItemPrice,
+  SICKLE_PRICE_SCALE,
+} from './economyModel';
+import { UNLOCK_LEVEL_BY_ITEM } from './unlockSchedule';
 
 export interface FarmCropMeta {
   id: FarmCropId;
@@ -75,6 +83,8 @@ export interface FarmWorkshopRecipe {
   craftSec: number;
   unlockLevel: number;
   inputs: FarmOrderRequirement[];
+  /** Số thành phẩm mỗi mẻ (mặc định 1): công thức dùng nguyên liệu quý ra nhiều phần hơn. */
+  outputQty?: number;
   /** Chuỗi sản xuất nghệ nhân đa tầng (Bậc 2: +25% Sickle/XP; Bậc 3: +40% Sickle/XP & +2 mẻ Thông Thạo) */
   chainTier?: 2 | 3;
 }
@@ -786,7 +796,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'cream_mushroom_soup',
     name: 'Súp Nấm Kem Nóng Hổi',
     emoji: '🍲',
-    sellValue: 22,
+    sellValue: 28,
     xp: 42,
     iconKey: 'ui_icon_mushroom_soup',
     workshopGroupId: 'molly_kitchen',
@@ -796,7 +806,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'weasley_sweater_w',
     name: 'Áo Len Đỏ Chữ W Phép',
     emoji: '🧶',
-    sellValue: 19,
+    sellValue: 28,
     xp: 36,
     iconKey: 'ui_icon_sweater_ready',
     workshopGroupId: 'knitting_loom',
@@ -816,7 +826,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'fine_wheat_flour',
     name: 'Bao Bột Mì Mịn Cối Xay',
     emoji: '🌾',
-    sellValue: 10,
+    sellValue: 9,
     xp: 18,
     iconKey: 'ui_icon_flour_sack',
     workshopGroupId: 'windmill',
@@ -836,7 +846,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'honey_apple_cider',
     name: 'Chai Nước Táo Ép Mật',
     emoji: '🍾',
-    sellValue: 22,
+    sellValue: 30,
     xp: 40,
     iconKey: 'ui_icon_cider',
     workshopGroupId: 'cider_apiary',
@@ -846,7 +856,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'muggle_plug_kit',
     name: 'Bộ Phích Cắm & Đồ Muggle',
     emoji: '🔌',
-    sellValue: 24,
+    sellValue: 18,
     xp: 45,
     iconKey: 'ui_icon_muggle_plug',
     workshopGroupId: 'arthur_shed',
@@ -856,7 +866,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'frothy_butterbeer',
     name: 'Cốc Bia Bơ Sủi Bọt Kem',
     emoji: '🍺',
-    sellValue: 24,
+    sellValue: 32,
     xp: 44,
     iconKey: 'ui_icon_butterbeer',
     workshopGroupId: 'broomsticks',
@@ -866,7 +876,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'choc_frog_sweet',
     name: 'Hộp Kẹo Ếch Sô-cô-la Dâu',
     emoji: '🐸',
-    sellValue: 25,
+    sellValue: 36,
     xp: 48,
     iconKey: 'ui_icon_frog_choc',
     workshopGroupId: 'honeydukes',
@@ -876,7 +886,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'sprout_growth_elixir',
     name: 'Tinh Dầu Thảo Dược Bà Sprout',
     emoji: '🧪',
-    sellValue: 28,
+    sellValue: 38,
     xp: 52,
     iconKey: 'ui_icon_herb_elixir',
     workshopGroupId: 'greenhouse',
@@ -906,7 +916,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'yule_log_cake',
     name: 'Bánh Khúc Cây Phép Hang Sóc',
     emoji: '🍰',
-    sellValue: 26,
+    sellValue: 18,
     xp: 48,
     iconKey: 'ui_icon_yule_log_cake',
     workshopGroupId: 'molly_kitchen',
@@ -916,7 +926,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'yule_flaming_pudding',
     name: 'Bánh Pudding Lửa Xanh Phép',
     emoji: '🍮',
-    sellValue: 28,
+    sellValue: 36,
     xp: 52,
     iconKey: 'ui_icon_yule_flaming_pudding',
     workshopGroupId: 'molly_kitchen',
@@ -926,7 +936,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'yule_gingerbread_burrow',
     name: 'Nhà Bánh Gừng Nghiêng Hang Sóc',
     emoji: '🏠',
-    sellValue: 30,
+    sellValue: 42,
     xp: 56,
     iconKey: 'ui_icon_yule_gingerbread_burrow',
     workshopGroupId: 'honeydukes',
@@ -936,7 +946,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'yule_spiced_butterbeer_set',
     name: 'Bia Bơ Quế Nóng & Bánh Mince Pie Sao',
     emoji: '🍺',
-    sellValue: 29,
+    sellValue: 36,
     xp: 54,
     iconKey: 'ui_icon_yule_spiced_butterbeer',
     workshopGroupId: 'broomsticks',
@@ -946,7 +956,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'yule_roast_turkey_feast',
     name: 'Gà Tây Quay Mật Táo & Hạt Dẻ',
     emoji: '🍗',
-    sellValue: 34,
+    sellValue: 46,
     xp: 64,
     iconKey: 'ui_icon_yule_roast_turkey',
     workshopGroupId: 'molly_kitchen',
@@ -956,7 +966,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'vn_egg_coffee_cookies',
     name: 'Cà Phê Trứng Nóng & Bánh Quy Sao',
     emoji: '☕',
-    sellValue: 26,
+    sellValue: 44,
     xp: 48,
     iconKey: 'ui_icon_vn_egg_coffee',
     workshopGroupId: 'broomsticks',
@@ -966,7 +976,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'vn_grilled_corn_sweetpotato',
     name: 'Mẹt Ngô Nướng Mỡ Hành & Khoai Mật',
     emoji: '🌽',
-    sellValue: 23,
+    sellValue: 27,
     xp: 42,
     iconKey: 'ui_icon_vn_grilled_corn_potato',
     workshopGroupId: 'molly_kitchen',
@@ -976,7 +986,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'vn_banh_mi_ginger_soymilk',
     name: 'Bánh Mì Nóng Giòn & Sữa Đậu Nành Gừng',
     emoji: '🥖',
-    sellValue: 25,
+    sellValue: 27,
     xp: 46,
     iconKey: 'ui_icon_vn_banh_mi_soymilk',
     workshopGroupId: 'molly_kitchen',
@@ -996,7 +1006,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'vn_ginger_sweet_rice_balls',
     name: 'Chè Trôi Nước Gừng Ấm Đêm Đông',
     emoji: '🥣',
-    sellValue: 24,
+    sellValue: 23,
     xp: 44,
     iconKey: 'ui_icon_vn_che_troi_nuoc',
     workshopGroupId: 'molly_kitchen',
@@ -1007,7 +1017,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'lotus_honey_tea',
     name: 'Trà Sen Mật Ong Thủy Tạ',
     emoji: '🪷',
-    sellValue: 34,
+    sellValue: 82,
     xp: 56,
     iconKey: 'ui_icon_crop_jade_lotus',
     workshopGroupId: 'cider_apiary',
@@ -1017,7 +1027,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'beach_coconut_drink',
     name: 'Nước Dừa Lạnh Vịnh Cornish',
     emoji: '🥥',
-    sellValue: 38,
+    sellValue: 70,
     xp: 62,
     iconKey: 'ui_icon_crop_golden_coconut',
     workshopGroupId: 'beach_bar',
@@ -1037,7 +1047,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'pearl_scallop_soup',
     name: 'Súp Sò Điệp Ngọc Trai',
     emoji: '🍲',
-    sellValue: 52,
+    sellValue: 118,
     xp: 82,
     iconKey: 'ui_icon_mushroom_soup',
     workshopGroupId: 'molly_kitchen',
@@ -1047,7 +1057,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'coral_pineapple_tart',
     name: 'Bánh Tart Dứa San Hô',
     emoji: '🍍',
-    sellValue: 46,
+    sellValue: 95,
     xp: 74,
     iconKey: 'ui_icon_crop_coral_pineapple',
     workshopGroupId: 'molly_kitchen',
@@ -1057,7 +1067,7 @@ export const FARM_GOODS: Record<FarmGoodId, FarmGoodMeta> = {
     id: 'sea_pearl_elixir',
     name: 'Tinh Chất Ngọc Biển & Sao Băng',
     emoji: '💎',
-    sellValue: 88,
+    sellValue: 215,
     xp: 135,
     iconKey: 'ui_icon_crop_starfall_blossom',
     workshopGroupId: 'greenhouse',
@@ -1308,6 +1318,10 @@ export const PASTURE_ANIMALS: Record<PastureAnimalId, PastureAnimalMeta> = {
   },
 };
 
+export function getRecipeOutputQty(recipeId: string | undefined): number {
+  return FARM_WORKSHOP_RECIPES.find((recipe) => recipe.id === recipeId)?.outputQty ?? 1;
+}
+
 export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
   // 1. Bếp & Lò Nướng Bà Molly (molly_kitchen)
   {
@@ -1350,6 +1364,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'molly_kitchen',
     craftSec: 259200,
     unlockLevel: 42,
+    outputQty: 4,
     inputs: [
       { itemId: 'glow_mushroom', qty: 1 },
       { itemId: 'crisp_cabbage', qty: 1 },
@@ -1394,6 +1409,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'windmill',
     craftSec: 28800,
     unlockLevel: 2,
+    outputQty: 2,
     inputs: [{ itemId: 'golden_corn', qty: 2 }],
   },
   // 4. Máy Ép Táo & Tổ Ong Vườn Đồi (cider_apiary)
@@ -1412,7 +1428,8 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'cider_apiary',
     craftSec: 259200,
     unlockLevel: 33,
-    inputs: [{ itemId: 'hedge_sunflower', qty: 2 }],
+    outputQty: 5,
+    inputs: [{ itemId: 'hedge_sunflower', qty: 1 }],
   },
   {
     id: 'rcp_apple_cider',
@@ -1456,6 +1473,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'honeydukes',
     craftSec: 259200,
     unlockLevel: 14,
+    outputQty: 3,
     inputs: [
       { itemId: 'dew_blueberry', qty: 2 },
       { itemId: 'fine_wheat_flour', qty: 1 },
@@ -1480,6 +1498,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'broomsticks',
     craftSec: 259200,
     unlockLevel: 8,
+    outputQty: 2,
     inputs: [
       { itemId: 'ruby_tomato', qty: 2 },
       { itemId: 'crisp_cabbage', qty: 1 },
@@ -1504,6 +1523,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'greenhouse',
     craftSec: 259200,
     unlockLevel: 19,
+    outputQty: 3,
     inputs: [
       { itemId: 'dried_lavender', qty: 2 },
       { itemId: 'baby_mandrake', qty: 1 },
@@ -1527,6 +1547,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'greenhouse',
     craftSec: 259200,
     unlockLevel: 25,
+    outputQty: 5,
     inputs: [
       { itemId: 'blush_peony', qty: 1 },
       { itemId: 'rainbow_tulip', qty: 2 },
@@ -1539,9 +1560,10 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'molly_kitchen',
     craftSec: 57600,
     unlockLevel: 2,
+    outputQty: 2,
     inputs: [
       { itemId: 'creamy_dairy_milk', qty: 1 },
-      { itemId: 'ottery_wheat', qty: 1 },
+      { itemId: 'ottery_wheat', qty: 2 },
     ],
   },
   {
@@ -1551,6 +1573,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'cider_apiary',
     craftSec: 259200,
     unlockLevel: 3,
+    outputQty: 2,
     inputs: [
       { itemId: 'golden_daffodil', qty: 2 },
       { itemId: 'meadow_daisy', qty: 1 },
@@ -1675,6 +1698,7 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'molly_kitchen',
     craftSec: 1800,
     unlockLevel: 5,
+    outputQty: 4,
     chainTier: 3,
     inputs: [
       { itemId: 'fine_wheat_flour', qty: 1 },
@@ -1689,11 +1713,12 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'molly_kitchen',
     craftSec: 1800,
     unlockLevel: 4,
+    outputQty: 2,
     chainTier: 2,
     inputs: [
       { itemId: 'fine_wheat_flour', qty: 1 },
       { itemId: 'creamy_dairy_milk', qty: 1 },
-      { itemId: 'garden_pumpkin', qty: 1 },
+      { itemId: 'garden_pumpkin', qty: 3 },
     ],
   },
   {
@@ -1703,11 +1728,12 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'honeydukes',
     craftSec: 1800,
     unlockLevel: 8,
+    outputQty: 2,
     chainTier: 3,
     inputs: [
       { itemId: 'fine_wheat_flour', qty: 1 },
       { itemId: 'blossom_honey_jar', qty: 1 },
-      { itemId: 'ruby_strawberry', qty: 1 },
+      { itemId: 'ruby_strawberry', qty: 2 },
     ],
   },
   {
@@ -1717,11 +1743,12 @@ export const FARM_WORKSHOP_RECIPES: FarmWorkshopRecipe[] = [
     workshopGroupId: 'broomsticks',
     craftSec: 1800,
     unlockLevel: 8,
+    outputQty: 2,
     chainTier: 3,
     inputs: [
       { itemId: 'blossom_honey_jar', qty: 1 },
       { itemId: 'creamy_dairy_milk', qty: 1 },
-      { itemId: 'ottery_wheat', qty: 1 },
+      { itemId: 'ottery_wheat', qty: 3 },
     ],
   },
   // 11. 6 Công Thức Hồ Sen & Biển Cornish (cấp đặc sản biển & món hồi Thể Lực Hầm Mỏ)
@@ -1904,8 +1931,6 @@ function yuleDecor(
   };
 }
 
-/** Hệ số nhân giá bán ×100 dành riêng cho các mẫu tài nguyên nông trại mới vẽ (92 mẫu hiện tại & đợt bổ sung). */
-export const NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER = 100;
 
 function megaPathItem(
   slug: Exclude<PathType, 'none' | 'cobble' | 'snow_brick' | 'wood_pier' | 'queue_gold'>,
@@ -1923,7 +1948,7 @@ function megaPathItem(
     loreTip,
     width: 1,
     height: 1,
-    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: baseCost,
     unlockLevel,
     pathType: slug,
     buildDurationSec: 0,
@@ -1954,7 +1979,7 @@ function megaFarmlandPlot(
     loreTip,
     width: 2,
     height: 2,
-    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: baseCost,
     unlockLevel,
     spriteKey: `crop_plot_${slug}_tilled`,
     productIconKey: 'ui_icon_seed_sack',
@@ -1990,7 +2015,7 @@ function megaFenceDecor(
     loreTip,
     width: 1,
     height: 1,
-    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: baseCost,
     unlockLevel,
     spriteKey: `fence_${slug}`,
     spriteScale: 1.0,
@@ -2025,7 +2050,7 @@ function megaTreeDecor(
     loreTip,
     width,
     height,
-    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: baseCost,
     unlockLevel,
     spriteKey: `env_tree_${slug}`,
     isPrivacyShield: true,
@@ -2056,7 +2081,7 @@ function megaHouseDecor(
     loreTip,
     width: 2,
     height: 2,
-    cost: baseCost * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: baseCost,
     unlockLevel,
     spriteKey: `house_${slug}`,
     isPrivacyShield: true,
@@ -2531,7 +2556,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Đặt sát nhau cùng các thửa ruộng khác để tự động mở thông luống đất liền mạch thành cánh đồng rộng lớn!',
     width: 2,
     height: 2,
-    cost: 40 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 40,
     unlockLevel: 1,
     spriteKey: 'crop_plot_stone_tilled',
     productIconKey: 'ui_icon_seed_sack',
@@ -2556,7 +2581,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Hoạt động giống hệt Thửa Đất Canh Tác: chạm hoặc kéo gieo hạt, tưới nước rút ngắn giờ chờ và ghép liền luống!',
     width: 2,
     height: 2,
-    cost: 45 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 45,
     unlockLevel: 2,
     spriteKey: 'crop_plot_brick_tilled',
     productIconKey: 'ui_icon_seed_sack',
@@ -2581,7 +2606,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Tôn bật sắc màu các khóm hoa cảnh và thảo dược quý ngay quanh Nhà Kính, đồng thời ghép liền mạch theo mask12!',
     width: 2,
     height: 2,
-    cost: 60 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 60,
     unlockLevel: 4,
     spriteKey: 'crop_plot_herb_tilled',
     productIconKey: 'ui_icon_seed_sack',
@@ -2766,7 +2791,7 @@ export const CATALOG: CatalogItem[] = [
     1,
     42,
     'Thửa đất cày hữu cơ không khung hộp cứng, luống đất mùn mềm lượn tự nhiên điểm cỏ ba lá và cúc trắng — ghép liền mạch mask12 thành cánh đồng rộng thoáng!',
-    'Mở khoá ngay Cấp 1 — tạo cánh đồng nông thôn tự nhiên mềm mại chuẩn Hay Day trên thảm cỏ Hang Sóc.'
+    'Mở khoá ngay Cấp 1 — tạo cánh đồng nông thôn tự nhiên mềm mại trên thảm cỏ Hang Sóc.'
   ),
   megaFarmlandPlot(
     'rice_paddy',
@@ -3177,7 +3202,7 @@ export const CATALOG: CatalogItem[] = [
     name: 'Tiệm Kẹo Công Tước Mật (Honeydukes)',
     category: 'shop',
     description: 'Tiệm kẹo rực rỡ tường hồng – khung cửa bạc hà mái đá phủ tuyết nổi tiếng nhất làng Hogsmeade.',
-    loreTip: 'Nhấp chọn tiệm Honeydukes để làm Kẹo Ếch Sô-cô-la, nâng cấp, dời vị trí hoặc bấm nút bước lên Gác Xép Bùa Gặt!',
+    loreTip: 'Nhấp chọn tiệm Honeydukes để làm Kẹo Ếch Sô-cô-la, nâng cấp hoặc dời vị trí!',
     width: 3,
     height: 3,
     cost: 360,
@@ -3798,7 +3823,7 @@ export const CATALOG: CatalogItem[] = [
     id: 'hp_hogwarts_grand_castle',
     name: 'Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại',
     category: 'decor',
-    description: 'Kiệt tác biểu tượng Cấp 7.777: Lâu đài đá mật ong với khung kính màu Đại Sảnh Đường rực sáng nến bay và chóp tháp xanh cổ tích.',
+    description: 'Kiệt tác biểu tượng Cấp 120: Lâu đài đá mật ong với khung kính màu Đại Sảnh Đường rực sáng nến bay và chóp tháp xanh cổ tích.',
     loreTip: 'Công trình đăng quang tối thượng của Thung Lũng Hang Sóc — tỏa hào quang kỳ diệu bất diệt!',
     width: 4,
     height: 4,
@@ -3822,7 +3847,7 @@ export const CATALOG: CatalogItem[] = [
     id: 'hp_shipping_bin_stall',
     name: 'Thùng Xuất Hàng & Quầy Cân Khổng Lồ',
     category: 'shop',
-    description: 'Thùng gỗ xuất hàng kiểu Harvest Moon kèm cân đồng cân nông sản Khổng Lồ (kg) & Đột Biến Grow a Garden.',
+    description: 'Thùng gỗ xuất hàng kèm cân đồng, cân được nông sản Khổng Lồ (kg) và nông sản Đột Biến.',
     loreTip: 'Chạm vào quầy để cân bán nông sản quý, chốt sổ doanh thu cuối ngày hoặc gửi dự Hội Thi Mùa Vụ!',
     width: 2,
     height: 2,
@@ -4178,7 +4203,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Hỗ trợ vẽ kéo liên tục (drag-paint) và xóa cọ mượt mà không ảnh hưởng tới ruộng hay xưởng.',
     width: 1,
     height: 1,
-    cost: 18 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 18,
     unlockLevel: 1,
     spriteKey: 'burrow_oak_picket_fence',
     spriteScale: 1.0,
@@ -4200,7 +4225,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Vừa phân khu vườn hoa đẹp mắt vừa che chắn hậu cần tăng điểm Tiện Nghi quanh lối đi.',
     width: 1,
     height: 1,
-    cost: 22 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 22,
     unlockLevel: 1,
     spriteKey: 'burrow_boxwood_hedge_fence',
     spriteScale: 1.0,
@@ -4222,7 +4247,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Rất hợp kết hợp cùng Thửa Ruộng Viền Đá Hogsmeade và Đường Lát Đá Cuội.',
     width: 1,
     height: 1,
-    cost: 25 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 25,
     unlockLevel: 2,
     spriteKey: 'burrow_cobble_wall_fence',
     spriteScale: 1.0,
@@ -4244,7 +4269,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Xoay 90° bằng phím R để khớp dọc hoặc ngang với hàng rào gỗ sồi và hoàng dương!',
     width: 2,
     height: 1,
-    cost: 65 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 65,
     unlockLevel: 3,
     spriteKey: 'burrow_flower_arch_gate',
     isPrivacyShield: true,
@@ -4265,7 +4290,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Trồng thành hàng dọc bờ sông hoặc quanh quảng trường vườn hoa để tạo điểm nhấn dịu dàng.',
     width: 1,
     height: 1,
-    cost: 55 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 55,
     unlockLevel: 2,
     spriteKey: 'env_tree_sakura',
     isPrivacyShield: true,
@@ -4286,7 +4311,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Đặt cạnh Lò Bánh Bà Molly hoặc Thửa Ruộng Gạch Đỏ tạo bảng màu đồng quê rực nắng.',
     width: 1,
     height: 1,
-    cost: 50 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 50,
     unlockLevel: 2,
     spriteKey: 'env_tree_autumn_maple',
     isPrivacyShield: true,
@@ -4307,7 +4332,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Cây cảnh điểm nhấn 2×2 tuyệt đẹp khi trồng gần cầu đá, ao súng hoặc góc vườn nghỉ mát.',
     width: 2,
     height: 2,
-    cost: 95 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 95,
     unlockLevel: 4,
     spriteKey: 'env_tree_weeping_willow',
     isPrivacyShield: true,
@@ -4328,7 +4353,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Mở khoá ngay từ Cấp 1 — trồng xen kẽ với Cây Sồi Cổ Thụ tạo khu rừng nhiều tầng màu.',
     width: 1,
     height: 1,
-    cost: 45 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 45,
     unlockLevel: 1,
     spriteKey: 'env_tree_golden_birch',
     isPrivacyShield: true,
@@ -4349,7 +4374,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Trang trí quanh Lò Bánh Bà Molly, Nhà Kính Thảo Dược hoặc sân vườn ăn trái.',
     width: 1,
     height: 1,
-    cost: 60 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 60,
     unlockLevel: 3,
     spriteKey: 'env_tree_lemon_citrus',
     isPrivacyShield: true,
@@ -4370,7 +4395,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Mở khoá ngay Cấp 1 — rất hợp viền dọc đường đá cuội và chân tường nhà xưởng.',
     width: 1,
     height: 1,
-    cost: 30 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 30,
     unlockLevel: 1,
     spriteKey: 'env_bush_lavender_stone',
     isPrivacyShield: true,
@@ -4391,7 +4416,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Đặt giữa cụm thửa ruộng canh tác để tạo góc lấy nước tưới cây sống động chuẩn nông trại!',
     width: 1,
     height: 1,
-    cost: 75 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 75,
     unlockLevel: 2,
     spriteKey: 'prop_wooden_well',
     isPrivacyShield: true,
@@ -4412,7 +4437,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Mở khoá ngay Cấp 1 — đặt canh giữa ruộng lúa mì và vườn bí ngô để giữ lũ quạ tránh xa!',
     width: 1,
     height: 1,
-    cost: 45 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 45,
     unlockLevel: 1,
     spriteKey: 'prop_scarecrow_pumpkin',
     isPrivacyShield: true,
@@ -4433,7 +4458,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Có thể đặt ngay trên lối đi lát đá làm trạm nghỉ chân và thắp sáng góc vườn buổi tối!',
     width: 1,
     height: 1,
-    cost: 55 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 55,
     unlockLevel: 2,
     spriteKey: 'prop_stone_bench_lantern',
     isBench: true,
@@ -4455,7 +4480,7 @@ export const CATALOG: CatalogItem[] = [
     loreTip: 'Xoay 90° bằng phím R để bày dọc lối vào Kho Đỏ, Cối Xay Gió hoặc Lò Bánh Bà Molly!',
     width: 2,
     height: 1,
-    cost: 80 * NEW_CUSTOM_FARM_ASSET_PRICE_MULTIPLIER,
+    cost: 80,
     unlockLevel: 3,
     spriteKey: 'prop_hay_cart_decor',
     isPrivacyShield: true,
@@ -5533,7 +5558,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'II',
     nameVi: 'Đất Phù Sa Sông Ottery',
     unlockLevel: 3,
-    upgradeSickle: 8500,
+    upgradeSickle: 425,
     upgradeCompost: 1,
     yieldBonus: 1,
     harvestGoldXpMult: 1.15,
@@ -5545,7 +5570,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'III',
     nameVi: 'Đất Mùn Rừng Cấm',
     unlockLevel: 8,
-    upgradeSickle: 18000,
+    upgradeSickle: 900,
     upgradeCompost: 2,
     yieldBonus: 1,
     harvestGoldXpMult: 1.3,
@@ -5557,7 +5582,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'IV',
     nameVi: 'Đất Nhà Kính Bà Sprout',
     unlockLevel: 15,
-    upgradeSickle: 32000,
+    upgradeSickle: 1600,
     upgradeCompost: 3,
     yieldBonus: 2,
     harvestGoldXpMult: 1.5,
@@ -5569,7 +5594,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
     labelRom: 'V',
     nameVi: 'Đất Tro Phượng Hoàng',
     unlockLevel: 25,
-    upgradeSickle: 52000,
+    upgradeSickle: 2600,
     upgradeCompost: 4,
     yieldBonus: 3,
     harvestGoldXpMult: 1.75,
@@ -5578,7 +5603,7 @@ export const SOIL_TIERS: Record<SoilFertilityTier, SoilTierMeta> = {
   },
 };
 
-export const COMPOST_SHORTAGE_BUYOUT_SICKLE = 3500;
+export const COMPOST_SHORTAGE_BUYOUT_SICKLE = 175;
 export const GOURMET_FEED_QTY = 2;
 export const GOURMET_FEED_CROP_PRIORITY: readonly FarmCropId[] = [
   'ottery_wheat',
@@ -5778,22 +5803,19 @@ export function formatDurationCountdownVi(totalSec: number): string {
   return `${mins}p ${String(remSec).padStart(2, '0')}s`;
 }
 
-/** Hệ số nhân giá mua bằng Sickle trên toàn bộ nông trại & mini-game (×100 theo yêu cầu). */
-export const SICKLE_PURCHASE_PRICE_MULTIPLIER = 100;
-
-// Áp dụng nhịp chậm vừa đa tầng (5p -> 15p -> 30p -> 1g -> 2g -> 4g) và nhân ×100 giá mua bằng Sickle
+// Áp dụng nhịp chậm vừa đa tầng (5p -> 15p -> 30p -> 1g -> 2g -> 4g) và mô hình giá ở economyModel.ts
 for (const crop of Object.values(FARM_CROPS)) {
   crop.growSec = computeRelaxedCozyCycleSec(
     crop.unlockLevel,
     'crop',
     QUICK_STAPLE_CROP_IDS.has(crop.id)
   );
-  crop.seedCost = computeBalancedSeedCost(crop.sellValue, crop.yieldQty) * SICKLE_PURCHASE_PRICE_MULTIPLIER;
+  crop.seedCost = computeBalancedSeedCost(crop.sellValue, crop.yieldQty);
 }
 for (const animal of Object.values(PASTURE_ANIMALS)) {
   animal.cycleSec = computeRelaxedCozyCycleSec(animal.unlockLevel, 'animal');
   if (animal.cost > 0) {
-    animal.cost = Math.round(animal.cost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
+    animal.cost *= SICKLE_PRICE_SCALE;
   }
 }
 for (const recipe of FARM_WORKSHOP_RECIPES) {
@@ -5805,9 +5827,9 @@ for (const recipe of FARM_WORKSHOP_RECIPES) {
 }
 for (const item of CATALOG) {
   item.buildDurationSec = computeRealTimeBuildSeconds(item);
-  if (item.cost > 0) {
-    item.cost = Math.round(item.cost * SICKLE_PURCHASE_PRICE_MULTIPLIER);
-  }
+  item.designCost = item.cost;
+  item.legacyUnlockLevel = item.unlockLevel;
+  item.unlockLevel = UNLOCK_LEVEL_BY_ITEM[item.id] ?? item.unlockLevel;
   const rawCycleSec = item.cycleSec;
   if (item.cycleSec > 0) {
     item.cycleSec = computeRelaxedCozyCycleSec(item.unlockLevel, 'building');
@@ -5818,6 +5840,13 @@ for (const item of CATALOG) {
       rawCycleSec > 0 && item.cycleSec > 0 ? Math.max(1, rawCycleSec / item.cycleSec) : 1;
     const incomeDivisor = Math.max(5, cycleCompressRatio * 5);
     item.baseIncome = Math.max(1, Math.round(item.baseIncome / incomeDivisor));
+  }
+  const cyclesPerDay = collectableCyclesPerDay(item.cycleSec, item.maxStorageCycles);
+  if (item.baseIncome > 0 && cyclesPerDay > 0 && !item.isFarmlandPlot && !item.isAnimalPasturePlot) {
+    item.baseIncome = Math.max(item.baseIncome, Math.round(passiveIncomePerDay(item.unlockLevel) / cyclesPerDay));
+    item.cost = incomeBuildingPrice(item.baseIncome * cyclesPerDay, item.unlockLevel);
+  } else if (item.cost > 0) {
+    item.cost = scaledItemPrice(item.cost, item.unlockLevel);
   }
   if (item.ticketPrice && item.ticketPrice > 0) {
     item.ticketPrice = Math.max(1, Math.round(item.ticketPrice / 5));

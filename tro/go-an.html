@@ -1,0 +1,3933 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d6ecff" />
+  <link rel="icon" href="data:," />
+  <title>Gỡ Ấn Niêm Phong · Xưởng Bùa Hang Sóc</title>
+  <link rel="stylesheet" href="chu.css" />
+  <link rel="stylesheet" href="khung.css" />
+  <style>
+    /* =====================================================================
+       GỠ ẤN NIÊM PHONG (SCREW JAM 2026) × TRANG TRẠI HANG SÓC
+       Bright 3D Studio Pegboard · Acrylic Plates · Metallic 3D Screws · 7,777 Stages
+       ===================================================================== */
+    :root {
+      color-scheme: light;
+      --sj-sky-top: #8a5a30;
+      --sj-sky-mid: #6f431f;
+      --sj-mint-btm: #54300f;
+      --sj-surface: #fff4da;
+      --sj-surface-soft: #f8e6bf;
+      --sj-border: #c99a5b;
+      --sj-border-deep: #8c5a28;
+      --sj-ink: #3a2214;
+      --sj-ink-soft: #7a5a3e;
+      --sj-cobalt-top: #4b96ff;
+      --sj-cobalt: #2563eb;
+      --sj-cobalt-lip: #1d4ed8;
+      --sj-emerald-top: #34d399;
+      --sj-emerald: #10b981;
+      --sj-emerald-lip: #047857;
+      --sj-amber-top: #fcd34d;
+      --sj-amber: #f59e0b;
+      --sj-amber-lip: #b45309;
+      --sj-violet-top: #a78bfa;
+      --sj-violet: #7c3aed;
+      --sj-violet-lip: #5b21b6;
+      --sj-rose-top: #fb7185;
+      --sj-rose: #e11d48;
+      --sj-rose-lip: #9f1239;
+      --sj-gold: #f59e0b;
+      --hp-house-ribbon: linear-gradient(
+        90deg,
+        #ef4444 0% 25%,
+        #f59e0b 25% 50%,
+        #3b82f6 50% 75%,
+        #10b981 75% 100%
+      );
+      --target-size: 36px;
+    }
+
+    @media (pointer: coarse) {
+      :root { --target-size: 40px; }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', system-ui, -apple-system, sans-serif;
+      color: var(--sj-ink);
+      background-color: var(--sj-sky-mid);
+      overflow-wrap: break-word;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+
+    :focus-visible {
+      outline: 3px solid var(--sj-cobalt);
+      outline-offset: 2px;
+    }
+
+    .hs-sj-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding:
+        max(6px, env(safe-area-inset-top, 0px))
+        max(8px, env(safe-area-inset-right, 0px))
+        max(6px, env(safe-area-inset-bottom, 0px))
+        max(8px, env(safe-area-inset-left, 0px));
+      gap: 6px;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 244, 218, 0.95) 0%, rgba(214, 236, 255, 0) 70%),
+        radial-gradient(ellipse 65% 45% at 85% 95%, rgba(209, 250, 229, 0.65) 0%, rgba(238, 249, 242, 0) 68%),
+        linear-gradient(180deg, var(--sj-sky-top) 0%, var(--sj-sky-mid) 52%, var(--sj-mint-btm) 100%);
+      overflow: hidden;
+    }
+
+    body.is-embed .hs-sj-shell {
+      padding: 4px 6px;
+      gap: 4px;
+    }
+
+    /* Header Bar — Crisp Sunlit Studio Gloss */
+    .hs-sj-header {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 5px 10px 7px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff4da 0%, #f3ddb0 100%);
+      border: 2px solid var(--sj-border);
+      box-shadow: 0 3px 0 var(--sj-border-deep), 0 6px 14px rgba(24, 66, 118, 0.12);
+      color: var(--sj-ink);
+      overflow: hidden;
+    }
+
+    .hs-sj-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 2.5px;
+      background: var(--hp-house-ribbon);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+
+
+
+
+
+    .hs-sj-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      flex: none;
+    }
+
+    .hs-sj-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-block-size: 32px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1.5px solid #c3dcf2;
+      background: linear-gradient(180deg, #fff4da 0%, #f3ddb0 100%);
+      color: var(--sj-ink);
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 #b8d4ee;
+    }
+
+    .hs-sj-pill img {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+    }
+
+
+
+
+
+
+
+
+
+    /* Compact Stage Bar */
+    .hs-sj-goalbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 12px;
+      background: rgba(255, 244, 218, 0.95);
+      border: 1.5px solid #c3dcf2;
+      box-shadow: 0 2px 0 #b6d2ec, 0 4px 10px rgba(28, 66, 114, 0.08);
+      color: var(--sj-ink);
+    }
+
+
+
+
+
+
+
+    .hs-sj-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sj-ink);
+      font-variant-numeric: tabular-nums;
+      min-inline-size: 0;
+    }
+
+    .hs-sj-meter {
+      inline-size: 88px;
+      block-size: 11px;
+      border-radius: 999px;
+      background: #e6cd97;
+      border: 1.5px solid #93c5fd;
+      box-shadow: inset 0 1.5px 3px rgba(30, 58, 138, 0.16);
+      overflow: hidden;
+    }
+
+    .hs-sj-meter-fill {
+      display: block;
+      block-size: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 55%, #059669 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: width 0.22s ease;
+    }
+
+    .hs-sj-combo-chip {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #fbe6bb;
+      border: 1.5px solid #93c5fd;
+      color: #1d4ed8;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .hs-sj-combo-chip.is-hot {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border-color: #fef08a;
+      box-shadow: 0 2px 0 #b45309;
+      color: #451a03;
+    }
+
+    /* Main Canvas Stage — Bright Airy Studio Viewport */
+    .hs-sj-stage-wrap {
+      position: relative;
+      flex: 1 1 0;
+      min-block-size: 0;
+      min-inline-size: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 10%, rgba(255, 255, 255, 0.9) 0%, rgba(235, 246, 255, 0.55) 60%, rgba(214, 236, 255, 0.4) 100%),
+        linear-gradient(180deg, #e1f1ff 0%, #f3f9ff 58%, #ebf8f1 100%);
+      border: 2px solid #b5d4ef;
+      box-shadow: inset 0 2px 14px rgba(114, 164, 212, 0.2), 0 4px 12px rgba(28, 68, 118, 0.08);
+      overflow: hidden;
+    }
+
+    #screwCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Bottom Booster Bar — Chunky 3D Glossy Candy Dock */
+    .hs-sj-boosters {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 10px 8px;
+      border-radius: 14px;
+      background: rgba(255, 244, 218, 0.95);
+      border: 2px solid var(--sj-border);
+      box-shadow: 0 3px 0 var(--sj-border-deep), 0 6px 14px rgba(24, 66, 118, 0.1);
+      flex-wrap: nowrap;
+    }
+
+    .hs-sj-boost-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-block-size: 38px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #a7f3d0;
+      background: linear-gradient(180deg, var(--sj-emerald-top) 0%, var(--sj-emerald) 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-shadow: 0 1px 1px rgba(4, 78, 52, 0.42);
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 var(--sj-emerald-lip), 0 5px 10px rgba(4, 120, 87, 0.22);
+      transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
+    }
+
+    .hs-sj-boost-btn.is-sweep {
+      border-color: #fef08a;
+      background: linear-gradient(180deg, var(--sj-amber-top) 0%, var(--sj-amber) 100%);
+      color: #451a03;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 var(--sj-amber-lip), 0 5px 10px rgba(180, 83, 9, 0.22);
+    }
+
+    .hs-sj-boost-btn.is-undo {
+      border-color: #c4b5fd;
+      background: linear-gradient(180deg, var(--sj-violet-top) 0%, var(--sj-violet) 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(59, 7, 100, 0.45);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 var(--sj-violet-lip), 0 5px 10px rgba(91, 33, 182, 0.22);
+    }
+
+    .hs-sj-boost-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .hs-sj-boost-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1.5px 0 var(--sj-emerald-lip);
+    }
+
+    .hs-sj-boost-btn.is-sweep:active:not(:disabled) {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1.5px 0 var(--sj-amber-lip);
+    }
+
+    .hs-sj-boost-btn.is-undo:active:not(:disabled) {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1.5px 0 var(--sj-violet-lip);
+    }
+
+    .hs-sj-boost-btn:disabled {
+      opacity: 0.60;
+      cursor: not-allowed;
+      filter: saturate(0.42);
+    }
+
+    .hs-sj-boost-btn.is-active {
+      background: linear-gradient(180deg, #6ee7b7 0%, #059669 100%);
+      border-color: #d1fae5;
+      color: #ffffff;
+      opacity: 0.90;
+    }
+
+    .hs-sj-boost-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 21px;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hs-sj-boost-btn.is-sweep .hs-sj-boost-count {
+      background: rgba(69, 26, 3, 0.86);
+      color: #fef08a;
+      border-color: rgba(254, 240, 138, 0.5);
+    }
+
+    .hs-sj-obstacle-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sj-ink);
+      white-space: nowrap;
+    }
+
+    .hs-sj-legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fbe6bb;
+      border: 1.5px solid #7dd3fc;
+      color: #0369a1;
+    }
+
+    .hs-sj-legend-chip[hidden] {
+      display: none;
+    }
+
+    .hs-sj-legend-chip.is-lock {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .hs-sj-ico {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* Toast */
+
+
+    /* Overlay Card (Victory / Defeat) — Bright Glossy Studio Celebration */
+
+
+
+
+
+
+
+
+
+
+
+    @media (max-width: 640px) {
+      .hs-sj-obstacle-legend {
+        display: none;
+      }
+      .hs-sj-boosters {
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 6px 7px;
+      }
+      .hs-sj-boost-btn {
+        flex: 1 1 0;
+        min-inline-size: 0;
+        padding: 5px 6px;
+        gap: 4px;
+        font-size: 11px;
+        min-block-size: 38px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hs-sj-header {
+        padding: 4px 8px 6px;
+        gap: 4px;
+      }
+      .hs-sj-goalbar {
+        padding: 4px 7px;
+        gap: 4px;
+      }
+      .hs-sj-progress-wrap {
+        gap: 5px;
+        font-size: 11px;
+      }
+      .hs-sj-meter {
+        inline-size: 46px;
+      }
+      .hs-sj-combo-chip {
+        padding: 2px 7px;
+        font-size: 10.5px;
+      }
+      .hs-sj-pill {
+        padding: 2px 7px;
+        font-size: 11.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hs-sj-meter-fill,
+      .hs-sj-boost-btn {
+        transition: none;
+      }
+    }
+  
+    html, body { background: #5d3818 url(hinh/go-an-nen.webp) center / cover !important; }
+
+    /* Bàn thợ của bác Arthur: gỗ, giấy, đồng */
+    .hs-sj-shell { background: none !important; padding: 8px !important; gap: 8px !important; }
+    .hs-sj-goalbar { padding: 8px 12px; border: 0; border-radius: 16px; background: #fff4da; box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(40, 18, 4, .28); }
+    .hs-sj-progress-wrap { flex: 1; font-size: 14px; }
+    .hs-sj-meter { flex: 1; inline-size: auto; block-size: 14px; border: 0; background: #e2c388; box-shadow: inset 0 2px 3px rgba(80, 40, 10, .35); }
+    .hs-sj-meter-fill { background: linear-gradient(#8fc25a, #5f9638); }
+    .hs-sj-combo-chip { border: 0; background: #f3ddb0; color: #7a5a3e; font-size: 13px; }
+    .hs-sj-combo-chip.is-hot { background: #e8a92f; color: #3a2214; box-shadow: none; }
+    .diem { white-space: nowrap; color: #7a5a3e; } .diem b { color: #3a2214; font-size: 16px; }
+    .hs-sj-goalbar { max-width: 620px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+    #uiBoxProgress { white-space: nowrap; }
+    .hs-sj-meter { min-inline-size: 26px; }
+    .hs-sj-stage-wrap { border: 0; background: none; box-shadow: none; overflow: visible; }
+    .hs-sj-boosters { padding: 0 0 4px; border: 0; background: none; box-shadow: none; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }
+    .hs-sj-boost-btn, .hs-sj-boost-btn.is-sweep, .hs-sj-boost-btn.is-undo { flex: 1; min-block-size: 52px; padding: 6px 8px; border: 0; border-radius: 16px; background: linear-gradient(#fff4da, #f0d6a2); color: #3a2214; font-size: 14px; text-shadow: none; box-shadow: 0 4px 0 #a8743c, 0 8px 14px rgba(40, 18, 4, .3); }
+    .hs-sj-boost-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #a8743c !important; }
+    .hs-sj-boost-btn:disabled { opacity: 1; filter: none; background: #c9a273; color: #6d4726; box-shadow: 0 4px 0 #855a2e; }
+    .hs-sj-boost-count { background: #c8452c !important; color: #fff4da !important; border: 0 !important; } .hs-sj-boost-btn:disabled .hs-sj-boost-count { background: #855a2e !important; }
+    .hs-sj-obstacle-legend { position: static; display: inline-flex !important; align-items: center; gap: 5px; flex: none; margin: 0 !important; pointer-events: none; }
+    .hs-sj-legend-chip { border: 0 !important; background: #f3ddb0 !important; color: #7a5a3e !important; font-size: 13px !important; padding: 2px 8px; }
+    .hs-sj-legend-chip strong { color: #3a2214; }
+    .hs-sj-legend-chip[hidden] { display: none !important; }
+    @media (max-width: 560px) {
+      .hs-sj-goalbar { padding: 6px 8px; }
+      .hs-sj-progress-wrap { gap: 3px; font-size: 11.5px; }
+      .hs-sj-meter { min-inline-size: 14px; }
+      .hs-sj-obstacle-legend { gap: 3px; }
+      .hs-sj-legend-chip, .hs-sj-combo-chip { padding: 2px 5px; font-size: 11px !important; gap: 2px; }
+      .hs-sj-legend-chip .hs-sj-ico { width: 11px; height: 11px; }
+      .diem { font-size: 11.5px; } .diem b { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hs-sj-shell">
+    <section class="hs-sj-goalbar" aria-label="Tiến độ màn chơi">
+
+      <div class="hs-sj-progress-wrap">
+        <span id="uiBoxProgress">Hộp ốc 0/3</span>
+        <div class="hs-sj-meter" aria-hidden="true">
+          <span id="uiProgressFill" class="hs-sj-meter-fill"></span>
+        </div>
+        <div class="hs-sj-obstacle-legend" aria-hidden="true">
+          <span id="uiIceChip" class="hs-sj-legend-chip" hidden>
+            <svg class="hs-sj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.9 7l14.2 10M19.1 7L4.9 17"/></svg>
+            Băng: <strong id="uiIceCount">0</strong>
+          </span>
+          <span id="uiLockChip" class="hs-sj-legend-chip is-lock" hidden>
+            <svg class="hs-sj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Khóa: <strong id="uiLockCount">0</strong>
+          </span>
+        </div>
+        <span id="uiComboChip" class="hs-sj-combo-chip">Chuỗi ×1</span>
+        <span class="diem"><b id="uiScore">0</b> điểm</span>
+      </div>
+    </section>
+
+    <main id="stageWrap" class="hs-sj-stage-wrap">
+      <canvas id="screwCanvas" aria-label="Bàn Gỡ Ấn. Chạm con ốc sáng không bị che để tháo vào hộp cùng màu"></canvas>
+
+    </main>
+
+    <footer class="hs-sj-boosters" aria-label="Bùa trợ giúp màn chơi">
+      <button id="btnExtraHole" type="button" class="hs-sj-boost-btn" aria-label="Mở thêm 1 lỗ chờ tạm thời" title="Mở lỗ chờ thứ 6 cho màn hiện tại">
+        <svg class="hs-sj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span>Thêm lỗ</span>
+        <span id="uiExtraHoleLeft" class="hs-sj-boost-count">1</span>
+      </button>
+      <button id="btnSweep" type="button" class="hs-sj-boost-btn is-sweep" aria-label="Quét khay chờ và gom trọn 1 hộp cùng màu" title="Gom sạch các chốt đông nhất trong khay chờ cùng hộp tương ứng">
+        <svg class="hs-sj-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1L12 2zm7 13l1 2.5L22.5 18.5 20 19.5 19 22l-1-2.5-2.5-1 2.5-1L19 15z"/></svg>
+        <span>Dọn khay</span>
+        <span id="uiSweepLeft" class="hs-sj-boost-count">2</span>
+      </button>
+      <button id="btnUndo" type="button" class="hs-sj-boost-btn is-undo" aria-label="Hoàn tác 1 bước gỡ chốt" title="Hoàn tác chốt vừa đưa xuống khay chờ">
+        <svg class="hs-sj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <span>Hoàn tác</span>
+        <span id="uiUndoLeft" class="hs-sj-boost-count">3</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script src="tieng.js"></script>
+  <script src="muc.js"></script>
+  <script src="khung.js"></script>
+  <script src="go-an-hinh.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, BRIDGE SECURITY & SAFE ISOLATED STORAGE
+    // =========================================================================
+    const BUFFER_CAPACITY = 5;
+    const BOX_SLOTS = 3;
+    const ACTIVE_BOX_COUNT = 2;
+    const UNDO_PER_STAGE = 3;
+    // Đồ giúp bớt dần theo màn: hai lượt quét ở mười màn đầu, rồi một; lỗ thêm chỉ có tới màn 30.
+    const extraHolesOf = (stage) => (stage <= 30 ? 1 : 0);
+    const sweepsOf = (stage) => (stage <= 10 ? 2 : 1);
+    const GRAVITY_NORM = 1.65;
+    const HINGE_DAMPING = 2.45;
+
+    let REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    // 7 High-Contrast Anodized Metallic Studio Screw Colors (distinct hues + milled 3D drive grooves + colorblind marks!)
+    const PIN_COLORS = [
+      { id: 'ruby',     name: 'Đỏ',  fill: '#cf3a2c', light: '#f3a08c', spec: '#fff1f2', dark: '#dc2626', lip: '#991b1b', rim: '#fee2e2', mark: '◆', head: 'phillips' },
+      { id: 'sapphire', name: 'Lam',   fill: '#2f6cb3', light: '#9cc4e6', spec: '#eff6ff', dark: '#1d4ed8', lip: '#1e3a8a', rim: '#dbeafe', mark: '●', head: 'slot' },
+      { id: 'emerald',  name: 'Lục',    fill: '#3f9142', light: '#a5d893', spec: '#f0fdf4', dark: '#15803d', lip: '#14532d', rim: '#dcfce7', mark: '▲', head: 'tri' },
+      { id: 'topaz',    name: 'Vàng',  fill: '#e9a11f', light: '#fbdf8e', spec: '#fffbeb', dark: '#d97706', lip: '#92400e', rim: '#fef3c7', mark: '★', head: 'hex' },
+      { id: 'amethyst', name: 'Tím',  fill: '#7d459f', light: '#cfa6e2', spec: '#faf5ff', dark: '#7e22ce', lip: '#581c87', rim: '#f3e8ff', mark: '✦', head: 'star' },
+      { id: 'cyan',     name: 'Ngọc',  fill: '#1f9b9b', light: '#a3e0d8', spec: '#ecfeff', dark: '#0e7490', lip: '#155e75', rim: '#cffafe', mark: '✚', head: 'phillips' },
+      { id: 'rose',     name: 'Hồng',     fill: '#da6389', light: '#f6b5c6', spec: '#fdf2f8', dark: '#be185d', lip: '#831843', rim: '#fce7f3', mark: '⬢', head: 'hex' },
+    ];
+
+    const nhatToi45 = (hex) => {
+      const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, xam = 0.299 * r + 0.587 * g + 0.114 * b;
+      const ha = (v) => Math.max(0, Math.min(255, Math.round((v + (xam - v) * 0.45) * 0.55)));
+      return `rgb(${ha(r)},${ha(g)},${ha(b)})`;
+    };
+    const PIN_COLORS_CHE = PIN_COLORS.map((c) => ({ ...c, fill: nhatToi45(c.fill), light: nhatToi45(c.light), spec: nhatToi45(c.light), dark: nhatToi45(c.dark), lip: nhatToi45(c.lip), rim: nhatToi45(c.rim) }));
+    const PLATE_STYLES = [
+      { fill: 'rgba(42, 168, 250, 0.56)',  fillDeep: 'rgba(18, 118, 218, 0.64)',  edge: 'rgba(12, 88, 174, 0.86)',  stroke: 'rgba(232, 248, 255, 0.94)', inner: 'rgba(255, 255, 255, 0.54)', accent: 'rgba(255, 255, 255, 0.30)', name: 'Pha Lê Thiên Thanh' },
+      { fill: 'rgba(248, 72, 108, 0.54)',  fillDeep: 'rgba(202, 28, 66, 0.63)',   edge: 'rgba(148, 16, 48, 0.86)',  stroke: 'rgba(255, 236, 242, 0.94)', inner: 'rgba(255, 255, 255, 0.52)', accent: 'rgba(255, 255, 255, 0.28)', name: 'Hồng Lựu Pha Lê' },
+      { fill: 'rgba(42, 206, 116, 0.54)',  fillDeep: 'rgba(18, 148, 76, 0.63)',   edge: 'rgba(14, 108, 54, 0.86)',  stroke: 'rgba(232, 255, 242, 0.94)', inner: 'rgba(255, 255, 255, 0.52)', accent: 'rgba(255, 255, 255, 0.28)', name: 'Ngọc Bích Pha Lê' },
+      { fill: 'rgba(250, 182, 36, 0.58)',  fillDeep: 'rgba(220, 128, 14, 0.66)',  edge: 'rgba(168, 88, 6, 0.86)',   stroke: 'rgba(255, 250, 224, 0.94)', inner: 'rgba(255, 255, 255, 0.54)', accent: 'rgba(255, 255, 255, 0.30)', name: 'Hổ Phách Nắng' },
+      { fill: 'rgba(174, 98, 250, 0.54)',  fillDeep: 'rgba(122, 48, 210, 0.63)',  edge: 'rgba(88, 28, 162, 0.86)',  stroke: 'rgba(246, 236, 255, 0.94)', inner: 'rgba(255, 255, 255, 0.52)', accent: 'rgba(255, 255, 255, 0.28)', name: 'Thạch Anh Tím' },
+      { fill: 'rgba(24, 200, 188, 0.54)',  fillDeep: 'rgba(12, 142, 138, 0.63)',  edge: 'rgba(10, 102, 100, 0.86)', stroke: 'rgba(228, 255, 252, 0.94)', inner: 'rgba(255, 255, 255, 0.52)', accent: 'rgba(255, 255, 255, 0.28)', name: 'Thủy Ngọc Lam' },
+    ];
+
+    // =========================================================================
+    // 2. DETERMINISTIC PRNG, 2D HINGE PHYSICS & STAGE GENERATOR
+    // =========================================================================
+    const { mulberry32 } = HSKit;
+
+    // Mỗi dòng: bậc khó tới đâu, số màu, hộp, tấm, độ xen màu, chốt băng, lớp băng, khóa.
+    // Cột có hai số [gốc, thêm]: phần thêm xoay vòng theo màn để các bàn cùng bậc không giống nhau.
+    const STAGE_STEPS = [
+      { upTo: 1, colors: [3, 0], boxes: [3, 0], plates: [3, 0], mix: 1, far: 2, ice: [0, 0], iceLayer: 1, locks: 0 },
+      { upTo: 3, colors: [3, 0], boxes: [4, 0], plates: [4, 0], mix: 1, far: 3, ice: [0, 0], iceLayer: 1, locks: 0 },
+      { upTo: 6, colors: [4, 0], boxes: [5, 0], plates: [5, 0], mix: 2, far: 4, ice: [1, 0], iceLayer: 1, locks: 0 },
+      { upTo: 12, colors: [4, 0], boxes: [6, 0], plates: [6, 0], mix: 2, far: 6, ice: [1, 0], iceLayer: 1, locks: 1 },
+      { upTo: 26, colors: [5, 0], boxes: [7, 0], plates: [7, 0], mix: 3, far: 8, ice: [2, 0], iceLayer: 2, locks: 1 },
+      { upTo: 80, colors: [5, 1], boxes: [8, 1], plates: [8, 0], mix: 3, far: 10, ice: [2, 0], iceLayer: 2, locks: 2 },
+      { upTo: 220, colors: [6, 0], boxes: [9, 1], plates: [9, 0], mix: 4, far: 14, ice: [2, 1], iceLayer: 2, locks: 2 },
+      { upTo: 480, colors: [6, 1], boxes: [10, 2], plates: [9, 1], mix: 4, far: 16, ice: [3, 0], iceLayer: 2, locks: 3 },
+      { upTo: 777, colors: [7, 0], boxes: [11, 2], plates: [10, 1], mix: 5, far: 20, ice: [3, 1], iceLayer: 3, locks: 3 },
+    ];
+
+    function getStageConfig(stageNum) {
+      const stage = HSKit.clampStage(stageNum);
+      const level = HSKit.difficultyLevel(stage);
+      const step = STAGE_STEPS.find((row) => level <= row.upTo);
+      const pick = ([base, extra], phase) => base + (extra ? (stage + phase) % (extra + 1) : 0);
+      const isBoss = stage % 10 === 0;
+      const boss = isBoss ? 1 : 0;
+      const numBoxes = pick(step.boxes, 0) + boss;
+      return {
+        stage,
+        isBoss,
+        numColors: pick(step.colors, 1),
+        numBoxes,
+        totalScrews: numBoxes * BOX_SLOTS,
+        numPlates: pick(step.plates, 0) + boss,
+        interleaveWindow: step.mix,
+        mixDist: step.far,
+        numIce: pick(step.ice, 0),
+        maxIceLayer: step.iceLayer,
+        numLocks: step.locks + (isBoss && level > 400 ? 1 : 0),
+      };
+    }
+
+    // Live 2D rigid-body world pose of a plate (honors hinge pivot around remaining screw!)
+    function getPlateLivePose(plate, screws) {
+      let cx = plate.cx;
+      let cy = plate.cy;
+      let angle = plate.angle;
+      const sway = plate.swayAngle || 0;
+      if (plate.pivotScrewId && Math.abs(sway) > 1e-6) {
+        let px = plate.pivotX;
+        let py = plate.pivotY;
+        if ((typeof px !== 'number' || typeof py !== 'number') && Array.isArray(screws)) {
+          const piv = screws.find((s) => s.id === plate.pivotScrewId);
+          if (piv) {
+            px = piv.x;
+            py = piv.y;
+          }
+        }
+        if (typeof px === 'number' && typeof py === 'number') {
+          const cosS = Math.cos(sway);
+          const sinS = Math.sin(sway);
+          const dx = plate.cx - px;
+          const dy = plate.cy - py;
+          cx = px + dx * cosS - dy * sinS;
+          cy = py + dx * sinS + dy * cosS;
+          angle = plate.angle + sway;
+        } else {
+          angle = plate.angle + sway;
+        }
+      }
+      return { cx, cy, angle };
+    }
+
+    // Real 2D pendulum hinge physics step: center-of-mass torque around single remaining screw pivot
+    function stepPlatePhysics(plate, dt) {
+      if (!plate || plate.fallen || plate.falling) return;
+      if (!plate.pivotScrewId || typeof plate.pivotX !== 'number' || typeof plate.pivotY !== 'number') {
+        return;
+      }
+      const dx = plate.cx - plate.pivotX;
+      const dy = plate.cy - plate.pivotY;
+      const d2 = dx * dx + dy * dy;
+      // Parallel-axis moment of inertia (normalized board units)
+      const iCm = (plate.w * plate.w + plate.h * plate.h) / 12;
+      const inertia = Math.max(0.014, iCm + d2);
+
+      const sway = plate.swayAngle || 0;
+      const cosS = Math.cos(sway);
+      const sinS = Math.sin(sway);
+      // Center of mass vector relative to pivot in rotated world coords (+y downward)
+      let rx = dx * cosS - dy * sinS;
+      const ry = dx * sinS + dy * cosS;
+      // Break unstable inverted equilibrium so plates realistically tip over instead of balancing
+      if (Math.abs(rx) < 0.002 && ry < 0 && Math.abs(plate.swayVel || 0) < 0.02) {
+        rx = plate.index % 2 === 0 ? 0.008 : -0.008;
+      }
+
+      // 2D cross product torque tau = rx * (+g) - ry * 0 -> positive = clockwise
+      const alpha = (GRAVITY_NORM * rx) / inertia - HINGE_DAMPING * (plate.swayVel || 0);
+      let nextVel = (plate.swayVel || 0) + alpha * dt;
+      // Clamp runaway velocities during large frame jumps
+      nextVel = Math.max(-14, Math.min(14, nextVel));
+      let nextAngle = sway + nextVel * dt;
+      // Wrap smoothly into (-PI, PI]
+      while (nextAngle > Math.PI) nextAngle -= Math.PI * 2;
+      while (nextAngle <= -Math.PI) nextAngle += Math.PI * 2;
+
+      plate.swayVel = nextVel;
+      plate.swayAngle = nextAngle;
+      // Snap tiny residual jitter at rest
+      if (Math.abs(rx) < 0.0012 && ry > 0 && Math.abs(nextVel) < 0.015) {
+        plate.swayVel = 0;
+      }
+    }
+
+    // Geometry helper: point inside rounded/rotated/pivoted plate in normalized board space [0..1] × [0..1]
+    function pointInPlateLocal(px, py, plate, pad = 0.028) {
+      const pose = (plate.pivotScrewId && Math.abs(plate.swayAngle || 0) > 1e-6)
+        ? getPlateLivePose(plate)
+        : plate;
+      const dx = px - pose.cx;
+      const dy = py - pose.cy;
+      const cos = Math.cos(-pose.angle);
+      const sin = Math.sin(-pose.angle);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      const hw = plate.w * 0.5 + pad;
+      const hh = plate.h * 0.5 + pad;
+      if (plate.shape === 'circle') {
+        const r = Math.min(hw, hh);
+        return lx * lx + ly * ly <= r * r;
+      }
+      if (plate.shape === 'diamond') {
+        return Math.abs(lx) / hw + Math.abs(ly) / hh <= 1.04;
+      }
+      return Math.abs(lx) <= hw && Math.abs(ly) <= hh;
+    }
+
+    function computeScrewBlockedBy(screw, plates, activePlateIds) {
+      for (const p of plates) {
+        if (!activePlateIds.has(p.id)) continue;
+        if (p.zLayer <= screw.zLayer) continue;
+        if (pointInPlateLocal(screw.x, screw.y, p, 0.026)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Fast deterministic solver verifying a generated stage is 100% solvable under exact rules
+    // (supports ice countdowns, key/lock causality, buffer capacity & box draining!).
+    function verifyStageSolvable(plates, screws, boxQueue, bufferCap) {
+      const cap = typeof bufferCap === 'number' && bufferCap > 0 ? bufferCap : BUFFER_CAPACITY;
+      const removed = new Set();
+      const platePinLeft = new Map();
+      const activePlates = new Set();
+      const iceLeft = new Map();
+      for (const p of plates) {
+        activePlates.add(p.id);
+        platePinLeft.set(p.id, 0);
+      }
+      for (const s of screws) {
+        platePinLeft.set(s.plateId, (platePinLeft.get(s.plateId) || 0) + 1);
+        if (s.iceCount > 0) {
+          iceLeft.set(s.id, s.iceCount);
+        }
+      }
+
+      let nextBoxIdx = 0;
+      const activeBoxes = [];
+      for (let i = 0; i < ACTIVE_BOX_COUNT && nextBoxIdx < boxQueue.length; i++) {
+        activeBoxes.push({ colorIdx: boxQueue[nextBoxIdx++], count: 0 });
+      }
+      const buffer = [];
+
+      function drainBuffer() {
+        let progressed = true;
+        while (progressed) {
+          progressed = false;
+          for (let bIdx = 0; bIdx < activeBoxes.length; bIdx++) {
+            const box = activeBoxes[bIdx];
+            if (!box) continue;
+            for (let i = buffer.length - 1; i >= 0; i--) {
+              if (buffer[i] === box.colorIdx && box.count < BOX_SLOTS) {
+                buffer.splice(i, 1);
+                box.count += 1;
+                progressed = true;
+              }
+            }
+            if (box.count >= BOX_SLOTS) {
+              if (nextBoxIdx < boxQueue.length) {
+                activeBoxes[bIdx] = { colorIdx: boxQueue[nextBoxIdx++], count: 0 };
+              } else {
+                activeBoxes[bIdx] = null;
+              }
+              progressed = true;
+            }
+          }
+        }
+      }
+
+      function isActionable(s) {
+        if (removed.has(s.id)) return false;
+        if ((iceLeft.get(s.id) || 0) > 0) return false;
+        if (s.lockedByScrewId && !removed.has(s.lockedByScrewId)) return false;
+        // Static base occlusion check (never reads transient animation angles from caller)
+        for (const p of plates) {
+          if (!activePlates.has(p.id)) continue;
+          if (p.zLayer <= s.zLayer) continue;
+          const dx = s.x - p.cx;
+          const dy = s.y - p.cy;
+          const cos = Math.cos(-p.angle);
+          const sin = Math.sin(-p.angle);
+          const lx = dx * cos - dy * sin;
+          const ly = dx * sin + dy * cos;
+          const hw = p.w * 0.5 + 0.026;
+          const hh = p.h * 0.5 + 0.026;
+          let inside;
+          if (p.shape === 'circle') {
+            const r = Math.min(hw, hh);
+            inside = lx * lx + ly * ly <= r * r;
+          } else if (p.shape === 'diamond') {
+            inside = Math.abs(lx) / hw + Math.abs(ly) / hh <= 1.04;
+          } else {
+            inside = Math.abs(lx) <= hw && Math.abs(ly) <= hh;
+          }
+          if (inside) return false;
+        }
+        return true;
+      }
+
+      const maxSteps = screws.length + 4;
+      for (let step = 0; step < maxSteps && removed.size < screws.length; step++) {
+        drainBuffer();
+        const accessible = [];
+        for (const s of screws) {
+          if (isActionable(s)) accessible.push(s);
+        }
+        if (accessible.length === 0) return false;
+
+        // Precompute how many locked screws each key screw unlocks
+        const keyBonusMap = new Map();
+        for (const s of screws) {
+          if (!removed.has(s.id) && s.lockedByScrewId) {
+            keyBonusMap.set(s.lockedByScrewId, (keyBonusMap.get(s.lockedByScrewId) || 0) + 1);
+          }
+        }
+
+        // Priority 1: accessible screw matching an active box
+        let chosen = null;
+        let bestScore = -1e9;
+        for (const s of accessible) {
+          const matchBox = activeBoxes.find((b) => b && b.colorIdx === s.colorIdx && b.count < BOX_SLOTS);
+          if (matchBox) {
+            const leftOnPlate = platePinLeft.get(s.plateId) || 1;
+            const keyBoost = (keyBonusMap.get(s.id) || 0) * 180;
+            const sc = 1000 + matchBox.count * 120 + s.zLayer * 30 + (leftOnPlate === 1 ? 80 : 0) + keyBoost;
+            if (sc > bestScore) {
+              bestScore = sc;
+              chosen = { screw: s, targetBox: matchBox };
+            }
+          }
+        }
+
+        // Priority 2: buffer room available
+        if (!chosen) {
+          if (buffer.length >= cap) return false;
+          const upcoming = boxQueue.slice(nextBoxIdx, nextBoxIdx + 3);
+          for (const s of accessible) {
+            const leftOnPlate = platePinLeft.get(s.plateId) || 1;
+            const upIdx = upcoming.indexOf(s.colorIdx);
+            const keyBoost = (keyBonusMap.get(s.id) || 0) * 200;
+            const sc = (upIdx >= 0 ? (3 - upIdx) * 90 : 0) + s.zLayer * 45 + (leftOnPlate === 1 ? 150 : 0) + keyBoost;
+            if (sc > bestScore) {
+              bestScore = sc;
+              chosen = { screw: s, targetBox: null };
+            }
+          }
+        }
+
+        if (!chosen) return false;
+        const s = chosen.screw;
+        removed.add(s.id);
+        // Thaw all remaining ice screws by 1
+        for (const [iceId, cnt] of iceLeft.entries()) {
+          if (cnt > 0 && iceId !== s.id) {
+            iceLeft.set(iceId, cnt - 1);
+          }
+        }
+        const remPlate = (platePinLeft.get(s.plateId) || 1) - 1;
+        platePinLeft.set(s.plateId, remPlate);
+        if (remPlate <= 0) activePlates.delete(s.plateId);
+
+        if (chosen.targetBox) {
+          chosen.targetBox.count += 1;
+          if (chosen.targetBox.count >= BOX_SLOTS) {
+            const bi = activeBoxes.indexOf(chosen.targetBox);
+            if (bi >= 0) {
+              activeBoxes[bi] = nextBoxIdx < boxQueue.length
+                ? { colorIdx: boxQueue[nextBoxIdx++], count: 0 }
+                : null;
+            }
+          }
+        } else {
+          buffer.push(s.colorIdx);
+        }
+        drainBuffer();
+      }
+      return removed.size === screws.length;
+    }
+
+    /** Người gỡ theo thứ tự cố định có khi bí, nhưng đi đường khác lại xong. Thử thêm nhiều đường có chọn lọc trước khi kết luận bàn không gỡ được. */
+    function solvableAnyWay(plates, screws, boxQueue, rng, tries = 60) {
+      if (verifyStageSolvable(plates, screws, boxQueue)) return true;
+      const blockers = new Map(screws.map((s) => [s.id, plates.filter((p) => computeScrewBlockedBy(s, [p], new Set([p.id]))).map((p) => p.id)]));
+      for (let t = 0; t < tries; t++) {
+        const gone = new Set();
+        const left = new Map();
+        for (const s of screws) left.set(s.plateId, (left.get(s.plateId) || 0) + 1);
+        const hold = [];
+        let next = 0;
+        const boxes = [];
+        for (let i = 0; i < ACTIVE_BOX_COUNT; i++) boxes.push(next < boxQueue.length ? { c: boxQueue[next++], n: 0 } : null);
+        const settle = () => {
+          for (let again = true; again; ) {
+            again = false;
+            for (let b = 0; b < boxes.length; b++) {
+              const box = boxes[b];
+              if (!box) continue;
+              for (let i = hold.length - 1; i >= 0 && box.n < BOX_SLOTS; i--) if (hold[i] === box.c) { hold.splice(i, 1); box.n++; again = true; }
+              if (box.n >= BOX_SLOTS) { boxes[b] = next < boxQueue.length ? { c: boxQueue[next++], n: 0 } : null; again = true; }
+            }
+          }
+        };
+        while (gone.size < screws.length) {
+          const open = screws.filter((s) => !gone.has(s.id) && s.iceCount <= gone.size && !(s.lockedByScrewId && !gone.has(s.lockedByScrewId)) && blockers.get(s.id).every((p) => (left.get(p) || 0) === 0));
+          if (!open.length) break;
+          let best = null;
+          for (const s of open) {
+            const box = boxes.find((b) => b && b.c === s.colorIdx);
+            if (!box && hold.length >= BUFFER_CAPACITY) continue;
+            const soon = boxQueue.indexOf(s.colorIdx, next) - next;
+            const score = (box ? 100 + box.n * 20 : hold.filter((c) => c === s.colorIdx).length * 18 - (soon < 0 ? 9 : soon) * 7) + (left.get(s.plateId) === 1 ? 14 : 0) + rng() * 40;
+            if (!best || score > best.score) best = { s, box, score };
+          }
+          if (!best) break;
+          gone.add(best.s.id);
+          left.set(best.s.plateId, left.get(best.s.plateId) - 1);
+          if (best.box) best.box.n++;
+          else hold.push(best.s.colorIdx);
+          settle();
+        }
+        if (gone.size === screws.length) return true;
+      }
+      return false;
+    }
+
+    /** Tầm nhìn của ván: phóng đều và đưa cụm tấm vào giữa bàn. */
+    function tamNhin(plates) {
+      let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+      for (const p of plates) {
+        const hw = p.w * 0.5, hh = p.h * 0.5, co = Math.abs(Math.cos(p.angle || 0)), si = Math.abs(Math.sin(p.angle || 0)), dia = p.shape === 'diamond', tron = p.shape === 'circle', r = Math.min(hw, hh);
+        const ex = tron ? r : dia ? Math.max(hw * co, hh * si) : hw * co + hh * si, ey = tron ? r : dia ? Math.max(hw * si, hh * co) : hw * si + hh * co;
+        a = Math.min(a, p.cx - ex); c = Math.max(c, p.cx + ex); b = Math.min(b, p.cy - ey); d = Math.max(d, p.cy + ey);
+      }
+      return c > a ? { x: (a + c) / 2, y: (b + d) / 2, k: Math.max(1, Math.min(1.5, 0.92 / (c - a), 0.9 / (d - b))) } : { x: 0.5, y: 0.5, k: 1 };
+    }
+
+    /**
+     * Tách các con ốc đè lên nhau. Ốc chỉ xê dịch trong đúng tấm của nó và không đổi chuyện bị những tấm nào che,
+     * nên thứ tự gỡ và độ khó của 150 màn giữ nguyên.
+     */
+    function tachOc(plates, screws, seed) {
+      const rng = mulberry32((seed ^ 0x2f6e2b1) >>> 0), can = 0.09 / tamNhin(plates).k, tam = new Map(plates.map((p) => [p.id, p])), n = screws.length;
+      const che = (x, y, z) => { let m = 0; for (let i = 0; i < plates.length; i++) if (plates[i].zLayer > z && pointInPlateLocal(x, y, plates[i], 0.026)) m |= 1 << i; return m; };
+      const goc = screws.map((s) => che(s.x, s.y, s.zLayer));
+      const phat = (i, x, y) => { let e = 0; for (let j = 0; j < n; j++) if (j !== i) { const q = can - Math.hypot(screws[j].x - x, screws[j].y - y); if (q > 0) e += q * q; } return e; };
+      for (let vong = 0, xong = false; vong < 260 && !xong; vong++) {
+        xong = true;
+        const buoc = 0.1 * (1 - vong / 260) + 0.006;
+        for (let i = 0; i < n; i++) {
+          const s = screws[i], e = phat(i, s.x, s.y); if (e < 1e-7) continue; xong = false;
+          const p = tam.get(s.plateId), co = Math.cos(p.angle), si = Math.sin(p.angle), le = Math.min(0.036, Math.min(p.w, p.h) * 0.22), hw = p.w * 0.5 - le, hh = p.h * 0.5 - le;
+          let hay = null, be = e;
+          for (let t = 0; t < 10; t++) {
+            const g = rng() * 6.2832, r = buoc * Math.sqrt(rng()), x = s.x + Math.cos(g) * r, y = s.y + Math.sin(g) * r; if (x < 0.06 || x > 0.94 || y < 0.06 || y > 0.94) continue;
+            const dx = x - p.cx, dy = y - p.cy, lx = dx * co + dy * si, ly = dy * co - dx * si;
+            if (p.shape === 'circle' ? Math.hypot(lx, ly) > Math.min(hw, hh) : p.shape === 'diamond' ? Math.abs(lx) / hw + Math.abs(ly) / hh > 0.94 : Math.abs(lx) > hw || Math.abs(ly) > hh) continue;
+            const q = phat(i, x, y); if (q < be && che(x, y, s.zLayer) === goc[i]) { be = q; hay = [x, y, lx, ly]; }
+          }
+          if (hay) [s.x, s.y, s.lx, s.ly] = hay;
+        }
+      }
+    }
+
+    function generateStage(stageNum, seed = 0) {
+      const cfg = getStageConfig(stageNum);
+      const rng = mulberry32((cfg.stage * 2654435761 + seed * 0x9e3779b1) ^ 0x5c3e1a9d);
+
+      // 1. Construct layered crystal workshop plates with guaranteed spacing & visual overlap
+      const plates = [];
+      const shapes = ['rect', 'rect', 'rect', 'diamond', 'circle'];
+      const layerGroups = Math.max(2, Math.min(5, Math.ceil(cfg.numPlates / 2.4)));
+
+      for (let i = 0; i < cfg.numPlates; i++) {
+        const zLayer = Math.floor((i * layerGroups) / cfg.numPlates);
+        const styleIdx = (i + cfg.stage + seed) % PLATE_STYLES.length;
+        const isWide = i % 2 === 0;
+        const shape = i === cfg.numPlates - 1 && cfg.numPlates >= 5
+          ? 'diamond'
+          : shapes[Math.floor(rng() * shapes.length)];
+
+        let w, h, angle;
+        if (shape === 'circle') {
+          w = 0.27 + rng() * 0.11;
+          h = w;
+          angle = 0;
+        } else if (shape === 'diamond') {
+          w = 0.30 + rng() * 0.11;
+          h = 0.28 + rng() * 0.10;
+          angle = 0;
+        } else {
+          w = isWide ? (0.42 + rng() * 0.24) : (0.17 + rng() * 0.08);
+          h = isWide ? (0.16 + rng() * 0.07) : (0.38 + rng() * 0.22);
+          angle = ((rng() - 0.5) * 0.36);
+        }
+
+        const marginX = Math.max(0.16, w * 0.5 + 0.05);
+        const marginY = Math.max(0.14, h * 0.5 + 0.04);
+        const bandRow = (i % 3);
+        const bandYMin = marginY + (bandRow / 3) * Math.max(0.05, 1 - marginY * 2);
+        const bandYSpan = Math.max(0.05, (1 - marginY * 2) / 3);
+        const cx = marginX + rng() * Math.max(0.05, 1 - marginX * 2);
+        const cy = Math.max(marginY, Math.min(1 - marginY, bandYMin + rng() * bandYSpan));
+
+        plates.push({
+          id: `p_${i}`,
+          index: i,
+          zLayer,
+          shape,
+          styleIdx,
+          cx,
+          cy,
+          w,
+          h,
+          angle,
+          baseAngle: angle,
+          fallen: false,
+          falling: false,
+          fallX: 0,
+          fallY: 0,
+          vx: 0,
+          vy: 0,
+          vr: 0,
+          alpha: 1,
+          swayAngle: 0,
+          swayVel: 0,
+          pivotScrewId: null,
+          pivotX: null,
+          pivotY: null,
+        });
+      }
+
+      // 2. Distribute exact `totalScrews` (multiple of 3) across plates
+      const countsPerPlate = new Array(cfg.numPlates).fill(0);
+      let remaining = cfg.totalScrews;
+      const baseEach = Math.min(2, Math.floor(remaining / cfg.numPlates));
+      for (let i = 0; i < cfg.numPlates; i++) {
+        countsPerPlate[i] = baseEach;
+        remaining -= baseEach;
+      }
+      let guard = 0;
+      while (remaining > 0 && guard < 200) {
+        const idx = Math.floor(rng() * cfg.numPlates);
+        if (countsPerPlate[idx] < 5) {
+          countsPerPlate[idx] += 1;
+          remaining -= 1;
+        }
+        guard++;
+      }
+
+      // 3. Place well-separated screw positions inside each plate
+      const screws = [];
+      const minPinDistSq = 0.118 * 0.118;
+      const relaxPinDistSq = 0.088 * 0.088;
+      let sid = 0;
+      for (let pi = 0; pi < plates.length; pi++) {
+        const p = plates[pi];
+        const count = countsPerPlate[pi];
+        const cos = Math.cos(p.angle);
+        const sin = Math.sin(p.angle);
+
+        for (let k = 0; k < count; k++) {
+          let placed = null;
+          for (let attempt = 0; attempt < 72; attempt++) {
+            const distFloorSq = attempt < 48 ? minPinDistSq : relaxPinDistSq;
+            let lx, ly;
+            if (p.shape === 'circle') {
+              const ang = (k / Math.max(1, count)) * Math.PI * 2 + rng() * 0.55;
+              const rad = p.w * (0.26 + rng() * 0.12);
+              lx = Math.cos(ang) * rad;
+              ly = Math.sin(ang) * rad;
+            } else if (p.shape === 'diamond') {
+              const ang = (k / Math.max(1, count)) * Math.PI * 2 + (attempt >= 24 ? Math.PI / 4 : 0);
+              const rx = p.w * 0.25;
+              const ry = p.h * 0.25;
+              lx = Math.cos(ang) * rx + (rng() - 0.5) * 0.025;
+              ly = Math.sin(ang) * ry + (rng() - 0.5) * 0.025;
+            } else {
+              const spanX = p.w * 0.34;
+              const spanY = p.h * 0.31;
+              if (p.w >= p.h) {
+                const frac = count === 1 ? 0 : (k / (count - 1)) * 2 - 1;
+                lx = frac * spanX + (rng() - 0.5) * 0.03;
+                ly = (rng() - 0.5) * spanY * 1.15;
+              } else {
+                const frac = count === 1 ? 0 : (k / (count - 1)) * 2 - 1;
+                lx = (rng() - 0.5) * spanX * 1.15;
+                ly = frac * spanY + (rng() - 0.5) * 0.03;
+              }
+            }
+            const wx = p.cx + lx * cos - ly * sin;
+            const wy = p.cy + lx * sin + ly * cos;
+            if (wx < 0.08 || wx > 0.92 || wy < 0.08 || wy > 0.92) continue;
+
+            let tooClose = false;
+            for (const other of screws) {
+              const dx = other.x - wx;
+              const dy = other.y - wy;
+              if (dx * dx + dy * dy < distFloorSq) {
+                tooClose = true;
+                break;
+              }
+            }
+            if (!tooClose) {
+              placed = { x: wx, y: wy, lx, ly };
+              break;
+            }
+          }
+
+          if (!placed) {
+            // Best-clearance fallback (never stacks pins on top of one another)
+            let bestCand = null;
+            let bestClearSq = -1;
+            const steps = 6;
+            for (let gx = 0; gx < steps; gx++) {
+              for (let gy = 0; gy < steps; gy++) {
+                const u = (gx / (steps - 1)) * 2 - 1;
+                const v = (gy / (steps - 1)) * 2 - 1;
+                let lx = u * p.w * 0.33;
+                let ly = v * p.h * 0.31;
+                if (p.shape === 'circle' && (u * u + v * v) > 0.72) continue;
+                if (p.shape === 'diamond' && (Math.abs(u) + Math.abs(v)) > 0.86) continue;
+                const wx = Math.max(0.08, Math.min(0.92, p.cx + lx * cos - ly * sin));
+                const wy = Math.max(0.08, Math.min(0.92, p.cy + lx * sin + ly * cos));
+                let minDSq = 999;
+                for (const other of screws) {
+                  const dx = other.x - wx;
+                  const dy = other.y - wy;
+                  const dSq = dx * dx + dy * dy;
+                  if (dSq < minDSq) minDSq = dSq;
+                }
+                if (minDSq > bestClearSq) {
+                  bestClearSq = minDSq;
+                  bestCand = { x: wx, y: wy, lx, ly };
+                }
+              }
+            }
+            placed = bestCand || { x: p.cx, y: p.cy, lx: 0, ly: 0 };
+          }
+
+          screws.push({
+            id: `s_${sid++}`,
+            plateId: p.id,
+            zLayer: p.zLayer,
+            x: placed.x,
+            y: placed.y,
+            lx: placed.lx,
+            ly: placed.ly,
+            colorIdx: 0,
+            removed: false,
+            inBuffer: false,
+            iceCount: 0,
+            initialIce: 0,
+            isKeyScrew: false,
+            lockedByScrewId: null,
+            lockPairId: null,
+          });
+        }
+      }
+
+      // 4. Compute a valid top-down peel order (guarantees every screw becomes reachable as plates fall!)
+      const peelOrder = [];
+      const simRemoved = new Set();
+      const simActivePlates = new Set(plates.map((p) => p.id));
+      const simPlateCounts = new Map();
+      for (const s of screws) {
+        simPlateCounts.set(s.plateId, (simPlateCounts.get(s.plateId) || 0) + 1);
+      }
+
+      while (peelOrder.length < screws.length) {
+        const free = screws.filter((s) => !simRemoved.has(s.id) && !computeScrewBlockedBy(s, plates, simActivePlates));
+        const pool = free.length > 0 ? free : screws.filter((s) => !simRemoved.has(s.id));
+        pool.sort((a, b) => (b.zLayer - a.zLayer) || (rng() - 0.5));
+        const pickSpan = Math.min(pool.length, Math.max(1, Math.min(3, Math.ceil(pool.length * 0.45))));
+        const picked = pool[Math.floor(rng() * pickSpan)];
+        peelOrder.push(picked);
+        simRemoved.add(picked.id);
+        const rem = (simPlateCounts.get(picked.plateId) || 1) - 1;
+        simPlateCounts.set(picked.plateId, rem);
+        if (rem <= 0) simActivePlates.delete(picked.plateId);
+      }
+
+      // 5. Assign authentic Screw Jam obstacles along peelOrder (100% causal & clutter-free!)
+      const obstacleUsed = new Set();
+      const lockPairsToPlace = Math.min(cfg.numLocks, Math.floor((peelOrder.length - 4) / 4));
+      for (let lp = 0; lp < lockPairsToPlace; lp++) {
+        const maxKeyIdx = Math.max(1, Math.floor(peelOrder.length * 0.45));
+        const minLockIdx = Math.min(peelOrder.length - 1, Math.max(maxKeyIdx + 1, Math.floor(peelOrder.length * 0.5)));
+        let keySc = null;
+        let lockSc = null;
+        for (let tries = 0; tries < 24; tries++) {
+          const ki = Math.floor(rng() * Math.max(1, maxKeyIdx));
+          const li = minLockIdx + Math.floor(rng() * Math.max(1, peelOrder.length - minLockIdx));
+          const candKey = peelOrder[ki];
+          const candLock = peelOrder[li];
+          if (
+            candKey &&
+            candLock &&
+            ki < li &&
+            !obstacleUsed.has(candKey.id) &&
+            !obstacleUsed.has(candLock.id)
+          ) {
+            keySc = candKey;
+            lockSc = candLock;
+            break;
+          }
+        }
+        if (keySc && lockSc) {
+          obstacleUsed.add(keySc.id);
+          obstacleUsed.add(lockSc.id);
+          keySc.isKeyScrew = true;
+          keySc.lockPairId = lp + 1;
+          lockSc.lockedByScrewId = keySc.id;
+          lockSc.lockPairId = lp + 1;
+        }
+      }
+
+      // Ice-frozen screws placed strictly at peelOrder index >= iceCount + 1
+      let icePlaced = 0;
+      for (let tries = 0; tries < 40 && icePlaced < cfg.numIce; tries++) {
+        const layer = 1 + Math.floor(rng() * cfg.maxIceLayer);
+        const minIdx = Math.min(peelOrder.length - 1, layer + 2);
+        const idx = minIdx + Math.floor(rng() * Math.max(1, peelOrder.length - minIdx));
+        const sc = peelOrder[idx];
+        if (!sc || obstacleUsed.has(sc.id)) continue;
+        // Prefer screws with early visibility or mid-board layers so players see the ice threat immediately!
+        sc.iceCount = layer;
+        sc.initialIce = layer;
+        obstacleUsed.add(sc.id);
+        icePlaced += 1;
+      }
+
+      // 6. Assign box colors (never two identical consecutive boxes!) & interleave pins safely
+      const boxQueue = [];
+      for (let b = 0; b < cfg.numBoxes; b++) {
+        let c = (b + Math.floor(rng() * cfg.numColors)) % cfg.numColors;
+        if (b >= 1 && boxQueue[b - 1] === c) {
+          c = (c + 1) % cfg.numColors;
+        }
+        boxQueue.push(c);
+      }
+
+      const assignedColors = new Array(peelOrder.length);
+      for (let b = 0; b < cfg.numBoxes; b++) {
+        for (let k = 0; k < BOX_SLOTS; k++) {
+          assignedColors[b * BOX_SLOTS + k] = boxQueue[b];
+        }
+      }
+
+      const maxSwapDist = cfg.mixDist;
+      const swapAttempts = cfg.interleaveWindow * cfg.numBoxes;
+      for (let t = 0; t < swapAttempts; t++) {
+        const i = Math.floor(rng() * assignedColors.length);
+        const j = Math.max(0, Math.min(assignedColors.length - 1, i + Math.floor((rng() * 2 - 1) * maxSwapDist)));
+        if (i !== j && assignedColors[i] !== assignedColors[j]) {
+          const tmp = assignedColors[i];
+          assignedColors[i] = assignedColors[j];
+          assignedColors[j] = tmp;
+        }
+      }
+
+      for (let i = 0; i < peelOrder.length; i++) {
+        peelOrder[i].colorIdx = assignedColors[i];
+      }
+
+      // 7. Mandatory Solvability Verification Guard
+      if (!solvableAnyWay(plates, screws, boxQueue, rng)) {
+        // Fallback A: align exact peel-order colors (removes tight color swaps while keeping obstacles)
+        for (let b = 0; b < cfg.numBoxes; b++) {
+          for (let k = 0; k < BOX_SLOTS; k++) {
+            peelOrder[b * BOX_SLOTS + k].colorIdx = boxQueue[b];
+          }
+        }
+      }
+      if (!verifyStageSolvable(plates, screws, boxQueue)) {
+        // Fallback B: strip ice/locks if a rare geometry deadlock occurred
+        for (const s of screws) {
+          s.iceCount = 0;
+          s.initialIce = 0;
+          s.isKeyScrew = false;
+          s.lockedByScrewId = null;
+          s.lockPairId = null;
+        }
+      }
+      if (!verifyStageSolvable(plates, screws, boxQueue)) {
+        // Fallback C: enforce strict total zLayer order (mathematically DAG / cycle-free!)
+        for (let i = 0; i < plates.length; i++) {
+          plates[i].zLayer = i;
+        }
+        const byPlate = new Map(plates.map((p) => [p.id, p]));
+        for (const s of screws) {
+          s.zLayer = byPlate.get(s.plateId).zLayer;
+        }
+        const dagOrder = screws.slice().sort((a, b) => b.zLayer - a.zLayer || a.id.localeCompare(b.id));
+        for (let b = 0; b < cfg.numBoxes; b++) {
+          for (let k = 0; k < BOX_SLOTS; k++) {
+            dagOrder[b * BOX_SLOTS + k].colorIdx = boxQueue[b];
+          }
+        }
+      }
+
+      tachOc(plates, screws, cfg.stage * 7919 + seed);
+      return { cfg, plates, screws, boxQueue };
+    }
+
+    // =========================================================================
+    // 3. RUNTIME STATE, AUDIO, LAYOUT & ANIMATIONS
+    // =========================================================================
+    const canvas = document.getElementById('screwCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stageWrap');
+    const uiScore = document.getElementById('uiScore');
+    const uiUndoLeft = document.getElementById('uiUndoLeft');
+    const uiExtraHoleLeft = document.getElementById('uiExtraHoleLeft');
+    const uiSweepLeft = document.getElementById('uiSweepLeft');
+    const uiIceChip = document.getElementById('uiIceChip');
+    const uiIceCount = document.getElementById('uiIceCount');
+    const uiLockChip = document.getElementById('uiLockChip');
+    const uiLockCount = document.getElementById('uiLockCount');
+    const uiBoxProgress = document.getElementById('uiBoxProgress');
+    const uiProgressFill = document.getElementById('uiProgressFill');
+    const uiComboChip = document.getElementById('uiComboChip');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnExtraHole = document.getElementById('btnExtraHole');
+    const btnSweep = document.getElementById('btnSweep');
+
+    let soundEnabled = true;
+    let visibilityPaused = false;
+    let rafId = 0;
+    let lastTs = 0;
+    let animClock = 0;
+
+    const kit = HSKit.create({
+      sao: ['Không nhờ giúp', 'Khay luôn còn 2 lỗ trống'], id: 'screw_jam',
+      help: [
+        ['Gỡ chốt.', 'Chạm chốt sáng không bị tấm nào che. Chốt cùng màu với hộp đang mở sẽ vào hộp.'],
+        ['Khay chờ.', 'Chốt khác màu nằm tạm ở khay 5 lỗ. Khay đầy mà không còn nước đi là thua.'],
+        ['Mở hộp.', 'Đủ 3 chốt thì hộp đóng lại và hộp kế trượt vào.'],
+        ['Băng và khóa.', 'Mỗi lần gỡ một chốt, băng mỏng đi một lớp. Khóa mở khi gỡ chốt mang chìa vàng.'],
+      ],
+      loadStage: setupStage,
+      goi: () => goiVan(),
+      setSound: applySoundEnabled,
+      setPaused: setVisibilityPaused,
+      setReducedMotion: (on) => { REDUCED_MOTION = on; },
+      applyBoost: applyMollySealClear,
+    });
+    const state = {
+      stage: 1,
+      status: 'playing', // 'playing' | 'won' | 'lost'
+      defeatCheckPending: false,
+      defeatSettleTimer: 0,
+      cfg: null,
+      plates: [],
+      screws: [],
+      boxQueue: [],
+      nextBoxIdx: 0,
+      activeBoxes: [], // [{ slot, colorIdx, count, popAnim, slideInAnim }]
+      closingBoxes: [], // [{ rect, colorIdx, t, dur }]
+      boxesCompleted: 0,
+      buffer: [], // [{ screwId, colorIdx, displayX, displayY }]
+      extraHoleUnlocked: false,
+      extraHolesLeft: 1,
+      sweepsLeft: 2,
+      undoStack: [],
+      undosLeft: UNDO_PER_STAGE,
+      score: 0,
+      combo: 0,
+      maxCombo: 1,
+      movesCount: 0,
+      flyingPins: [],
+      particles: [],
+      floatTexts: [],
+      shakeTime: 0,
+      shakeMag: 0,
+      hoverScrewId: null,
+      focusedScrewId: null,
+    };
+
+    const layout = {
+      w: 400,
+      h: 540,
+      dpr: 1,
+      boxesY: 16,
+      boxesH: 66,
+      boxRects: [],
+      nextBoxRect: null,
+      bufferY: 92,
+      bufferH: 46,
+      bufferSlots: [],
+      boardX: 16,
+      boardY: 150,
+      boardW: 368,
+      boardH: 374,
+      pinRadius: 16,
+    };
+
+    function getBufferCapacity() {
+      return BUFFER_CAPACITY + (state.extraHoleUnlocked ? 1 : 0);
+    }
+
+    function playFoley(cue, opts) {
+      if (!soundEnabled) return;
+      window.HSFoley?.unlock?.();
+      window.HSFoley?.play?.(cue, opts);
+    }
+
+    const showToast = (msg) => kit.toast(msg);
+
+    function computeBufferSlots() {
+      const cap = getBufferCapacity();
+      const compact = layout.h < 480 || layout.w < 400;
+      const bufBarW = Math.min(layout.w - 20, cap >= 6 ? 386 : 340);
+      const bufStartX = (layout.w - bufBarW) * 0.5;
+      const slotStep = bufBarW / cap;
+      const r = compact ? (cap >= 6 ? 12.2 : 13.5) : (cap >= 6 ? 14.5 : 16);
+      layout.bufferSlots = [];
+      for (let i = 0; i < cap; i++) {
+        layout.bufferSlots.push({
+          x: bufStartX + slotStep * (i + 0.5),
+          y: layout.bufferY + layout.bufferH * 0.5,
+          r,
+        });
+      }
+    }
+
+    function computeLayout() {
+      const w = Math.max(260, Math.floor(stageWrap.clientWidth || 360));
+      const h = Math.max(280, Math.floor(stageWrap.clientHeight || 480));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      layout.w = w;
+      layout.h = h;
+      layout.dpr = dpr;
+
+      const compact = h < 480 || w < 400;
+      const du = Math.max(0, Math.min(1, (h - w - 130) / 130)); // màn dọc cao thì hộp và khay to thêm
+      const minTopPad = compact ? 10 : 14;
+      layout.boxesH = Math.round((compact ? 62 : 74) + du * 26);
+      const gapBoxBuf = (compact ? 10 : 12) + du * 8;
+      layout.bufferH = Math.round((compact ? 42 : 46) + du * 12);
+      const gapBufBoard = (compact ? 12 : 14) + du * 6;
+
+      const availH = Math.max(165, h - (minTopPad + layout.boxesH + gapBoxBuf + layout.bufferH + gapBufBoard + minTopPad));
+      const availW = Math.max(220, w - (compact ? 14 : 28));
+      const boardSize = Math.min(availW, availH, 520);
+
+      // Center the entire cohesive studio assembly (toolboxes + spare dock + pegboard) vertically!
+      const totalGroupH = layout.boxesH + gapBoxBuf + layout.bufferH + gapBufBoard + boardSize;
+      const topStart = Math.max(minTopPad, Math.round((h - totalGroupH) * 0.44));
+      layout.boxesY = topStart;
+
+      const maxHeaderW = Math.min(w - 18, 468);
+      const startX = (w - maxHeaderW) * 0.5;
+      const nextChipW = compact ? 66 : 80;
+      const gap = compact ? 8 : 11;
+      const boxW = (maxHeaderW - nextChipW - gap * 2) / 2;
+
+      layout.boxRects = [
+        { x: startX, y: layout.boxesY, w: boxW, h: layout.boxesH },
+        { x: startX + boxW + gap, y: layout.boxesY, w: boxW, h: layout.boxesH },
+      ];
+      layout.nextBoxRect = {
+        x: startX + (boxW + gap) * 2,
+        y: layout.boxesY + 2,
+        w: nextChipW,
+        h: layout.boxesH - 4,
+      };
+
+      // 5(+1) 3D Molded Spare Dock Tray
+      layout.bufferY = layout.boxesY + layout.boxesH + gapBoxBuf;
+      computeBufferSlots();
+
+      // Main Birch Pegboard Stage (centered cohesively right beneath spare dock!)
+      layout.boardW = boardSize;
+      layout.boardH = boardSize;
+      layout.boardX = (w - boardSize) * 0.5;
+      layout.boardY = layout.bufferY + layout.bufferH + gapBufBoard;
+      layout.pinRadius = Math.max(12, Math.min(17.5, boardSize * 0.041));
+
+      // Keep buffer item display positions snapped after resize
+      for (let i = 0; i < state.buffer.length; i++) {
+        const slot = layout.bufferSlots[i];
+        if (slot) {
+          state.buffer[i].displayX = slot.x;
+          state.buffer[i].displayY = slot.y;
+        }
+      }
+    }
+
+    /* Cách nhìn của ván: phóng đều và đưa cụm tấm vào giữa bàn, để không còn nửa bàn trống và ốc chen nhau. Luật che ốc tính theo toạ độ gốc nên không đổi. */
+    let nhin = { x: 0.5, y: 0.5, k: 1 };
+    function chinhNhin(plates) { nhin = tamNhin(plates); }
+
+    function boardToScreen(nx, ny) {
+      return {
+        x: layout.boardX + ((nx - nhin.x) * nhin.k + 0.5) * layout.boardW,
+        y: layout.boardY + ((ny - nhin.y) * nhin.k + 0.5) * layout.boardH,
+      };
+    }
+
+    function getActivePlateIdSet() {
+      const set = new Set();
+      for (const p of state.plates) {
+        if (!p.fallen && !p.falling) set.add(p.id);
+      }
+      return set;
+    }
+
+    function isScrewUnlocked(screw) {
+      if (!screw.lockedByScrewId) return true;
+      const keySc = state.screws.find((s) => s.id === screw.lockedByScrewId);
+      return !keySc || keySc.removed || keySc.inBuffer;
+    }
+
+    function isScrewFrozen(screw) {
+      return (screw.iceCount || 0) > 0;
+    }
+
+    function isScrewBlockedByPlate(screw) {
+      const activeSet = getActivePlateIdSet();
+      return computeScrewBlockedBy(screw, state.plates, activeSet);
+    }
+
+    function isScrewAccessible(screw) {
+      if (screw.removed || screw.inBuffer) return false;
+      if (isScrewFrozen(screw)) return false;
+      if (!isScrewUnlocked(screw)) return false;
+      return !isScrewBlockedByPlate(screw);
+    }
+
+    function getRemainingScrewsOnPlate(plateId) {
+      return state.screws.filter((s) => s.plateId === plateId && !s.removed && !s.inBuffer);
+    }
+
+    function spawnBurst(x, y, color, count = 12) {
+      if (REDUCED_MOTION) return;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const spd = 65 + Math.random() * 140;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          r: 2.5 + Math.random() * 3.2,
+          color,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+        });
+      }
+    }
+
+    function spawnFloatText(x, y, text) {
+      state.floatTexts.length = 0;
+      state.floatTexts.push({
+        x,
+        y,
+        text,
+        life: 1.05,
+        maxLife: 1.05,
+      });
+    }
+
+    function addShake(mag = 5, dur = 0.16) {
+      if (REDUCED_MOTION) return;
+      state.shakeMag = Math.max(state.shakeMag, mag);
+      state.shakeTime = Math.max(state.shakeTime, dur);
+    }
+
+    function syncHudDOM() {
+      uiScore.textContent = state.score.toLocaleString('vi-VN');
+      uiUndoLeft.textContent = String(state.undosLeft);
+      btnUndo.disabled = state.status !== 'playing' || state.undosLeft <= 0 || state.undoStack.length === 0;
+      uiExtraHoleLeft.textContent = String(state.extraHolesLeft);
+      btnExtraHole.classList.toggle('is-active', state.extraHoleUnlocked);
+      btnExtraHole.disabled = state.status !== 'playing' || state.extraHoleUnlocked || state.extraHolesLeft <= 0;
+
+      uiSweepLeft.textContent = String(state.sweepsLeft);
+      btnSweep.disabled = state.status !== 'playing' || state.sweepsLeft <= 0 || state.buffer.length === 0;
+
+      const iceRem = state.screws.filter((s) => !s.removed && !s.inBuffer && (s.iceCount || 0) > 0).length;
+      const lockRem = state.screws.filter((s) => !s.removed && !s.inBuffer && s.lockedByScrewId && !isScrewUnlocked(s)).length;
+      uiIceChip.hidden = iceRem <= 0;
+      uiIceCount.textContent = String(iceRem);
+      uiLockChip.hidden = lockRem <= 0;
+      uiLockCount.textContent = String(lockRem);
+
+      const totalBoxes = state.cfg?.numBoxes || 1;
+      uiBoxProgress.textContent = `Hộp ốc ${state.boxesCompleted}/${totalBoxes}`;
+      const pct = Math.max(0, Math.min(100, Math.round((state.boxesCompleted / totalBoxes) * 100)));
+      uiProgressFill.style.width = `${pct}%`;
+
+      const displayCombo = Math.max(1, state.combo);
+      uiComboChip.textContent = `Chuỗi ×${displayCombo}`;
+      uiComboChip.classList.toggle('is-hot', displayCombo >= 3);
+    }
+
+
+
+    // =========================================================================
+    // 4. CORE GAMEPLAY: SETUP, HINGE TRIGGER, OBSTACLES, BOX DRAIN, BOOSTERS
+    // =========================================================================
+    function setupStage(stageNum) {
+      const clamped = HSKit.clampStage(stageNum);
+      kit.begin(clamped);
+      const cu = moGoi(kit.dangDo());
+      state.hat = cu ? cu.hat : kit.variant(clamped) || HSKit.muc('go-an', clamped, 1);
+      const gen = generateStage(clamped, state.hat);
+
+      state.stage = clamped;
+      state.status = 'playing';
+      state.defeatCheckPending = false;
+      state.defeatSettleTimer = 0;
+      state.cfg = gen.cfg;
+      state.plates = gen.plates;
+      chinhNhin(gen.plates);
+      state.screws = gen.screws;
+      state.boxQueue = gen.boxQueue;
+      state.nextBoxIdx = 0;
+      state.activeBoxes = [];
+      for (let i = 0; i < ACTIVE_BOX_COUNT && state.nextBoxIdx < state.boxQueue.length; i++) {
+        state.activeBoxes.push({
+          slot: i,
+          colorIdx: state.boxQueue[state.nextBoxIdx++],
+          count: 0,
+          popAnim: 1,
+          slideInAnim: 0,
+        });
+      }
+      state.closingBoxes = [];
+      state.boxesCompleted = 0;
+      state.buffer = [];
+      state.extraHoleUnlocked = false;
+      state.extraHolesLeft = Math.min(1, extraHolesOf(state.stage) + kit.giup());
+      state.sweepsLeft = sweepsOf(state.stage) + kit.giup();
+      state.nhoGiup = false; // hai mục tiêu sao
+      state.khayDay = 0;
+      state.undoStack = [];
+      state.undosLeft = UNDO_PER_STAGE;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 1;
+      state.movesCount = 0;
+      state.flyingPins = [];
+      state.particles = [];
+      state.floatTexts = [];
+      state.hoverScrewId = null;
+      state.focusedScrewId = null;
+      if (cu) datLai(cu);
+
+      computeBufferSlots();
+      syncHudDOM();
+    }
+
+    window.goAn = { state, kit, go: (s) => attemptUnscrew(s), duoc: (s) => isScrewAccessible(s) };
+    // Ván dở: số hiệu bàn, các con số, hàng đợi hộp, hộp đang mở, từng chốt (0 còn, r đã gỡ, b ở khay), băng, khay chờ, tấm treo.
+    const SO_GIU = ['nextBoxIdx', 'boxesCompleted', 'extraHolesLeft', 'sweepsLeft', 'khayDay', 'undosLeft', 'score', 'combo', 'maxCombo', 'movesCount'];
+    function goiVan() {
+      if (state.status !== 'playing' || (!state.movesCount && !state.nhoGiup)) return null;
+      const viTri = (id) => state.screws.findIndex((s) => s.id === id);
+      return [
+        state.hat, ...SO_GIU.map((k) => Math.round(state[k])), Number(state.extraHoleUnlocked), Number(state.nhoGiup),
+        state.boxQueue.map((c) => c.toString(36)).join(''),
+        state.activeBoxes.map((b) => (b ? `${b.colorIdx}:${b.count}` : '-')).join(','),
+        state.screws.map((s) => (s.inBuffer ? 'b' : s.removed ? 'r' : '0')).join(''),
+        state.screws.map((s) => Math.min(35, s.iceCount || 0).toString(36)).join(''),
+        state.buffer.map((b) => viTri(b.screwId)).join(',') || '-',
+        state.plates.map((p) => (p.fallen || p.falling ? 'r' : p.pivotScrewId ? `${viTri(p.pivotScrewId)}:${Math.round((p.swayAngle || 0) * 1000)}` : '0')).join(','),
+      ].join('.');
+    }
+    function moGoi(d) {
+      const q = d ? d.split('.') : [];
+      const n = SO_GIU.length + 3;
+      if (q.length !== n + 6 || !q.slice(0, n).every((x) => /^\d+$/.test(x))) return null;
+      return { hat: Number(q[0]), so: q.slice(1, n).map(Number), hang: q[n], hop: q[n + 1].split(','), chot: q[n + 2], bang: q[n + 3], khay: q[n + 4] === '-' ? [] : q[n + 4].split(',').map(Number), tam: q[n + 5].split(',') };
+    }
+    function datLai(cu) {
+      if (cu.chot.length !== state.screws.length || cu.tam.length !== state.plates.length || cu.hop.length !== state.activeBoxes.length || cu.khay.some((i) => !state.screws[i])) return;
+      SO_GIU.forEach((k, i) => { state[k] = cu.so[i]; });
+      state.extraHoleUnlocked = cu.so[SO_GIU.length] === 1;
+      state.nhoGiup = cu.so[SO_GIU.length + 1] === 1;
+      state.boxQueue = [...cu.hang].map((c) => parseInt(c, 36));
+      state.activeBoxes = cu.hop.map((x, slot) => (x === '-' ? null : { slot, colorIdx: Number(x.split(':')[0]), count: Number(x.split(':')[1]), popAnim: 1, slideInAnim: 0 }));
+      state.screws.forEach((s, i) => {
+        s.removed = cu.chot[i] === 'r';
+        s.inBuffer = cu.chot[i] === 'b';
+        s.iceCount = parseInt(cu.bang[i], 36) || 0;
+      });
+      state.buffer = cu.khay.map((i) => ({ screwId: state.screws[i].id, colorIdx: state.screws[i].colorIdx }));
+      state.plates.forEach((p, i) => {
+        const [a, goc] = cu.tam[i].split(':');
+        if (a === 'r') { p.fallen = true; return; }
+        const chot = goc === undefined ? null : state.screws[Number(a)];
+        if (chot) Object.assign(p, { pivotScrewId: chot.id, pivotX: chot.x, pivotY: chot.y, swayAngle: Number(goc) / 1000, swayVel: 0 });
+      });
+    }
+
+    function thawIceScrews(excludeScrewId) {
+      for (const s of state.screws) {
+        if (s.removed || s.inBuffer || s.id === excludeScrewId) continue;
+        if (s.iceCount > 0) {
+          s.iceCount -= 1;
+          if (s.iceCount === 0) {
+            const pos = boardToScreen(s.x, s.y);
+            spawnBurst(pos.x, pos.y, '#7dd3fc', 12);
+            spawnFloatText(pos.x, pos.y - 12, 'Tan băng! ❄', '#bae6fd');
+            playFoley('gem_shatter', { gain: 0.36, rate: 1.45 });
+          }
+        }
+      }
+    }
+
+    function notifyUnlockedByKey(keyScrewId) {
+      for (const s of state.screws) {
+        if (s.removed || s.inBuffer) continue;
+        if (s.lockedByScrewId === keyScrewId) {
+          const pos = boardToScreen(s.x, s.y);
+          spawnBurst(pos.x, pos.y, '#fde047', 12);
+          spawnFloatText(pos.x, pos.y - 12, 'Mở khóa! 🔑', '#fef08a');
+          playFoley('coin_chime', { gain: 0.38, rate: 1.25 });
+        }
+      }
+    }
+
+    function checkPlatePhysicsAfterRemoval(plateId) {
+      const plate = state.plates.find((p) => p.id === plateId);
+      if (!plate || plate.fallen || plate.falling) return;
+      const left = getRemainingScrewsOnPlate(plateId);
+      if (left.length === 1) {
+        // Real 2D rigid-body hinge: pivot smoothly around the single remaining screw!
+        const pivot = left[0];
+        plate.pivotScrewId = pivot.id;
+        plate.pivotX = pivot.x;
+        plate.pivotY = pivot.y;
+        const dx = plate.cx - pivot.x;
+        const dy = plate.cy - pivot.y;
+        // Slight initial momentum so the drop feels tactile immediately
+        if (Math.abs(dx) < 0.008 && dy < 0) {
+          plate.swayVel = (plate.index % 2 === 0 ? 1 : -1) * 1.1;
+        } else {
+          plate.swayVel = (dx >= 0 ? 1 : -1) * 0.45;
+        }
+        playFoley('step_wood', { gain: 0.34, rate: 0.92 });
+      } else if (left.length === 0) {
+        // Snapshot live pivoted world pose before falling off-screen!
+        const livePose = getPlateLivePose(plate, state.screws);
+        const carryVr = plate.swayVel || 0;
+        plate.cx = livePose.cx;
+        plate.cy = livePose.cy;
+        plate.angle = livePose.angle;
+        plate.pivotScrewId = null;
+        plate.pivotX = null;
+        plate.pivotY = null;
+        plate.swayAngle = 0;
+        plate.swayVel = 0;
+
+        plate.falling = true;
+        plate.vx = (Math.random() - 0.5) * 85 + carryVr * 26;
+        plate.vy = -52;
+        plate.vr = carryVr * 0.85 + (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.2);
+        state.score += 150;
+        const pos = boardToScreen(plate.cx, plate.cy);
+        spawnBurst(pos.x, pos.y, '#f4c668', 12);
+        spawnFloatText(pos.x, pos.y - 10, 'Rơi tấm! +150', '#ffe694');
+        playFoley('crate_crack', { gain: 0.45 });
+        addShake(4, 0.14);
+      }
+    }
+
+    function drainBufferIntoBoxes() {
+      let changed = true;
+      let drainWave = 0;
+      while (changed) {
+        changed = false;
+        for (let bi = 0; bi < state.activeBoxes.length; bi++) {
+          const box = state.activeBoxes[bi];
+          if (!box) continue;
+          const bRect = layout.boxRects[bi];
+
+          // Capture source slot positions BEFORE mutating buffer!
+          for (let i = state.buffer.length - 1; i >= 0; i--) {
+            if (state.buffer[i].colorIdx === box.colorIdx && box.count < BOX_SLOTS) {
+              const slotFallback = layout.bufferSlots[Math.min(i, Math.max(0, layout.bufferSlots.length - 1))];
+              const startX = typeof state.buffer[i].displayX === 'number' ? state.buffer[i].displayX : (slotFallback?.x || layout.w * 0.5);
+              const startY = typeof state.buffer[i].displayY === 'number' ? state.buffer[i].displayY : (slotFallback?.y || layout.bufferY + layout.bufferH * 0.5);
+              const item = state.buffer.splice(i, 1)[0];
+              const sc = state.screws.find((s) => s.id === item.screwId);
+              if (sc) {
+                sc.inBuffer = false;
+                sc.removed = true;
+              }
+              const targetX = bRect ? bRect.x + bRect.w * (0.24 + box.count * 0.26) : layout.w * 0.5;
+              const targetY = bRect ? bRect.y + bRect.h * 0.62 : layout.boxesY + 30;
+              state.flyingPins.push({
+                fromX: startX,
+                fromY: startY,
+                toX: targetX,
+                toY: targetY,
+                colorIdx: item.colorIdx,
+                delay: Math.min(0.28, drainWave * 0.065),
+                t: 0,
+                dur: 0.26,
+              });
+              drainWave += 1;
+              box.count += 1;
+              state.score += 50;
+              changed = true;
+            }
+          }
+
+          if (box.count >= BOX_SLOTS) {
+            completeActiveBox(bi);
+            changed = true;
+          }
+        }
+      }
+    }
+
+    function completeActiveBox(boxIdx) {
+      const box = state.activeBoxes[boxIdx];
+      if (!box) return;
+      const bRect = layout.boxRects[boxIdx];
+      const col = PIN_COLORS[box.colorIdx % PIN_COLORS.length];
+      state.boxesCompleted += 1;
+      const boxBonus = 250 + Math.min(500, state.combo * 45);
+      state.score += boxBonus;
+
+      if (bRect) {
+        // Authentic lid snap + slide-out closing toolbox animation
+        state.closingBoxes.push({
+          x: bRect.x,
+          y: bRect.y,
+          w: bRect.w,
+          h: bRect.h,
+          colorIdx: box.colorIdx,
+          t: 0,
+          dur: 0.58,
+        });
+        spawnBurst(bRect.x + bRect.w * 0.5, bRect.y + bRect.h * 0.5, col.light, 16);
+        spawnFloatText(bRect.x + bRect.w * 0.5, bRect.y + bRect.h * 0.18, `Đóng hộp! +${boxBonus}`, '#ffe694');
+      }
+      playFoley('gem_shatter', { gain: 0.48, rate: 1.0 + Math.min(0.3, state.combo * 0.04) });
+      addShake(5, 0.15);
+
+      // Clearing a box invalidates undo to keep box queue consistent
+      state.undoStack = [];
+
+      if (state.nextBoxIdx < state.boxQueue.length) {
+        state.activeBoxes[boxIdx] = {
+          slot: boxIdx,
+          colorIdx: state.boxQueue[state.nextBoxIdx++],
+          count: 0,
+          popAnim: 1,
+          slideInAnim: 1,
+        };
+      } else {
+        state.activeBoxes[boxIdx] = null;
+      }
+    }
+
+    function isPlateHingeSettling(plate) {
+      if (!plate || plate.fallen || plate.falling || !plate.pivotScrewId) return false;
+      if (typeof plate.pivotX !== 'number' || typeof plate.pivotY !== 'number') return false;
+      if (Math.abs(plate.swayVel || 0) > 0.08) return true;
+      const dx = plate.cx - plate.pivotX;
+      const dy = plate.cy - plate.pivotY;
+      const sway = plate.swayAngle || 0;
+      const rx = dx * Math.cos(sway) - dy * Math.sin(sway);
+      const ry = dx * Math.sin(sway) + dy * Math.cos(sway);
+      return Math.abs(rx) > 0.025 || ry < 0;
+    }
+
+    function hasActiveHingeMotion(plates) {
+      return plates.some((p) => isPlateHingeSettling(p));
+    }
+
+    function checkEndConditions() {
+      if (state.status !== 'playing') return;
+
+      // Victory: all boxes completed!
+      if (state.boxesCompleted >= state.cfg.numBoxes) {
+        state.status = 'won';
+        state.score += 300 + state.stage * 15 + (state.cfg.isBoss ? 400 : 0);
+
+        playFoley('arcade_win_chime', { gain: 0.58, highPriority: true });
+        spawnBurst(layout.w * 0.5, layout.h * 0.35, '#ffe694', 28);
+
+        kit.win({
+          score: state.score,
+          combo: state.maxCombo,
+          isBoss: state.cfg.isBoss,
+          sao: [!state.nhoGiup, state.khayDay <= BUFFER_CAPACITY - 2],
+          stats: [
+            ['Điểm', state.score.toLocaleString('vi-VN')],
+            ['Chuỗi dài nhất', `×${state.maxCombo}`],
+            ['Lượt gỡ', state.movesCount],
+          ],
+        });
+        syncHudDOM();
+        return;
+      }
+
+      // Defeat: buffer completely full AND no currently accessible screw matches any active box.
+      // Defer while any hanging plate is still swinging on its hinge so newly uncovered screws count!
+      const cap = getBufferCapacity();
+      if (state.buffer.length >= cap) {
+        const activeColors = new Set(state.activeBoxes.filter(Boolean).map((b) => b.colorIdx));
+        const hasDirectMatch = state.screws.some((s) => isScrewAccessible(s) && activeColors.has(s.colorIdx));
+        if (!hasDirectMatch) {
+          const swinging = hasActiveHingeMotion(state.plates) || state.plates.some((p) => p.falling && !p.fallen);
+          if (swinging && state.defeatSettleTimer < 2.2) {
+            state.defeatCheckPending = true;
+            return;
+          }
+          state.defeatCheckPending = false;
+          state.defeatSettleTimer = 0;
+          state.status = 'lost';
+          playFoley('zombie_bonk', { gain: 0.45, rate: 0.85 });
+          kit.lose({
+            score: state.score,
+            title: 'Khay chờ đã đầy',
+            note: `Cả ${cap} lỗ chờ đã kín mà chưa có chốt nào khớp màu hộp đang mở. Mở thêm lỗ hoặc quét khay trước khi khay còn một chỗ.`,
+            stats: [
+              ['Điểm', state.score.toLocaleString('vi-VN')],
+              ['Hộp đã mở', `${state.boxesCompleted}/${state.cfg.numBoxes}`],
+            ],
+          });
+          syncHudDOM();
+        } else {
+          state.defeatCheckPending = false;
+          state.defeatSettleTimer = 0;
+        }
+      } else {
+        state.defeatCheckPending = false;
+        state.defeatSettleTimer = 0;
+      }
+    }
+
+    function attemptUnscrew(screw) {
+      if (state.status !== 'playing' || !screw || screw.removed || screw.inBuffer) return false;
+      const pos = boardToScreen(screw.x, screw.y);
+      if (isScrewFrozen(screw)) {
+        playFoley('click', { gain: 0.25, rate: 1.5 });
+        spawnFloatText(pos.x, pos.y - 12, `Đóng băng! Gỡ thêm ${screw.iceCount}`, '#bae6fd');
+        addShake(2.5, 0.08);
+        return false;
+      }
+      if (!isScrewUnlocked(screw)) {
+        playFoley('click', { gain: 0.25, rate: 0.55 });
+        spawnFloatText(pos.x, pos.y - 12, 'Cần gỡ chốt Chìa Khóa!', '#fef08a');
+        addShake(2.5, 0.08);
+        return false;
+      }
+      if (isScrewBlockedByPlate(screw)) {
+        playFoley('click', { gain: 0.25, rate: 0.65 });
+        spawnFloatText(pos.x, pos.y - 12, 'Bị tấm trên che!', '#fca5a5');
+        addShake(3, 0.1);
+        return false;
+      }
+
+      const matchIdx = state.activeBoxes.findIndex((b) => b && b.colorIdx === screw.colorIdx && b.count < BOX_SLOTS);
+
+      if (matchIdx >= 0) {
+        const box = state.activeBoxes[matchIdx];
+        const bRect = layout.boxRects[matchIdx];
+        const targetX = bRect ? bRect.x + bRect.w * (0.24 + box.count * 0.26) : layout.w * 0.5;
+        const targetY = bRect ? bRect.y + bRect.h * 0.62 : layout.boxesY + 30;
+
+        screw.removed = true;
+        state.movesCount += 1;
+        state.combo += 1;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        const pts = 80 + Math.min(200, state.combo * 20);
+        state.score += pts;
+        box.count += 1;
+        state.undoStack = []; // Direct box commit is forward progress
+
+        state.flyingPins.push({
+          fromX: pos.x,
+          fromY: pos.y,
+          toX: targetX,
+          toY: targetY,
+          colorIdx: screw.colorIdx,
+          delay: 0,
+          t: 0,
+          dur: 0.30,
+        });
+        spawnBurst(pos.x, pos.y, PIN_COLORS[screw.colorIdx].light, 8);
+        playFoley('gem_place', { gain: 0.45, rate: 1.0 + Math.min(0.35, state.combo * 0.04) });
+
+        thawIceScrews(screw.id);
+        if (screw.isKeyScrew) notifyUnlockedByKey(screw.id);
+        checkPlatePhysicsAfterRemoval(screw.plateId);
+        if (box.count >= BOX_SLOTS) {
+          completeActiveBox(matchIdx);
+        }
+        drainBufferIntoBoxes();
+        syncHudDOM();
+        checkEndConditions();
+        return true;
+      }
+
+      // Otherwise goes into Reserve Buffer Hole
+      const cap = getBufferCapacity();
+      if (state.buffer.length >= cap) {
+        playFoley('zombie_bonk', { gain: 0.35, rate: 0.8 });
+        showToast(`Khay chờ ${cap} lỗ đã đầy! Hãy gỡ chốt cùng màu Hộp Ấn hoặc dùng Quét Khay.`);
+        addShake(5, 0.15);
+        return false;
+      }
+
+      const bufSlotIdx = state.buffer.length;
+      const targetSlot = layout.bufferSlots[bufSlotIdx];
+      const plate = state.plates.find((p) => p.id === screw.plateId);
+      const plateWasActive = Boolean(plate && !plate.fallen && !plate.falling);
+      const leftBefore = getRemainingScrewsOnPlate(screw.plateId).length;
+
+      // Snapshot exact pre-move state for faithful Undo (restores ice countdowns & hinge state!)
+      const iceSnap = state.screws.filter((s) => s.iceCount > 0).map((s) => ({ id: s.id, iceCount: s.iceCount }));
+      const prevScore = state.score;
+      const prevCombo = state.combo;
+
+      screw.inBuffer = true;
+      state.movesCount += 1;
+      state.combo = 0;
+      state.buffer.push({
+        screwId: screw.id,
+        colorIdx: screw.colorIdx,
+        displayX: targetSlot ? targetSlot.x : pos.x,
+        displayY: targetSlot ? targetSlot.y : pos.y,
+      });
+      state.khayDay = Math.max(state.khayDay, state.buffer.length);
+
+      if (plateWasActive && leftBefore > 1 && !screw.isKeyScrew) {
+        state.undoStack.push({ screwId: screw.id, iceSnap, prevScore, prevCombo });
+      } else {
+        state.undoStack = [];
+      }
+
+      state.flyingPins.push({
+        fromX: pos.x,
+        fromY: pos.y,
+        toX: targetSlot ? targetSlot.x : layout.w * 0.5,
+        toY: targetSlot ? targetSlot.y : layout.bufferY + layout.bufferH * 0.5,
+        colorIdx: screw.colorIdx,
+        delay: 0,
+        t: 0,
+        dur: 0.28,
+      });
+      playFoley('chess_clack', { gain: 0.38, rate: 1.05 });
+
+      thawIceScrews(screw.id);
+      if (screw.isKeyScrew) notifyUnlockedByKey(screw.id);
+      checkPlatePhysicsAfterRemoval(screw.plateId);
+      syncHudDOM();
+      checkEndConditions();
+      return true;
+    }
+
+    function undoLastBufferMove() {
+      if (state.status !== 'playing' || state.undosLeft <= 0 || state.undoStack.length === 0) return;
+      const last = state.undoStack.pop();
+      const idx = state.buffer.findIndex((b) => b.screwId === last.screwId);
+      const screw = state.screws.find((s) => s.id === last.screwId);
+      if (idx < 0 || !screw) {
+        syncHudDOM();
+        return;
+      }
+      state.buffer.splice(idx, 1);
+      screw.inBuffer = false;
+      // Restore pre-move ice countdowns so Undo never cheeses ice thawing
+      if (Array.isArray(last.iceSnap)) {
+        for (const snap of last.iceSnap) {
+          const isc = state.screws.find((s) => s.id === snap.id);
+          if (isc) isc.iceCount = snap.iceCount;
+        }
+      }
+      state.score = typeof last.prevScore === 'number' ? last.prevScore : state.score;
+      state.combo = typeof last.prevCombo === 'number' ? last.prevCombo : state.combo;
+
+      const plate = state.plates.find((p) => p.id === screw.plateId);
+      if (plate && !plate.fallen && !plate.falling) {
+        const rem = getRemainingScrewsOnPlate(plate.id);
+        if (rem.length >= 2) {
+          plate.swayAngle = 0;
+          plate.swayVel = 0;
+          plate.pivotScrewId = null;
+          plate.pivotX = null;
+          plate.pivotY = null;
+        }
+      }
+      state.undosLeft -= 1;
+      state.nhoGiup = true;
+      playFoley('click', { gain: 0.35, rate: 0.9 });
+      syncHudDOM();
+    }
+
+    // In-game Booster #1: +1 Extra Temporary Dock Hole (5 -> 6 holes)
+    function activateExtraHoleBooster() {
+      if (state.status !== 'playing' || state.extraHoleUnlocked || state.extraHolesLeft <= 0) return false;
+      state.extraHoleUnlocked = true;
+      state.nhoGiup = true;
+      state.extraHolesLeft -= 1;
+      state.undoStack = [];
+      computeBufferSlots();
+      const newSlot = layout.bufferSlots[layout.bufferSlots.length - 1];
+      if (newSlot) {
+        spawnBurst(newSlot.x, newSlot.y, '#fde047', 14);
+        spawnFloatText(newSlot.x, newSlot.y - 20, '+1 lỗ chờ!', '#fef08a');
+      }
+      playFoley('wand_spell', { gain: 0.42, rate: 1.15 });
+      showToast('Đã mở thêm lỗ chờ thứ 6 cho màn hiện tại!');
+      syncHudDOM();
+      return true;
+    }
+
+    // In-game Booster #2: Sweep / Clear Buffer (packs most frequent buffer color into its matching box,
+    // preserving the exact remainingScrews === remainingBoxSlots invariant!)
+    function activateSweepBooster() {
+      if (state.status !== 'playing' || state.sweepsLeft <= 0) return false;
+      if (state.buffer.length === 0) {
+        showToast('Khay chờ đang trống, chưa cần quét!');
+        return false;
+      }
+
+      // Count colors in buffer and pick the most frequent one
+      const counts = new Map();
+      for (const item of state.buffer) {
+        counts.set(item.colorIdx, (counts.get(item.colorIdx) || 0) + 1);
+      }
+      let targetColor = state.buffer[0].colorIdx;
+      let maxCnt = -1;
+      for (const [col, cnt] of counts.entries()) {
+        if (cnt > maxCnt) {
+          maxCnt = cnt;
+          targetColor = col;
+        }
+      }
+
+      const activeIdx = state.activeBoxes.findIndex((b) => b && b.colorIdx === targetColor && b.count < BOX_SLOTS);
+      if (activeIdx >= 0) {
+        const box = state.activeBoxes[activeIdx];
+        const needed = BOX_SLOTS - box.count;
+        const bRect = layout.boxRects[activeIdx];
+        let pulled = 0;
+
+        for (let i = state.buffer.length - 1; i >= 0 && pulled < needed; i--) {
+          if (state.buffer[i].colorIdx === targetColor) {
+            const startX = state.buffer[i].displayX;
+            const startY = state.buffer[i].displayY;
+            const item = state.buffer.splice(i, 1)[0];
+            const sc = state.screws.find((s) => s.id === item.screwId);
+            if (sc) {
+              sc.inBuffer = false;
+              sc.removed = true;
+            }
+            if (bRect) {
+              state.flyingPins.push({
+                fromX: startX,
+                fromY: startY,
+                toX: bRect.x + bRect.w * (0.24 + box.count * 0.26),
+                toY: bRect.y + bRect.h * 0.62,
+                colorIdx: targetColor,
+                delay: pulled * 0.06,
+                t: 0,
+                dur: 0.24,
+              });
+            }
+            box.count += 1;
+            pulled += 1;
+          }
+        }
+        if (pulled < needed) {
+          const candidates = state.screws
+            .filter((s) => !s.removed && !s.inBuffer && s.colorIdx === targetColor)
+            .sort((a, b) => Number(isScrewAccessible(b)) - Number(isScrewAccessible(a)) || b.zLayer - a.zLayer);
+          for (const sc of candidates) {
+            if (pulled >= needed) break;
+            sc.removed = true;
+            sc.iceCount = 0;
+            const pos = boardToScreen(sc.x, sc.y);
+            spawnBurst(pos.x, pos.y, PIN_COLORS[targetColor].light, 10);
+            if (sc.isKeyScrew) notifyUnlockedByKey(sc.id);
+            checkPlatePhysicsAfterRemoval(sc.plateId);
+            box.count += 1;
+            pulled += 1;
+          }
+        }
+        if (box.count >= BOX_SLOTS) {
+          completeActiveBox(activeIdx);
+        }
+      } else {
+        // Not in activeBoxes -> must be in upcoming boxQueue[nextBoxIdx..]
+        let qi = -1;
+        for (let q = state.nextBoxIdx; q < state.boxQueue.length; q++) {
+          if (state.boxQueue[q] === targetColor) {
+            qi = q;
+            break;
+          }
+        }
+        if (qi < 0) return false;
+
+        state.boxQueue.splice(qi, 1);
+        let pulled = 0;
+        for (let i = state.buffer.length - 1; i >= 0 && pulled < BOX_SLOTS; i--) {
+          if (state.buffer[i].colorIdx === targetColor) {
+            const startX = state.buffer[i].displayX;
+            const startY = state.buffer[i].displayY;
+            const item = state.buffer.splice(i, 1)[0];
+            const sc = state.screws.find((s) => s.id === item.screwId);
+            if (sc) {
+              sc.inBuffer = false;
+              sc.removed = true;
+            }
+            const nxRect = layout.nextBoxRect;
+            if (nxRect) {
+              state.flyingPins.push({
+                fromX: startX,
+                fromY: startY,
+                toX: nxRect.x + nxRect.w * 0.5,
+                toY: nxRect.y + nxRect.h * 0.55,
+                colorIdx: targetColor,
+                delay: pulled * 0.06,
+                t: 0,
+                dur: 0.26,
+              });
+            }
+            pulled += 1;
+          }
+        }
+        if (pulled < BOX_SLOTS) {
+          const candidates = state.screws
+            .filter((s) => !s.removed && !s.inBuffer && s.colorIdx === targetColor)
+            .sort((a, b) => Number(isScrewAccessible(b)) - Number(isScrewAccessible(a)) || b.zLayer - a.zLayer);
+          for (const sc of candidates) {
+            if (pulled >= BOX_SLOTS) break;
+            sc.removed = true;
+            sc.iceCount = 0;
+            const pos = boardToScreen(sc.x, sc.y);
+            spawnBurst(pos.x, pos.y, PIN_COLORS[targetColor].light, 10);
+            if (sc.isKeyScrew) notifyUnlockedByKey(sc.id);
+            checkPlatePhysicsAfterRemoval(sc.plateId);
+            pulled += 1;
+          }
+        }
+        state.boxesCompleted += 1;
+        state.score += 220;
+        if (layout.nextBoxRect) {
+          spawnBurst(layout.nextBoxRect.x + layout.nextBoxRect.w * 0.5, layout.nextBoxRect.y + layout.nextBoxRect.h * 0.5, PIN_COLORS[targetColor].light, 14);
+          spawnFloatText(layout.nextBoxRect.x + layout.nextBoxRect.w * 0.5, layout.nextBoxRect.y + 8, 'Quét sạch! +220', '#ffe694');
+        }
+      }
+
+      state.sweepsLeft -= 1;
+      state.nhoGiup = true;
+      state.undoStack = [];
+      drainBufferIntoBoxes();
+      playFoley('powerup_blast', { gain: 0.44, rate: 1.15 });
+      addShake(4, 0.14);
+      syncHudDOM();
+      checkEndConditions();
+      return true;
+    }
+
+    function applyMollySealClear() {
+      if (state.status !== 'playing') {
+        return { ok: false, msgVi: 'Chỉ dùng Bánh Bí Ngô Mở Ấn khi màn Gỡ Ấn đang diễn ra!' };
+      }
+
+      // Pick the active box closest to completion
+      let targetIdx = -1;
+      let bestCnt = -1;
+      for (let i = 0; i < state.activeBoxes.length; i++) {
+        const b = state.activeBoxes[i];
+        if (b && b.count > bestCnt) {
+          bestCnt = b.count;
+          targetIdx = i;
+        }
+      }
+      if (targetIdx < 0) {
+        return { ok: false, msgVi: 'Không còn Hộp Ấn nào cần mở khóa!' };
+      }
+
+      const box = state.activeBoxes[targetIdx];
+      const needed = BOX_SLOTS - box.count;
+      let pulled = 0;
+
+      // 1. Pull matching from buffer first
+      for (let i = state.buffer.length - 1; i >= 0 && pulled < needed; i--) {
+        if (state.buffer[i].colorIdx === box.colorIdx) {
+          const item = state.buffer.splice(i, 1)[0];
+          const sc = state.screws.find((s) => s.id === item.screwId);
+          if (sc) {
+            sc.inBuffer = false;
+            sc.removed = true;
+          }
+          box.count += 1;
+          pulled += 1;
+        }
+      }
+
+      // 2. Pull matching from accessible screws, then any remaining screws of that color
+      if (pulled < needed) {
+        const candidates = state.screws
+          .filter((s) => !s.removed && !s.inBuffer && s.colorIdx === box.colorIdx)
+          .sort((a, b) => Number(isScrewAccessible(b)) - Number(isScrewAccessible(a)) || b.zLayer - a.zLayer);
+        for (const sc of candidates) {
+          if (pulled >= needed) break;
+          sc.removed = true;
+          sc.iceCount = 0;
+          box.count += 1;
+          pulled += 1;
+          const pos = boardToScreen(sc.x, sc.y);
+          spawnBurst(pos.x, pos.y, PIN_COLORS[sc.colorIdx].light, 10);
+          if (sc.isKeyScrew) notifyUnlockedByKey(sc.id);
+          checkPlatePhysicsAfterRemoval(sc.plateId);
+        }
+      }
+
+      if (pulled === 0 && box.count < BOX_SLOTS) {
+        return { ok: false, msgVi: 'Không tìm thấy chốt phù hợp để mở Hộp Ấn!' };
+      }
+
+      if (box.count >= BOX_SLOTS) {
+        completeActiveBox(targetIdx);
+      }
+      drainBufferIntoBoxes();
+      playFoley('wand_spell', { gain: 0.52 });
+
+      syncHudDOM();
+      checkEndConditions();
+      return { ok: true, msgVi: 'Bánh Bí Ngô đã mở xong một hộp ấn và dọn bớt khay chờ.' };
+    }
+
+    // =========================================================================
+    // 5. CANVAS RENDERING (3D STUDIO PEGBOARD, ACRYLIC PLATES, METALLIC SCREWS, TOOLBOXES)
+    // =========================================================================
+    function drawRoundedRect(x, y, w, h, r) {
+      const rr = Math.min(r, w * 0.5, h * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // Spiraling brushed-steel threaded screw shaft rendered emerging beneath unscrewing/flying caps
+    function drawThreadedShaft(x, y, r, length, spinPhase) {
+      if (length <= 1.5) return;
+      const topW = r * 0.48;
+      const botW = r * 0.30;
+      const tipH = Math.min(length * 0.24, r * 0.34);
+      const bodyH = Math.max(0, length - tipH);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x - topW * 0.5, y);
+      ctx.lineTo(x + topW * 0.5, y);
+      ctx.lineTo(x + botW * 0.5, y + bodyH);
+      ctx.quadraticCurveTo(x, y + length + 1.5, x - botW * 0.5, y + bodyH);
+      ctx.closePath();
+
+      // Cylindrical brushed steel shading across shaft width
+      const shaftGrad = ctx.createLinearGradient(x - topW * 0.5, y, x + topW * 0.5, y);
+      shaftGrad.addColorStop(0, '#6e4a18');
+      shaftGrad.addColorStop(0.28, '#fff6dd');
+      shaftGrad.addColorStop(0.55, '#e2b85c');
+      shaftGrad.addColorStop(0.82, '#8f6220');
+      shaftGrad.addColorStop(1, '#5a3a10');
+      ctx.fillStyle = shaftGrad;
+      ctx.fill();
+
+      // Spiral diagonal screw threads clipped inside shaft silhouette
+      ctx.save();
+      ctx.clip();
+      const pitch = Math.max(3.6, r * 0.26);
+      const phaseOffset = (((spinPhase || 0) / (Math.PI * 2)) % 1) * pitch;
+      for (let ty = y - pitch + phaseOffset; ty < y + length + pitch; ty += pitch) {
+        // Dark underside thread groove
+        ctx.beginPath();
+        ctx.moveTo(x - topW * 0.7, ty - 1.2);
+        ctx.lineTo(x + topW * 0.7, ty + 1.8);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Bright chrome thread crest
+        ctx.beginPath();
+        ctx.moveTo(x - topW * 0.7, ty - 2.3);
+        ctx.lineTo(x + topW * 0.7, ty + 0.7);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Crisp metallic outline
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.72)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Photorealistic deeply milled 3D metallic drive grooves (Phillips / Slotted / Hex / Tri / Star)
+    function drawScrewHeadGroove(x, y, r, headType, rimColor, spinAngle, khongSang) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (spinAngle) ctx.rotate(spinAngle);
+      const sangVien = khongSang ? 'rgba(0, 0, 0, 0)' : 'rgba(255, 255, 255, 0.52)';
+
+      const arm = r * 0.49;
+      if (headType === 'phillips') {
+        // Sculpted tapered CNC Phillips cross recess (wider center hub, beveled interior walls!)
+        const cw = Math.max(1.7, r * 0.145);
+        const tw = Math.max(1.0, r * 0.085);
+        const traceCross = (ox, oy) => {
+          ctx.beginPath();
+          ctx.moveTo(ox - tw, oy - arm);
+          ctx.lineTo(ox + tw, oy - arm);
+          ctx.lineTo(ox + cw, oy - cw);
+          ctx.lineTo(ox + arm, oy - tw);
+          ctx.lineTo(ox + arm, oy + tw);
+          ctx.lineTo(ox + cw, oy + cw);
+          ctx.lineTo(ox + tw, oy + arm);
+          ctx.lineTo(ox - tw, oy + arm);
+          ctx.lineTo(ox - cw, oy + cw);
+          ctx.lineTo(ox - arm, oy + tw);
+          ctx.lineTo(ox - arm, oy - tw);
+          ctx.lineTo(ox - cw, oy - cw);
+          ctx.closePath();
+        };
+        // Razor-thin specular catch on bottom-right bevel edge ONLY
+        traceCross(0.75, 0.85);
+        ctx.fillStyle = sangVien;
+        ctx.fill();
+
+        // Recessed interior cavity with directional metallic depth gradient
+        traceCross(0, 0);
+        const cg = ctx.createLinearGradient(-arm, -arm, arm, arm);
+        cg.addColorStop(0, 'rgba(6, 12, 24, 0.88)');
+        cg.addColorStop(0.52, 'rgba(18, 28, 46, 0.78)');
+        cg.addColorStop(1, 'rgba(71, 85, 105, 0.58)');
+        ctx.fillStyle = cg;
+        ctx.fill();
+
+        // Deepest dark cross-hub floor shadow
+        ctx.beginPath();
+        ctx.arc(-0.3, -0.3, cw * 0.85, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+        ctx.fill();
+      } else if (headType === 'slot') {
+        // Authentic machined flathead screwdriver channel spanning the domed cap
+        const slotW = r * 0.68;
+        const halfH = Math.max(1.5, r * 0.13);
+        // Thin metallic bottom-edge specular catch
+        drawRoundedRect(-slotW, -halfH + 0.9, slotW * 2, halfH * 2, halfH);
+        ctx.fillStyle = khongSang ? 'rgba(0, 0, 0, 0)' : 'rgba(255, 255, 255, 0.50)';
+        ctx.fill();
+
+        // Deep milled trough with top wall shadow & bottom inner bounce
+        drawRoundedRect(-slotW, -halfH, slotW * 2, halfH * 2, halfH);
+        const sg = ctx.createLinearGradient(0, -halfH, 0, halfH);
+        sg.addColorStop(0, 'rgba(2, 6, 23, 0.90)');
+        sg.addColorStop(0.62, 'rgba(18, 28, 46, 0.78)');
+        sg.addColorStop(1, 'rgba(71, 85, 105, 0.54)');
+        ctx.fillStyle = sg;
+        ctx.fill();
+      } else if (headType === 'hex') {
+        const traceHex = (ox, oy, rad) => {
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 6;
+            const hx = ox + Math.cos(ang) * rad;
+            const hy = oy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+        };
+        const rad = arm * 0.90;
+        // Thin lower-right specular bevel highlight
+        traceHex(0.75, 0.85, rad + 0.35);
+        ctx.fillStyle = sangVien;
+        ctx.fill();
+
+        // Deep CNC-milled hexagonal Allen socket
+        traceHex(0, 0, rad);
+        const hg = ctx.createLinearGradient(-rad, -rad, rad, rad);
+        hg.addColorStop(0, 'rgba(2, 6, 23, 0.92)');
+        hg.addColorStop(0.60, 'rgba(20, 30, 48, 0.78)');
+        hg.addColorStop(1, 'rgba(100, 116, 139, 0.56)');
+        ctx.fillStyle = hg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      } else if (headType === 'tri') {
+        const traceTri = (ox, oy, rad) => {
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const ang = ((Math.PI * 2) / 3) * i - Math.PI / 2;
+            const tx = ox + Math.cos(ang) * rad;
+            const ty = oy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.closePath();
+        };
+        const rad = arm * 0.96;
+        traceTri(0.7, 0.9, rad + 0.35);
+        ctx.fillStyle = sangVien;
+        ctx.fill();
+
+        traceTri(0, 0, rad);
+        const tg = ctx.createLinearGradient(-rad, -rad, rad, rad);
+        tg.addColorStop(0, 'rgba(2, 6, 23, 0.92)');
+        tg.addColorStop(0.62, 'rgba(20, 30, 48, 0.78)');
+        tg.addColorStop(1, 'rgba(100, 116, 139, 0.54)');
+        ctx.fillStyle = tg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      } else {
+        // 4-point milled star / Torx-inspired recess
+        const traceStar = (ox, oy, scale) => {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const ang = (Math.PI / 4) * i;
+            const rad = (i % 2 === 0 ? arm * 1.04 : arm * 0.42) * scale;
+            const sx = ox + Math.cos(ang) * rad;
+            const sy = oy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+        };
+        traceStar(0.7, 0.85, 1.03);
+        ctx.fillStyle = sangVien;
+        ctx.fill();
+
+        traceStar(0, 0, 1);
+        const sg = ctx.createLinearGradient(-arm, -arm, arm, arm);
+        sg.addColorStop(0, 'rgba(2, 6, 23, 0.92)');
+        sg.addColorStop(0.62, 'rgba(20, 30, 48, 0.78)');
+        sg.addColorStop(1, 'rgba(100, 116, 139, 0.54)');
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3D Vector Golden Key emblem for Key Screws (ultra-crisp across all platforms!)
+    function drawGoldenKeyBadge(bx, by, br) {
+      ctx.save();
+      // Badge drop shadow
+      ctx.beginPath();
+      ctx.arc(bx, by + 1.4, br + 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.fill();
+
+      // Glossy royal-amber coin base
+      const bg = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
+      bg.addColorStop(0, '#fef9c3');
+      bg.addColorStop(0.55, '#facc15');
+      bg.addColorStop(1, '#ca8a04');
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#78350f';
+      ctx.stroke();
+
+      // Crisp miniature vector brass key silhouette
+      ctx.translate(bx, by);
+      ctx.rotate(-0.55);
+      ctx.strokeStyle = '#451a03';
+      ctx.fillStyle = '#451a03';
+      ctx.lineWidth = Math.max(1.5, br * 0.19);
+      ctx.lineCap = 'round';
+      // Key bow ring
+      ctx.beginPath();
+      ctx.arc(-br * 0.28, 0, br * 0.26, 0, Math.PI * 2);
+      ctx.stroke();
+      // Key shaft & teeth
+      ctx.beginPath();
+      ctx.moveTo(-br * 0.02, 0);
+      ctx.lineTo(br * 0.54, 0);
+      ctx.moveTo(br * 0.28, 0);
+      ctx.lineTo(br * 0.28, br * 0.26);
+      ctx.moveTo(br * 0.48, 0);
+      ctx.lineTo(br * 0.48, br * 0.22);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3D Interlocking Steel Chain Links + Brushed-Brass Padlock on Locked Screws
+    function drawPadlockAndChains(x, y, r) {
+      ctx.save();
+      // Two diagonal steel chain straps crossing tightly over the screw cap
+      const angles = [-0.62, 0.62];
+      for (const ang of angles) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        for (let i = -2; i <= 2; i++) {
+          const lx = i * r * 0.44;
+          const lw = r * 0.30;
+          const lh = r * 0.17;
+          ctx.beginPath();
+          ctx.ellipse(lx, 0, lw, lh, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = '#3a2208';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+          ctx.strokeStyle = i % 2 === 0 ? '#f3dca0' : '#b98a3a';
+          ctx.lineWidth = 1.7;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Grounded shadow beneath brass padlock
+      const lw = r * 0.96;
+      const lh = r * 0.78;
+      const lx = x;
+      const ly = y + r * 0.12;
+
+      ctx.beginPath();
+      ctx.ellipse(lx, ly + lh * 0.54, lw * 0.52, lh * 0.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fill();
+
+      // Chrome arched shackle with dark outline & bright specular sheen
+      ctx.beginPath();
+      ctx.arc(lx, ly - lh * 0.44, lw * 0.31, Math.PI, 0);
+      ctx.strokeStyle = '#5a3a10';
+      ctx.lineWidth = 4.4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = '#fbefc9';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // 3D bronze bottom extrusion lip of padlock body
+      drawRoundedRect(lx - lw * 0.5, ly - lh * 0.42 + 2.6, lw, lh, 3.8);
+      ctx.fillStyle = '#78350f';
+      ctx.fill();
+
+      // Brushed-brass beveled padlock body
+      drawRoundedRect(lx - lw * 0.5, ly - lh * 0.44, lw, lh, 3.8);
+      const pg = ctx.createLinearGradient(lx - lw * 0.5, ly - lh * 0.44, lx + lw * 0.5, ly + lh * 0.56);
+      pg.addColorStop(0, '#fef08a');
+      pg.addColorStop(0.42, '#f59e0b');
+      pg.addColorStop(1, '#b45309');
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Top brass highlight edge
+      ctx.beginPath();
+      ctx.moveTo(lx - lw * 0.36, ly - lh * 0.34);
+      ctx.lineTo(lx + lw * 0.36, ly - lh * 0.34);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Classic keyhole recess
+      ctx.fillStyle = '#3a2208';
+      ctx.beginPath();
+      ctx.arc(lx, ly - lh * 0.12, Math.max(2, r * 0.13), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(lx - 1.3, ly - lh * 0.08);
+      ctx.lineTo(lx + 1.3, ly - lh * 0.08);
+      ctx.lineTo(lx + 2.1, ly + lh * 0.24);
+      ctx.lineTo(lx - 2.1, ly + lh * 0.24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3D Crystalline Faceted Cyan Ice Block Prism encasing frozen screws
+    function drawIceCrystalBlock(x, y, r, iceCount) {
+      ctx.save();
+      const s = r * 2.28;
+      const half = s * 0.5;
+      const rad = r * 0.42;
+
+      // Grounded icy shadow
+      drawRoundedRect(x - half + 1.5, y - half + 4.5, s, s, rad);
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.30)';
+      ctx.fill();
+
+      // 3D extruded icy bottom-right block slab
+      drawRoundedRect(x - half + 1.2, y - half + 3.2, s, s, rad);
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.56)';
+      ctx.fill();
+
+      // Translucent glacial cyan crystal cube body (clear enough to read the frozen screw color inside!)
+      drawRoundedRect(x - half, y - half, s, s, rad);
+      const ig = ctx.createLinearGradient(x - half, y - half, x + half, y + half);
+      ig.addColorStop(0, 'rgba(240, 253, 255, 0.58)');
+      ig.addColorStop(0.45, 'rgba(125, 211, 252, 0.38)');
+      ig.addColorStop(1, 'rgba(14, 165, 233, 0.42)');
+      ctx.fillStyle = ig;
+      ctx.fill();
+
+      // Internal angular crystal facet refraction planes
+      ctx.save();
+      drawRoundedRect(x - half, y - half, s, s, rad);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(x - half, y - half);
+      ctx.lineTo(x + half * 0.45, y - half);
+      ctx.lineTo(x - half * 0.25, y + half * 0.3);
+      ctx.lineTo(x - half, y + half * 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(x + half, y - half * 0.35);
+      ctx.lineTo(x + half, y + half);
+      ctx.lineTo(x - half * 0.15, y + half);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp diagonal frost sparkle lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x - half * 0.65, y - half * 0.22);
+      ctx.lineTo(x + half * 0.18, y - half * 0.72);
+      ctx.moveTo(x - half * 0.25, y + half * 0.66);
+      ctx.lineTo(x + half * 0.68, y - half * 0.08);
+      ctx.stroke();
+      ctx.restore();
+
+      // Frosted snow-white specular cube rim
+      drawRoundedRect(x - half, y - half, s, s, rad);
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Crisp glossy sky-cobalt countdown pill badge
+      const br = Math.max(8, r * 0.52);
+      const bx = x + r * 0.72;
+      const by = y - r * 0.68;
+      ctx.beginPath();
+      ctx.arc(bx, by + 1.2, br + 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(12, 74, 110, 0.38)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      const cg = ctx.createLinearGradient(bx, by - br, bx, by + br);
+      cg.addColorStop(0, '#0ea5e9');
+      cg.addColorStop(1, '#0369a1');
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.round(br * 1.28)}px 'Be Vietnam Pro', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(iceCount), bx, by + 0.5);
+      ctx.restore();
+    }
+
+    function drawScrewPin(x, y, r, colorIdx, accessible, hovered, focused, meta) {
+      const che = Boolean(meta && meta.blockedByPlate);
+      const bangMau = che ? PIN_COLORS_CHE : PIN_COLORS;
+      const c = bangMau[colorIdx % bangMau.length];
+      const isIce = Boolean(meta && meta.iceCount > 0);
+      const isLocked = Boolean(meta && meta.locked);
+      const isKey = Boolean(meta && meta.isKey);
+      const matchesActive = Boolean(meta && meta.matchesActive && accessible);
+      const spinAngle = meta && typeof meta.spinAngle === 'number' ? meta.spinAngle : 0;
+      const shaftLen = meta && typeof meta.shaftLen === 'number' ? meta.shaftLen : 0;
+
+      ctx.save();
+
+      // Draw emerging spiral metallic threaded shaft underneath unscrewing/flying screw cap!
+      if (shaftLen > 1.5) {
+        drawThreadedShaft(x, y + r * 0.18, r, shaftLen, spinAngle);
+      }
+
+      // Quầng sáng mềm chỉ cho ốc tháo được và đúng màu hộp đang mở
+      if (matchesActive) {
+        const pulse = REDUCED_MOTION ? 0.6 : 0.5 + 0.5 * Math.sin(animClock * 3.4), R = r * 1.62, q = ctx.createRadialGradient(x, y, r * 0.9, x, y, R);
+        q.addColorStop(0, `rgba(255, 240, 180, ${0.62 + pulse * 0.3})`);
+        q.addColorStop(1, 'rgba(255, 226, 140, 0)');
+        ctx.beginPath();
+        ctx.arc(x, y, R, 0, Math.PI * 2);
+        ctx.fillStyle = q;
+        ctx.fill();
+      }
+
+      // Soft studio drop shadow on acrylic plate / birch pegboard
+      if (shaftLen <= 1.5) {
+        ctx.beginPath();
+        ctx.ellipse(x + 1.0, y + (accessible ? r * 0.3 + 2.0 : r * 0.12 + 0.8), r + (accessible ? 1.8 : 0.8), r + (accessible ? 1.0 : 0.4), 0, 0, Math.PI * 2);
+        ctx.fillStyle = accessible ? 'rgba(22, 12, 4, 0.42)' : 'rgba(22, 12, 4, 0.18)';
+        ctx.fill();
+      }
+
+      // 3D Cylindrical metallic cap side-wall extrusion (gives true hardware height!)
+      const skirtY = accessible ? Math.max(3.2, r * 0.25) : Math.max(1.1, r * 0.09);
+      const sideGrad = ctx.createLinearGradient(x - r, y, x + r, y);
+      sideGrad.addColorStop(0, c.lip);
+      sideGrad.addColorStop(0.22, c.dark);
+      sideGrad.addColorStop(0.46, che ? c.fill : c.light);
+      sideGrad.addColorStop(0.74, c.dark);
+      sideGrad.addColorStop(1, c.lip);
+      ctx.beginPath();
+      ctx.arc(x, y + skirtY, r + (che ? 0.1 : 0.5), 0, Math.PI * 2);
+      ctx.fillStyle = sideGrad;
+      ctx.fill();
+      ctx.lineWidth = accessible ? 1.1 : 0.8;
+      ctx.strokeStyle = accessible ? 'rgba(30, 16, 6, 0.45)' : 'rgba(15, 23, 42, 0.28)';
+      ctx.stroke();
+
+      // Machined anodized-chrome outer flange chamfer collar
+      const flangeR = r + (hovered || focused ? 2.4 : accessible ? 1.1 : 0.4);
+      const flangeGrad = ctx.createLinearGradient(x - flangeR, y - flangeR, x + flangeR, y + flangeR);
+      if ((focused || hovered) && !che) {
+        flangeGrad.addColorStop(0, '#fef9c3');
+        flangeGrad.addColorStop(0.5, '#facc15');
+        flangeGrad.addColorStop(1, '#b45309');
+      } else if (che) {
+        flangeGrad.addColorStop(0, c.fill);
+        flangeGrad.addColorStop(0.6, c.dark);
+        flangeGrad.addColorStop(1, c.lip);
+      } else {
+        flangeGrad.addColorStop(0, '#ffffff');
+        flangeGrad.addColorStop(0.38, '#fff7dc');
+        flangeGrad.addColorStop(0.6, c.light);
+        flangeGrad.addColorStop(0.86, c.dark);
+        flangeGrad.addColorStop(1, c.lip);
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, flangeR, 0, Math.PI * 2);
+      ctx.fillStyle = flangeGrad;
+      ctx.fill();
+
+      // Domed anodized metallic cap: ốc bị che tối và nhạt 45%, hoàn toàn không có vệt sáng
+      const capR = r - 1.1;
+      const g = ctx.createRadialGradient(x - r * 0.34, y - r * 0.38, r * 0.05, x, y, capR);
+      if (che) {
+        g.addColorStop(0, c.light);
+        g.addColorStop(0.45, c.fill);
+        g.addColorStop(0.86, c.dark);
+        g.addColorStop(1, c.lip);
+      } else {
+        g.addColorStop(0, c.spec);
+        g.addColorStop(0.24, c.light);
+        g.addColorStop(0.58, c.fill);
+        g.addColorStop(0.88, c.dark);
+        g.addColorStop(1, c.lip);
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, capR, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      if (!che) {
+        // Brushed metallic anisotropic reflection wedges (conical lathe shine!)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, capR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.arc(x, y, capR, -2.55, -1.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.arc(x, y, capR, 0.55, 1.20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Subtle machined inner chamfer ring
+        ctx.beginPath();
+        ctx.arc(x, y, capR - 1.7, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      }
+
+      // Deeply milled 3D drive groove (Phillips / Slotted / Hex / Tri / Star)
+      drawScrewHeadGroove(x, y, r, c.head, c.rim, spinAngle, che);
+
+      if (!che) {
+        // Crisp studio specular crescent highlight (top-left) + bottom-right metallic bounce
+        ctx.beginPath();
+        ctx.ellipse(x - r * 0.30, y - r * 0.36, r * 0.28, r * 0.13, -0.6, 0, Math.PI * 2);
+        ctx.fillStyle = accessible ? 'rgba(255, 255, 255, 0.82)' : 'rgba(255, 255, 255, 0.55)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, y, capR - 1.0, 0.38, 1.38);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+      }
+
+      // 3D Crystalline Ice Block Prism
+      if (isIce) {
+        if (che) ctx.globalAlpha *= 0.55;
+        drawIceCrystalBlock(x, y, r, meta.iceCount);
+      }
+
+      // 3D Metallic Chains + Brass Padlock
+      if (isLocked) {
+        if (che) ctx.globalAlpha *= 0.55;
+        drawPadlockAndChains(x, y, r);
+      }
+
+      // 3D Golden Master-Key Crest
+      if (isKey && !isLocked) {
+        if (che) ctx.globalAlpha *= 0.55;
+        drawGoldenKeyBadge(x + r * 0.68, y - r * 0.64, Math.max(8, r * 0.52));
+      }
+
+      ctx.restore();
+    }
+
+    // Traces plate silhouette subpath WITHOUT beginPath so punched holes can share an evenodd path
+    function tracePlateSubpath(p, pw, ph) {
+      if (p.shape === 'circle') {
+        ctx.arc(0, 0, Math.min(pw, ph) * 0.5, 0, Math.PI * 2);
+      } else if (p.shape === 'diamond') {
+        ctx.moveTo(0, -ph * 0.52);
+        ctx.lineTo(pw * 0.52, 0);
+        ctx.lineTo(0, ph * 0.52);
+        ctx.lineTo(-pw * 0.52, 0);
+        ctx.closePath();
+      } else {
+        const x = -pw * 0.5;
+        const y = -ph * 0.5;
+        const rr = Math.min(18, Math.min(pw, ph) * 0.3, pw * 0.5, ph * 0.5);
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + pw, y, x + pw, y + ph, rr);
+        ctx.arcTo(x + pw, y + ph, x, y + ph, rr);
+        ctx.arcTo(x, y + ph, x, y, rr);
+        ctx.arcTo(x, y, x + pw, y, rr);
+        ctx.closePath();
+      }
+    }
+
+    function tracePlatePath(p, pw, ph) {
+      ctx.beginPath();
+      tracePlateSubpath(p, pw, ph);
+    }
+
+    function tracePlateWithHoles(p, pw, ph, holes, holeR) {
+      ctx.beginPath();
+      tracePlateSubpath(p, pw, ph);
+      for (const h of holes) {
+        ctx.moveTo(h.hx + holeR, h.hy);
+        ctx.arc(h.hx, h.hy, holeR, 0, Math.PI * 2, true);
+      }
+    }
+
+    /** Tấm vật liệu: tô cọ, dày cạnh, in hình đồ Muggle, lỗ ốc xuyên thật. */
+    function drawPlate(p, toi = 0) {
+      if (p.fallen) return;
+      const tex = GoAnHinh.chat(p.styleIdx), m = tex.m;
+      const live = p.falling ? { cx: p.cx, cy: p.cy, angle: p.angle } : getPlateLivePose(p, state.screws);
+      const pos = boardToScreen(live.cx, live.cy);
+      const drawX = pos.x + (p.falling ? p.fallX : 0), drawY = pos.y + (p.falling ? p.fallY : 0);
+      const pw = p.w * layout.boardW * nhin.k, ph = p.h * layout.boardH * nhin.k, holeR = Math.max(6, layout.pinRadius * 0.48), holes = [];
+      for (const s of state.screws) if (s.plateId === p.id && (s.removed || s.inBuffer)) holes.push({ hx: s.lx * layout.boardW * nhin.k, hy: s.ly * layout.boardH * nhin.k });
+      const day = layout.boardW < 330 ? 4.5 : 6;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+      ctx.save();
+      ctx.translate(drawX + 1.5, drawY + day);
+      ctx.rotate(live.angle);
+      ctx.shadowColor = 'rgba(48, 22, 6, 0.46)';
+      ctx.shadowBlur = 9 + p.zLayer * 4;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 5 + p.zLayer * 2.4;
+      tracePlateWithHoles(p, pw, ph, holes, holeR);
+      ctx.fillStyle = m.canh;
+      ctx.fill('evenodd');
+      ctx.restore();
+
+      ctx.translate(drawX, drawY);
+      ctx.rotate(live.angle);
+      ctx.save();
+      tracePlateWithHoles(p, pw, ph, holes, holeR);
+      ctx.clip('evenodd');
+      const size = Math.max(pw, ph) * 1.12, lech = ((p.zLayer * 53 + (p.styleIdx || 0) * 29) % 80) + 10;
+      ctx.drawImage(tex, lech, lech * 0.7, 384 - lech, 384 - lech, -size / 2, -size / 2, size, size);
+      ctx.strokeStyle = GoAnHinh.hx(m.vien, m.loai === 'men' ? 0.62 : 0.42);
+      const big = Math.min(pw, ph);
+      if (big > 44) GoAnHinh.inHinh(ctx, p.zLayer + (p.styleIdx || 0) * 2, big * 0.27);
+      const sang = ctx.createLinearGradient(-pw * 0.5, -ph * 0.6, pw * 0.3, ph * 0.6);
+      sang.addColorStop(0, 'rgba(255, 246, 214, 0.42)');
+      sang.addColorStop(0.42, 'rgba(255, 246, 214, 0.04)');
+      sang.addColorStop(1, 'rgba(44, 18, 4, 0.26)');
+      ctx.fillStyle = sang;
+      ctx.fillRect(-pw, -ph, pw * 2, ph * 2);
+      if (toi > 0) { ctx.fillStyle = `rgba(46, 24, 10, ${toi})`; ctx.fillRect(-pw, -ph, pw * 2, ph * 2); }
+      ctx.restore();
+
+      ctx.save();
+      ctx.scale(1 - 9 / Math.max(40, pw), 1 - 9 / Math.max(40, ph));
+      tracePlatePath(p, pw, ph);
+      ctx.lineWidth = 1.6;
+      if (m.loai === 'da') ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = GoAnHinh.hx(m.vien, 0.72);
+      ctx.stroke();
+      ctx.restore();
+      tracePlatePath(p, pw, ph);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = m.canh;
+      ctx.stroke();
+      for (const h of holes) {
+        ctx.beginPath();
+        ctx.arc(h.hx, h.hy, holeR, Math.PI * 0.9, Math.PI * 1.9);
+        ctx.strokeStyle = 'rgba(40, 16, 4, 0.6)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(h.hx, h.hy, holeR, -0.1, Math.PI * 0.9);
+        ctx.strokeStyle = GoAnHinh.hx(m.vien, 0.8);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Chunky 3D Glossy Molded Toolbox with 7px Front Lip, Chrome Clasp, Recessed Sockets & Snapping Hinged Lid
+    function drawToolbox(rect, box, slideOffsetX, closeProgress) {
+      ctx.save();
+      if (slideOffsetX) {
+        ctx.translate(slideOffsetX, 0);
+      }
+      if (box && box.popAnim > 0 && !REDUCED_MOTION) {
+        const s = 1 + Math.sin(box.popAnim * Math.PI) * 0.075;
+        ctx.translate(rect.x + rect.w * 0.5, rect.y + rect.h * 0.5);
+        ctx.scale(s, s);
+        ctx.translate(-(rect.x + rect.w * 0.5), -(rect.y + rect.h * 0.5));
+      }
+
+      if (closeProgress !== null) {
+        // Phase 0..0.48: physical hinged lid snaps shut; Phase 0.48..1: sealed case lifts & slides out
+        const slideT = Math.max(0, (closeProgress - 0.48) / 0.52);
+        ctx.translate(0, -slideT * (rect.h + 22));
+        ctx.globalAlpha = Math.max(0, 1 - slideT * 1.15);
+      }
+
+      const lipH = 7;
+      const bodyH = rect.h - lipH;
+      const radius = 13;
+
+      if (box) {
+        const col = PIN_COLORS[box.colorIdx % PIN_COLORS.length];
+
+        // Subtle floating open hinged lid lip peeking behind the top back edge
+        if (closeProgress === null) {
+          drawRoundedRect(rect.x + 8, rect.y - 5, rect.w - 16, 10, 5);
+          ctx.fillStyle = col.light;
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = col.dark;
+          ctx.stroke();
+
+          // Twin chrome hinge knuckles along the top rim
+          for (const hx of [rect.x + rect.w * 0.24, rect.x + rect.w * 0.76]) {
+            drawRoundedRect(hx - 7, rect.y - 4.5, 14, 5.5, 2.5);
+            const hg = ctx.createLinearGradient(hx, rect.y - 4.5, hx, rect.y + 1);
+            hg.addColorStop(0, '#ffffff');
+            hg.addColorStop(0.5, '#e2b85c');
+            hg.addColorStop(1, '#8f6220');
+            ctx.fillStyle = hg;
+            ctx.fill();
+            ctx.strokeStyle = '#5a3a10';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
+        }
+
+        // Grounded studio drop shadow + thick 3D darker extruded front lip (7px!)
+        ctx.save();
+        ctx.shadowColor = 'rgba(20, 48, 86, 0.22)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+        drawRoundedRect(rect.x, rect.y + 4, rect.w, rect.h - 4, radius);
+        const lipGrad = ctx.createLinearGradient(rect.x, rect.y + bodyH, rect.x, rect.y + rect.h);
+        lipGrad.addColorStop(0, col.dark);
+        lipGrad.addColorStop(1, col.lip);
+        ctx.fillStyle = lipGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Main chunky beveled glossy top case face
+        drawRoundedRect(rect.x, rect.y, rect.w, bodyH + 2, radius);
+        const grad = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + bodyH + 2);
+        grad.addColorStop(0, col.light);
+        grad.addColorStop(0.18, col.fill);
+        grad.addColorStop(0.86, col.fill);
+        grad.addColorStop(1, col.dark);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Curved studio specular plastic shine across upper face
+        ctx.save();
+        drawRoundedRect(rect.x, rect.y, rect.w, bodyH + 2, radius);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(rect.x + rect.w * 0.5, rect.y + 2, rect.w * 0.56, bodyH * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp glossy outer rim + white top bevel
+        drawRoundedRect(rect.x, rect.y, rect.w, bodyH + 2, radius);
+        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = col.lip;
+        ctx.stroke();
+
+        drawRoundedRect(rect.x + 1.5, rect.y + 1.5, rect.w - 3, bodyH - 1, radius - 1.5);
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.stroke();
+
+        // Metallic brushed-chrome front clasp latch centered on the 3D bottom lip!
+        const claspW = Math.min(28, rect.w * 0.18);
+        const claspH = 8.5;
+        const cx = rect.x + (rect.w - claspW) * 0.5;
+        const cy = rect.y + bodyH - 1;
+        drawRoundedRect(cx, cy, claspW, claspH, 3);
+        const cg = ctx.createLinearGradient(cx, cy, cx, cy + claspH);
+        cg.addColorStop(0, '#ffffff');
+        cg.addColorStop(0.45, '#f3dca0');
+        cg.addColorStop(1, '#8f6220');
+        ctx.fillStyle = cg;
+        ctx.fill();
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = '#5a3a10';
+        ctx.stroke();
+        // Tiny latch crease
+        ctx.beginPath();
+        ctx.moveTo(cx + 4, cy + claspH * 0.52);
+        ctx.lineTo(cx + claspW - 4, cy + claspH * 0.52);
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Crisp high-contrast label + colorblind mark
+        const fontSize = Math.max(10, Math.round(bodyH * 0.21));
+        ctx.font = `800 ${fontSize}px 'Be Vietnam Pro', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.strokeText(`${col.mark} ${col.name}`, rect.x + rect.w * 0.5, rect.y + 4.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${col.mark} ${col.name}`, rect.x + rect.w * 0.5, rect.y + 4.5);
+
+        // 3 Deeply Recessed Circular Metallic Screw Sockets (chrome chamfer + dark funnel!)
+        const sr = Math.min(13.5, bodyH * 0.245);
+        for (let k = 0; k < BOX_SLOTS; k++) {
+          const sx = rect.x + rect.w * (0.23 + k * 0.27);
+          const sy = rect.y + bodyH * 0.65;
+
+          // Raised outer chrome chamfer ring
+          const cr = sr + 2.2;
+          const rimGrad = ctx.createLinearGradient(sx - cr, sy - cr, sx + cr, sy + cr);
+          rimGrad.addColorStop(0, '#ffffff');
+          rimGrad.addColorStop(0.48, '#e2b85c');
+          rimGrad.addColorStop(1, '#5a3a10');
+          ctx.beginPath();
+          ctx.arc(sx, sy, cr, 0, Math.PI * 2);
+          ctx.fillStyle = rimGrad;
+          ctx.fill();
+
+          // Deep recessed metallic funnel socket
+          const funGrad = ctx.createRadialGradient(sx + sr * 0.24, sy + sr * 0.28, sr * 0.08, sx, sy, sr);
+          funGrad.addColorStop(0, '#6e4a18');
+          funGrad.addColorStop(0.58, '#3a2208');
+          funGrad.addColorStop(1, '#090e1a');
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fillStyle = funGrad;
+          ctx.fill();
+
+          // Subtle inner machined thread circle
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr * 0.62, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (k < box.count) {
+            drawScrewPin(sx, sy, sr * 0.88, box.colorIdx, true, false, false, null);
+          }
+        }
+
+        // Physical Hinged Lid Snap-Shut Animation on completing 3/3!
+        if (closeProgress !== null) {
+          const lidT = Math.min(1, closeProgress / 0.42);
+          const easeLid = lidT * (2 - lidT);
+          const lidH = (bodyH + 2) * easeLid;
+          ctx.save();
+          drawRoundedRect(rect.x, rect.y, rect.w, bodyH + 2, radius);
+          ctx.clip();
+          const lidGrad = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + lidH);
+          lidGrad.addColorStop(0, col.spec);
+          lidGrad.addColorStop(0.18, col.light);
+          lidGrad.addColorStop(0.65, col.fill);
+          lidGrad.addColorStop(1, col.dark);
+          ctx.fillStyle = lidGrad;
+          ctx.fillRect(rect.x, rect.y, rect.w, lidH);
+
+          // Glossy leading edge of closing lid
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.fillRect(rect.x, rect.y + lidH - 3, rect.w, 3);
+
+          if (lidT > 0.72) {
+            // Con dấu sáp đóng mộc xuống nắp hộp: to rồi thu về đúng cỡ
+            const k = Math.min(1, (lidT - 0.72) / 0.16), r = bodyH * 0.27 * (1.7 - 0.7 * k), sx = rect.x + rect.w * 0.5, sy = rect.y + bodyH * 0.6;
+            ctx.globalAlpha *= k; ctx.beginPath();
+            for (let q = 0; q <= 22; q++) { const a = (q / 22) * Math.PI * 2, rr = r * (1 + Math.sin(a * 5 + 1) * 0.05 + Math.sin(a * 8) * 0.03); ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); }
+            const sap = ctx.createRadialGradient(sx - r * 0.35, sy - r * 0.4, r * 0.1, sx, sy, r); sap.addColorStop(0, '#f0785c'); sap.addColorStop(0.55, '#c8432e'); sap.addColorStop(1, '#8f2a1c');
+            ctx.fillStyle = sap; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(90, 20, 10, 0.55)'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(sx - r * 0.42, sy + r * 0.02); ctx.lineTo(sx - r * 0.1, sy + r * 0.34); ctx.lineTo(sx + r * 0.46, sy - r * 0.34); ctx.lineWidth = r * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffe9c8'; ctx.stroke();
+          }
+          ctx.restore();
+        }
+      } else {
+        // Completed recessed tray slot
+        drawRoundedRect(rect.x, rect.y + 2, rect.w, rect.h - 4, radius);
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.65)';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#93c5fd';
+        ctx.stroke();
+        ctx.fillStyle = '#0f766e';
+        ctx.font = `800 12px 'Be Vietnam Pro', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Đã xong ✓', rect.x + rect.w * 0.5, rect.y + rect.h * 0.5);
+      }
+
+      ctx.restore();
+    }
+
+    // 3D Sculpted Next-Box Queue Preview Chip
+    function drawNextToolboxPreview(nRect) {
+      ctx.save();
+      const lipH = 5;
+      const bodyH = nRect.h - lipH;
+      const r = 12;
+
+      // 3D bottom lip + soft studio shadow
+      ctx.save();
+      ctx.shadowColor = 'rgba(24, 58, 98, 0.16)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      drawRoundedRect(nRect.x, nRect.y + 3, nRect.w, nRect.h - 3, r);
+      ctx.fillStyle = '#5a3216';
+      ctx.fill();
+      ctx.restore();
+
+      // Glossy frosted-ivory top face
+      drawRoundedRect(nRect.x, nRect.y, nRect.w, bodyH + 1, r);
+      const bg = ctx.createLinearGradient(nRect.x, nRect.y, nRect.x, nRect.y + bodyH);
+      bg.addColorStop(0, '#fff4da');
+      bg.addColorStop(1, '#ecd09a');
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#9a6531';
+      ctx.stroke();
+
+      const remQueue = Math.max(0, state.boxQueue.length - state.nextBoxIdx);
+      ctx.fillStyle = '#3a2214';
+      ctx.font = `800 12px 'Be Vietnam Pro', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(remQueue > 0 ? `Kế (${remQueue})` : 'Cuối!', nRect.x + nRect.w * 0.5, nRect.y + 5);
+
+      if (state.nextBoxIdx < state.boxQueue.length) {
+        const nextCol = state.boxQueue[state.nextBoxIdx];
+        drawScrewPin(
+          nRect.x + nRect.w * 0.5,
+          nRect.y + bodyH * 0.64,
+          Math.min(12, bodyH * 0.25),
+          nextCol,
+          true,
+          false,
+          false,
+          null
+        );
+      } else {
+        ctx.fillStyle = '#059669';
+        ctx.font = `800 14px 'Be Vietnam Pro', sans-serif`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✓', nRect.x + nRect.w * 0.5, nRect.y + bodyH * 0.64);
+      }
+      ctx.restore();
+    }
+
+    // 3D Molded Ivory / Brushed-Silver Spare Dock Tray (5 + 1 Deeply Recessed Threaded Holes)
+    function drawSpareDockTray() {
+      const cap = getBufferCapacity();
+      const firstBuf = layout.bufferSlots[0];
+      const lastBuf = layout.bufferSlots[cap - 1];
+      if (!firstBuf || !lastBuf) return;
+
+      const barPad = 24;
+      const bx = firstBuf.x - barPad;
+      const by = layout.bufferY;
+      const bw = (lastBuf.x - firstBuf.x) + barPad * 2;
+      const bh = layout.bufferH;
+      const lipH = 5;
+      const isDanger = state.buffer.length >= cap - 1;
+
+      ctx.save();
+      // 3D tray bottom lip + soft studio shadow
+      ctx.save();
+      ctx.shadowColor = isDanger ? 'rgba(225, 29, 72, 0.26)' : 'rgba(24, 58, 98, 0.16)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      drawRoundedRect(bx, by + 3, bw, bh - 1, 14);
+      ctx.fillStyle = isDanger ? '#e11d48' : (state.extraHoleUnlocked ? '#059669' : '#6b3f1c');
+      ctx.fill();
+      ctx.restore();
+
+      // Main sculpted ivory / brushed-silver bar top face
+      drawRoundedRect(bx, by, bw, bh - lipH + 2, 14);
+      const trayGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+      if (isDanger) {
+        trayGrad.addColorStop(0, '#fff1f2');
+        trayGrad.addColorStop(1, '#fecdd3');
+      } else {
+        trayGrad.addColorStop(0, '#b97c43');
+        trayGrad.addColorStop(0.55, '#9a6031');
+        trayGrad.addColorStop(1, '#7c4820');
+      }
+      ctx.fillStyle = trayGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = isDanger ? '#fb7185' : '#5a3216';
+      ctx.stroke();
+
+      // Crisp bright top inner bevel highlight
+      drawRoundedRect(bx + 1.5, by + 1.5, bw - 3, bh - lipH - 1, 12.5);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 222, 168, 0.55)';
+      ctx.stroke();
+
+      // Subtle machined end-cap bolts on tray ends
+      for (const rx of [bx + 8, bx + bw - 8]) {
+        ctx.beginPath();
+        ctx.arc(rx, by + (bh - lipH + 2) * 0.5, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#b98a3a';
+        ctx.fill();
+      }
+
+      // Deeply recessed 3D circular threaded holes
+      const holeYOffset = -1.2;
+      for (let i = 0; i < cap; i++) {
+        const s = layout.bufferSlots[i];
+        const hy = s.y + holeYOffset;
+        const isBonusHole = i >= BUFFER_CAPACITY;
+
+        // Raised machined aluminum / emerald-chrome outer chamfer ring
+        const outerR = s.r + 2.5;
+        const bevelGrad = ctx.createLinearGradient(s.x - outerR, hy - outerR, s.x + outerR, hy + outerR);
+        if (isBonusHole) {
+          bevelGrad.addColorStop(0, '#d1fae5');
+          bevelGrad.addColorStop(0.45, '#34d399');
+          bevelGrad.addColorStop(1, '#047857');
+        } else {
+          bevelGrad.addColorStop(0, '#ffffff');
+          bevelGrad.addColorStop(0.48, '#e2b85c');
+          bevelGrad.addColorStop(1, '#6e4a18');
+        }
+        ctx.beginPath();
+        ctx.arc(s.x, hy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = bevelGrad;
+        ctx.fill();
+
+        // Deep recessed threaded metallic interior socket
+        const sockGrad = ctx.createRadialGradient(s.x + s.r * 0.25, hy + s.r * 0.28, s.r * 0.1, s.x, hy, s.r);
+        sockGrad.addColorStop(0, '#8f6220');
+        sockGrad.addColorStop(0.55, '#5a3a10');
+        sockGrad.addColorStop(1, '#2a1405');
+        ctx.beginPath();
+        ctx.arc(s.x, hy, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = sockGrad;
+        ctx.fill();
+
+        // Subtle inner machined thread rings
+        ctx.beginPath();
+        ctx.arc(s.x, hy, s.r * 0.68, 0, Math.PI * 2);
+        ctx.strokeStyle = isBonusHole ? 'rgba(110, 231, 183, 0.36)' : 'rgba(203, 213, 225, 0.22)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(s.x, hy, s.r * 0.42, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Seated buffer screws
+      for (let i = 0; i < state.buffer.length; i++) {
+        const occ = state.buffer[i];
+        const slotR = layout.bufferSlots[0]?.r || 15;
+        drawScrewPin(occ.displayX, occ.displayY + holeYOffset, slotR * 0.88, occ.colorIdx, true, false, false, null);
+      }
+
+      ctx.restore();
+    }
+
+    // Bright Pale Birch/Maple Pegboard Stage inside Warm Sculpted Oak Frame
+    function drawWorkshopPegboard() {
+      const { boardX: bx, boardY: by, boardW: bw, boardH: bh } = layout, day = Math.max(9, Math.round(bw * 0.03));
+      ctx.save();
+      ctx.save();
+      ctx.shadowColor = 'rgba(30, 12, 2, 0.5)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 9;
+      drawRoundedRect(bx, by + 5, bw, bh, 18);
+      ctx.fillStyle = '#3f2210';
+      ctx.fill();
+      ctx.restore();
+      drawRoundedRect(bx, by, bw, bh, 18);
+      const g = ctx.createLinearGradient(bx, by, bx + bw * 0.4, by + bh);
+      g.addColorStop(0, '#94592c');
+      g.addColorStop(0.5, '#74421d');
+      g.addColorStop(1, '#532c10');
+      ctx.fillStyle = g;
+      ctx.fill();
+      drawRoundedRect(bx + 1.5, by + 1.5, bw - 3, bh - 3, 17);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255, 220, 160, 0.5)';
+      ctx.stroke();
+      const w = bw - day * 2, h = bh - day * 2;
+      ctx.save();
+      drawRoundedRect(bx + day, by + day, w, h, 10);
+      ctx.clip();
+      ctx.drawImage(GoAnHinh.matBan(w, h, layout.dpr), bx + day, by + day, w, h);
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = 'rgba(48, 22, 6, 0.3)';
+      drawRoundedRect(bx + day - 2, by + day - 2, w + 4, h + 4, 11);
+      ctx.stroke();
+      ctx.restore();
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const cx = bx + day * 0.72 + x * (bw - day * 1.44), cy = by + day * 0.72 + y * (bh - day * 1.44), r = day * 0.42, q = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.4, 0, cx, cy, r);
+        q.addColorStop(0, '#ffe9a8');
+        q.addColorStop(0.5, '#d29a3a');
+        q.addColorStop(1, '#7a4d12');
+        ctx.fillStyle = q;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderFrame(dt) {
+      animClock += dt;
+      if (state.shakeTime > 0) {
+        state.shakeTime = Math.max(0, state.shakeTime - dt);
+      }
+
+      for (const box of state.activeBoxes) {
+        if (!box) continue;
+        if (box.popAnim > 0) box.popAnim = Math.max(0, box.popAnim - dt * 4.2);
+        if (box.slideInAnim > 0) box.slideInAnim = Math.max(0, box.slideInAnim - dt * 3.1);
+      }
+
+      for (let i = state.closingBoxes.length - 1; i >= 0; i--) {
+        const cb = state.closingBoxes[i];
+        cb.t += dt / cb.dur;
+        if (cb.t >= 1) state.closingBoxes.splice(i, 1);
+      }
+
+      // Smoothly compact buffer display positions toward their current slot
+      for (let i = 0; i < state.buffer.length; i++) {
+        const slot = layout.bufferSlots[i];
+        const b = state.buffer[i];
+        if (slot) {
+          const lerp = Math.min(1, dt * 14);
+          b.displayX = typeof b.displayX === 'number' ? b.displayX + (slot.x - b.displayX) * lerp : slot.x;
+          b.displayY = typeof b.displayY === 'number' ? b.displayY + (slot.y - b.displayY) * lerp : slot.y;
+        }
+      }
+
+      // Step 2D rigid-body hinge physics for hanging plates & tumble physics for falling plates
+      for (const p of state.plates) {
+        if (p.falling && !p.fallen) {
+          p.vy += 1280 * dt;
+          p.fallX += p.vx * dt;
+          p.fallY += p.vy * dt;
+          p.angle += p.vr * dt;
+          p.alpha = Math.max(0, p.alpha - dt * 1.25);
+          if (p.fallY > layout.h + 140 || p.alpha <= 0.02) {
+            p.fallen = true;
+          }
+        } else if (!p.fallen && p.pivotScrewId) {
+          stepPlatePhysics(p, dt);
+        }
+      }
+
+      // Re-check deferred buffer-full defeat once swinging plates settle (or max grace expires)
+      if (state.status === 'playing' && state.defeatCheckPending) {
+        state.defeatSettleTimer += dt;
+        const stillSwinging = hasActiveHingeMotion(state.plates) || state.plates.some((p) => p.falling && !p.fallen);
+        if (!stillSwinging || state.defeatSettleTimer >= 2.2) {
+          checkEndConditions();
+        }
+      }
+
+      for (let i = state.flyingPins.length - 1; i >= 0; i--) {
+        const fp = state.flyingPins[i];
+        if (fp.delay && fp.delay > 0) {
+          fp.delay -= dt;
+          continue;
+        }
+        fp.t += dt / fp.dur;
+        if (fp.t >= 1) state.flyingPins.splice(i, 1);
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.life -= dt;
+        pt.vy += 320 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatTexts[i];
+        ft.life -= dt;
+        ft.y -= 36 * dt;
+        if (ft.life <= 0) state.floatTexts.splice(i, 1);
+      }
+
+      // Draw bright 3D studio scene
+      ctx.save();
+      ctx.scale(layout.dpr, layout.dpr);
+      ctx.clearRect(0, 0, layout.w, layout.h);
+
+      if (state.shakeTime > 0 && !REDUCED_MOTION) {
+        const mag = state.shakeMag * (state.shakeTime / 0.16);
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
+      // 1. Top 2 Chunky 3D Glossy Molded Toolboxes + Next Preview
+      for (let bi = 0; bi < ACTIVE_BOX_COUNT; bi++) {
+        const rect = layout.boxRects[bi];
+        const box = state.activeBoxes[bi];
+        const slideOffset = (box && box.slideInAnim > 0 && !REDUCED_MOTION)
+          ? (box.slideInAnim * box.slideInAnim) * (rect.w * 0.55)
+          : 0;
+        drawToolbox(rect, box, slideOffset, null);
+      }
+      for (const cb of state.closingBoxes) {
+        drawToolbox(cb, { colorIdx: cb.colorIdx, count: BOX_SLOTS, popAnim: 0 }, 0, Math.min(1, cb.t));
+      }
+      drawNextToolboxPreview(layout.nextBoxRect);
+
+      // 2. 3D Molded Ivory/Silver Spare Dock Tray (5 + 1 holes)
+      drawSpareDockTray();
+
+      // 3. Bright Pale Birch Pegboard inside Warm Oak Frame
+      drawWorkshopPegboard();
+
+      // 4. Layered Rendering (bottom zLayer -> top zLayer): live pivoted pose drives BOTH draw AND occlusion!
+      const maxLayer = state.plates.reduce((m, p) => Math.max(m, p.zLayer), 0);
+      const maxCon = state.plates.reduce((m, p) => (p.falling || p.fallen ? m : Math.max(m, p.zLayer)), 0);
+      const activePlateIds = getActivePlateIdSet();
+      const activeBoxColors = new Set(state.activeBoxes.filter(Boolean).map((b) => b.colorIdx));
+
+      for (let z = 0; z <= maxLayer; z++) {
+        for (const p of state.plates) {
+          if (p.zLayer === z && !p.falling && !p.fallen) {
+            drawPlate(p, state.plates.some((q) => q.zLayer > z && !q.falling && !q.fallen) ? Math.min(0.3, 0.1 + 0.05 * (maxCon - z)) : 0);
+          }
+        }
+        for (const s of state.screws) {
+          if (s.zLayer !== z || s.removed || s.inBuffer) continue;
+          const pos = boardToScreen(s.x, s.y);
+          const locked = !isScrewUnlocked(s);
+          const frozen = isScrewFrozen(s);
+          const blockedByPlate = computeScrewBlockedBy(s, state.plates, activePlateIds);
+          const accessible = !locked && !frozen && !blockedByPlate;
+          drawScrewPin(
+            pos.x,
+            pos.y,
+            layout.pinRadius,
+            s.colorIdx,
+            accessible,
+            state.hoverScrewId === s.id,
+            state.focusedScrewId === s.id,
+            {
+              iceCount: s.iceCount || 0,
+              locked,
+              blockedByPlate,
+              isKey: s.isKeyScrew,
+              matchesActive: activeBoxColors.has(s.colorIdx),
+            }
+          );
+        }
+      }
+      // Draw glowing golden tether linking hovered/focused key screw to its locked padlock screw!
+      const activeFocusId = state.hoverScrewId || state.focusedScrewId;
+      if (activeFocusId) {
+        const focusSc = state.screws.find((s) => s.id === activeFocusId && !s.removed && !s.inBuffer);
+        if (focusSc) {
+          let pairA = null;
+          let pairB = null;
+          if (focusSc.isKeyScrew) {
+            pairA = focusSc;
+            pairB = state.screws.find((s) => !s.removed && !s.inBuffer && s.lockedByScrewId === focusSc.id);
+          } else if (focusSc.lockedByScrewId) {
+            pairA = state.screws.find((s) => !s.removed && !s.inBuffer && s.id === focusSc.lockedByScrewId);
+            pairB = focusSc;
+          }
+          if (pairA && pairB) {
+            const pA = boardToScreen(pairA.x, pairA.y);
+            const pB = boardToScreen(pairB.x, pairB.y);
+            ctx.save();
+            ctx.setLineDash([7, 5]);
+            ctx.lineDashOffset = -animClock * 28;
+            ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+            ctx.lineWidth = 4.6;
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // Draw falling acrylic plates tumbling off the pegboard
+      for (const p of state.plates) {
+        if (p.falling && !p.fallen) drawPlate(p);
+      }
+
+      // 5. Unscrewing & Flying Pins (spinning 360° with emerging threaded steel shaft!), Particles & Float Text
+      for (const fp of state.flyingPins) {
+        if (fp.delay && fp.delay > 0) continue;
+        const prog = Math.min(1, fp.t);
+        const ease = 1 - Math.pow(1 - prog, 3);
+        const arc = Math.sin(prog * Math.PI) * -44;
+        const x = fp.fromX + (fp.toX - fp.fromX) * ease;
+        const y = fp.fromY + (fp.toY - fp.fromY) * ease + arc;
+        const shaftEnvelope = Math.sin(prog * Math.PI);
+        const shaftLen = REDUCED_MOTION ? 0 : layout.pinRadius * 1.65 * shaftEnvelope;
+        const spinAngle = REDUCED_MOTION ? 0 : prog * Math.PI * 3.0;
+        drawScrewPin(x, y, layout.pinRadius * 0.96, fp.colorIdx, true, false, false, {
+          spinAngle,
+          shaftLen,
+        });
+      }
+
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const ft of state.floatTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 3.2));
+        ctx.font = `800 13.5px 'Be Vietnam Pro', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const pw = Math.ceil(ctx.measureText(ft.text).width) + 22, ph = 28;
+        const fx = Math.max(pw * 0.5 + 8, Math.min(layout.w - pw * 0.5 - 8, ft.x));
+        const fy = Math.max(ph * 0.5 + 6, Math.min(layout.h - ph * 0.5 - 6, ft.y));
+        ctx.save();
+        ctx.shadowColor = 'rgba(40, 18, 4, 0.30)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        drawRoundedRect(fx - pw * 0.5, fy - ph * 0.5, pw, ph, 14);
+        ctx.fillStyle = '#fff4da';
+        ctx.fill();
+        ctx.restore();
+        drawRoundedRect(fx - pw * 0.5, fy - ph * 0.5, pw, ph, 14);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#8c5a28';
+        ctx.stroke();
+        ctx.fillStyle = '#3a2214';
+        ctx.fillText(ft.text, fx, fy + 0.5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      if (visibilityPaused) {
+        rafId = 0;
+        return;
+      }
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      renderFrame(dt);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function startLoop() {
+      if (!rafId && !visibilityPaused) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+
+    function setVisibilityPaused(paused) {
+      visibilityPaused = Boolean(paused);
+      if (visibilityPaused) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        window.HSFoley?.suspend?.();
+      } else {
+        window.HSFoley?.resume?.();
+        startLoop();
+      }
+    }
+
+    // =========================================================================
+    // 6. POINTER & KEYBOARD INPUT (SINGLE-TAP MOBILE + DESKTOP + A11Y)
+    // =========================================================================
+    function findScrewAtClient(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const hitR = Math.max(20, layout.pinRadius + 8);
+      const hitRSq = hitR * hitR;
+
+      let bestAcc = null, bestAccDSq = 1e9;
+      let bestBlocked = null, bestBlockedDSq = 1e9;
+      for (const s of state.screws) {
+        if (s.removed || s.inBuffer) continue;
+        const pos = boardToScreen(s.x, s.y);
+        const dx = pos.x - x;
+        const dy = pos.y - y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq <= hitRSq) {
+          if (isScrewAccessible(s)) {
+            if (dSq < bestAccDSq - 1e-4 || (Math.abs(dSq - bestAccDSq) <= 1e-4 && s.zLayer > (bestAcc?.zLayer ?? -1))) {
+              bestAccDSq = dSq;
+              bestAcc = s;
+            }
+          } else if (dSq < bestBlockedDSq - 1e-4 || (Math.abs(dSq - bestBlockedDSq) <= 1e-4 && s.zLayer > (bestBlocked?.zLayer ?? -1))) {
+            bestBlockedDSq = dSq;
+            bestBlocked = s;
+          }
+        }
+      }
+      return bestAcc || bestBlocked;
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.status !== 'playing') {
+        state.hoverScrewId = null;
+        return;
+      }
+      const hit = findScrewAtClient(e.clientX, e.clientY);
+      state.hoverScrewId = hit ? hit.id : null;
+      canvas.style.cursor = hit && isScrewAccessible(hit) ? 'pointer' : 'default';
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      state.hoverScrewId = null;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.status !== 'playing') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      window.HSFoley?.unlock?.();
+      const hit = findScrewAtClient(e.clientX, e.clientY);
+      if (hit) {
+        state.focusedScrewId = null;
+        attemptUnscrew(hit);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (state.status !== 'playing') return;
+      if (e.key === 'z' || e.key === 'Z') {
+        undoLastBufferMove();
+        return;
+      }
+      const acc = state.screws.filter((s) => isScrewAccessible(s));
+      if (acc.length === 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const curIdx = acc.findIndex((s) => s.id === state.focusedScrewId);
+        const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+        const nextIdx = curIdx < 0 ? 0 : (curIdx + step + acc.length) % acc.length;
+        state.focusedScrewId = acc[nextIdx].id;
+      } else if ((e.key === 'Enter' || e.key === ' ') && state.focusedScrewId) {
+        if (document.activeElement && document.activeElement.closest('button, a, input, select, textarea')) {
+          return;
+        }
+        e.preventDefault();
+        const sc = acc.find((s) => s.id === state.focusedScrewId);
+        if (sc) {
+          attemptUnscrew(sc);
+          const remainingAcc = state.screws.filter((s) => isScrewAccessible(s));
+          state.focusedScrewId = remainingAcc[0]?.id ?? null;
+        }
+      }
+    });
+
+    // Toolbar & Booster Controls
+    btnUndo.addEventListener('click', () => undoLastBufferMove());
+    btnExtraHole.addEventListener('click', () => activateExtraHoleBooster());
+    btnSweep.addEventListener('click', () => activateSweepBooster());
+    function applySoundEnabled(nextEnabled) {
+      soundEnabled = Boolean(nextEnabled);
+    }
+
+    window.addEventListener('resize', computeLayout);
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(() => computeLayout());
+      ro.observe(stageWrap);
+    }
+    window.addEventListener('pagehide', () => {
+      ro?.disconnect();
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && ro) {
+        ro.observe(stageWrap);
+        computeLayout();
+      }
+    });
+
+    // Boot
+    computeLayout();
+    kit.start();
+    startLoop();
+  })();
+  </script>
+</body>
+</html>

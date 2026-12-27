@@ -1,3 +1,5 @@
+import { gameNow } from '../sim/gameClock';
+import { MAX_LEVEL } from './levels';
 import { HarvestFeastTierDef, QuestDef, QuestObjectiveType, TutorialStepDef } from '../types/game';
 
 export const STORY_CHAPTER_TITLES_VI: Record<number, string> = {
@@ -11,16 +13,16 @@ export const STORY_CHAPTER_TITLES_VI: Record<number, string> = {
   8: 'Chương 8 • Liễu Roi Cổ Thụ & Quảng Trường Đài Phun Nước',
   9: 'Chương 9 • Suối Bằng Mã, Hồ Đen & Thung Lũng Vọng Âm',
   10: 'Chương 10 • Kỳ Lân Ánh Trăng, Phượng Hoàng & Đỉnh Cao Cấp 100',
-  11: 'Chương 11 • Hồ Sen Ngọc, Quầy Cân Khổng Lồ & Tiệm Ollivanders (Cấp 101–250)',
-  12: 'Chương 12 • Hầm Mỏ Đá Quý, Lò Rèn Nông Cụ & Nhà Ga Hogsmeade (Cấp 251–500)',
-  13: 'Chương 13 • Vịnh Biển Cornish, Bến Cảng & Kho Báu Gringotts (Cấp 501–1.000)',
-  14: 'Chương 14 • Ngọn Hải Đăng, Đột Biến Thời Tiết & Tháp Độc Dược (Cấp 1.001–1.777)',
-  15: 'Chương 15 • Đại Ngư Phủ Đại Dương & Khán Đài Quidditch (Cấp 1.778–2.777)',
-  16: 'Chương 16 • Mỏ Hồ Băng Sâu, Hồ Tiên & Mùa Gặt Kỳ Quan (Cấp 2.778–3.777)',
-  17: 'Chương 17 • Hội Thi Bãi Biển, Lò Rèn Huyền Thoại & Tháp Thiên Văn (Cấp 3.778–4.777)',
-  18: 'Chương 18 • Thương Cảng Cornish & Bão Đột Biến Tinh Tú (Cấp 4.778–5.777)',
-  19: 'Chương 19 • Kỷ Nguyên Đại Thủy Triều & Kho Báu Đế Chế (Cấp 5.778–6.777)',
-  20: 'Chương 20 • Đại Sảnh Đường & Đỉnh Vinh Quang Chí Tôn 7.777 (Cấp 6.778–7.777)',
+  11: 'Chương 11 • Hồ Sen Ngọc, Quầy Cân Khổng Lồ & Tiệm Ollivanders (Cấp 101–103)',
+  12: 'Chương 12 • Hầm Mỏ Đá Quý, Lò Rèn Nông Cụ & Nhà Ga Hogsmeade (Cấp 104–107)',
+  13: 'Chương 13 • Vịnh Biển Cornish, Bến Cảng & Kho Báu Gringotts (Cấp 108–110)',
+  14: 'Chương 14 • Ngọn Hải Đăng, Đột Biến Thời Tiết & Tháp Độc Dược (Cấp 111–112)',
+  15: 'Chương 15 • Đại Ngư Phủ Đại Dương & Khán Đài Quidditch (Cấp 113–115)',
+  16: 'Chương 16 • Mỏ Hồ Băng Sâu, Hồ Tiên & Mùa Gặt Kỳ Quan (Cấp 116)',
+  17: 'Chương 17 • Hội Thi Bãi Biển, Lò Rèn Huyền Thoại & Tháp Thiên Văn (Cấp 117)',
+  18: 'Chương 18 • Thương Cảng Cornish & Bão Đột Biến Tinh Tú (Cấp 118)',
+  19: 'Chương 19 • Kỷ Nguyên Đại Thủy Triều & Kho Báu Đế Chế (Cấp 119)',
+  20: 'Chương 20 • Đại Sảnh Đường & Đỉnh Vinh Quang Chí Tôn (Cấp 120)',
 };
 
 export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[] = [
@@ -51,7 +53,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🥧',
     title: 'Chương 1.2: Nhóm Lửa Lò Nướng Bánh Bà Molly',
     dialogue:
-      'Chơi thắng 1 màn Khảo Thí bất kỳ để nhận thêm 🌟 Sao (Môn Đề Cử được x2 🌟 Sao!), rồi dựng Lò Nướng Bánh Táo ngay cạnh sân nhà nha con!',
+      'Mỗi đơn cú giao xong được thêm 1 🌟 Sao đó con. Gom đủ Sao rồi dựng Lò Nướng Bánh Táo ngay cạnh sân nhà nha!',
     objectiveType: 'build_item',
     targetId: 'molly_apple_bakery',
     targetAmount: 1,
@@ -101,7 +103,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🐔',
     title: 'Chương 1.5: Đàn Gà Mái Nâu Cục Tác (Cấp 3)',
     dialogue:
-      'Vượt Khảo Thí lên Cấp 3 để mở khóa bản vẽ Chuồng Gà Mái Hang Sóc và dựng ngay bên bãi cỏ lấy trứng tươi làm bánh nha!',
+      'Chăm trại lên Cấp 3 để mở khóa bản vẽ Chuồng Gà Mái Hang Sóc và dựng ngay bên bãi cỏ lấy trứng tươi làm bánh nha!',
     objectiveType: 'build_item',
     targetId: 'burrow_chicken_coop',
     targetAmount: 1,
@@ -326,7 +328,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🪄',
     title: 'Chương 3.6: Chinh Phục 12 Trận Khảo Thí Pháp Thuật',
     dialogue:
-      'Tích lũy 12 chiến thắng tại Gác Xép Bùa Gặt Honeydukes hoặc Đại Sảnh Khảo Thí Hogwarts để rèn giũa bản lĩnh phù thủy!',
+      'Tích lũy 12 chiến thắng tại Đại Sảnh Khảo Thí Hogwarts để rèn giũa bản lĩnh phù thủy!',
     objectiveType: 'win_minigame',
     targetAmount: 12,
     rewardSickle: 820,
@@ -361,7 +363,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🍬',
     title: 'Chương 4.2: Tiệm Kẹo Công Tước Mật Honeydukes (Cấp 17)',
     dialogue:
-      'Đạt Cấp 17 và dựng Tiệm Kẹo Honeydukes mái hồng xanh rực rỡ — cổng dẫn thẳng lên Gác Xép Bùa Gặt 7.777 màn!',
+      'Đạt Cấp 17 và dựng Tiệm Kẹo Honeydukes mái hồng xanh rực rỡ — điểm hẹn kẹo ngọt giữa làng Hogsmeade!',
     objectiveType: 'build_item',
     targetId: 'burrow_honeydukes_canon',
     targetAmount: 1,
@@ -922,7 +924,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '👑',
     title: 'Chương 9.5: Danh Hiệu Đại Kiện Tướng 110 Trận Thắng',
     dialogue:
-      'Đạt 110 chiến thắng tại Gác Xép Honeydukes và Đại Sảnh Khảo Thí Hogwarts để ghi danh vào bảng vàng học thuật!',
+      'Đạt 110 chiến thắng tại Đại Sảnh Khảo Thí Hogwarts để ghi danh vào bảng vàng học thuật!',
     objectiveType: 'win_minigame',
     targetAmount: 110,
     rewardSickle: 15500,
@@ -1039,7 +1041,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '👑',
     title: 'Chương 10.6: Huyền Thoại Điền Trang Hang Sóc Cấp 100',
     dialogue:
-      'Chạm mốc Cấp Độ 100 để kích hoạt Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) và mở cánh cổng bước vào Kỷ Nguyên 7.777 Cấp!',
+      'Chạm mốc Cấp Độ 100 để kích hoạt Hào Quang Bội Thu Toàn Điền Trang (+50% Sản Lượng) và mở hai mươi cấp cuối cùng tới Lâu Đài Hogwarts!',
     objectiveType: 'reach_level',
     targetAmount: 100,
     rewardSickle: 200000,
@@ -1122,9 +1124,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Cụ Garrick Ollivander',
     giverTitle: 'Bậc Thầy Chế Tác Đũa Phép từ 382 TCN',
     giverEmoji: '🪄',
-    title: 'Chương 11.5: Dựng Tiệm Đũa Phép Ollivanders (Cấp 150)',
+    title: 'Chương 11.5: Dựng Tiệm Đũa Phép Ollivanders (Cấp 102)',
     dialogue:
-      'Đũa phép luôn tự chọn chủ nhân của mình! Đạt Cấp 150 và dựng Tiệm Đũa Phép Ollivanders ánh nến ấm áp ngay giữa ngõ cổ nhé!',
+      'Đũa phép luôn tự chọn chủ nhân của mình! Đạt Cấp 102 và dựng Tiệm Đũa Phép Ollivanders ánh nến ấm áp ngay giữa ngõ cổ nhé!',
     objectiveType: 'build_item',
     targetId: 'hp_ollivanders_wand_shop',
     targetAmount: 1,
@@ -1139,11 +1141,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Harry Potter',
     giverTitle: 'Người Dẫn Đường Kỷ Nguyên Mới',
     giverEmoji: '🌟',
-    title: 'Chương 11.6: Chạm Cột Mốc Cấp 250 — Điền Trang Phồn Thịnh',
+    title: 'Chương 11.6: Chạm Cột Mốc Cấp 103 — Điền Trang Phồn Thịnh',
     dialogue:
-      'Hoàn thành cột mốc Cấp 250 để mở trang tiếp theo khám phá Hầm Mỏ Đá Quý, Lò Rèn Nông Cụ 6 Bậc và Nhà Ga Hogsmeade!',
+      'Hoàn thành cột mốc Cấp 103 để mở trang tiếp theo khám phá Hầm Mỏ Đá Quý, Lò Rèn Nông Cụ 6 Bậc và Nhà Ga Hogsmeade!',
     objectiveType: 'reach_level',
-    targetAmount: 250,
+    targetAmount: 103,
     rewardSickle: 112000,
     rewardXp: 46000,
     rewardTimeSand: 11,
@@ -1223,9 +1225,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Fred & George Weasley',
     giverTitle: 'Nhà Sáng Lập Tiệm Trò Đùa Pháp Thuật',
     giverEmoji: '🎆',
-    title: 'Chương 12.5: Khai Trương Tiệm Trò Đùa Nhà Weasley (Cấp 300)',
+    title: 'Chương 12.5: Khai Trương Tiệm Trò Đùa Nhà Weasley (Cấp 104)',
     dialogue:
-      'Đạt Cấp 300 và dựng Tiệm Trò Đùa Pháp Thuật Nhà Weasley với chiếc mũ chóp hoàng kim khổng lồ — bảo đảm cả thung lũng cười vang suốt bốn mùa!',
+      'Đạt Cấp 104 và dựng Tiệm Trò Đùa Pháp Thuật Nhà Weasley với chiếc mũ chóp hoàng kim khổng lồ — bảo đảm cả thung lũng cười vang suốt bốn mùa!',
     objectiveType: 'build_item',
     targetId: 'hp_weasleys_wizard_wheezes',
     targetAmount: 1,
@@ -1240,9 +1242,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Arthur Weasley',
     giverTitle: 'Tổng Công Trình Sư Đường Sắt Phép Thuật',
     giverEmoji: '🚂',
-    title: 'Chương 12.6: Khánh Thành Nhà Ga Hogsmeade & Đầu Máy Đỏ Thẫm (Cấp 500)',
+    title: 'Chương 12.6: Khánh Thành Nhà Ga Hogsmeade & Đầu Máy Đỏ Thẫm (Cấp 107)',
     dialogue:
-      'Đạt Cấp 500 và dựng Nhà Ga Hogsmeade để đầu máy hơi nước đỏ thẫm Hogwarts Express kéo còi cập bến ngay giữa điền trang!',
+      'Đạt Cấp 107 và dựng Nhà Ga Hogsmeade để đầu máy hơi nước đỏ thẫm Hogwarts Express kéo còi cập bến ngay giữa điền trang!',
     objectiveType: 'build_item',
     targetId: 'hp_hogwarts_express_station',
     targetAmount: 1,
@@ -1310,11 +1312,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Albus Dumbledore',
     giverTitle: 'Hiệu Trưởng Trường Pháp Thuật Hogwarts',
     giverEmoji: '✨',
-    title: 'Chương 13.4: Kỳ Tích Thất Tinh — Chạm Mốc Cấp 777',
+    title: 'Chương 13.4: Kỳ Tích Thất Tinh — Chạm Mốc Cấp 108',
     dialogue:
-      'Con số 777 mang quyền năng phép thuật cổ đại! Chạm Cấp 777 để nâng Hào Quang Bội Thu Toàn Điền Trang lên +65% Sản Lượng!',
+      'Con số Thất Tinh mang quyền năng phép thuật cổ đại! Chạm Cấp 108 để nâng Hào Quang Bội Thu Toàn Điền Trang lên +65% Sản Lượng!',
     objectiveType: 'reach_level',
-    targetAmount: 777,
+    targetAmount: 108,
     rewardSickle: 235000,
     rewardXp: 92000,
     rewardTimeSand: 17,
@@ -1342,9 +1344,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Bill Weasley',
     giverTitle: 'Chuyên Gia Giải Lời Nguyền Gringotts',
     giverEmoji: '🏦',
-    title: 'Chương 13.6: Dựng Ngân Hàng Phù Thủy Gringotts (Cấp 1.000)',
+    title: 'Chương 13.6: Dựng Ngân Hàng Phù Thủy Gringotts (Cấp 110)',
     dialogue:
-      'Đạt Cấp 1.000 và dựng Ngân Hàng Phù Thủy Gringotts cẩm thạch trắng mái vòm đồng sáng chói để lưu giữ gia sản huy hoàng của điền trang!',
+      'Đạt Cấp 110 và dựng Ngân Hàng Phù Thủy Gringotts cẩm thạch trắng mái vòm đồng sáng chói để lưu giữ gia sản huy hoàng của điền trang!',
     objectiveType: 'build_item',
     targetId: 'hp_gringotts_vault_hall',
     targetAmount: 1,
@@ -1428,7 +1430,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🏆',
     title: 'Chương 14.5: Chinh Phục 250 Trận Thắng Đại Sảnh Khảo Thí',
     dialogue:
-      'Đạt tổng 250 chiến thắng trên các bàn Bùa Gặt Honeydukes và Đại Sảnh Khảo Thí để khẳng định trí tuệ siêu việt của nhà mình!',
+      'Đạt tổng 250 chiến thắng tại Đại Sảnh Khảo Thí Hogwarts để khẳng định trí tuệ siêu việt của nhà mình!',
     objectiveType: 'win_minigame',
     targetAmount: 250,
     rewardSickle: 140000,
@@ -1442,9 +1444,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Giáo Sư Sprout',
     giverTitle: 'Chủ Nhiệm Nhà Kính & Dược Thảo Cổ',
     giverEmoji: '🧪',
-    title: 'Chương 14.6: Dựng Tháp Độc Dược Slug & Jiggers (Cấp 1.777)',
+    title: 'Chương 14.6: Dựng Tháp Độc Dược Slug & Jiggers (Cấp 112)',
     dialogue:
-      'Đạt Cấp 1.777 và dựng Tháp Độc Dược Slug & Jiggers với vạc ngọc lục bảo sôi sùng sục để chưng cất những tinh chất thượng hạng!',
+      'Đạt Cấp 112 và dựng Tháp Độc Dược Slug & Jiggers với vạc ngọc lục bảo sôi sùng sục để chưng cất những tinh chất thượng hạng!',
     objectiveType: 'build_item',
     targetId: 'hp_potions_apothecary_tower',
     targetAmount: 1,
@@ -1542,9 +1544,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Harry & Ginny',
     giverTitle: 'Ngôi Sao Tầm Thủ & Truy Thủ Hogwarts',
     giverEmoji: '🏆',
-    title: 'Chương 15.6: Dựng Khán Đài Quidditch 4 Nhà & Vòng Hoàng Kim (Cấp 2.777)',
+    title: 'Chương 15.6: Dựng Khán Đài Quidditch 4 Nhà & Vòng Hoàng Kim (Cấp 115)',
     dialogue:
-      'Đạt Cấp 2.777 (kích hoạt Hào Quang +80% Sản Lượng!) và dựng Khán Đài Quidditch 4 Nhà rợp sắc cờ ngay bên bãi cỏ thung lũng!',
+      'Đạt Cấp 115 (kích hoạt Hào Quang +80% Sản Lượng!) và dựng Khán Đài Quidditch 4 Nhà rợp sắc cờ ngay bên bãi cỏ thung lũng!',
     objectiveType: 'build_item',
     targetId: 'hp_quidditch_pitch_pavilion',
     targetAmount: 1,
@@ -1641,11 +1643,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Albus Dumbledore',
     giverTitle: 'Hiệu Trưởng Hogwarts',
     giverEmoji: '🌟',
-    title: 'Chương 16.6: Chạm Cột Mốc Huyền Tích Cấp 3.777',
+    title: 'Chương 16.6: Chạm Cột Mốc Huyền Tích Cấp 116',
     dialogue:
-      'Chạm ngưỡng Cấp 3.777 để khẳng định tầm vóc đại điền trang trải rộng từ đồng cỏ Hang Sóc, Hồ Sen Ngọc đến Vịnh Biển Cornish!',
+      'Chạm ngưỡng Cấp 116 để khẳng định tầm vóc đại điền trang trải rộng từ đồng cỏ Hang Sóc, Hồ Sen Ngọc đến Vịnh Biển Cornish!',
     objectiveType: 'reach_level',
-    targetAmount: 3777,
+    targetAmount: 116,
     rewardSickle: 695000,
     rewardXp: 290000,
     rewardTimeSand: 28,
@@ -1739,9 +1741,9 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Luna Lovegood',
     giverTitle: 'Người Quan Sát Tinh Tú Cổ Đại',
     giverEmoji: '🌙',
-    title: 'Chương 17.6: Khánh Thành Tháp Thiên Văn Hoàng Kim (Cấp 4.777)',
+    title: 'Chương 17.6: Khánh Thành Tháp Thiên Văn Hoàng Kim (Cấp 117)',
     dialogue:
-      'Đạt Cấp 4.777 và dựng Tháp Thiên Văn vòm đồng chòm sao với kính viễn vọng sáng rực để ngắm dải ngân hà trên bầu trời Ottery & Vịnh Cornish!',
+      'Đạt Cấp 117 và dựng Tháp Thiên Văn vòm đồng chòm sao với kính viễn vọng sáng rực để ngắm dải ngân hà trên bầu trời Ottery & Vịnh Cornish!',
     objectiveType: 'build_item',
     targetId: 'hp_astronomy_observatory_tower',
     targetAmount: 1,
@@ -1839,11 +1841,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Albus Dumbledore',
     giverTitle: 'Hội Đồng Phù Thủy Tối Cao',
     giverEmoji: '🌟',
-    title: 'Chương 18.6: Chạm Mốc Cấp 5.777 — Thủ Lĩnh Biển & Đồng Nội',
+    title: 'Chương 18.6: Chạm Mốc Cấp 118 — Thủ Lĩnh Biển & Đồng Nội',
     dialogue:
-      'Vượt mốc Cấp 5.777 để chuẩn bị cho hai chương sử thi cuối cùng dẫn thẳng tới Lâu Đài Hogwarts Cấp 7.777!',
+      'Vượt mốc Cấp 118 để chuẩn bị cho hai chương sử thi cuối cùng dẫn thẳng tới Lâu Đài Hogwarts Cấp 120!',
     objectiveType: 'reach_level',
-    targetAmount: 5777,
+    targetAmount: 118,
     rewardSickle: 1060000,
     rewardXp: 475000,
     rewardTimeSand: 35,
@@ -1937,11 +1939,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverName: 'Albus Dumbledore',
     giverTitle: 'Người Gác Ngưỡng Đăng Quang',
     giverEmoji: '👑',
-    title: 'Chương 19.6: Ngưỡng Cửa Đế Chế — Chạm Mốc Cấp 6.777',
+    title: 'Chương 19.6: Ngưỡng Cửa Đế Chế — Chạm Mốc Cấp 119',
     dialogue:
-      'Chỉ còn đúng 1.000 cấp cuối cùng tới đỉnh tối thượng 7.777! Bước sang Chương 20 để dựng Đại Sảnh Đường & Lâu Đài Hogwarts!',
+      'Chỉ còn đúng một cấp cuối cùng tới đỉnh tối thượng! Bước sang Chương 20 để dựng Đại Sảnh Đường & Lâu Đài Hogwarts!',
     objectiveType: 'reach_level',
-    targetAmount: 6777,
+    targetAmount: 119,
     rewardSickle: 1400000,
     rewardXp: 620000,
     rewardTimeSand: 40,
@@ -1989,7 +1991,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '🌱',
     title: 'Chương 20.3: Vườn Khổng Lồ Truyền Thuyết — 60 Trái Ngoại Cỡ',
     dialogue:
-      'Thu hoạch tổng 60 trái khổng lồ nặng kỷ lục để trưng bày trong Đại Tiệc Đăng Quang Cấp 7.777!',
+      'Thu hoạch tổng 60 trái khổng lồ nặng kỷ lục để trưng bày trong Đại Tiệc Đăng Quang Cấp 120!',
     objectiveType: 'harvest_giant',
     targetAmount: 60,
     rewardSickle: 1650000,
@@ -2005,7 +2007,7 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     giverEmoji: '✨',
     title: 'Chương 20.4: Bách Chiến Thất Tinh — 777 Trận Thắng Khảo Thí',
     dialogue:
-      'Chạm cột mốc 777 chiến thắng lẫy lừng tại Bùa Gặt Honeydukes & Đại Sảnh Khảo Thí trước giờ khánh thành Lâu Đài Hogwarts!',
+      'Chạm cột mốc 777 chiến thắng lẫy lừng tại Đại Sảnh Khảo Thí trước giờ khánh thành Lâu Đài Hogwarts!',
     objectiveType: 'win_minigame',
     targetAmount: 777,
     rewardSickle: 420000,
@@ -2017,11 +2019,11 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     kind: 'story',
     chapter: 20,
     giverName: 'Albus Dumbledore & Bốn Nhà Hogwarts',
-    giverTitle: 'Kỳ Quan Tối Thượng Cấp 7.777',
+    giverTitle: 'Kỳ Quan Tối Thượng Cấp 120',
     giverEmoji: '🏰',
-    title: 'Chương 20.5: Dựng Đại Sảnh Đường & Lâu Đài Hogwarts (Cấp 7.777)',
+    title: 'Chương 20.5: Dựng Đại Sảnh Đường & Lâu Đài Hogwarts (Cấp 120)',
     dialogue:
-      'Khoảnh khắc lịch sử đã điểm! Đạt Cấp 7.777 và đặt nền móng cho Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại giữa thung lũng!',
+      'Khoảnh khắc lịch sử đã điểm! Đạt Cấp 120 và đặt nền móng cho Đại Sảnh Đường & Lâu Đài Hogwarts Huyền Thoại giữa thung lũng!',
     objectiveType: 'build_item',
     targetId: 'hp_hogwarts_grand_castle',
     targetAmount: 1,
@@ -2034,13 +2036,13 @@ export const STORY_QUESTS: Omit<QuestDef, 'progress' | 'completed' | 'claimed'>[
     kind: 'story',
     chapter: 20,
     giverName: 'Toàn Thể Gia Đình Weasley & Hogwarts',
-    giverTitle: 'Vương Miện Chí Tôn Cấp 7.777',
+    giverTitle: 'Vương Miện Chí Tôn Cấp 120',
     giverEmoji: '👑',
-    title: 'Chương 20.6: Chí Tôn Huyền Thoại Điền Trang Hogwarts Cấp 7.777',
+    title: 'Chương 20.6: Chí Tôn Huyền Thoại Điền Trang Hogwarts Cấp 120',
     dialogue:
-      'Chúc mừng đạt Cấp 7.777 Tối Thượng — kích hoạt vĩnh viễn Hào Quang Bội Thu Cực Đại (+100% Sản Lượng Toàn Điền Trang) và nhận Kho Báu Đăng Quang!',
+      'Chúc mừng đạt Cấp 120 Tối Thượng — kích hoạt vĩnh viễn Hào Quang Bội Thu Cực Đại (+100% Sản Lượng Toàn Điền Trang) và nhận Kho Báu Đăng Quang!',
     objectiveType: 'reach_level',
-    targetAmount: 7777,
+    targetAmount: 120,
     rewardSickle: 2500000,
     rewardXp: 0,
     rewardTimeSand: 77,
@@ -2510,7 +2512,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
       const eff = effectiveQuestScaleLevel(lv);
       const amt = Math.max(1, Math.min(5, 1 + Math.floor(eff / 40)));
       return {
-        title: `Thu hoạch ${amt} nông sản Đột Biến Grow a Garden`,
+        title: `Thu hoạch ${amt} nông sản Đột Biến`,
         dialogue: 'Dùng Vòi Phun Sương, Cột Thu Lôi hoặc chờ thời tiết đặc biệt để gặt nông sản đột biến giá trị cao!',
         targetAmount: amt,
         sickleMult: 1.35,
@@ -2559,7 +2561,7 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
   {
     objectiveType: 'ship_goods',
     giverName: 'Molly Weasley',
-    giverTitle: 'Thùng Xuất Hàng Harvest Moon',
+    giverTitle: 'Thùng Xuất Hàng Hang Sóc',
     giverEmoji: '📦',
     minLevel: 4,
     build: (lv) => {
@@ -2626,16 +2628,10 @@ const GARDEN_QUEST_TEMPLATES: GardenQuestTemplate[] = [
   },
 ];
 
-/**
- * Giữ nguyên 100% tỷ lệ Cấp 1–100, nén căn bậc hai êm ái ở Cấp 101–7.777 và nén logarit từ 7.778–777.777
- * để nhiệm vụ Vườn / Đơn Cú / Hàng Ngày luôn vừa sức và có thưởng cân đối.
- */
+/** Cấp dùng để tính lượng và thưởng của nhiệm vụ Vườn, Đơn Cú, Hàng Ngày. */
 export function effectiveQuestScaleLevel(level: number): number {
   const safe = Math.max(1, Math.floor(level || 1));
-  if (safe <= 100) return safe;
-  if (safe <= 7777) return 100 + Math.round(Math.sqrt(safe - 100) * 3.2);
-  const base7777 = 100 + Math.round(Math.sqrt(7777 - 100) * 3.2);
-  return base7777 + Math.round(Math.log10(1 + (safe - 7777) / 1000) * 95);
+  return Math.min(MAX_LEVEL, safe);
 }
 
 export function createGardenQuest(
@@ -2661,7 +2657,7 @@ export function createGardenQuest(
   const baseSickle = Math.max(8, Math.round((45 + effLevel * 16 + Math.pow(effLevel, 1.25) * 3) / 5));
   const baseXp = Math.round(24 + effLevel * 12 + Math.pow(effLevel, 1.3) * 2.6);
   return {
-    id: `garden_${Date.now()}_${safeSeed}`,
+    id: `garden_${gameNow()}_${safeSeed}`,
     kind: 'garden',
     giverName: tpl.giverName,
     giverTitle: tpl.giverTitle,
@@ -2722,14 +2718,6 @@ export function createOwlOrderQuest(
   if (templateIdx === 4 || templateIdx === 9) {
     const pick = [
       {
-        targetId: 'caro',
-        giverName: 'Ron Weasley',
-        giverTitle: 'Đội Dò Bãi Đá Cổ Hang Sóc',
-        giverEmoji: '🧨',
-        title: 'Thắng 1 màn Dò Mìn Phép Thuật',
-        dialogue: 'Ngồi xuống uống tách ca-cao nóng và giúp mình dò sạch bãi mìn phép thuật nhé!',
-      },
-      {
         targetId: 'sudoku',
         giverName: 'Hermione Granger',
         giverTitle: 'Lớp Số Học Huyền Bí Hogwarts',
@@ -2738,16 +2726,16 @@ export function createOwlOrderQuest(
         dialogue: 'Mình vừa chép lại bảng Số Học Huyền Bí 9×9 này, bồ thử suy luận điền đủ các con số từ 1 đến 9 xem!',
       },
       {
-        targetId: 'chess',
-        giverName: 'Rubeus Hagrid',
-        giverTitle: 'Đội Săn Cá Hồ Đen Hogwarts',
-        giverEmoji: '🎯',
-        title: 'Chiến thắng 1 màn Bắn Cá Hồ Đen',
-        dialogue: 'Đàn cá phép dưới Hồ Đen đang bơi tấp nập lắm, cầm đại bác ngọc trai săn 1 mẻ lớn nhé!',
+        targetId: 'blocks',
+        giverName: 'Newt Scamander',
+        giverTitle: 'Học Viện Sinh Vật Huyền Bí',
+        giverEmoji: '🦄',
+        title: 'Chiến thắng 1 màn Sinh Vật Huyền Bí',
+        dialogue: 'Đàn sinh vật phép thuật đang trốn khắp bàn đá cổ, bồ tinh mắt nối cặp thu phục giúp mình 1 màn nhé!',
       },
-    ][(seedIdx >>> 1) % 3];
+    ][(seedIdx >>> 1) % 2];
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: pick.giverName,
       giverTitle: pick.giverTitle,
@@ -2769,7 +2757,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 5) {
     const amt = Math.max(3, Math.min(12, 3 + Math.floor(level / 8)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: 'Giáo Sư Sprout',
       giverTitle: 'Nhà Kính Thảo Dược',
@@ -2790,7 +2778,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 6) {
     const amt = Math.max(3, Math.min(10, 3 + Math.floor(level / 9)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: 'Neville Longbottom',
       giverTitle: 'Sổ Tay Gieo Trồng',
@@ -2811,7 +2799,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 7) {
     const amt = Math.max(1, Math.min(4, 1 + Math.floor(level / 16)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: giver.name,
       giverTitle: giver.title,
@@ -2832,7 +2820,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 8) {
     const amt = Math.max(2, Math.min(6, 2 + Math.floor(level / 12)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: 'Ginny Weasley',
       giverTitle: 'Đồng Cỏ & Sạp Đầu Ngõ',
@@ -2853,7 +2841,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 0) {
     const amt = Math.max(5, Math.round((60 + scale * 35) / 5));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: giver.name,
       giverTitle: giver.title,
@@ -2873,7 +2861,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 1) {
     const amt = Math.max(2, Math.min(16, 2 + Math.floor(level / 8)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: giver.name,
       giverTitle: giver.title,
@@ -2893,7 +2881,7 @@ export function createOwlOrderQuest(
   if (templateIdx === 2 && level >= 3 && (options?.canFeedCreatures ?? true)) {
     const amt = Math.max(1, Math.min(8, 1 + Math.floor(level / 15)));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: giver.name,
       giverTitle: giver.title,
@@ -2913,7 +2901,7 @@ export function createOwlOrderQuest(
   if (options?.canUpgradeStar === false) {
     const amt = Math.max(5, Math.round((60 + scale * 35) / 5));
     return {
-      id: `owl_${Date.now()}_${seedIdx}`,
+      id: `owl_${gameNow()}_${seedIdx}`,
       kind: 'owl_order',
       giverName: giver.name,
       giverTitle: giver.title,
@@ -2931,7 +2919,7 @@ export function createOwlOrderQuest(
     };
   }
   return {
-    id: `owl_${Date.now()}_${seedIdx}`,
+    id: `owl_${gameNow()}_${seedIdx}`,
     kind: 'owl_order',
     giverName: giver.name,
     giverTitle: giver.title,
@@ -3018,7 +3006,7 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
       giverName: 'Ron & Hermione',
       giverTitle: 'Đại Sảnh Khảo Thí Pháp Thuật (Làm mới 00:00)',
       giverEmoji: '🪄',
-      title: 'Thắng 2 màn Khảo Thí Pháp Thuật (Bùa Gặt Honeydukes, Dò Mìn Phép Thuật, Số Học Huyền Bí, Bắn Cá Hồ Đen, Sinh Vật Huyền Bí hoặc Tranh Ghép Phép Thuật)',
+      title: 'Thắng 2 màn Khảo Thí Pháp Thuật (Số Học, Sinh Vật, Khảm Ngọc, Vườn Thủ, Gỡ Ấn, Tìm Điểm hoặc Kính Màu)',
       dialogue: 'Chinh phục các trò chơi phép thuật vừa tích 🌟 Sao mở khóa công trình, vừa vượt thử thách thăng cấp đó!',
       objectiveType: 'win_minigame',
       targetAmount: 2,
@@ -3141,7 +3129,7 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
       id: `daily_${dateKey}_11`,
       kind: 'daily',
       giverName: 'Giáo Sư Sprout',
-      giverTitle: 'Vườn Đột Biến Grow a Garden (Làm mới 00:00)',
+      giverTitle: 'Vườn Đột Biến (Làm mới 00:00)',
       giverEmoji: '⚡',
       title: 'Thu hoạch 2 nông sản Đột Biến thời tiết',
       dialogue: 'Bật Vòi Phun Sương hoặc canh thời tiết Mưa/Bão/Đêm để gom nông sản quý bán giá cao!',
@@ -3159,7 +3147,7 @@ export function createDailyQuests(level: number, dateKey: string): QuestDef[] {
       id: `daily_${dateKey}_12`,
       kind: 'daily',
       giverName: 'Molly Weasley',
-      giverTitle: 'Sổ Xuất Hàng Harvest Moon (Làm mới 00:00)',
+      giverTitle: 'Sổ Xuất Hàng (Làm mới 00:00)',
       giverEmoji: '📦',
       title: `Chốt xuất ${Math.max(4, Math.min(15, 4 + Math.floor(effLevel / 20)))} món qua Thùng Xuất Hàng`,
       dialogue: 'Gom nông sản, cá biển và quặng vào Thùng Xuất Hàng để tổng kết doanh thu cuối ngày!',
@@ -3230,15 +3218,15 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
   },
   {
     index: 3,
-    id: 'seed_quiz_or_buy',
-    pose: 'npc_molly_guide',
+    id: 'first_owl_order',
+    pose: 'npc_molly_cheer',
     speakerName: 'Bà Molly Weasley',
-    speakerTitle: 'Học Viện Thần Chú',
-    title: 'Bước 4/6 • Niệm Thần Chú Đa Ngữ Lấy Hạt 0 Sickle',
+    speakerTitle: 'Bảng Đơn Hàng Cú',
+    title: 'Bước 4/6 • Giao Đơn Cú Đầu Tiên',
     dialogue:
-      'Bí quyết của Hang Sóc đây: mỗi khi cần hạt giống hoa hay nông sản, con có thể niệm nhanh 1 câu tại Học Viện Thần Chú (Anh, Hàn, Trung, Tây Ban Nha, Nhật) để nhận hạt 0 Sickle, hoặc mua nhanh bằng Sickle!',
-    hintVi: '🪄 Mở Học Viện Thần Chú trả lời đúng 1 câu lấy hạt 0 Sickle (hoặc mua nhanh 1 mẻ hạt bằng Sickle)',
-    ctaLabel: '🪄 Mở Học Viện Thần Chú 0 Sickle',
+      'Cú của Luna vừa bay tới, xin đúng Lúa Mì và trứng con mới thu đó! Mở Bảng Đơn Cú rồi bấm Giao nhé. Giao đơn được trả cao hơn bán thẳng nhiều, trại mình sống nhờ việc này.',
+    hintVi: '🦉 Mở Đơn Cú → bấm Giao ở đơn đã đủ hàng',
+    ctaLabel: '🦉 Mở Đơn Cú',
     rewardLabel: '+8 🪙 Sickle • +1 ⏳ Cát Thời Gian • +20 ⭐',
     rewardSickle: 8,
     rewardXp: 20,
@@ -3249,12 +3237,12 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
     id: 'earn_magic_star',
     pose: 'npc_molly_cheer',
     speakerName: 'Bà Molly Weasley',
-    speakerTitle: 'Bùa Gặt Honeydukes & Đại Sảnh Khảo Thí',
-    title: 'Bước 5/6 • Khảo Thí Pháp Thuật Nhận Sao 🌟',
+    speakerTitle: 'Bà Chủ Gian Bếp Hang Sóc',
+    title: 'Bước 5/6 • Giao Đơn Cú Nhận Sao 🌟',
     dialogue:
-      'Để dựng Tổ Ấm Hang Sóc và Lò Bánh Táo (cũng như rút ngắn thời gian chờ xây công trình!), con cần Sao Phép Thuật 🌟 từ Bùa Gặt Honeydukes, Dò Mìn Phép Thuật, Số Học Huyền Bí, Bắn Cá Hồ Đen, Sinh Vật Huyền Bí hoặc Tranh Ghép Phép Thuật. Thắng ngay 1 màn đầu tiên nhé!',
-    hintVi: '🍬 Bấm nút Chơi góc phải (hoặc nút bên dưới) và chiến thắng 1 màn bất kỳ',
-    ctaLabel: '🍬 Vượt Khảo Thí Nhận Sao',
+      'Muốn dựng Tổ Ấm Hang Sóc và Lò Bánh Táo thì cần Sao Phép Thuật 🌟 con à. Mỗi ngày, những đơn cú đầu tiên đều tặng 1 Sao, thu hoạch nhiều cũng được thêm Sao. Con giao thêm một đơn nữa nhé!',
+    hintVi: '🦉 Mở bảng Đơn Hàng Cú và giao thêm 1 đơn',
+    ctaLabel: '🦉 Giao Đơn Nhận Sao',
     rewardLabel: '+2 🌟 Sao Phép Thuật • +50 🪙 Sickle • +25 ⭐',
     rewardSickle: 50,
     rewardXp: 25,
@@ -3262,15 +3250,15 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
   },
   {
     index: 5,
-    id: 'build_and_owl_order',
+    id: 'build_first_building',
     pose: 'npc_molly_cheer',
     speakerName: 'Bà Molly Weasley',
     speakerTitle: 'Lễ Khai Trương Điền Trang',
-    title: 'Bước 6/6 • Xây Tổ Ấm & Giao Đơn Cú Đầu Tiên',
+    title: 'Bước 6/6 • Xây Tổ Ấm Đầu Tiên',
     dialogue:
-      'Tuyệt vời quá! Con đã có Sao Phép Thuật 🌟 và nông sản đầu mùa trong Kho Đỏ — giờ hãy mở Xây Dựng để dựng Nhà Hang Sóc / Lò Bánh, hoặc mở Đơn Hàng Cú 🦉 gửi chuyến quà đầu tiên cho bạn bè nhé!',
-    hintVi: '🔨 Dựng 1 công trình trong Xây Dựng HOẶC 🦉 Giao 1 Đơn Hàng Cú để tốt nghiệp!',
-    ctaLabel: '🔨 Xây Dựng / 🦉 Đơn Cú',
+      'Con có Sao Phép Thuật 🌟 rồi! Mở Xây Dựng, dựng Nhà Hang Sóc hoặc Lò Bánh nhé. Có Lò Bánh thì lúa mì thành bánh, giao đơn được giá hơn hẳn. Hết hạt giống thì ghé Học Viện Thần Chú, trả lời đúng là có hạt không tốn Sickle.',
+    hintVi: '🔨 Dựng Nhà Hang Sóc hoặc Lò Bánh để tốt nghiệp',
+    ctaLabel: '🔨 Xây Dựng',
     rewardLabel: '🎁 Tốt Nghiệp: +30 🪙 • +2 🌟 Sao • +1 🔥 Bùa Phượng Hoàng',
     rewardSickle: 30,
     rewardXp: 50,

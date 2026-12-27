@@ -1,9 +1,9 @@
+import { gameNow } from './gameClock';
 import { FARM_GOODS, formatDurationCompactVi, getCatalogItem, getFarmItemMeta } from '../data/catalog';
 import { getMaxStageForDiscipline, MAX_BONUS_ARCADE_STAGE } from '../data/match3Levels';
-import {
-  computeUnifiedMinigameSickleReward,
-  MinigameStageRewardTier,
-} from '../data/minigameRewardPricing';
+import { computeUnifiedMinigameSickleReward } from '../data/minigameRewardPricing';
+import { stageStars, stageTier } from '../data/stageCurve';
+import { claimDailyTrial } from './dailyTrials';
 import type {
   BonusArcadeGameId,
   BonusArcadeGameRecord,
@@ -17,14 +17,24 @@ import {
   submitPlayerCloudLeaderboardEntry,
 } from './minigameLeaderboard';
 import type { ParkSimulation } from './simulation';
+import { awardHouseRaidExamBadge } from './communityEventsEngine';
 import { recordWeeklyDerbyProgress } from './weeklyDerbyEngine';
 
-export type BonusArcadeMollyBoostKind = 'clear_rescue' | 'sun_surge' | 'orb_arsenal';
+export type BonusArcadeMollyBoostKind =
+  | 'clear_rescue'
+  | 'sun_surge'
+  | 'seal_clear'
+  | 'revelio_lens'
+  | 'rainbow_brush'
+  | 'phoenix_reinforce';
 
 export const BONUS_ARCADE_ORDER: readonly BonusArcadeGameId[] = [
   'block_blast',
   'pvz',
-  'bubble_shooter',
+  'screw_jam',
+  'spot_diff',
+  'magic_coloring',
+  'hogwarts_conquest',
 ];
 
 export interface BonusArcadeGameMeta {
@@ -79,20 +89,71 @@ export const BONUS_ARCADE_META: Record<BonusArcadeGameId, BonusArcadeGameMeta> =
     fallbackSupplyItemId: 'ottery_wheat',
     fallbackQty: 3,
   },
-  bubble_shooter: {
-    id: 'bubble_shooter',
-    titleVi: 'Bắn Bóng Độc Dược',
-    shortTabVi: 'Bắn Bóng',
-    icon: '🫧',
-    spriteIcon: '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp',
-    embedFile: 'bubble-shooter.html',
-    specialtyTagVi: '+1 🌿 Phân Ủ · Chuồng −25%',
+  screw_jam: {
+    id: 'screw_jam',
+    titleVi: 'Gỡ Ấn Niêm Phong',
+    shortTabVi: 'Gỡ Ấn',
+    icon: '🔒',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_lock.webp',
+    embedFile: 'screw-jam.html',
+    specialtyTagVi: '+1 Phân Ủ · Chuồng −25% · +🧪 mỗi 3 màn',
     specialtyDescVi:
-      'Thắng Bắn Bóng chưng cất +1 🌿 Phân Ủ Thảo Dược & đẩy nhanh −25% một Đồng Cỏ đang nuôi; mỗi 3 chiến thắng nhận thêm +1 🧪 Bình Sương Mai.',
-    mollyBoostKind: 'orb_arsenal',
-    mollyBoostTitleVi: 'Bánh Táo Độc Dược',
-    mollyBoostDescVi: 'Cộng +5 viên bóng, +1 Cầu Vồng & +1 Cầu Lửa Phượng Hoàng!',
-    primarySupplyItemId: 'cinnamon_apple_pie',
+      'Thắng Gỡ Ấn tặng +1 🌿 Phân Ủ Thảo Mộc, rút −25% (ít nhất −5p) 1 Đồng Cỏ đang nuôi (hoặc +1 Trứng); mỗi 3 trận tặng thêm +1 🧪 Sương Mai.',
+    mollyBoostKind: 'seal_clear',
+    mollyBoostTitleVi: 'Bánh Bí Ngô Mở Ấn',
+    mollyBoostDescVi: 'Tự hoàn tất ngay 1 Hộp Ấn Niêm Phong & giải tỏa khay chờ!',
+    primarySupplyItemId: 'pumpkin_pie',
+    fallbackSupplyItemId: 'ottery_wheat',
+    fallbackQty: 3,
+  },
+  spot_diff: {
+    id: 'spot_diff',
+    titleVi: 'Soi Tranh Khác Biệt',
+    shortTabVi: 'Tìm Điểm',
+    icon: '🔎',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_lantern.webp',
+    embedFile: 'spot-diff.html',
+    specialtyTagVi: '+25 Thân mật thú · +1 Phân Ủ · +🧪 mỗi 3 màn',
+    specialtyDescVi:
+      'Thắng Tìm Điểm tặng +1 🌿 Phân Ủ Thảo Mộc & +25 Thân mật cho Thú Phép trong Vali Newt (hoặc +1 Trứng & Lông); mỗi 3 trận nhận thêm +1 🧪 Sương Mai.',
+    mollyBoostKind: 'revelio_lens',
+    mollyBoostTitleVi: 'Kính Lúp Revelio',
+    mollyBoostDescVi: 'Tự tìm ngay 1 điểm khác biệt, hồi +2 Tim, +25 giây & tặng +1 Kính Lúp!',
+    primarySupplyItemId: 'honey_apple_cider',
+    fallbackSupplyItemId: 'ottery_wheat',
+    fallbackQty: 3,
+  },
+  magic_coloring: {
+    id: 'magic_coloring',
+    titleVi: 'Kính Màu Hogwarts',
+    shortTabVi: 'Tô Màu',
+    icon: '🌷',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_rainbow_tulip.webp',
+    embedFile: 'magic-coloring.html',
+    specialtyTagVi: '+1 Phân Ủ · Tưới Ruộng',
+    specialtyDescVi:
+      'Hoàn thành tranh Kính Màu tặng +1 🌿 Phân Ủ Thảo Mộc & tưới nhanh −30% tới 2 luống hoa/ruộng (hoặc +1 💐 Bó Hoa Thung Lũng); mỗi 3 tranh nhận thêm +1 🧪 Sương Mai.',
+    mollyBoostKind: 'rainbow_brush',
+    mollyBoostTitleVi: 'Cọ Cầu Vồng Phép',
+    mollyBoostDescVi: 'Tự động phủ màu lấp lánh ngay 2 nhóm màu còn lại trên bức tranh!',
+    primarySupplyItemId: 'weasley_sweater_w',
+    fallbackSupplyItemId: 'ottery_wheat',
+    fallbackQty: 3,
+  },
+  hogwarts_conquest: {
+    id: 'hogwarts_conquest',
+    titleVi: 'Đại Chiến Phép Thuật',
+    shortTabVi: 'Chiếm Thành',
+    icon: '🏰',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/beast_phoenix.webp',
+    embedFile: 'hogwarts-conquest.html',
+    specialtyTagVi: '+1 Phân Ủ · Rút xưởng −25% · +🧪 mỗi 3 màn',
+    specialtyDescVi:
+      'Thắng Chiếm Thành tặng +1 🌿 Phân Ủ Thảo Mộc, rút −25% (ít nhất −5p) 1 xưởng đang chế biến (hoặc +1 Bột Mì); mỗi 3 chiến thắng nhận thêm +1 🧪 Sương Mai.',
+    mollyBoostKind: 'phoenix_reinforce',
+    mollyBoostTitleVi: 'Tiếp Viện Phượng Hoàng',
+    mollyBoostDescVi: 'Chi viện ngay +15 quân cho mọi thành trì của phe bạn & kích hoạt Protego Maxima 6s!',
+    primarySupplyItemId: 'frothy_butterbeer',
     fallbackSupplyItemId: 'ottery_wheat',
     fallbackQty: 3,
   },
@@ -102,6 +163,7 @@ export interface BonusArcadeVictoryOutcome {
   ok: boolean;
   gameId: BonusArcadeGameId;
   isFirstClear?: boolean;
+  isTrial?: boolean;
   starsEarned: number;
   sickleEarned: number;
   xpEarned: number;
@@ -174,7 +236,7 @@ export interface ResolvedBonusMollySupply {
 export const BONUS_ARCADE_MAX_SINGLE_RUN_SCORE = 500_000;
 export const BONUS_ARCADE_MAX_SINGLE_RUN_COMBO = 999;
 export const BONUS_ARCADE_MAX_STAGE_JUMP = 2;
-export const BONUS_ARCADE_MAX_STAGE = 9999;
+export const BONUS_ARCADE_MAX_STAGE = MAX_BONUS_ARCADE_STAGE;
 export const BONUS_ARCADE_MIN_RUN_ELAPSED_MS = 1500;
 
 const BONUS_ARCADE_PROOF_FORMAT_RE = /^ba1:[0-9a-f]{8}-[0-9a-f]{8}$/;
@@ -232,7 +294,14 @@ export function buildBonusArcadeRunProof(
 }
 
 export function isBonusArcadeGameId(val: unknown): val is BonusArcadeGameId {
-  return val === 'block_blast' || val === 'pvz' || val === 'bubble_shooter';
+  return (
+    val === 'block_blast' ||
+    val === 'pvz' ||
+    val === 'screw_jam' ||
+    val === 'spot_diff' ||
+    val === 'magic_coloring' ||
+    val === 'hogwarts_conquest'
+  );
 }
 
 /**
@@ -336,7 +405,7 @@ function sanitizeRecord(raw: unknown, gameId?: BonusArcadeGameId): BonusArcadeGa
       : undefined;
   return {
     unlockedStage: clampInt(r.unlockedStage, 1, maxStage, 1),
-    clearedStages: clampInt(r.clearedStages, 0, 99999, 0),
+    clearedStages: clampInt(r.clearedStages, 0, maxStage, 0),
     ...(highestVerifiedStage !== undefined ? { highestVerifiedStage } : {}),
     bestScore: clampInt(r.bestScore, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0),
     bestCombo: clampInt(r.bestCombo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO, 0),
@@ -349,7 +418,10 @@ export function createDefaultBonusArcadeState(): BonusArcadeState {
   return {
     block_blast: createDefaultRecord(),
     pvz: createDefaultRecord(),
-    bubble_shooter: createDefaultRecord(),
+    screw_jam: createDefaultRecord(),
+    spot_diff: createDefaultRecord(),
+    magic_coloring: createDefaultRecord(),
+    hogwarts_conquest: createDefaultRecord(),
   };
 }
 
@@ -361,7 +433,10 @@ export function sanitizeBonusArcadeState(raw: unknown): BonusArcadeState | undef
   return {
     block_blast: sanitizeRecord(src.block_blast, 'block_blast'),
     pvz: sanitizeRecord(src.pvz, 'pvz'),
-    bubble_shooter: sanitizeRecord(src.bubble_shooter, 'bubble_shooter'),
+    screw_jam: sanitizeRecord(src.screw_jam, 'screw_jam'),
+    spot_diff: sanitizeRecord(src.spot_diff, 'spot_diff'),
+    magic_coloring: sanitizeRecord(src.magic_coloring, 'magic_coloring'),
+    hogwarts_conquest: sanitizeRecord(src.hogwarts_conquest, 'hogwarts_conquest'),
   };
 }
 
@@ -373,6 +448,12 @@ export function ensureBonusArcadeState(state: GameState): BonusArcadeState {
   const rawMap = state.bonusArcade as unknown as Record<string, unknown>;
   if ('suika' in rawMap) {
     delete rawMap.suika;
+  }
+  if ('bubble_shooter' in rawMap) {
+    delete rawMap.bubble_shooter;
+  }
+  if ('suitcase_brawl' in rawMap) {
+    delete rawMap.suitcase_brawl;
   }
   for (const id of BONUS_ARCADE_ORDER) {
     state.bonusArcade[id] = sanitizeRecord(state.bonusArcade[id], id);
@@ -417,7 +498,7 @@ export function recordBonusArcadeScore(
     }
   }
 
-  rec.lastPlayedAt = Date.now();
+  rec.lastPlayedAt = gameNow();
   if (changed && !sim.isVisitingNeighbor && !sim.isHeadmasterPreview) {
     sim.saveToStorage();
     sim.onUiChange?.();
@@ -480,27 +561,132 @@ function applyBonusArcadeFarmSpecialty(
     return parts.join(' · ');
   }
 
-  if (gameId === 'bubble_shooter') {
+  if (gameId === 'screw_jam') {
     sim.state.herbalCompost = Math.min(
       99999,
       Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
     );
     parts.push('🌿 +1 Phân Ủ');
-    const growingPasture = sim.state.buildings.find((b) => {
-      if (now < b.constructEndsAt) return false;
-      const it = getCatalogItem(b.itemId);
-      return Boolean(
-        it?.isAnimalPasturePlot &&
-          b.pastureAnimalId &&
-          b.pastureReadyAt &&
-          now < b.pastureReadyAt
+    let pastureShavedSec = 0;
+    for (const b of sim.state.buildings) {
+      if (now < b.constructEndsAt) continue;
+      if (!b.pastureAnimalId || !b.pastureReadyAt || now >= b.pastureReadyAt) continue;
+      const leftMs = b.pastureReadyAt - now;
+      const shaveMs = Math.min(leftMs, Math.max(5 * 60 * 1000, Math.round(leftMs * 0.25)));
+      if (shaveMs <= 0) continue;
+      b.pastureReadyAt = Math.max(now + 1000, b.pastureReadyAt - shaveMs);
+      pastureShavedSec = Math.max(1, Math.round(shaveMs / 1000));
+      break;
+    }
+    if (pastureShavedSec > 0) {
+      parts.push(`🐾 Chuồng −${formatDurationCompactVi(pastureShavedSec)}`);
+    } else {
+      const addedEgg = sim.addFarmItemToBarn('farm_egg_wool', 1);
+      if (addedEgg > 0) {
+        parts.push(`${FARM_GOODS.farm_egg_wool.emoji} +1 Trứng & Lông`);
+      }
+    }
+    if (winsCount > 0 && winsCount % 3 === 0) {
+      sim.state.morningDewPhials = Math.min(
+        99,
+        Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1
       );
-    });
-    if (growingPasture && growingPasture.pastureReadyAt) {
-      const leftMs = growingPasture.pastureReadyAt - now;
-      const shaveMs = Math.min(leftMs, Math.max(2 * 60 * 1000, Math.round(leftMs * 0.25)));
-      growingPasture.pastureReadyAt = Math.max(now + 1000, growingPasture.pastureReadyAt - shaveMs);
-      parts.push(`🐾 Chuồng −${formatDurationCompactVi(Math.max(1, Math.round(shaveMs / 1000)))}`);
+      parts.push('🧪 +1 Sương Mai');
+    }
+    return parts.join(' · ');
+  }
+
+  if (gameId === 'spot_diff') {
+    sim.state.herbalCompost = Math.min(
+      99999,
+      Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
+    );
+    parts.push('🌿 +1 Phân Ủ');
+    const bondXp = sim.boostLowestBondCreature(25);
+    if (bondXp > 0) {
+      parts.push(`🦄 +${bondXp} Thân mật`);
+    } else {
+      const addedEgg = sim.addFarmItemToBarn('farm_egg_wool', 1);
+      if (addedEgg > 0) {
+        parts.push(`${FARM_GOODS.farm_egg_wool.emoji} +1 Trứng & Lông`);
+      }
+    }
+    if (winsCount > 0 && winsCount % 3 === 0) {
+      sim.state.morningDewPhials = Math.min(
+        99,
+        Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1
+      );
+      parts.push('🧪 +1 Sương Mai');
+    }
+    return parts.join(' · ');
+  }
+
+  if (gameId === 'magic_coloring') {
+    sim.state.herbalCompost = Math.min(
+      99999,
+      Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
+    );
+    parts.push('🌿 +1 Phân Ủ');
+    let spedPlots = 0;
+    for (const b of sim.state.buildings) {
+      if (now < b.constructEndsAt) continue;
+      const it = getCatalogItem(b.itemId);
+      if (!it?.isFarmlandPlot || !b.cropId || !b.cropReadyAt || now >= b.cropReadyAt) continue;
+      const leftMs = b.cropReadyAt - now;
+      const shaveMs = Math.min(leftMs, Math.max(3 * 60 * 1000, Math.round(leftMs * 0.3)));
+      b.cropReadyAt = Math.max(now + 1000, b.cropReadyAt - shaveMs);
+      b.cropWateredBoost = true;
+      spedPlots += 1;
+      if (spedPlots >= 2) break;
+    }
+    if (spedPlots > 0) {
+      parts.push(`🌷 Tưới ${spedPlots} luống −30%`);
+    } else {
+      const addedBouquet = sim.addFarmItemToBarn('floral_bouquet_gift', 1);
+      if (addedBouquet > 0) {
+        parts.push(`${FARM_GOODS.floral_bouquet_gift.emoji} +1 Bó Hoa`);
+      }
+    }
+    if (winsCount > 0 && winsCount % 3 === 0) {
+      sim.state.morningDewPhials = Math.min(
+        99,
+        Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1
+      );
+      parts.push('🧪 +1 Sương Mai');
+    }
+    return parts.join(' · ');
+  }
+
+  if (gameId === 'hogwarts_conquest') {
+    sim.state.herbalCompost = Math.min(
+      99999,
+      Math.max(0, Math.floor(sim.state.herbalCompost ?? 0)) + 1
+    );
+    parts.push('🌿 +1 Phân Ủ');
+    let workshopsAccelerated = 0;
+    let maxShavedSec = 0;
+    for (const b of sim.state.buildings) {
+      if (now < b.constructEndsAt) continue;
+      if (!b.workshopQueue || b.workshopQueue.length === 0) continue;
+      const head = b.workshopQueue[0];
+      const leftMs = Math.max(0, head.endsAt - now);
+      if (leftMs <= 0) continue;
+      const shaveMs = Math.min(leftMs, Math.max(5 * 60 * 1000, Math.round(leftMs * 0.25)));
+      if (shaveMs <= 0) continue;
+      for (const slot of b.workshopQueue) {
+        slot.startedAt = Math.min(slot.startedAt, Math.max(0, slot.startedAt - shaveMs));
+        slot.endsAt = Math.max(now, slot.endsAt - shaveMs);
+      }
+      workshopsAccelerated += 1;
+      maxShavedSec = Math.max(maxShavedSec, Math.max(1, Math.round(shaveMs / 1000)));
+    }
+    if (workshopsAccelerated > 0) {
+      parts.push(`🔥 Ủ ${workshopsAccelerated} xưởng −${formatDurationCompactVi(maxShavedSec)}`);
+    } else {
+      const addedFlour = sim.addFarmItemToBarn('fine_wheat_flour', 1);
+      if (addedFlour > 0) {
+        parts.push(`${FARM_GOODS.fine_wheat_flour.emoji} +1 Bột Mì`);
+      }
     }
     if (winsCount > 0 && winsCount % 3 === 0) {
       sim.state.morningDewPhials = Math.min(
@@ -586,7 +772,7 @@ export function completeBonusArcadeVictory(
     rememberVictoryRunId(dedupeKey);
   }
 
-  const now = Date.now();
+  const now = gameNow();
   const suppressCompetitive = Boolean(
     sim.state.sandboxMode || sim.state.sandboxTainted || sim.isHeadmasterPreview
   );
@@ -622,7 +808,9 @@ export function completeBonusArcadeVictory(
   const stage = clampInt(payload.stage, 1, maxStageAllowed, Math.min(gameMaxStage, prevUnlocked));
   const score = clampInt(payload.score, 0, BONUS_ARCADE_MAX_SINGLE_RUN_SCORE, 0);
   const combo = clampInt(payload.combo, 0, BONUS_ARCADE_MAX_SINGLE_RUN_COMBO, 0);
-  const isBoss = Boolean(payload.isBoss);
+  // Hạng màn do trang trại tính từ số màn; cờ `isBoss` trò chơi gửi lên chỉ để tham khảo.
+  const bonusTier = stageTier(stage);
+  const isBoss = bonusTier !== 'normal';
   const effectiveRunId = rawRunId || `ba_${gameId}_${stage}_${now}_${rec.winsCount + 1}`;
   const rawElapsedMs =
     payload.elapsedMs !== undefined && typeof payload.elapsedMs === 'number'
@@ -633,12 +821,12 @@ export function completeBonusArcadeVictory(
   const proofDigest = buildBonusArcadeRunProof(gameId, stage, score, combo, effectiveRunId);
 
   const isFirstClear = prevVerifiedStage < gameMaxStage && stage > prevVerifiedStage;
-  const isPeakStageReplay =
-    prevVerifiedStage >= gameMaxStage && stage === gameMaxStage;
+  const isTrial = !isFirstClear && !sim.isHeadmasterPreview && claimDailyTrial(sim.state, gameId, stage);
+  const countsAsWin = isFirstClear || isTrial;
 
   rec.winsCount = Math.min(99999, rec.winsCount + 1);
   if (isFirstClear) {
-    rec.clearedStages = Math.min(99999, Math.max(rec.clearedStages + 1, stage));
+    rec.clearedStages = Math.min(gameMaxStage, Math.max(rec.clearedStages + 1, stage));
   }
   rec.unlockedStage = Math.min(gameMaxStage, maxStageAllowed, Math.max(prevUnlocked, stage + 1));
   rec.bestScore = Math.max(rec.bestScore, score);
@@ -646,20 +834,15 @@ export function completeBonusArcadeVictory(
   rec.lastPlayedAt = now;
   sim.state.lastPlayedMinigame = gameId;
 
-  const bonusTier: MinigameStageRewardTier =
-    stage === gameMaxStage
-      ? 'finale'
-      : isBoss || stage % 5 === 0
-        ? 'boss'
-        : 'normal';
   const bonusPerfRatio = isFirstClear
     ? Math.min(0.2, Math.floor(combo / 3) * 0.04 + Math.min(0.08, Math.floor(score / 4000) * 0.02))
     : 0;
-  const starsEarned = isFirstClear ? (isBoss ? 2 : 1) : isPeakStageReplay ? 1 : 0;
+  const starsEarned = isFirstClear ? stageStars(stage) : isTrial ? 1 : 0;
   const sickleEarned = computeUnifiedMinigameSickleReward({
     gameId,
     stage,
     isFirstClear,
+    isTrial,
     tier: bonusTier,
     winStreak: sim.state.match3?.winStreak ?? 0,
     performanceRatio: bonusPerfRatio,
@@ -689,13 +872,14 @@ export function completeBonusArcadeVictory(
   // Chặn vượt trần XP nông trại: giống Match-3 & Đại Sảnh, truyền countTowardLevel=false
   sim.addXp(xpEarned, { countTowardLevel: false });
   sim.addHarvestFeastPoints(isFirstClear ? 8 : 3);
-  if (isFirstClear || isPeakStageReplay) {
+  if (countsAsWin) {
     sim.state.stats.minigamesWon = Math.max(0, Math.floor(sim.state.stats.minigamesWon ?? 0)) + 1;
   }
 
   // Apply game-specific Farm Specialty & construction reduction on first clears only (blocks Stage-1 infinite farming).
-  let specialtySummaryVi = 'Ôn màn (thưởng Sickle ôn tập)';
+  let specialtySummaryVi = isTrial ? 'Thử thách hôm nay' : 'Ôn màn (thưởng Sickle ôn tập)';
   let buildReducedSec = 0;
+  if (countsAsWin) sim.addMinigameLevelProgress();
   if (isFirstClear) {
     specialtySummaryVi = applyBonusArcadeFarmSpecialty(sim, gameId, rec.winsCount, now);
     const rawReduceSec = isBoss
@@ -705,7 +889,7 @@ export function completeBonusArcadeVictory(
     buildReducedSec = buildReduction.reducedSec;
   }
 
-  if (!suppressCompetitive && (isFirstClear || isPeakStageReplay)) {
+  if (!suppressCompetitive && countsAsWin) {
     recordWeeklyDerbyProgress(sim, 'minigame_win', 1, now);
   }
 
@@ -718,14 +902,15 @@ export function completeBonusArcadeVictory(
       previousClearedStage: prevBestStage,
       clearedStage: nextClearedStage,
       playedStage: stage,
+      isTrial,
       sessionScore: sessionPts,
       efficiency: combo > 0 ? combo : undefined,
       streak: Math.max(1, combo),
       previousRankOverride: prevLbRank,
       nowMs: now,
     });
-    // Chỉ cộng lượt chơi khi vượt màn mới hoặc ôn màn đỉnh (777 / 7777 — chặn spam Màn 1 lấy mốc 5 ván Cúp 4 Nhà)
-    if (isFirstClear || isPeakStageReplay) {
+    // Chỉ cộng lượt chơi khi vượt màn mới hoặc thắng thử thách ngày, để lặp lại Màn 1 không thành 5 ván Cúp 4 Nhà
+    if (countsAsWin) {
       const plays = (sim.state.minigamePlays ??= {});
       const prevPlays =
         typeof plays[gameId] === 'number' && Number.isFinite(plays[gameId])
@@ -740,8 +925,11 @@ export function completeBonusArcadeVictory(
   if (sickleEarned > 0) sim.onRewardFly?.('galleons', sickleEarned);
   if (xpEarned > 0) sim.onRewardFly?.('xp', xpEarned);
 
+  if (!suppressCompetitive && countsAsWin) {
+    awardHouseRaidExamBadge(sim, 1);
+  }
   sim.saveToStorage();
-  if (!suppressCompetitive && (isFirstClear || isPeakStageReplay)) {
+  if (!suppressCompetitive && countsAsWin) {
     void submitPlayerCloudLeaderboardEntry(sim.state, gameId);
   }
   sim.onUiChange?.();
@@ -754,6 +942,7 @@ export function completeBonusArcadeVictory(
     ok: true,
     gameId,
     isFirstClear,
+    isTrial,
     starsEarned,
     sickleEarned,
     xpEarned,

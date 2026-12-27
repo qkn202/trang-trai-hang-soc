@@ -1,0 +1,13 @@
+ngoi-arthur out/a1-dung/generated.png
+ngoi-ron out/r1-dung/generated.png
+ngoi-fred out/n-fred/generated.png
+ngoi-george out/n-george/generated.png
+ngoi-percy out/n-percy/generated.png
+ngoi-charlie out/n-charlie/generated.png
+ngoi-bill out/n-bill/generated.png
+ngoi-ginny out/n-ginny/generated.png
+ngoi-harry out/n-harry/generated.png
+ngoi-hermione out/n-hermione/generated.png
+ngoi-luna out/n-luna/generated.png
+ngoi-hagrid out/n-hagrid/generated.png
+ngoi-fleur out/n-fleur/generated.png

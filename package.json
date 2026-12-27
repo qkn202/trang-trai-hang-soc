@@ -1,31 +1,18 @@
 {
-  "name": "cong-vien-phep-thuat-harry-potter",
+  "name": "trang-trai-hang-soc",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:sandbox": "VITE_ALLOW_SANDBOX=1 vite",
-    "build": "tsc && vite build",
-    "bake:atlases": "node tools/pack-atlases.mjs --out public/atlases",
-    "compress:images": "python3 tools/compress-images.py",
-    "package:gzip": "npm run build && node tools/package-gzip.mjs",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:hpvn": "vitest run && node scripts/test-hpvn-core.mjs",
-    "test:e2e": "playwright test",
-    "test:e2e:dist": "npm run build && E2E_DIST=1 playwright test tests/e2e/dist-gameplay.spec.ts",
-    "gate": "node scripts/deterministic-gate.mjs",
-    "gate:fast": "node scripts/deterministic-gate.mjs --fast"
+    "build": "node dong-goi.mjs",
+    "test": "node thu/tatca.mjs luat",
+    "test:trang": "node thu/tatca.mjs trang",
+    "test:goi": "node thu/tatca.mjs goi"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "typescript": "^5.7.2",
-    "vite": "^6.2.0",
-    "vitest": "^5.1.0"
-  },
-  "dependencies": {
-    "input-switch-polyfill": "^1.12.0"
+    "esbuild": "^0.25.12",
+    "vite": "^6.4.6"
   }
 }

@@ -1,75 +1,57 @@
 <!DOCTYPE html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#241912" />
-    <title>Trang Trại Hang Sóc</title>
-    <link
-      rel="preload"
-      href="/game/trang-trai-hang-soc/fonts/be-vietnam-pro-700-vietnamese.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/game/trang-trai-hang-soc/fonts/be-vietnam-pro-400-vietnamese.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <style>
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        background-color: #241912;
-      }
-      #hangsoc-boot-shell {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        background: radial-gradient(circle at 50% 42%, #3a2417 0%, #241912 75%);
-        color: #fff6dc;
-        font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-        z-index: 9990;
-      }
-      #hangsoc-boot-shell .boot-spinner {
-        width: 34px;
-        height: 34px;
-        border: 3px solid rgba(251, 227, 138, 0.28);
-        border-top-color: #f5b301;
-        border-radius: 50%;
-        animation: hsBootSpin 0.85s linear infinite;
-      }
-      #hangsoc-boot-shell p {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-      }
-      @keyframes hsBootSpin {
-        to { transform: rotate(360deg); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #hangsoc-boot-shell .boot-spinner { animation: none; }
-      }
-    </style>
-  </head>
-  <body>
-    <div id="app">
-      <div id="hangsoc-boot-shell" role="status" aria-live="polite">
-        <div class="boot-spinner" aria-hidden="true"></div>
-        <p>Đang mở cổng Trang Trại Hang Sóc…</p>
-      </div>
-    </div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Trang Trại Hang Sóc</title>
+<meta name="claude:search" content="Bản mẫu 15 phút của Trang Trại Hang Sóc, game nông trại ở nhà Weasley, chơi trên điện thoại hoặc máy tính. Chương một: đưa bác Arthur, Ron và Ginny về nhà theo chiếc đồng hồ chín kim. Quét ngón tay để gặt, tưới, gieo; nướng bánh bí, vắt sữa bò, vẽ nét đũa để gọi mưa, tự do dời và xây trại trên lưới ô. Nhân vật vẽ tay nhiều dáng trong cảnh 3D dựng bằng Blender, đủ bốn mùa, mưa, tuyết, ngày và đêm.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f3bd4e%27/%3E%3Cpath d=%27M16 27V12M16 16l-5-5M16 16l5-5M16 21l-5-5M16 21l5-5M16 11V5%27 stroke=%27%237c2f14%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="fetch" href="assets/nha/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/nha/mat.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mat.webp" crossorigin>
+</head>
+<body>
+<canvas id="view" aria-label="Trang trại Hang Sóc"></canvas>
+<div id="boot"><img src="assets/molly-nau.webp" crossorigin alt="" width="190" height="260"><h1>Hang Sóc</h1><p>Đang dựng cảnh</p><i></i></div>
+<div id="hud" hidden>
+  <header>
+    <button id="date" aria-label="Lịch mùa">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="track"/><circle id="arc" cx="22" cy="22" r="18" class="arc"/><g id="wx"></g></svg>
+      <span><b id="dayText"></b><small id="nextText"></small></span>
+    </button>
+    <button id="xu" aria-label="Két Gringotts"><img alt="Sickle" id="xuIcon"><b id="xuText">0</b></button>
+    <button id="laBan" class="round" aria-label="Trả góc nhìn về như cũ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#c8472f" d="M12 2 16 12H8Z"/><path fill="#8d745c" d="M12 22 8 12h8Z"/><circle cx="12" cy="12" r="1.8" fill="#fff4dc"/></svg></button>
+    <button id="caiDat" class="round" aria-label="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m10.200 2-.5 2.600c-.6.2-1.200.5-1.700.9L5.500 4.600 3.700 7.700l2 1.700a7.600 7.600 0 0 0 0 2l-2 1.700 1.800 3.100 2.500-.9c.5.4 1.100.7 1.700.9l.5 2.600h3.600l.5-2.600c.6-.2 1.200-.5 1.700-.9l2.500.9 1.800-3.100-2-1.700a7.600 7.600 0 0 0 0-2l2-1.700-1.800-3.100-2.500.9c-.5-.4-1.100-.7-1.700-.9L13.800 2Zm1.800 5.400a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" transform="translate(0 1.600)"/></svg></button>
+  </header>
+  <button id="order"><img alt="" id="face"><span class="talk"><b id="who">Bác Molly cần</b><span id="needs"></span></span><span id="give">Xem</span></button>
+  <div id="pins"></div>
+  <div id="hint" role="status"></div>
+  <footer>
+    <div id="goods"></div>
+    <div id="tray" role="group" aria-label="Hạt giống"></div>
+  </footer>
+  <nav id="cotTrai" aria-label="Đồng hồ và xây dựng">
+    <button id="kimBtn" aria-label="Đồng hồ chín kim"><svg id="kimVe" viewBox="0 0 48 48" aria-hidden="true"></svg><span id="kimSo">0/9</span></button>
+    <button id="xay" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.600 3.300c2.600-.6 5.500.2 7.400 2.600l-2.600 2.600-1.600-.5-2 2 7 7-2.800 2.800-7-7-7.200 7.200-2.300-2.300 7.200-7.200-1.300-1.300 1-4.200c1.500-1 2.700-1.500 4.200-1.700Z"/></svg><span>Xây</span></button>
+    <button id="cuaHang" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16l1.600 5.200a3 3 0 0 1-1.600 3.300V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-8.500a3 3 0 0 1-1.600-3.300L4 3Zm2.300 9v3.200h2V12a3.200 3.200 0 0 1-2 0Z"/></svg><span>Cửa hàng</span></button>
+  </nav>
+  <nav id="cotPhai" aria-label="Phép và nghỉ ngơi">
+    <button id="trai" hidden><i></i><span>Sổ trại</span></button>
+    <button id="dua" hidden><i></i><span>Gọi mưa</span></button>
+    <button id="sleep" aria-label="Ngủ tới sáng mai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6Z"/></svg><span>Ngủ</span></button>
+  </nav>
+  <div id="xayDung">
+    <div id="tay" hidden></div>
+    <div id="khay" role="group" aria-label="Món xây được"></div>
+    <button id="xongXay" class="go">Xong</button>
+  </div>
+</div>
+<div id="thoai" aria-live="polite" hidden></div><div id="canh"><button id="qua">Bỏ qua</button><div id="loi" role="status" hidden><b></b><p></p></div></div>
+<div id="dongho" role="dialog" aria-label="Đồng hồ chín kim" hidden></div>
+<div id="tran" hidden><p role="status"></p><button>Bỏ qua</button></div>
+<div id="phep" hidden><canvas></canvas><p id="phepLoi" role="status">Vẽ một vòng tròn, rồi kéo thẳng xuống.</p><button id="thoiPhep">Thôi</button></div>
+<div id="tro" role="dialog" aria-label="Trò chơi" hidden></div>
+<div id="chan" role="alertdialog" aria-modal="true" aria-labelledby="chanTen" hidden><section><h2 id="chanTen"></h2><p></p><div></div></section></div>
+<dialog id="sheet"><div id="sheetBody"></div></dialog>
+<script type="module" src="src/main.js"></script>
+</body>
 </html>

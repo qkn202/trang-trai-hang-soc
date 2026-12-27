@@ -1,202 +1,133 @@
-# 🏡 Trang Trại Hang Sóc & Thung Lũng Hogsmeade
+# Trang Trại Hang Sóc, bản 3D vẽ tay
 
-> **Cozy Wizarding Farm & Valley Builder × 10-Discipline Hogwarts House Cup (7.777-Stage Trials)** — Tự tay quy hoạch **Trang Trại Hang Sóc & Thung Lũng Hogsmeade (`88×88` ô, tối đa `Lv.777.777`)**, chinh phục **6 môn khảo thí cốt lõi × `7.777` màn** (*Gác Xép Bùa Gặt Honeydukes, Dò Mìn Cổ Ngữ, Ma Trận Số Học, Bắn Cá Hồ Đen, Nối Hình Sinh Vật, Tranh Ghép Phép Thuật*) cùng **3 Bonus Arcade** (*Khảm Ngọc, Vườn Thủ PvZ, Bắn Bóng Độc Dược*) và **Môn #10 Nông Trại / Mốc Vụ Mùa** để ghi điểm **Cúp 4 Nhà HPVN**, tích luỹ **Sickle** và **Sao Phép Thuật (`🌟`)**, niệm chú gieo hạt qua **Học Viện Thần Chú Đa Ngữ (Leitner 5-Box SRS)**, đỏ lửa Lò Bánh Bà Molly và gửi Cú Đưa Thư giao hàng khắp thung lũng.
+Bản này thay hẳn bản 2.5D cũ từ ngày 2026-12-27. Bản cũ vẫn xem lại được trong lịch sử kho, ở commit `02380da`. Việc đã làm, quyết định và điểm tự chấm nằm ở `KE-HOACH.md`; phần máy chủ phải làm nằm ở `MAY-CHU.md`.
 
-Game mô phỏng nông trại xây dựng 2.5D isometric lai **WebGL2 (có fallback Canvas 2D)** — viết bằng **TypeScript strict + Vite 6** phát hành trên **HPVN Game Zone (`/game/trang-trai-hang-soc/`)**, không dùng framework UI nặng. Lấy cảm hứng từ nguyên tác *Harry Potter* hoà quyện vòng lặp **Township × Hay Day × Gardenscapes** với kiến trúc lưu trữ & xếp hạng đồng bộ qua cầu nối **HPVN Host Bridge (`src/hpvn/bridge.ts`)**.
+- Cài một lần: `npm install`. Chạy thử: `npm run dev` rồi mở `http://localhost:5173/game/trang-trai-hang-soc/`
+- Đóng gói để đặt lên mạng: `npm run build`, kết quả ở `goi/`. Kiểm luật chơi: `npm test`
+- `src/hpvn`, `src/sim`, `src/data`, `src/engine` là phần nối với trang chủ HPVN, giữ nguyên từ bản cũ
+- Vài công cụ vẽ trong `ve/` và `blender/` đọc tranh cũ ở `public/sprites/`; muốn chạy lại thì lấy thư mục đó từ commit `02380da`
+- Bản lưu riêng trên máy, khóa `hang-soc-ve-tay-v2`.
 
----
+## Trong trại có gì
+- **Bốn chương truyện** (`STORY` trong `src/rules.js`, cảnh trong `src/chuyen.js`): đưa người nhà về, năm kim còn lại, sinh nhật bác Molly, rồi chương dài hơi về đám cưới Bill và Fleur (`src/chuongbon.js`, cảnh `src/canhcuoi.js`, mười chặng góp hàng, mở từ cấp 14 và cứ bốn cấp một chặng; người chơi đều gặp chặng đầu khoảng ngày 7, chặng cuối khoảng ngày 60, người chơi ít từ ngày 12 tới ngày 120). Xương sống là đồng hồ chín kim (`src/dongho.js`). Sau đó mỗi ngày có một mẩu chuyện nhà (`src/chuyenngay.js`, 69 mẩu: 28 mẩu nền, 27 mẩu sau tháng đầu theo đám cưới, giống lạ, album, quà mốc cấp, 14 mẩu chỉ kể khi trại đã có khu đất hoặc món lớn tương ứng) và mỗi mùa một hội năm giỏ.
+- **Chơi dài hạn** (luật `src/cap.js`, hình `src/datmoi.js`, bảng `src/sotrai.js`), mở từ chương hai:
+  - Cấp trại không trần, tính từ việc đồng áng. Mỗi cấp một món quà nhỏ, không bao giờ là Sickle; huy hiệu sáng lên thì bấm để nhận. Cấp 40, 50, 60, 80, 100, 120 có quà mốc dựng riêng (`QUA_MOC` trong `src/cap.js`, hình `blender/moccap.py`): cột cờ, võng, đài phun nước, kính thiên văn, tượng phượng hoàng, cúp vàng.
+  - Bốn khu đất: Bãi ven ao (dâu tây), Đồi cừu (cừu và ghế đan), Vườn bên kia suối (đất phù sa, mỗi sáng bới được một món suối để lại), Bìa rừng (nhân sâm, và vòng nấm hát lúc trời tối). Luật hai việc này ở `src/viecdat.js`, hình ở `src/viecdat3d.js`.
+  - Bốn món lớn, mỗi món ba chặng, thợ làm một tới ba ngày thật: Guồng nước, Cối xay gió, Nhà kính số Ba, Sân Quidditch. Xong ba chặng thì tu bổ được mãi, mỗi lần treo thêm dây cờ (`treoCo` trong `src/datmoi.js`).
+  - Cuối tuần có xe hàng Hẻm Xéo; thứ Bảy có trận Quidditch (`src/trandau.js`) khi đã dựng sân.
+- **Hôm nay** (`src/homnay.js` luật thuần, bảng ở đầu Sổ trại trong `src/sotrai.js`): từ chương hai, mỗi ngày ba việc đáng làm nhất và một mục tiêu của mùa, chạm việc nào thì tới thẳng chỗ đó (`lamViec` trong `src/main.js`). Chọn một lần đầu ngày rồi giữ nguyên. Đủ ba việc thì chọn một trong ba món quà (`quaNgay`, `chonQuaNgay`): phấn giống lạ, đồ trang trí đổi theo ngày, hoặc 2 phân bò; qua ngày chưa chọn thì tự nhận phân bò. Không món nào là Sickle. Bong bóng trên màn hình tối đa 3 cái ở điện thoại, 6 cái ở máy tính (`nhieuPin`), tin quan trọng xếp trước (`hangPin`).
+- **Sổ trại ba thẻ** (`src/sotrai.js`): Hôm nay, Sưu tầm, Đất và món lớn. Thẻ nào có quà hoặc việc làm được ngay thì có chấm đỏ; mở sổ thì vào thẻ có chấm đỏ đầu tiên.
+- **Chậu giống lạ** (`uomChau` trong `src/laigiong.js`, dựng hình ở `src/vuon.js`): giống đã lai được thì ươm vào chậu bằng 3 phân bò, mỗi giống nhiều nhất 2 chậu, không mua bán bằng Sickle. Giống chưa có hiện câu đố, bấm "Nói thẳng" mới hiện công thức. Kệ hạt bày đúng số giống đang có.
+- **Lời nhờ sáng nay** (`sangNay`, `giaoSang` trong `src/rules.js`): mỗi sáng một đơn lớn hẹn hai ngày có quà kèm, và một đơn trả bằng phân bón hoặc đồ bày sân thay Sickle. Hết truyện thì đơn chính cũng đổi được, ba lượt đổi một ngày. Mỗi ngày tối đa ba đơn nhỏ (`NHO`) để người mới ghé có việc xong ngay.
+- **Đỡ phải chờ**: lò và vạc giữ ba mẻ, ghế đan hai (`choLo`, `conHet`), xếp đầy trước lúc nghỉ thì chúng tự nối nhau; luống có mầm xanh nổi lên thì quét một đường để vun gốc, cùng lúc với tưới (`vunGoc`), mỗi vụ hai lần, mỗi lần cây lớn thêm 10%.
+- **Đơn cú**: 56 đơn sau cốt truyện, mỗi đơn bốn lời khác nhau (`src/loidon.js`, xếp đúng thứ tự `EXTRA`; đơn trong bản lưu mang số lời ở ô `l`). Thêm đơn mới thì thêm vào cuối `EXTRA` và thêm ba lời vào cuối `LOI`.
+- **Trồng trọt**: tám giống cây có tính riêng (`src/crops.js`), bùa gọi mưa vẽ bằng tay (`src/phep.js`), thần lùn vườn, bò, gà, hai lò. Quét kín cả luống trong một lần chạm (`SACH`, `gatXong` trong `src/main.js`) thì nông sản nặng cân hơn, không ra thêm bó nào.
+- **Sạp làng** (`gopSap`, `SAP` trong `src/rules.js`): nằm trong bảng Hội mùa, nhận nông sản dư không giới hạn, năm mốc quà mỗi mùa, không trả Sickle. Nút góp luôn chừa phần các đơn, giỏ hội và vật nuôi đang cần (`thua`).
+- **Việc tay** (`VIEC_TAY` trong `src/rules.js`): năm chặng cưới và mỗi hội một giỏ không xin hàng mà nhờ làm một việc: ném thần lùn, gọi mưa, gặt, quét tuyết, bày món, chụp ảnh, khuấy vạc. Đếm từ lúc việc tới lượt, bấm "Làm luôn" là được dẫn tới nơi.
+- **Khuấy vạc** (`src/khuay.js`): vạc đang nấu thì xoay tay ba vòng ngược chiều kim đồng hồ, mỗi ngày một lượt, có khi vớt được chút phấn giống lạ.
+- **Mùa Đông** (`src/tuyet.js` hình, luật `tuyetNay`, `quetTuyet` trong `src/rules.js`): mỗi sáng sáu đống tuyết, kéo tay cho tan; quét sạch ba ngày thì nặn xong người tuyết, chạm vào để đổi khăn bốn Nhà. Tất cả dựng bằng mã.
+- **Lai giống** (`src/laigiong.js` luật thuần, `src/sogiong.js` bảng): từ khi có mận bay, hai giống khác nhau trồng sát bên và tưới đều thì mỗi lần gặt được một chút phấn, đủ phấn thì lần gieo sau mọc ra giống lạ. Mười sáu giống, không cho thêm hàng hay Sickle; gặt đủ ba giỏ một giống thì có màu sơn nhà đúng màu đó (`TU_NHUOM` trong `src/ao.js`); đủ 4 giống có kệ hạt, đủ 12 giống có bù nhìn cài hoa.
+- **Hội cân nông sản** (`chamCay`, `canCay` trong `src/rules.js`): từ chương hai, mỗi luống gặt được cân; đất, nước, mùa, đổi giống, món đặt gần và bùa mưa quyết định nặng nhẹ. Sáu giống, mỗi giống ba huy chương, không cho Sickle. Quà Vàng đầu tiên là Quả bí giải nhất (`blender/hoican.py`).
+- **Xây tự do** (`src/xaydung.js`, `src/vuon.js`, `src/dat.js`), món sửa sang sáu loại, món kỷ niệm kiếm từ tám trò.
+- **Dời nhà** (`src/nhacua.js`, luật ở `src/rules.js`): Hang Sóc (`hangsoc`) và chỗ đậu xe bay (`xebay`) là hai món đặt trên lưới như mọi món khác, chỉ là không bán được. Trước cửa nhà luôn chừa ba hàng ô làm sân (`sanNha`). Người nhà, lối đá, bụi cây, khói bếp, mọi cảnh truyện đi theo nhà: chỗ nào cần toạ độ quanh nhà thì đọc `SPOT` hoặc cộng thêm `dich` trong `src/world.js`, đừng viết số cứng. Nhà đứng chắn trước ruộng thì tự mờ đi khi trỏ vào luống phía sau.
+- **Kiểu mái và màu** (`src/ao.js` luật và giá, `src/bangao.js` khung chọn, `src/aonha.js` mặc lên mô hình): bốn kiểu mái, tám màu mái, tám màu tường, tám màu khung và cửa; nhà kho cũng sơn được. Mua một lần, dùng mãi, chỉ tiêu Sickle chứ không cho thêm. Mỗi đỉnh của khối nhà mang số vùng (1 mái, 2 tường, 3 khung gỗ, 4 cửa) do `vung()` trong `blender/hangsoc.py` ghi; bộ tô chỉ đổi màu theo vùng khi trại có chọn màu, nên trại để kiểu gốc không tốn thêm gì. Thêm màu: thêm một dòng vào `MAU`. Thêm kiểu mái: thêm bộ `mai<tên>` trong `blender/mainha.py`, `nen.py`, `LUOI` của `src/baked.js` và `KIEU`, rồi `node thu/hinhmon.mjs k-` để chụp hình nhỏ.
+- **Cửa hàng Hẻm Xéo** (`src/cuahang.js`): nút riêng dưới nút Xây, mở bảng bốn gian Nhà cửa, Trang trí, Nông trại, Sưu tầm. Món bán bằng Sickle thì bấm là cầm ngay ra trại, tới lúc bấm Đặt mới trừ tiền. Món không bán thì ghi rõ cách kiếm (`cachCo`). Thêm món mới thì thêm tên vào `NONG`, `TRANG` hoặc `SUU` trong tệp đó, bài `cuahang` báo hỏng khi quên.
+- **Năm căn nhà để ngắm** (`NHA_MUA` trong `src/rules.js`, mô hình `blender/xom.py`, hai bộ `assets/xom1`, `assets/xom2`): chòi trà (15.000, cấp 5), tháp cú (25.000, cấp 9), nhà trên cây (40.000, cấp 13), nhà gỗ của bác Hagrid (60.000, cấp 18), tiệm của Fred và George (90.000, cấp 24). Mỗi trại một căn mỗi kiểu, xoay bốn hướng, dời được, sơn riêng từng căn, bán lại đúng giá mua. Không căn nào cho thêm hàng hay Sickle.
+- **Tám trò của tám người** (`tro/*.html`, khung chung `tro/khung.js`, nối vào trại bằng `src/tro.js`, luật `src/luattro.js`): 150 màn mỗi trò, ba sao mỗi màn, quà là việc giúp ở trại chứ không phải tiền. Độ khó của từng màn nằm trong `tro/muc.js` (tự sinh, xem mục Chỉnh độ khó). Cả tám trò giữ được ván dở (`kit.giu`, `kit.dangDo` trong `tro/khung.js`).
+- **Người trong trại sống cả ngày** (`src/sinhhoat.js` việc và lịch, `src/loinguoi.js` lời nói, `src/hinhsau.js` dáng đi, dáng làm, dáng vui): ai cũng có việc riêng, gặp nhau thì nói chuyện, tối về sân. Mèo Crookshanks (`src/meo.js`), chim cổ đỏ, bướm, cá (`src/vatnho.js`).
+- **Máy ảnh và album** (`src/albumanh.js` luật chấm sao, `src/mayanh.js` màn chụp): ảnh nằm trong máy người chơi, tấm đẹp treo được lên giá ngoài sân.
+- **Sang thăm bạn qua lò sưởi Floo** (`src/banbe.js` luật thuần, `src/thamban.js` màn hình): xem trại bạn, tưới giùm, để lại thiệp có sẵn lời. Bản thử có bốn trại bạn học do máy dựng, và ghi rõ như vậy. Mỗi trại một bản vẽ riêng (`bo` trong `BAN_THU`), trại Neville có Neville ra đón (`src/hinhban.js`).
+- **Xoay góc nhìn** (`huongNhin`, `xoayNhin` trong `src/main.js`): vặn hai ngón, chuột phải kéo ngang, hoặc `Q` và `E`, tối đa chừng 35 độ mỗi bên; nút la bàn trả về như cũ. Cảnh kể chuyện luôn nhìn thẳng.
+- **Cài đặt** (`src/caidat.js`): âm lượng nhạc và tiếng riêng, cỡ chữ, giảm chuyển động, độ nét, rung, báo lỗi. Cả ruộng chơi được bằng bàn phím: mũi tên chọn luống, Enter làm việc hợp nhất, `C` mở cài đặt, `M` đổi mức âm.
+- **Báo lỗi** (`src/baocao.js`): lỗi và số đếm đã bỏ tên, mã tài khoản, địa chỉ trang. **Thư báo của HPVN** (`src/tin.js`) đi qua hộp thư.
+- **Cúp Nhà** trong trại (`src/cup.js` luật, `src/cup3d.js` đồng hồ cát, `src/bangcup.js` bảng). Hộp pháo hoa Weasley mở theo tổng số sao (`src/phao.js`, `src/troidem.js`).
+- **Lửa trại buổi tối** (`src/luatrai.js`): từ giai đoạn 4 của nhà (`S.stage >= 4`), trời tối và không mưa, một bếp lửa nhóm ở chỗ trống gần sân. Tối đa sáu người ra ngồi theo dáng vẽ tay `ngoi-*` (đổi người theo ngày), chạm vào người hoặc lửa thì nghe chuyện. Bếp không bao giờ đè đồ người chơi đã đặt: đặt món vào đó thì bếp dời đi, mưa hay sáng thì tắt.
+- **Âm thanh** (`src/audio.js`, `src/nhac.js`): bảy bản nhạc, ba nền thiên nhiên, mười bảy tiếng động; nút loa có ba mức.
+- **Dọn trại cũ** (`src/doitrai.js`) và **chống gian lận** (`src/kiem.js`): hai tệp viết để chép sang máy chủ.
 
-## 🎮 Chơi thử & Kiểm thử
+## Trại online (bước 1: giờ máy chủ và lưu trại)
+- Bật khi HPVN nhúng game và đưa kèm định danh (`#hpvn-ticket=…&hpvn-handoff=…`), dùng lại cầu nối `src/hpvn/bridge.ts` và đồng hồ `src/hpvn/serverClock.ts` của game đang chạy, không sửa hai tệp đó. Mở trực tiếp hoặc trên trang riêng tư là **bản thử**: lưu trên máy, nhịp nhanh, có nút xem thử mùa và chơi lại.
+- `src/mang.js`: tải, lưu, giờ, các màn báo. Bản lưu là `{ game: 'hang-soc-2', v: 1, lastSavedAt, level, trai }`. Gặp trại của game cũ thì dừng và không ghi đè; việc chuyển tài sản cũ thuộc bước sau.
+- `src/rules.js`: `NHIP.nhanh` cho chương một và bản thử, `NHIP.that` từ chương hai. `denGio(trại, giờ máy chủ)` tính bù một lần cho cả buổi vắng; tính một lần hay nhiều lần ra cùng kết quả, nên máy chủ sau này tính lại được. Ngày đổi lúc 0 giờ Việt Nam, thứ Bảy đổi mùa, trời của mỗi ngày giống nhau ở mọi trại (`troiThat`).
+- Mất mạng vẫn chơi, có mạng thì tự lưu. Mất mạng quá 8 giây thì cất thêm bản nháp trên máy; mở lại sẽ lấy đúng phần đó nếu chưa có máy nào khác chơi tiếp.
+- Chưa làm: chạy trên máy chủ thật (mã viết sẵn ở `may-chu/`, cách gắn ở `MAY-CHU.md`), chừa chỗ cho nút của khung HPVN (`placeShellNav`).
+- **Chơi thử online trên máy này**: `/game/trang-trai-hang-soc/thu/hpvn.html`. Đó là trang HPVN giả, có nút đi vắng, ngắt mạng, mở thêm máy. Phần lưu trại, giúp bạn và thư báo chạy đúng mã `may-chu/trangtrai.js`; chỉ ví và Cúp là giả.
 
-> ⚠️ **Không double-click `index.html` để chơi.** Đây là app Vite + TypeScript — mở trực tiếp sẽ trắng trang. Hãy dùng 1 trong 2 cách dưới.
+## Hình ảnh
+- `blender/` dựng nhà (`hangsoc.py`) và mười sáu món ngoài vườn (`vuon.py`), nướng bề mặt rồi nén bằng `nen.py`:
+  - `blender -b --factory-startup -P blender/hangsoc.py -- xuat 2048 && python3 blender/nen.py`
+  - `blender -b --factory-startup -P blender/vuon.py -- xuat 2048 && python3 blender/nen.py vuon`
+  - Xem thử một món: `blender -b --factory-startup -P blender/vuon.py -- xem anh.png lo`
+- **Bám theo tranh bản cũ** (25/12/2026): mọi mô hình dựng lại theo `public/sprites/*.webp` (chỉ đọc). `blender/bocu.py` là bộ gạch dựng chung: ván, trụ vát, ngói từng viên, đá xây, đèn lồng, thường xuân, hồng. `blender/chatlieu.py` là chất liệu sơn.
+  - So với tranh: `CO=300 bash blender/chup.sh vuon so.jpg gieng=prop_wooden_well xebi=prop_hay_cart_decor` chụp mô hình đúng góc 2.5D cũ, đặt cạnh tranh, ghi phần trăm trùng hình bóng và độ lệch màu. `a+b=tranh` gộp nhiều phần. Bộ có biến thì đặt `BO=lon1` trước lệnh.
+  - Nướng lại: `bash blender/nuong.sh [bộ,...]`, ba lượt cùng lúc, cả 22 bộ chừng tám phút. Chỉ đổi vùng màu mà không đổi khối thì khỏi nướng: `LUOI=blender/nuong/luoi.npz blender -b --factory-startup -P blender/hangsoc.py -- xuat 2048` rồi `CHILUOI=1 python3 blender/nen.py nha`. Đổi `H.XOAY` trong tệp Python thì đổi `XOAY` trong `src/vuon.js` cho khớp.
+  - Soi trong game: `node thu/bay.mjs` bày mọi món ra bãi cỏ (`DEM=1` chụp thêm ban đêm; `CHI=que,conghoa:1` chỉ bày mấy món đó và chụp gần, `:1` là xoay một nấc; `DAN=1` que đang đan). Đổi mô hình món lớn, cừu, xe hàng thì chạy `node thu/hinhnho.mjs`; đổi món nào khác có trong khay Xây thì chạy `node thu/hinhmon.mjs`.
+  - Viền mực nâu: `nen.py` đánh dấu cạnh, `src/baked.js` chỉ vẽ cạnh đang nằm đúng đường viền. Mặt lá, cánh hoa phải ngửa pháp tuyến ra ngoài (`huong`), không thì bước lọc mặt khuất sẽ xoá mất.
+  - Bản trước đợt này: `blender/truoc-doi-chieu.tgz` (không đưa vào git), giải nén tại thư mục này là quay lại như cũ.
+- Khối dựng sẵn được nạp bằng `import('../assets/<bộ>/luoi.js')`. Đừng đổi lại thành `fetch`: Safari chặn `fetch` trong khung trang riêng tư nên game đứng ở màn chờ.
+- **Người cử động** (`src/khop.js`, tự sinh bởi `python3 ve/khop.py [tờ-xem.jpg]`): mỗi dáng là một hình phẳng, bộ tô trong `src/painted.js` nghiêng đầu quanh cổ, cho ngực thở, khép mí mắt và đánh hai chân. Thêm dáng người mới thì thêm một dòng vào `ve/khop.json` (cổ, giữa đầu, nửa rộng đầu, biên độ; tay che mặt thì biên độ nhỏ) và chỗ hai con ngươi vào `MAT` trong `ve/khop.py`, chạy lại rồi nhìn tờ xem. Dáng đi tự đo chỗ tách chân. Nhịp cử động ở `songDong` trong `src/actors.js`.
+- **Tán lá, bụi, thông, hoa** (`src/lacay.js`, `src/foliage.js`): lá là các tấm nhỏ dán hình từ một tờ 512² vẽ bằng canvas lúc mở game, ghép quanh năm tới bảy múi; bốn kênh của tờ là độ sáng, mặt nạ, nhị hoa. Cây ăn quả có ba dáng (`TAN` trong `src/vuon.js`). Chất liệu lá lấy qua `laOf()`. `clump()` phải rút đủ số lần ngẫu nhiên như bản cũ (`rutSo`), không thì đá và cỏ đổi chỗ.
+- **Mặt đất** (`src/matdat.js`, `src/kit.js`): `blender -b --factory-startup -P blender/matdat.py -- <thư mục nháp>` dựng bốn tấm nền xám, `python3 blender/matdat.py nen <thư mục nháp>` ghép thành `assets/dat/dat.webp`. Tấm này tải sau khi đã vào trại rồi hiện dần (`uDatK`), nên chưa có nó thì đất vẫn vẽ được. Màu nằm trong bộ tô, không nằm trong tấm. `loang()` trong `src/brush.js` chép đúng phép tính của bộ tô để cỏ cao mọc trúng chỗ: đổi một bên thì đổi cả hai.
+- **Nước** (bộ tô nước trong `src/kit.js`): đá giữa suối và lá súng lấy từ `DA_SUOI`, `LA_SUNG` trong `src/dat.js`, dời ở đó thì cả khối lẫn vệt nước cùng dời.
+- **Cây rừng** (`src/caykhac.js`): bốn loài lá rộng, màu thu dựng khi tới mùa. Thêm loài thì thêm vào cuối `LOAI`, số thứ tự đang dùng làm mã cây trong `src/vuon.js`. Cành trụi lá (`dungTru`) dựng khi mùa đông tới, hoặc dựng sẵn lúc rảnh trong mùa thu; dựng ngay lúc mở thì máy yếu vào trại chậm thêm chừng 0,1 giây.
+- **Chất liệu bảng** (`assets/giao/`, dựng lại bằng `python3 blender/giao.py`): ba hình tải sau khi vào trại rồi mới gắn lớp `chat` vào `body`, nên mọi kiểu dùng hình phải nằm dưới `.chat`.
+- **Bốn con bướm** (`src/vatnho.js`), **bông lúa và lá bí non** (`src/crops.js`), **nến** (`src/world.js`) đều dựng bằng mã. Viền mực: `uInk` trong `src/main.js`, màu nâu đậm trong `src/kit.js`. Ánh đèn trên cỏ là màu mật ong, đổi ở `hat` và `uAm` trong `src/kit.js`.
+- **Ban ngày mỗi người một chỗ** (`ngay` trong `PEOPLE`, `src/actors.js`), tối và lúc diễn cảnh thì về sân. Bill, Fleur, Percy vẽ đầu nhỏ nên `DAU_TO` trong `src/painted.js` phóng đầu quanh khớp cổ.
+- **Đồ mùa đông** (`src/tudo.js`, `assets/dong/`, `src/hinhdong.js`): mùa đông cả nhà mặc áo ấm, hết đông mặc lại đồ cũ. Hình và số liệu khớp đổi cùng một lúc, cả nhà thay cùng một khung hình; mỗi dáng chỉ giữ một bộ trong bộ nhớ, mùa khác không tải. Chiều cuối mùa thì tải sẵn bộ của ngày mai. Dáng nào thiếu hình mùa đông (hai bộ đồ cưới) thì giữ đồ thường. Thêm người hoặc dáng mới: thêm vào `AO` và `D` trong `ve/loi-ve9.py`, chạy `python3 ve/loi-ve9.py`, `HANG=hang9.txt bash ve/hang6.sh`, `python3 ve/tach9.py tờ-xem.jpg`. Hình mùa đông vẽ đè lên hình mùa hè nên khớp cổ, mắt, chỗ chạm đất được suy ra tự động, không ghi tay.
+- `ve/` lời vẽ và công cụ cho hình nhân vật, vẽ bằng Antigravity. `loi-ve.sh` sinh lời vẽ, `hang.sh` vẽ các hình còn thiếu (tốn hạn mức, phải hỏi chủ game trước), `tach.py` tách nền rồi ghi `assets/*.webp` và `src/hinh.js`. Ảnh gốc nằm ở `ve/out/`, không đưa vào git.
+- Hình cũ còn dùng: Ginny, Harry, Hermione, Luna, Hagrid, chép từ `public/sprites/` (chỉ đọc) bằng `blender/nhanvat.py`; bò, lúa, đậu, bí lấy từ `../nong-trai-3d-ve-tay`.
+- `blender/suasang.py` dựng sáu món sửa sang; `blender/vatvuon.py` rồi `ve/vatvuon.py` dựng hình thay thế cho Vườn Thủ khi Antigravity hết lượt.
+- Cửa kính: `cd ve && python3 kinhmau.py && node chupkinh.mjs` vẽ mười lăm ô bằng mã; `python3 kinh.py` cắt cả ba mươi ô thành mảnh, có bức vẽ tay trong `ve/out/k-*` thì dùng bức đó. Bộ đang dùng là tranh sơn dầu do `ve/kinh_sondau.py` cắt; sáu bức bị xám (bướm, hươu, chổi, đại bàng, kỳ lân, xe bay) được `python3 ve/kinh_tuoi.py` nhuộm lại theo vùng, bản cũ ở `ve/out/kinh-tuoi/`.
+- **Đường chì cửa kính**: cắt mảnh hay nhuộm xong thì chạy `python3 ve/kinh_muot.py [tên…]` để mép mảnh cong mượt; bản đồ gốc cất ở `ve/out/kinh-ban/`, cắt lại bức nào thì xoá tệp của bức đó trong ấy trước.
+- **Hai bên sân Vườn Thủ**: đổi tranh sân `tro/hinh/vuon-thu-nen.webp` thì chạy `python3 ve/vuon_ben.py` để dựng lại hai mảng vườn nối liền cho màn hình ngang. Chỉ màn ngang mới tải hai hình này.
+- **Soi Tranh**: `python3 ve/soi_vat.py` đặt, xoá, tắt đèn từng món rồi `python3 ve/soi_tuoi.py`; đổi số chỗ khác nhau thì chạy `node thu/soanman.mjs --write soi-tranh` để tính lại giờ.
+- **Hình thẻ tám trò** (`assets/the-*.webp`): `python3 ve/thetro.py`, ảnh nguồn ở `ve/out/the/`.
+- Nền Vườn Thủ: `python3 ve/vuon_nen.py` xoá ủng, giỏ, bình tưới nằm đúng chỗ khay cà rốt, bản cũ ở `ve/out/vuon-thu-nen-goc.webp`. Mặt của Luna, Ginny, Hermione trong bong bóng: `python3 ve/matmoi.py`.
+- Nhạc: `python3 nhac/nhac.py`, `python3 nhac/tieng.py` sinh lại `assets/nhac/*.js` từ bản phổ trong mã, mượn nhạc cụ của `tools/make-bgm.py` (chỉ đọc).
 
-**Cách 1 — macOS, không cần Terminal (nhanh nhất):**
-Double-click file [`Chơi Game.command`](./Chơi Game.command) ở thư mục game → tự cài dependencies (lần đầu), khởi động server và mở trình duyệt đúng port.
+## Chỉnh độ khó tám trò
+Mục tiêu: người chơi trung bình thắng ngay ván đầu gần như chắc ở ba màn đầu, khoảng 84% ở màn 10, 62% ở màn 50, 48% ở màn 100, 36% ở màn 150; người chơi giỏi luôn hơn hẳn. Đường này là hàm `dich` trong `thu/maytro.mjs`.
+- `node thu/dokho.mjs [số ván] [trò,...] [màn,...]` đo tỉ lệ thắng của máy tay thường và máy tay giỏi (chừng 35 giây cho cả bảy trò).
+- `node thu/soanman.mjs --write [trò,...]` tìm lại con số của từng màn rồi ghi `tro/muc.js`. Đổi luật một trò thì phải chạy lại cho trò đó.
+- `node thu/soansohoc.mjs --write` soạn lại 150 bàn Số Học: một lời giải duy nhất, không bàn nào phải đoán.
+- Thua ba ván liền ở một màn thì ván sau nhẹ bớt một nấc, nhiều nhất ba nấc (`kit.giup()` trong `tro/khung.js`).
+- Các con số giây của Soi Tranh và Kính Màu dựa trên mô hình tay người, chưa đo trên người chơi thật.
+- **Chỗ khác nhau ở Soi Tranh**: hai mươi bốn tranh sơn dầu gốc do `ve/soi_sondau.py` đặt vào nay cất ở `ve/out/soi-goc/`, không sửa. Trò dùng bản nhuộm tươi trong `tro/hinh/soi/` do `ve/soi_tuoi.py` làm ra (sáng hơn, màu ấm hơn, viền nâu mảnh); mảnh khác biệt đi qua cùng một phép nhuộm nên vẫn khớp. Muốn trả tranh gốc thì chép thư mục đó đè lại. `ve/soi_vat.py` đọc các tranh gốc rồi làm ra tờ mảnh `<cảnh>-doi.webp` và `tro/soi-ds.js`: danh sách `VAT` ghi tay từng vật được bỏ đi, thêm vào, phóng to, đổi màu; thiếu thì lấy thêm vệt màu cũ và gọi là 'Chỗ này'. Trò chọn vật có tên trước, vệt màu sau.
+  - Sửa `VAT` xong thì: `python3 ve/soi_vat.py` (bảy giây), `python3 ve/soi_tuoi.py`, nhìn tờ so `ve/out/soi-xem-<cảnh>.jpg` (khung đỏ là vật, khung xanh là vệt màu), rồi `node thu/soanman.mjs --write soi-tranh`, `node thu/dokho.mjs 200 soi-tranh`, `node thu/giaisoi.mjs`.
+  - Bản trước khi làm lại nằm ở `ve/out/soi-doi-truoc/` (không đưa vào git).
 
-**Cách 2 — bằng Terminal:**
-```bash
-npm install
-npm run dev
-```
-Mở <http://localhost:5173> (mở bằng **URL**, không phải bằng file).
+## Nhẹ và mượt
+Trại cuối game phải chạy êm trên điện thoại tầm trung, nên mọi thứ dưới đây là luật, không phải tuỳ chọn.
+- **Lưới gọn** (`src/kit.js`): đỉnh trùng nhau thì gộp, số đo nén còn 8 hoặc 16 bit, viền mực là khối riêng chỉ chứa mặt có mực. `o.muc` chia hai mức: 0 chỉ vẽ khi nhìn xa, 2 chỉ vẽ khi nhìn gần (`nhinGan`, đổi khi một đơn vị đất hiện ra hơn 118 điểm ảnh). Quả nhỏ dùng `k.qua()` thay cho `k.ball()`.
+- **Mô hình nướng** (`blender/gon.py`, `blender/nen.py`): bớt tam giác bằng meshoptimizer có sẵn trong Blender, lệch tối đa một phần trăm cỡ món (`SAI=0` để giữ nguyên), cỡ tấm hình chọn theo mật độ điểm ảnh của từng bộ. `loVien` trong `src/baked.js` lọc sẵn cạnh mực nào có thể hiện ra từ góc nhìn hiện tại, xoay góc nhìn xong thì lọc lại.
+- **Nhịp vẽ** (`src/nhip.js`, thử bằng `thu/nhip.mjs`): sáu bậc hình. Máy chậm quá 1,5 giây thì hạ một bậc, êm 24 giây thì thử nâng lại một lần; hạ hai bậc mà không nhanh hơn thì trả lại hình đẹp. Màn hình 120 Hz trở lên không vẽ thừa, bảng đang mở thì vẽ nửa nhịp, bóng đổ vẽ lại cách khung.
+- **Tải khi cần** (`src/bo.js`, thử bằng `thu/bo.mjs` và `thu/luoitai.mjs`): bảng `BO` ghi món nào nằm trong bộ nào, `canBo(trại)` trả về những bộ trại đó cần. Thêm món mới thì thêm vào `BO`, thêm cỡ chụp trong `thu/hinhmon.js`, rồi chạy `node thu/hinhmon.mjs` để vẽ hình nhỏ vào `assets/mon/`. Dáng người chỉ tải cho ai đang có mặt (`taiDang`).
+- **Giải mã hình ở luồng phụ** (`src/taihinh.js`): mọi bề mặt đi qua `taiHinh()`, đừng gọi thẳng `TextureLoader`.
+- Đừng đưa cả `THREE` ra `window.trai`: làm vậy thì bước đóng gói không bỏ được phần thư viện không dùng.
+- So hình trước và sau khi làm nhẹ: `node thu/sohinh.mjs chup <thư mục>` chụp 12 cảnh cố định, `node thu/sohinh.mjs so <cũ> <mới>` in phần khác nhau.
 
-**Kiểm thử tự động & Bản build sản xuất:**
-```bash
-npm test                         # chạy bộ unit & integration tests (Vitest)
-npm run gate                     # chạy đầy đủ 8/8 cổng kiểm định (lockfile, secret scan, anti-test-gaming, tsc, sprites, HPVN policy, Vitest, build)
-npm run build && npm run preview # kiểm tra kiểu TypeScript + đóng gói Vite (DAG chunk không vòng lặp)
-npm run test:e2e                 # chạy Playwright E2E trên dev server
-npm run test:e2e:dist            # chạy Playwright E2E trực tiếp trên bản build sản xuất dist/
-```
+## Đóng gói
+- `node dong-goi.mjs [thư mục]` gộp và rút gọn mã, chép hình, tiếng, phông thành thư mục tĩnh (mặc định `goi/`, không đưa vào git), khoảng bốn giây. Mỗi tệp chữ có thêm bản nén sẵn `.gz` và `.br` nằm cạnh; cách máy chủ dùng chúng ở mục *Gửi tệp tĩnh* trong `MAY-CHU.md`. Chỉ xoá thư mục do chính nó tạo ra.
+- `node thu/goi.mjs` thử đúng bản đã gói: không thiếu tệp, mọi bộ hình và tám trò mở được, và giữ thời gian vào trại dưới ngân sách (4G giả lập với máy yếu dưới 3,9 giây).
+- Trước khi vào trại chỉ tải nhà, vườn và dáng thường của những ai đang có mặt; dáng khác, bộ mô hình trại đang có và hình gồ ghề tải sau khi đã vào (`loadArtSau`, `taiCan`, `noiSau`).
 
----
-
-## ✨ Tính năng chính
-
-| Hệ thống | Mô tả |
-|---|---|
-| **Vòng lặp Sao Phép Thuật (`🌟`) × Đại Điền Trang `88×88` (`7.744` ô), Thi Công Thực Tế & Lễ Cắt Băng Khánh Thành (`🎀`)** | Khởi đầu từ thung lũng cỏ xanh rộng mở trên đại bản đồ isometric **`88×88` (`7.744` ô)** lên tới **`Lv.777.777`**. Chinh phục các môn khảo thí & nông trại để thu thập **Sao Phép Thuật (`🌟`)** và **Sickle**, mở khoá các vùng đất và xây dựng/nâng cấp công trình. Mỗi công trình có thời gian thi công riêng kèm giàn giáo gỗ 2.5D & đồng hồ đếm ngược trực tiếp trên bản đồ; rút ngắn giờ xây qua chiến thắng **Khảo Thí Pháp Thuật** hoặc **Học Viện Thần Chú Đa Ngữ** xuống sàn tối thiểu `1 tiếng`, rồi chạm **`🎀 Cắt Băng Khánh Thành!`** nhận quà chúc mừng |
-| **Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (`6` Môn Cốt Lõi × `7.777` Màn + `3` Bonus Arcade)** | Lộ trình `7.777` màn mỗi môn với **Pháp Thuật Đề Cử Cụ Dumbledore**, **Đại Trùm Mốc** và phần thưởng **Sickle** chuẩn hoá công bằng (`minigameRewardPricing.ts`):<br>• **Gác Xép Bùa Gặt Honeydukes (`7.777` màn):** Match-3 chủ đề nông trại & phép thuật Hogwarts<br>• **Dò Mìn Cổ Ngữ (`caro`, `7.777` màn)** · **Ma Trận Số Học (`sudoku`, `7.777` màn)** · **Bắn Cá Hồ Đen (`chess`, `7.777` màn)** · **Nối Hình Sinh Vật Huyền Bí (`blocks`, `7.777` màn)** · **Tranh Ghép Phép Thuật (`jigsaw`, `7.777` màn)**<br>• **3 Bonus Arcade độc lập (`public/minigames/`):** *Khảm Ngọc (Block Blast)*, *Vườn Thủ (PvZ)* & *Bắn Bóng Độc Dược (Bubble Shooter)* |
-| **Bảng Xếp Hạng & Cúp 4 Nhà HPVN (`10` Môn — Phím `L`, 100% Người Chơi Thật)** | Bảng Xếp Hạng độc lập cho đủ **10 môn tính điểm Cúp 4 Nhà** (`6` môn cốt lõi + `3` Bonus Arcade + **Môn #10 Nông Trại / Mốc Vụ Mùa** với trần XP ngày lưu bền vững & chống quay lùi đồng hồ), đồng bộ trực tiếp qua cầu nối **HPVN Host Bridge (`src/hpvn/bridge.ts`)** |
-| **60 Nhiệm Vụ Cốt Truyện 10 Chương & Đại Tiệc Mùa Gặt Hang Sóc (`30` Bậc)** | **60 nhiệm vụ biên niên sử** chia làm **10 Chương** song hành cùng **🥧 Đại Tiệc Mùa Gặt Hang Sóc (`30` bậc phần thưởng thuần hành động)** tặng Sickle, XP, `⏳ Cát Xoay Thời Gian`, `🔥 Bùa Phượng Hoàng` & Hạt Hoa Hiếm |
-| **Bùa Trợ Chiến Phượng Hoàng (`🔥`) xuyên hệ thống** | Tích trữ tối đa `12 🔥` (giới hạn `1` lần/lượt thử màn để giữ cân bằng chiến thuật), kiếm từ chăm nông trại, học tập & Đơn Cú |
-| **Học Viện Thần Chú Đa Ngữ Hogwarts & Sổ Tay Cổ Ngữ (Play-to-Learn 5 bộ môn)** | Nhận hạt giống & hạt hoa miễn phí `0 Sickle` kiêm rút ngắn giờ xây công trình với **5 bộ môn thần chú ngôn ngữ** (*Anh, Hàn, Hoa, TBN, Nhật*), giọng đọc Web Speech TTS, hộp ôn tập **Leitner 5-Box SRS** và **📖 Sổ Tay Cổ Ngữ (SRS Lexicon Codex)** |
-| **Thung Lũng Sống Động 2.5D: WebGL2 + Fallback Canvas 2D & `625` Sprite WebP** | Toàn bộ `625` sprite WebP (`606` `SPRITE_KEYS` + `19` HUD/overlay) chuẩn **Plinth-Free WebP ≤ 150 KB**: cánh buồm *Cối Xay Gió Ottery* và guồng gỗ *Ao Hoa Súng* quay êm mượt, xưởng đỏ lửa, dân làng nhà Weasley đi dạo dọc đường lát |
-| **5 Khu Đất/Vườn/Đồng Cỏ ghép rào liền mạch (`mask12`) & 22 Giống Hạt – Hoa Cảnh** | Bộ **5 công trình `2×2`** tự động xoá vách rào ngăn cách khi đặt sát nhau (`Thửa Đất Canh Tác`, `Ô Vườn Hoa Cảnh`, `Đồng Cỏ Chăn Thả`, `Vườn Bí Ngô`, `Sân Đàn Gà Mái`): kéo lướt gieo **22 giống nông sản & hoa cảnh 2.5D** qua 4 giai đoạn, chạm tưới phép *Aguamenti* giảm `25%` thời gian chờ, thả **8 loài gia súc & thú phép** trên Đồng Cỏ |
-| **Hướng Dẫn Tân Thủ 6 Bước cùng Bà Molly & Sổ Hàng Xóm Tương Trợ (`N`)** | **Bà Molly Weasley** tận tình hướng dẫn 6 bước khởi nghiệp. Mở **Sổ Hàng Xóm (`N`)** kết bạn và sang thăm thung lũng `88×88` của bạn bè qua Cổng Floo (`src/hpvn/social.ts`): tưới giúp vườn, đóng hộ Đơn Cú, để lại Đèn Lồng và **Giải Cứu Khảo Thí (`1 lần/ngày/bạn`)** |
-| **Lò Bánh Bà Molly & 9 nhóm xưởng thủ công** | Hàng đợi lò gạch rực lửa thời gian thực chế biến **14 đặc sản thủ công** & dùng `⏳ Cát Xoay Thời Gian` thúc chín mẻ bánh/mùa vụ |
-| **Kho Nông Sản Đỏ & Bảng Đơn Hàng Cú** | Quản lý sức chứa nông sản/thành phẩm trong Kho Đỏ; nhận & giao đơn Cú nhận Sickle, XP, `🔥` & *Phích Cắm Muggle* nâng cấp Kho |
-| **Đồng cỏ thú phép, Vali Bảo Tồn & Album Ếch Sô-cô-la** | Chăm sóc thú phép trong đồng cỏ & Vali Bảo Tồn và sưu tập **12 thẻ danh nhân Ếch Sô-cô-la** |
-| **Ngày/đêm, 7 kiểu thời tiết & BGM Adaptive 60fps** | Bình minh, nắng ấm, hoàng hôn, đêm đom đóm; 7 kiểu thời tiết với BGM 5 mood crossfade 60fps mượt & HUD chuẩn HPVN safe-area (`--host-inset-*`) |
-
----
-
-## 🕹️ Điều khiển
-
-### Chuột / cảm ứng
-| Thao tác | Kết quả |
-|---|---|
-| Kéo | Di chuyển camera |
-| Cuộn / pinch 2 ngón | Phóng to – thu nhỏ |
-| Chạm công trình / thửa ruộng / đồng cỏ | Mở bảng chi tiết xem tiến độ thi công, chọn hạt giống / hoa cảnh / thú chăn thả, tưới nước 1 chạm *Aguamenti* (`-25%` giờ chờ), xếp khay lò bánh hoặc nâng cấp sao (hit-test theo pixel alpha) |
-| Quét chuột lên bong bóng | Thu hoạch bánh/áo len ra lò hoặc gặt nông sản, hoa cảnh & sản vật đồng cỏ êm mượt (không rung màn hình) |
-| Kéo liên tục trên lưới | Gieo hạt liên hoàn, đặt ghép liền rào Thửa Đất / Vườn Hoa / Đồng Cỏ / Vườn Bí Ngô / Sân Đàn Gà, lát đường quê hoặc dựng hàng rào |
-
-### Phím tắt (desktop)
-
-| Phím | Chức năng |
-|---|---|
-| `W` `A` `S` `D` / mũi tên | Di chuyển camera |
-| `Q` / `E` | Xoay góc nhìn 90° |
-| `R` | Xoay hướng cửa công trình |
-| `V` | Nhìn xuyên công trình cao |
-| `G` | Kẹp gắp (gắp thành viên nhà Weasley / gia tinh) |
-| `M` | Di dời công trình miễn phí |
-| `X` | Chế độ dọn dẹp / ủi (xoá) |
-| `B` | Vali bảo tồn sinh vật |
-| `N` | Sổ Hàng Xóm & Hội Tương Trợ Thung Lũng |
-| `J` | Gác Xép Bùa Gặt Honeydukes (`7.777` màn) |
-| `K` | Đại Sảnh Khảo Thí Pháp Thuật Hogwarts (Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép + `3` Bonus Arcade: Khảm Ngọc, Vườn Thủ, Bắn Bóng Độc Dược) |
-| `L` | Bảng Xếp Hạng & Cúp 4 Nhà (`10` môn: 6 môn cốt lõi + 3 Bonus Arcade + Nông Trại / Mốc Vụ Mùa) |
-| `H` | Thu gọn / Mở lại toàn bộ HUD Ingame (hoặc chạm/kéo nút tròn vàng `Thu HUD` trên màn hình) |
-| `P` | Chế độ chụp ảnh |
-
----
-
-## 🧩 Kiến trúc
-
-```
-congviengiaitri/
-├── index.html                   Entry HTML, font tiếng Việt Be Vietnam Pro (.woff2), CSP, boot shell tức thì
-├── vite.config.ts               Đóng gói Vite với DAG chunk không vòng lặp (engine-core / sim-core / engine / ui-hud & quiz-*.js)
-├── vitest.config.ts             Cấu hình bộ kiểm thử tự động Vitest
-├── playwright.config.ts         Cấu hình bộ kiểm thử E2E Playwright (dev & dist/ preview)
-├── src/
-│   ├── main.ts                  Bootstrap · input loop · camera · WebGL2/Canvas2D · đặt/xây công trình · URL debug
-│   ├── hpvn/                    Cầu nối HPVN (/game/trang-trai-hang-soc/): bridge.ts, exchange.ts, emoji.ts, houseCup.ts, social.ts, saveSync.ts
-│   ├── styles/                  CSS tách theo domain (main.css, hpvnPolishAndDialogs.css, hudAndMatch3.css, minigameHalls.css, lazy puzzleArcadeBonus.css, leaderboardModal.css, hayDayDiegetic.css)
-│   ├── engine/                  Canvas2D engine, 606 SPRITE_KEYS + WORLD_OVERLAY_SPRITE_PATHS, groundBlend, isometric, pathfinding, audio adaptive 60fps
-│   ├── render/                  WebGL2 World Renderer, PBR/bloom mobile ổn định, baked atlas loader & MinigameGpuFxBatcher
-│   ├── sim/                     Nguồn sự thật (bản đồ 88×88, Lv.777.777): simulation*.ts, farmScoreEngine.ts, minigameLeaderboard.ts (10 môn), candyHogwartsEngine.ts, puzzleArcadeEngine.ts, languageQuizEngine.ts, buildTransactions.ts, proofOfPlay.ts
-│   ├── ui/                      HUD Township, Lễ Cắt Băng, BXH 10 môn Cúp 4 Nhà, Match-3, Đại Sảnh Khảo Thí + 3 Bonus Arcade, Học Viện Thần Chú Đa Ngữ
-│   ├── data/                    catalog.ts, zones.ts (88×88), levels.ts (777.777), minigameRewardPricing.ts, minigameToolPricing.ts, match3Levels.ts (7.777), quizPacks/{en,ko,zh,es,ja}
-│   └── types/game.ts            Toàn bộ kiểu dữ liệu dùng chung
-├── public/
-│   ├── sprites/                 625 sprite WebP 2.5D — chuẩn Plinth-Free 100% ≤ 150 KB (606 SPRITE_KEYS + 19 HUD/overlay — xem ASSETS.md)
-│   ├── paintings/               303 tệp WebP (+ 12 tệp hỗ trợ Spine/Floo = 315 tệp, 0 PNG/JPG/GIF)
-│   ├── minigames/               3 Bonus Arcade độc lập: block-blast.html, bubble-shooter.html, pvz.html
-│   ├── audio/                   5 nhạc nền MP3 adaptive + 1 sfx_atlas.mp3 âm thanh vật lý
-│   └── fonts/                   12 tệp font Be Vietnam Pro .woff2 tự host đầy đủ dấu tiếng Việt & Latin (không dùng serif)
-├── scripts/                     deterministic-gate.mjs (8/8 gate) & test-hpvn-core.mjs (chính sách HPVN)
-├── tests/e2e/                   Kiểm thử Playwright E2E (smoke & dist-gameplay)
-├── docs/repository-map.md       Bản đồ kho mã nhanh cho AI & contributor
-└── tools/                       validate-sprites.mjs, pack-atlases.mjs, compress-images.py, make-bgm.py, make-sfx.py
-```
-
-**Luồng dữ liệu:** `input → sim.update(dt) → renderer.render() → hud.refreshX()`.  
-[`simulation.ts`](file:///Users/khang/congviengiaitri/src/sim/simulation.ts) là nguồn sự thật duy nhất; renderer và các modal UI chỉ đọc trạng thái từ đó.
-
----
-
-## 🎨 Đồ hoạ
-
-Game sử dụng định hướng mỹ thuật **"Canon Hang Sóc × Playrix Township 2025–2026 2.5D Cozy Farm"**:
-- **Bám sát nguyên tác truyện & phim:** Nhà Hang Sóc 6 tầng vẹo vọ xây nối từ chuồng lợn đá với ống khói nghiêng & bảng `HANG SÓC`, nhà kho tôn ông Arthur thò mũi chiếc Ford Anglia xanh ngọc, lò nướng bánh táo ngoài trời của bà Molly, trạm cú Hedwig/Errol, 5 khu đất/vườn hoa/đồng cỏ/vườn bí ngô/sân đàn gà ghép rào gỗ mộc liền mạch và nhà kính Thảo Dược khung sắt ngọc lục bảo.
-- **Công trình & Cây trồng Plinth-Free (không đế thớt):** Mọc trực tiếp từ thảm cỏ mượt và luống đất phù sa với bóng tiếp xúc AO ấm và hoà chân cỏ tự nhiên (`groundBlend.ts`).
-- **Chất liệu 2.5D sơn ấm sắc nét:** Mặc định giữ nguyên độ nổi khối 2.5D giàu chi tiết (`toonEnabled = false` trong `spriteLoader.ts`); người chơi vẫn có thể bật chế độ viền mực nâu Storybook bất kỳ lúc nào tại **Cài đặt → Phong cách đồ hoạ**.
-
-Nguồn ảnh, phông chữ & âm thanh:
-- `public/sprites/` — **625 sprite WebP 100% Plinth-Free ≤ 150 KB** (`606` `SPRITE_KEYS` + `19` icon HUD/overlay như `ui_gift_box`) — quy chuẩn chi tiết tại [`ASSETS.md`](ASSETS.md).
-- `public/paintings/` — **303 tệp WebP** (+ 12 tệp hỗ trợ Spine/Floo = 315 tệp, **0 PNG/JPG/GIF**).
-- `public/audio/` — **5 nhạc nền MP3 adaptive** (*bgm_day / bgm_night / bgm_festival / bgm_rain / bgm_storm*) và **1 tệp `sfx_atlas.mp3`** âm thanh vật lý chân thực (giải mã vào `AudioBuffer` Web Audio).
-- `public/fonts/` — **12 tệp `.woff2` tự host ngoại tuyến** duy nhất họ phông `Be Vietnam Pro` (400/600/700/800 đầy đủ dấu tiếng Việt & Latin; không dùng font serif theo chính sách HPVN).
-
----
-
-## 🛠 Công cụ kiểm tra & Gỡ lỗi
-
-```bash
-npm test                                       # chạy toàn bộ unit & integration tests (Vitest)
-npm run gate                                   # chạy đầy đủ 8/8 cổng kiểm định trước khi phát hành
-node tools/validate-sprites.mjs                # kiểm tra toàn bộ 606 SPRITE_KEYS / 625 WebP (kích thước, alpha, ≤ 150 KB)
-node scripts/test-hpvn-core.mjs                # kiểm định chính sách HPVN (WebP, không serif/emoji thô/localStorage)
-python3 tools/preview-toon.py in.png out.png   # xem trước art khi bật bộ lọc viền nâu Storybook
-python3 tools/make-bgm.py                      # sinh lại các bản nhạc nền MP3 (cần numpy)
-python3 tools/make-sfx.py                      # sinh lại sfx_atlas.mp3 âm thanh vật lý (cần numpy)
-```
-
-### URL debug (dev server)
-
-```
-?preview=100                       # mở toàn cảnh Thung Lũng Hang Sóc – Hogsmeade cấp 100 (chỉ hoạt động ở dev/sandbox)
-?tutorial=reset                    # khởi động lại luồng Hướng Dẫn Tân Thủ 6 Bước cùng Bà Molly (hỗ trợ &tstep=0..5 hoặc ?tutorial=0)
-?time=dawn|day|dusk|night          # ép thời điểm trong ngày
-?weather=clear|cloudy|rain|storm|snow|fog|fireflies   # ép hiệu ứng thời tiết
-?zoom=0.92&cx=16.2&cy=20.2         # vị trí & độ phóng camera
-?rot=1|2|3                         # xoay góc nhìn 90°/180°/270°
-?cutaway=1                         # bật chế độ nhìn xuyên công trình cao
-?heatmap=cleanliness               # bật bản đồ nhiệt vận hành
-?fireworks=1                       # bắn pháo hoa lễ hội ngay khi mở
-?dialog=feast                      # mở trực tiếp Đại Tiệc Mùa Gặt Hang Sóc (30 bậc phần thưởng)
-?dialog=orders                     # mở trực tiếp Bảng Đơn Hàng Cú Đưa Thư
-?dialog=seeds                      # mở trực tiếp Túi Hạt Giống Gieo Nhanh (22 hạt & hoa; hỗ trợ &sfilter=flowers|crops|all)
-?dialog=pasture                    # mở trực tiếp Khay Chọn Thú Chăn Thả (Đồng Cỏ ghép liền rào)
-?dialog=seedquiz&lang=en           # mở Học Viện Thần Chú Đa Ngữ Hogwarts (en|ko|zh|es|ja, kèm &sqtab=codex&crop=...&tier=...&qformat=...)
-?dialog=bakery                     # mở trực tiếp khay Lò Bánh Bà Molly
-?dialog=barn                       # mở trực tiếp Kho Nông Sản Đỏ & Lò Rèn Bùa Phượng Hoàng
-?dialog=match3&m3level=160         # mở trực tiếp Gác Xép Bùa Gặt Honeydukes ở màn chỉ định (1–7.777)
-?dialog=caro|sudoku|chess|blocks|jigsaw # mở trực tiếp từng môn trong Đại Sảnh Khảo Thí (hoặc ?dialog=puzzle&pmode=...)
-?dialog=leaderboard&lbgame=chess   # mở trực tiếp Bảng Xếp Hạng 10 môn Cúp 4 Nhà
-?dialog=neighbors                  # mở trực tiếp Sổ Hàng Xóm & Kết Giao Người Chơi Thật (0 NPC)
-?visit=<neighborId>                # ghé thăm trực tiếp thung lũng của người bạn đã kết giao
-?dialog=workshop|suitcase|album|finance
-```
-
----
-
-## 🌐 Tích hợp HPVN Game Zone (Host Bridge & Cloud Save)
-
-Trang Trại Hang Sóc chạy nhúng trong **HPVN Game Zone** tại đường dẫn `/game/trang-trai-hang-soc/` thông qua giao thức `postMessage` trong [`src/hpvn/bridge.ts`](src/hpvn/bridge.ts) (không chạy Cloudflare Worker `server/` hay `localStorage` độc lập ở môi trường sản xuất):
-
-- **Lưu trữ & Đồng bộ Nông trại (`flushFarmSave`):** Mọi trạng thái thung lũng (`88×88`), kho nông sản, tiến độ minigame & chống gian lận được đẩy về máy chủ HPVN qua cầu nối `bridge.ts`, kèm cơ chế flush đồng bộ tức thì trên `pagehide` / `visibilitychange:hidden`.
-- **Kinh tế Sickle thống nhất:** Tiền tệ duy nhất là **Sickle**, đồng bộ hai chiều với ví HPVN qua [`src/hpvn/exchange.ts`](src/hpvn/exchange.ts) và kiểm định delta kinh tế (`verifyFarmEconomyDelta`).
-- **Cúp 4 Nhà & Bảng Xếp Hạng `10` Môn:** Kết nối trực tiếp qua [`src/hpvn/houseCup.ts`](src/hpvn/houseCup.ts) và [`src/sim/minigameLeaderboard.ts`](src/sim/minigameLeaderboard.ts) (6 môn cốt lõi + 3 Bonus Arcade + Nông Trại / Mốc Vụ Mùa).
-- **Hàng xóm & Tương trợ (`src/hpvn/social.ts`):** Kết giao người chơi thật, ghé thăm thung lũng `88×88`, tưới vườn, đóng Đơn Cú và Giải Cứu Khảo Thí (`1 lần/ngày/bạn`).
-
----
-
-## 📚 Tài liệu liên quan
-
-| File | Dành cho |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | Agent & developer — ranh giới công việc, quy tắc bắt buộc, kiến trúc & lệnh kiểm tra |
-| [`ASSETS.md`](ASSETS.md) | Artist — style guide Canon Hang Sóc × Playrix Township 2.5D & danh mục đầy đủ 625 sprite WebP |
-| [`docs/repository-map.md`](docs/repository-map.md) | Bản đồ kho mã nguồn & 8 cổng kiểm định tự động |
-
----
-
-## 🧰 Công nghệ
-
-TypeScript (strict) · Vite 6 (DAG code-splitting không vòng lặp) · Vitest · Playwright E2E · WebGL2 + Canvas 2D Fallback · State thuần trong `sim/simulation.ts` · HPVN Host Bridge (`postMessage`) · Web Audio API (`AudioBuffer` SFX Atlas + Adaptive BGM 60fps) · Web Speech TTS · Self-hosted `Be Vietnam Pro` `.woff2` Fonts
-
-Không dependency runtime nào ngoài `input-switch-polyfill`.
+## Bài thử (cần `npm run dev` ở cổng 5173)
+- Bài thử cho phần nhẹ và mượt: `node thu/nhip.mjs` (nhịp vẽ trên máy giả nhanh, chậm, 60 tới 165 Hz), `node thu/bo.mjs` (bảng `BO` khớp với món và hình nhỏ), `node thu/luoitai.mjs` (chỉ tải bộ đang cần, mất mạng vẫn chơi tiếp), `node thu/hinhlat.mjs` (bốn kiểu trình duyệt ra cùng một hình, không bị lật ngược).
+- **Chạy hết**: `node thu/tatca.mjs`, khoảng mười phút, mỗi bài một dòng, chi tiết ở `thu/kq/`. `node thu/tatca.mjs luat` chỉ chạy luật thuần, không cần trình duyệt; `npm test` chạy đúng lệnh này, `npm run gate:fast` chạy phần ngắn.
+- **Luật**: `luat, gio, net, sao, hoi, ngay, don, kyniem, cup` và `kiem` (chống gian lận, dọn trại cũ); `thunhap 30` mô phỏng thu nhập ba mươi ngày.
+- **Chơi trọn**: `choi.mjs dt 3`, `choi.mjs pc 3` người chơi máy đi hết ba chương bằng chuột thật (khoảng bốn phút mỗi lượt).
+- **Việc mỗi ngày**: `viecmoi.mjs` (luật: lò xếp mẻ, vun gốc, gặt sạch, lời nhờ sáng, sạp làng, tuyết, bảng Hôm nay), `homnay.mjs [dt|pc]` (làm thật bằng chuột ở nhịp giờ thật).
+- **Đợt 17**: `than.mjs` (luật: đơn cả mâm, món kèm, tim, quà, máy chủ soi), `vong5.mjs [dt|pc]` (Kính Màu không lệch chỗ chạm, khung mái không mua nhầm, Giao đẹp, lời nhờ cày luống, hạt mới, ba bong bóng, làm bằng tay trên màn hình).
+- **Đợt 16**: `donlang.mjs` (luật: luống theo khu, liềm, góp tiền từng phần, đơn của làng, đặt làm thêm, máy chủ soi), `vong4.mjs [dt|pc]` (cùng những thứ đó và lỗi vòng bốn, làm bằng tay trên màn hình).
+- **Lỗi từ lượt chấm vòng ba**: `vong3.mjs [dt|pc]` (quét lệch mép, dấu trên luống, vun một đường, món thiếu chạm được, thẻ trong bảng), `viectay.mjs [luat|dt|pc]` (việc tay của hội và đám cưới, khuấy vạc, luật máy chủ).
+- **Hội cân**: `hoican.mjs`.
+- **Chơi dài hạn**: `lon.mjs dt|pc` bấm thật từ mở đất tới trận đấu; `dat.mjs [cảnh,...]` và `tran.mjs` chụp ảnh; `daihan.mjs 90 [tat]` mô phỏng 90 ngày cho ba kiểu người chơi (chạy cùng lúc, chừng bảy giây); `mang.mjs dai` thử thuê thợ qua máy chủ giả.
+- **Soi hình**: `TEN=truoc node thu/soihinh.mjs [ruong,cay,dem,dong,nguoi,may]` trước khi sửa, `TEN=nay` sau khi sửa; ảnh ở `thu/out/soi/`. Nhóm `may` đo phần màn hình điện thoại bị giao diện che.
+- **Cảnh**: `canh.mjs [cảnh,...]`, thêm `PC=1` cho máy tính. `anh.mjs` chụp các mùa, các giờ.
+- **Tám trò**: `tro.mjs` đường đi từ trại vào trò; `giaikinh, giaisoi, giaivuon, giaisohoc, giaisinhvat` máy tự giải; `vando.mjs` thoát giữa chừng rồi mở lại; `thethua.mjs` bảng thua và câu báo ván sau nhẹ hơn; `ron.mjs` lời Ron; `anhtro.mjs <trò> [màn]` chụp; `thang.mjs`, `giua.mjs` bảng thắng và giữa ván.
+- **Dời nhà và đổi màu**: `doinha.mjs [luat|tay|canh]`, `aonha.mjs [luat|dt|pc|nho|ngang]`. **Cửa hàng và nhà mới**: `cuahang.mjs [luat|dt|pc|nho|ngang]`. Diễn lại cảnh truyện với nhà ở chỗ khác: `NHA=-14,-6 XE=5,3 node thu/canh.mjs [cảnh,...]`.
+- **Đợt 4**: `modau` (phút đầu), `giaodien` (che khuất, chữ cắt, nút nhỏ), `sinhhoat` (cả chạm trúng việc khi có người đứng chắn), `songdong [dt|pc]` (đầu, mắt, bước chân), `vatnho`, `ducthung` (khung hình không được trong suốt, lỗi chấm đen trên Safari), `aodong` (đồ mùa đông: đủ dáng, thay cùng lúc, chỉ tải khi cần), `cuoi`, `album`, `banbe`, `caidat`, `lai [dt|pc|ngang]` (lai giống, mèo, thư báo), `xoay [dt|pc|ngang|nho]`; `moccap [dt|pc]` (sáu quà mốc cấp), `loidon` (lời đơn cú, bao lâu mới nghe lại), `luatrai [dt|pc]` (lửa trại: chỗ nhóm, dáng ngồi, đặt đồ, mưa, sáng); `maychu` cho phần máy chủ viết sẵn; `mang.mjs nhap,ban,loi` cho bản nháp, bạn bè và báo lỗi.
+- **Màn hình**: `toancanh.mjs` mười cỡ, tự bắt nút đè nhau; `co.mjs` quét cỡ; `do.mjs` tốc độ và ngón tay; `am.mjs` âm lượng thật của nhạc.
+- **Online**: `mang.mjs [bài,...]` với trang HPVN giả; `thu/webkit/chay.sh` nhân Safari trong khung cách ly.
+- Tham số: `?canh=0` bỏ cảnh mở đầu, `?dung=1` dừng vòng lặp để bài thử tự bước.
+- **Người thật**: `CHOI-THU.md` là tờ hướng dẫn mời năm tới tám người chơi thử, kèm mốc đạt. Máy không thay được phần này.

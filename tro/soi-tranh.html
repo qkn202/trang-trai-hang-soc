@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Soi Tranh: George đã đổi trộm thứ gì?</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="chu.css" />
+<link rel="stylesheet" href="khung.css" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 8px; font: 600 15px/1.35 'Be Vietnam Pro', sans-serif; color: #3a2214; background: #6b4a30 url(hinh/soi-tranh-nen.webp) center / cover; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  body:not(.is-embed) { padding-top: 56px; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; }
+  #dau { justify-self: center; width: 100%; max-width: 760px; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 16px; background: #fff4da; box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(20, 10, 4, .4); }
+  #dau img { width: 46px; height: 46px; border-radius: 13px; background: #a9d8c8; } #dau p { margin: 0; flex: 1; min-width: 0; min-height: 40px; align-content: center; text-wrap: pretty; }
+  #so { display: grid; justify-items: end; gap: 3px; } #gio { font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #gio.gap { color: #b8321c; } #cham { display: flex; gap: 3px; } #cham i { width: 9px; height: 9px; border-radius: 50%; background: #e2c388; } #cham i.co { background: #c1391f; }
+  #san { min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 8px; place-items: center; } #san.mot { grid-template-rows: 1fr; }
+  .anh { position: relative; background: #fffaf0; padding: 6px; border-radius: 6px; box-shadow: 0 6px 18px rgba(20, 8, 2, .5); touch-action: none; line-height: 0; } .anh::before { content: ''; position: absolute; z-index: 1; top: -7px; left: calc(50% - 32px); width: 64px; height: 17px; background: rgba(240, 206, 130, .85); rotate: -2deg; } .anh:nth-child(2)::before { rotate: 3deg; }
+  canvas { display: block; border-radius: 2px; cursor: crosshair; } #san.mot .anh:nth-child(2) { display: none; } .anh.sai { animation: sai .4s; } @keyframes sai { 25% { translate: -7px; } 60% { translate: 6px; } } @media (prefers-reduced-motion: reduce) { .anh.sai { animation: none; } }
+  #viec { justify-self: center; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 520px; } #viec button { min-height: 50px; border-radius: 16px; background: linear-gradient(#fff4da, #f0d6a2); box-shadow: 0 4px 0 #a8743c, 0 8px 14px rgba(20, 10, 4, .35); font-weight: 800; } #viec button:disabled { filter: grayscale(.8); opacity: .65; } #viec button:active { translate: 0 2px; } button:focus-visible { outline: 3px solid #e8a92f; outline-offset: 2px; }
+  @media (min-aspect-ratio: 1/1) { #san { grid-template: none; grid-template-columns: 1fr 1fr; gap: 14px; } #san.mot { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="dau" role="status"><img src="../assets/mat-george.webp" alt=""><p id="cau"></p><span id="so"><b id="gio"></b><span id="cham"></span></span></div>
+<div id="san"><div class="anh"><canvas role="application" aria-label="Bức ảnh thứ nhất"></canvas></div><div class="anh"><canvas role="application" aria-label="Bức ảnh thứ hai"></canvas></div></div>
+<div id="viec"><button id="mach">Fred mách nước (3)</button><button id="vua">Phóng to</button></div>
+<script src="tieng.js"></script>
+<script src="muc.js"></script>
+<script src="khung.js"></script>
+<script src="soi-ds.js"></script>
+<script>
+(() => {
+  const $ = (q) => document.querySelector(q), W = 960, H = 720, CV = [...document.querySelectorAll('canvas')], G = CV.map((c) => c.getContext('2d')), it = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const keu = (c, o) => { window.HSFoley?.unlock?.(); window.HSFoley?.play?.(c, o); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let s = null, luot = 0, dpr = 1, rong = 0, dung = false;
+  /* thứ tự đi qua các cảnh: cảnh thoáng trước, cảnh đông người và cảnh đêm sau */
+  const DAU = ['ruongxuan', 'chuongga', 'sannha', 'aothu', 'chuongbo', 'nhadong', 'ruongha', 'vuontao', 'loxuan', 'ruongdem', 'gadong', 'cau', 'khobi', 'sanchieu', 'ao', 'hangrao', 'caudong', 'tiecdem', 'lobanh', 'ruongthu', 'xebay', 'ruongdong', 'bantiec', 'xechieu'].filter((k) => window.SOI[k]);
+  const KIEU = {
+    thuong: 'Hai bức khác nhau mấy chỗ. Chạm vào chỗ lạ ở bức nào cũng được.', guong: 'Bức kia bị George lật như soi gương. Trái thành phải đấy!', dem: 'Tắt đèn rồi! Rê ngón tay để soi đèn bão, thấy chỗ lạ thì chạm.', chop: 'Chỉ một bức, nhưng nó chớp mắt. Mỗi lần chớp là đổi khác.', duoi: 'Tìm ra chỗ nào, George đổi ngay chỗ khác. Nhanh tay lên!',
+  };
+  const kieuMan = (m) => (m < 5 ? 'thuong' : m % 10 === 0 ? 'duoi' : m % 10 === 5 ? 'guong' : m % 10 === 8 ? 'dem' : m % 10 === 3 ? 'chop' : 'thuong'), soCho = (m) => (m < 3 ? 4 : m < 6 ? 5 : m < 14 ? 6 : m < 34 ? 7 : m < 74 ? 8 : 9);
+  const KE = { mat: ['{v} biến mất rồi còn gì.', 'Tớ giấu {w} dưới gầm giường.'], them: ['{v} ở đâu ra thế kia?', 'Ơ, hồi nãy làm gì có {w}.'], mau: ['{v} thay màu mới.', 'Tớ vừa sơn lại {w}. Đẹp không?'], tat: ['{v} tắt ngóm rồi.', 'Tớ thổi tắt {w} đấy.'], bat: ['{v} sáng đèn rồi kìa.', 'Tớ vừa thắp đèn sau {w}.'], doi: ['{v} biết đi đấy.', 'Tớ chỉ đẩy {w} sang một chút thôi mà.'], thay: ['Tráo {w} lấy thứ khác, thế mà cậu cũng thấy.', '{v} bị tráo mất rồi.'], co: ['{v} đổi cỡ. Bùa của tớ cả đấy.', 'Cậu có thấy {w} hôm nay khang khác không?'], xoay: ['{v} quay sang hướng khác.', 'Tớ xoay {w} một vòng. Nửa vòng thôi.'], lat: ['{v} quay mặt đi rồi.', '{v} nhìn sang phía bên kia kìa.'], dang: ['{v} đổi dáng đứng.', '{v} vừa cử động. Ảnh phù thủy mà.'] };
+  const RIENG = /^(Bà|Ông|Bác|Fred|George|Percy|Charlie|Bill|Ginny|Ron|Harry|Hermione|Luna)/, thuong = (v) => (/^(Bà|Ông|Bác)/.test(v) || !RIENG.test(v) ? v[0].toLowerCase() + v.slice(1) : v);
+  const napAnh = (u) => new Promise((ok, hong) => { const i = new Image(); i.onload = () => ok(i); i.onerror = hong; i.src = u; });
+
+  async function moMan(m) {
+    const l = (luot += 1), k = DAU[(m - 1) % DAU.length], vong = ((m - 1) / DAU.length) | 0, c = window.SOI[k], kieu = kieuMan(m), ban = kit.begin(m) && moGoi(kit.dangDo()), v = ban ? ban.v : kit.variant(m), r = HSKit.mulberry32(m * 131 + v * 7); s = null; $('#cau').textContent = 'Đang rửa ảnh…';
+    let nen, to; try { [nen, to] = await Promise.all([napAnh(`hinh/soi/${k}.webp`), napAnh(`hinh/soi/${k}-doi.webp`)]); } catch { if (l === luot) $('#cau').textContent = 'Chưa tải được ảnh. Bấm chơi lại nhé.'; return; } if (l !== luot) return;
+    /* chọn chỗ đổi: vòng đầu lấy chỗ rõ, vòng sau lấy chỗ khó hơn; mỗi vòng xáo khác nhau */
+    const muc = Math.min(1, m / 45), ds = c.doi.map((d, i) => ({ d, i, u: r() * 1.1 + (muc - 0.45) * -Math.log(d.d / 900) * -0.32 - ((i + vong * 5) % c.doi.length < c.doi.length / 2 ? 0.25 : 0) })).sort((a, b) => a.u - b.u).map((q) => q.d), n = Math.min(kieu === 'duoi' ? 99 : soCho(m), ds.length - (kieu === 'duoi' ? 0 : 0)), ch = ds.slice(0, n).map((d) => ({ ...d, thay: false, t: 0 }));
+    s = { v, k, ten: c.ten, kieu, nen, to, ch, tim: 0, can: kieu === 'duoi' ? Math.min(ch.length, 6 + Math.floor(m / 30)) : ch.length, hien: kieu === 'duoi' ? 3 : ch.length, ben: r() < 0.5 ? 0 : 1, gio: 0, sai: 0, saiGan: [], khoa: 0, chuoi: 0, dai: 1, luc: -99, diem: 0, mach: (m <= 30 ? 3 : 2) + kit.giup(), goi: null, z: 1, x: W / 2, y: H / 2, den: [W / 2, H / 2], chop: 0, chopT: 0, xong: 0, da: 0 };
+    s.gio = kieu === 'duoi' ? 60 + s.can * 9 : kieu === 'chop' ? 70 + n * 12 : 80 + n * 15 + (kieu === 'dem' ? 45 : kieu === 'guong' ? 30 : 0) - Math.min(35, m / 4); s.machDau = s.mach; s.gio = Math.round(HSKit.muc('soi-tranh', m, s.gio) * (1 + 0.25 * kit.giup()));
+    if (ban && ban.thay.length === ch.length && ban.thay.filter(Boolean).length < s.can) { Object.assign(s, ban.s, { da: 1, mach: Math.min(s.mach, ban.s.mach), hien: Math.min(ch.length, Math.max(s.hien, ban.s.hien)) }); ch.forEach((q, i) => { if (ban.thay[i]) Object.assign(q, { thay: true, t: 3 }); }); s.tim = ban.thay.filter(Boolean).length; }
+    $('#san').classList.toggle('mot', kieu === 'chop'); $('#cau').textContent = m === 1 || kieu !== 'thuong' ? KIEU[kieu] : `${c.ten}. Có ${s.can} chỗ khác nhau.`; co(); hud();
+  }
+  /* ván dở: v.giờ.nhầm.mách.dài.điểm.chuỗi.hiện.chỗ đã thấy */
+  const goi = () => (!s || s.xong || s.thua || !s.da ? null : [s.v, Math.max(1, Math.round(s.gio)), s.sai, s.mach, s.dai, s.diem, s.chuoi, s.hien, s.ch.map((c) => +c.thay).join('')].join('.'));
+  function moGoi(d) { const q = d?.split('.'); if (q?.length !== 9 || !/^[01]+$/.test(q[8]) || !q.slice(0, 8).every((x) => /^\d+$/.test(x))) return null; const [v, gio, sai, mach, dai, diem, chuoi, hien] = q.map(Number); return { v, s: { gio, sai, mach, dai, diem, chuoi, hien }, thay: [...q[8]].map((x) => x === '1') }; }
+  const con = () => s.ch.slice(0, s.hien).filter((c) => !c.thay);
+  const napHud = () => `${Math.floor(Math.max(0, s.gio) / 60)}:${String(Math.ceil(Math.max(0, s.gio)) % 60).padStart(2, '0')}`;
+  function hud() { $('#gio').textContent = napHud(); $('#gio').classList.toggle('gap', s.gio < 20); $('#cham').innerHTML = Array.from({ length: s.can }, (_, i) => `<i class="${i < s.tim ? 'co' : ''}"></i>`).join(''); $('#cham').setAttribute('aria-label', `Đã thấy ${s.tim} trên ${s.can}`); $('#mach').textContent = `Fred mách nước (${s.mach})`; $('#mach').disabled = !s.mach; $('#vua').textContent = s.z > 1 ? 'Xem cả bức' : 'Phóng to'; }
+
+  /* ---- vẽ ---- */
+  function bien(g) { const k = (rong / W) * s.z; g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (rong / 2 - s.x * k), dpr * ((rong * 0.75) / 2 - s.y * k)); }
+  function vong(g, b, t, m) { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, rx = Math.max(30, (b[2] - b[0]) / 2 + 9), ry = Math.max(28, (b[3] - b[1]) / 2 + 9); g.beginPath(); for (let i = 0; i <= 44 * t; i++) { const a = -2.1 + (i / 40) * 6.283, q = 1 + Math.sin(i * 0.9 + b[0]) * 0.025 + i * 0.0012; g.lineTo(cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q); } g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,250,240,.9)'; g.stroke(); g.lineWidth = 5; g.strokeStyle = m; g.stroke(); }
+  function veMot(i) {
+    const g = G[i], doi = s.kieu === 'chop' ? s.chop % 2 === 1 : i === s.ben, lat = s.kieu === 'guong' && i === 1; bien(g); g.save(); if (lat) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(s.nen, 0, 0);
+    if (doi) for (const c of s.ch) { const an = s.ch.indexOf(c) >= s.hien, tan = s.xong ? clamp(1 - (s.xong - 0.25 - s.ch.indexOf(c) * 0.13) * 4, 0, 1) : an ? 0 : s.kieu === 'duoi' && c.thay ? clamp(1 - c.t * 1.6, 0, 1) : c.moc !== undefined ? clamp(c.moc, 0, 1) : 1; if (tan <= 0) continue; g.globalAlpha = tan; for (const q of c.m) g.drawImage(s.to, q[4], q[5], q[2], q[3], q[0], q[1], q[2], q[3]); g.globalAlpha = 1; }
+    if (!s.xong || s.xong < 0.4) for (const c of s.ch) if (c.thay || c.lo) { const mo = s.kieu === 'duoi' ? clamp(2.2 - c.t, 0, 1) : 1; if (mo > 0) { g.globalAlpha = mo; for (const b of c.o) vong(g, b, clamp(c.t * 3, 0, 1), c.lo ? '#2f7fb8' : '#d12d17'); g.globalAlpha = 1; } }
+    if (s.goi) { const t = s.goi.t, R = 150 - Math.min(1, t) * 40; g.fillStyle = `rgba(30,14,4,${0.5 * clamp((3.2 - t) * 2, 0, 1) * clamp(t * 4, 0, 1)})`; g.beginPath(); g.rect(0, 0, W, H); g.arc(s.goi.x, s.goi.y, R, 0, 7, true); g.fill('evenodd'); }
+    g.restore();
+    if (s.kieu === 'dem' && !s.xong && !s.thua) { const [x0, y] = s.den, x = x0, q = g.createRadialGradient(x, y, 40, x, y, 215 + Math.sin(performance.now() / 260) * 4); q.addColorStop(0, 'rgba(255,190,90,.10)'); q.addColorStop(0.55, 'rgba(40,20,30,.30)'); q.addColorStop(1, 'rgba(12,10,34,.93)'); g.fillStyle = q; g.fillRect(-9, -9, W + 18, H + 18); }
+    if (s.kieu === 'chop' && s.chopT > 1.5 && !s.xong) { g.fillStyle = `rgba(255,248,230,${it ? 1 : clamp((s.chopT - 1.5) * 9, 0, 1)})`; g.fillRect(0, 0, W, H); }
+    if (s.xong > 0.2) { const t = (s.xong - 0.2) / 1.6, x = -300 + t * 1700, q = g.createLinearGradient(x, 0, x + 260, 120); q.addColorStop(0, 'rgba(255,246,214,0)'); q.addColorStop(0.5, 'rgba(255,246,214,.55)'); q.addColorStop(1, 'rgba(255,246,214,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+  }
+  let truoc = 0, giay = -1, can = true; const veLai = () => { can = true; };
+  function khung(ms) {
+    requestAnimationFrame(khung); const dt = Math.min(0.1, (ms - (truoc || ms)) / 1000); truoc = ms; if (!s || !rong) return; let dong = can || s.kieu === 'dem'; can = false;
+    if (!dung && !s.xong && !s.thua) { if (s.da) s.gio -= dt; const g = Math.ceil(s.gio); if (g !== giay) { giay = g; $('#gio').textContent = napHud(); $('#gio').classList.toggle('gap', s.gio < 20); if (g <= 10 && g > 0) keu('click', { volume: 0.25, rate: 0.8 }); } if (s.gio <= 0) thua(); if (s.kieu === 'chop') { s.chopT += dt; if (s.chopT > 1.75) { s.chopT = 0; s.chop += 1; } dong ||= s.chopT > 1.45 || s.chopT < dt * 2; } }
+    s.khoa = Math.max(0, s.khoa - dt); for (const c of s.ch) { if ((c.thay || c.lo) && c.t < 3) { c.t += dt; dong = true; } if (c.moc !== undefined && c.moc < 1) { c.moc += dt * 2; dong = true; } } if (s.goi) { s.goi.t += dt; if (s.goi.t > 3.2) s.goi = null; dong = true; } if (s.xong && s.xong < 4) { s.xong += dt; dong = true; }
+    if (dong) { veMot(0); if (s.kieu !== 'chop') veMot(1); }
+  }
+  function co() {
+    const b = $('#san'), r = b.getBoundingClientRect(), ngang = innerWidth >= innerHeight, mot = s?.kieu === 'chop', bw = ngang && !mot ? (r.width - 14) / 2 : r.width, bh = ngang || mot ? r.height : (r.height - 8) / 2; rong = Math.floor(Math.max(120, Math.min(bw - 12, (bh - 12) / 0.75))); dpr = Math.min(2.5, devicePixelRatio || 1);
+    for (const c of CV) { c.width = Math.round(rong * dpr); c.height = Math.round(rong * 0.75 * dpr); c.style.width = `${rong}px`; c.style.height = `${rong * 0.75}px`; } if (s) giu(); veLai();
+  }
+  function giu() { s.z = clamp(s.z, 1, 3.2); const a = W / 2 / s.z, b = H / 2 / s.z; s.x = clamp(s.x, a, W - a); s.y = clamp(s.y, b, H - b); veLai(); }
+  const vao = (i, e) => { const r = CV[i].getBoundingClientRect(), k = (rong / W) * s.z; return [(e.clientX - r.left - rong / 2) / k + s.x, (e.clientY - r.top - (rong * 0.75) / 2) / k + s.y]; };
+
+  /* ---- luật ---- */
+  function cham(i, x, y) {
+    if (!s || s.xong || s.thua || s.khoa || dung) return; if (s.kieu === 'guong' && i === 1) x = W - x; s.da = 1; const le = Math.max(10, 17 / ((rong / W) * s.z)); let best = null, bd = 1e9;
+    for (const c of con()) for (const b of c.o) { const dx = Math.max(b[0] - x, 0, x - b[2]), dy = Math.max(b[1] - y, 0, y - b[3]), d = Math.hypot(dx, dy); if (d < le && d < bd) { bd = d; best = c; } }
+    if (best) return thay(best); if (s.ch.some((c) => c.thay && s.kieu !== 'duoi' && c.o.some((b) => x > b[0] - 8 && x < b[2] + 8 && y > b[1] - 8 && y < b[3] + 8))) return;
+    s.sai += 1; s.chuoi = 0; s.gio -= 8; keu('step_stone', { volume: 0.6 }); const now = performance.now(); s.saiGan = s.saiGan.filter((t) => now - t < 4000).concat(now); if (s.saiGan.length >= 3) { s.khoa = 2.2; s.saiGan = []; $('#cau').textContent = 'Từ từ nào! Chạm bừa là tớ giấu kính lúp đấy.'; } else $('#cau').textContent = 'Chỗ đó giống nhau mà. Mất 8 giây nhé.'; hud(); for (const c of document.querySelectorAll('.anh')) { c.classList.remove('sai'); void c.offsetWidth; c.classList.add('sai'); }
+  }
+  function thay(c) {
+    c.thay = true; c.t = 0; s.tim += 1; const now = s.gio; s.chuoi = s.luc - now < 12 && s.luc > 0 ? s.chuoi + 1 : 1; s.luc = now; s.dai = Math.max(s.dai, s.chuoi); s.diem += 100 + 30 * Math.min(5, s.chuoi - 1); s.goi = null; keu(s.chuoi > 1 ? 'coin_chime' : 'match_pop', { rate: 1 + Math.min(5, s.chuoi) * 0.06 });
+    const l = KE[c.l], v = c.v; $('#cau').textContent = l[(s.tim + v.length) % l.length].replace('{v}', v).replace('{w}', thuong(v)); if (s.kieu === 'duoi' && s.hien < s.ch.length && s.tim + con().length < s.can) { const n = s.ch[s.hien]; n.moc = -0.5; s.hien += 1; } hud(); veLai(); if (s.tim >= s.can) thang();
+  }
+  function thang() { s.xong = 0.001; s.z = 1; giu(); const them = Math.round(Math.max(0, s.gio)) * 3; s.diem += them; const cu = s; setTimeout(() => { if (s !== cu) return; $('#cau').textContent = 'Được rồi, tớ trả mọi thứ về chỗ cũ.'; keu('build_complete'); }, 450); setTimeout(() => { if (s === cu) kit.win({ score: s.diem, combo: s.dai, sao: [s.mach === s.machDau, !s.sai], stats: [['Điểm', s.diem.toLocaleString('vi-VN')], ['Còn lại', napHud()], ['Chạm nhầm', s.sai]] }); }, it ? 900 : 2500); }
+  function thua() { s.thua = true; s.gio = 0; for (const c of con().slice(0, s.can - s.tim)) { c.lo = true; c.t = 0; } s.chop = 1; s.chopT = 0; $('#cau').textContent = 'Hết giờ! Mấy chỗ khoanh xanh là chỗ tớ đổi.'; hud(); veLai(); const cu = s; setTimeout(() => { if (s === cu) kit.lose({ score: s.diem, title: 'Hết giờ rồi', note: `Còn ${s.can - s.tim} chỗ chưa thấy. Chạm hai ngón để phóng to cả hai bức cùng lúc.`, stats: [['Đã thấy', `${s.tim}/${s.can}`], ['Chạm nhầm', s.sai]] }); }, 2600); }
+  $('#mach').onclick = () => { if (!s || !s.mach || s.xong || s.thua) return; const c = con()[0]; if (!c) return; s.mach -= 1; s.da = 1; s.chuoi = 0; const b = c.o[0], a = Math.random() * 6.28; s.goi = { t: 0, x: (b[0] + b[2]) / 2 + Math.cos(a) * 42, y: (b[1] + b[3]) / 2 + Math.sin(a) * 34 }; if (s.kieu === 'dem') s.den = [s.goi.x, s.goi.y]; s.z = 1; giu(); $('#cau').textContent = 'Fred thì thầm: "Quanh quẩn trong vòng sáng ấy."'; keu('wand_spell', { volume: 0.5 }); hud(); veLai(); };
+  $('#vua').onclick = () => { if (!s) return; if (s.z > 1) s.z = 1; else s.z = 2; giu(); hud(); };
+
+  /* ---- tay: chạm để chọn, kéo khi phóng to, chụm hai ngón, soi đèn ---- */
+  const P = new Map(); let chum = null, d0 = null; const giua = () => { const [a, b] = [...P.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; };
+  CV.forEach((cv, i) => {
+    cv.addEventListener('pointerdown', (e) => { if (!s) return; cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { chum = { ...giua(), z: s.z, sx: s.x, sy: s.y }; d0 = null; return; } d0 = { x: e.clientX, y: e.clientY, sx: s.x, sy: s.y, keo: false }; });
+    cv.addEventListener('pointermove', (e) => { if (!s) return; if (s.kieu === 'dem' && (e.pointerType === 'mouse' || P.size === 1)) s.den = vao(i, e); if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); const k = rong / W; if (chum && P.size === 2) { const n = giua(); s.z = clamp(chum.z * (n.d / Math.max(20, chum.d)), 1, 3.2); s.x = chum.sx - (n.x - chum.x) / (k * s.z); s.y = chum.sy - (n.y - chum.y) / (k * s.z); giu(); hud(); return; } if (!d0) return; const dx = e.clientX - d0.x, dy = e.clientY - d0.y; if (Math.hypot(dx, dy) > 9) d0.keo = true; if (d0.keo && s.z > 1 && s.kieu !== 'dem') { s.x = d0.sx - dx / (k * s.z); s.y = d0.sy - dy / (k * s.z); giu(); } });
+    const tha = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size) return; chum = null; if (d0 && !d0.keo && e.type === 'pointerup' && s) cham(i, ...vao(i, e)); d0 = null; }; cv.addEventListener('pointerup', tha); cv.addEventListener('pointercancel', tha);
+    cv.addEventListener('wheel', (e) => { if (!s) return; e.preventDefault(); const [x, y] = vao(i, e), z = clamp(s.z * Math.exp(-e.deltaY * 0.0016), 1, 3.2); s.x = x - ((x - s.x) * s.z) / z; s.y = y - ((y - s.y) * s.z) / z; s.z = z; giu(); hud(); }, { passive: false });
+  });
+  addEventListener('resize', co);
+  const kit = HSKit.create({
+    sao: ['Không cần mách', 'Không chạm nhầm'], id: 'spot_diff', help: [['Tìm chỗ khác.', 'Chạm vào chỗ hai bức ảnh không giống nhau, ở bức nào cũng được.'], ['Phóng to.', 'Chụm hai ngón, lăn chuột hoặc bấm Phóng to: hai bức phóng cùng lúc.'], ['Chạm nhầm.', 'Mất 8 giây. Chạm bừa ba lần liền thì phải chờ một chút.'], ['Màn lạ.', 'Ảnh lật gương, tắt đèn, chớp mắt, hay George đổi liên tục: đọc lời George ở trên.']],
+    loadStage: moMan, goi, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: (v) => { dung = v; }, setReducedMotion: () => {}, applyBoost: () => { if (s) { s.gio += 30; hud(); } },
+  });
+  window.soiTranh = { get s() { return s; }, cham, con, kit, kieuMan }; requestAnimationFrame(khung); kit.start();
+})();
+</script>
+</body>
+</html>

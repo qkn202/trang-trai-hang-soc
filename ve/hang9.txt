@@ -1,0 +1,71 @@
+w-molly-nau out/m2-nau/generated.png
+w-arthur-dung out/a1-dung/generated.png
+w-ron-dung out/r1-dung/generated.png
+w-n-fred out/n-fred/generated.png
+w-n-george out/n-george/generated.png
+w-n-percy out/n-percy/generated.png
+w-n-charlie out/n-charlie/generated.png
+w-n-bill out/n-bill/generated.png
+w-n-fleur out/n-fleur/generated.png
+w-n-ginny out/n-ginny/generated.png
+w-n-harry out/n-harry/generated.png
+w-n-hermione out/n-hermione/generated.png
+w-n-luna out/n-luna/generated.png
+w-n-hagrid out/n-hagrid/generated.png
+w-molly-chao out/m1-chao/generated.png out/w-molly-nau/generated.png
+w-molly-dua out/m3-dua/generated.png out/w-molly-nau/generated.png
+w-molly-mung out/m4-mung/generated.png out/w-molly-nau/generated.png
+w-molly-lo out/m5-lo/generated.png out/w-molly-nau/generated.png
+w-molly-om out/m6-om/generated.png out/w-molly-nau/generated.png
+w-arthur-mung out/a2-mung/generated.png out/w-arthur-dung/generated.png
+w-di-arthur out/di-arthur/generated.png out/w-arthur-dung/generated.png
+w-viec-arthur out/viec-arthur/generated.png out/w-arthur-dung/generated.png
+w-vui-arthur out/vui-arthur/generated.png out/w-arthur-dung/generated.png
+w-ngoi-arthur out/ngoi-arthur/generated.png out/w-arthur-dung/generated.png
+w-ron-vali out/r2-vali/generated.png out/w-ron-dung/generated.png
+w-ron-b1 out/r3-buoc1/generated.png out/w-ron-dung/generated.png
+w-ron-b2 out/r4-buoc2/generated.png out/w-ron-dung/generated.png
+w-ron-chay out/r5-chay/generated.png out/w-ron-dung/generated.png
+w-ngoi-ron out/ngoi-ron/generated.png out/w-ron-dung/generated.png
+w-di-fred out/di-fred/generated.png out/w-n-fred/generated.png
+w-viec-fred out/viec-fred/generated.png out/w-n-fred/generated.png
+w-vui-fred out/vui-fred/generated.png out/w-n-fred/generated.png
+w-ngoi-fred out/ngoi-fred/generated.png out/w-n-fred/generated.png
+w-di-george out/di-george/generated.png out/w-n-george/generated.png
+w-viec-george out/viec-george/generated.png out/w-n-george/generated.png
+w-vui-george out/vui-george/generated.png out/w-n-george/generated.png
+w-ngoi-george out/ngoi-george/generated.png out/w-n-george/generated.png
+w-di-percy out/di-percy/generated.png out/w-n-percy/generated.png
+w-viec-percy out/viec-percy/generated.png out/w-n-percy/generated.png
+w-vui-percy out/vui-percy/generated.png out/w-n-percy/generated.png
+w-ngoi-percy out/ngoi-percy/generated.png out/w-n-percy/generated.png
+w-di-charlie out/di-charlie/generated.png out/w-n-charlie/generated.png
+w-viec-charlie out/viec-charlie/generated.png out/w-n-charlie/generated.png
+w-vui-charlie out/vui-charlie/generated.png out/w-n-charlie/generated.png
+w-ngoi-charlie out/ngoi-charlie/generated.png out/w-n-charlie/generated.png
+w-di-bill out/di-bill/generated.png out/w-n-bill/generated.png
+w-viec-bill out/viec-bill/generated.png out/w-n-bill/generated.png
+w-vui-bill out/vui-bill/generated.png out/w-n-bill/generated.png
+w-ngoi-bill out/ngoi-bill/generated.png out/w-n-bill/generated.png
+w-ngoi-fleur out/ngoi-fleur/generated.png out/w-n-fleur/generated.png
+w-di-ginny out/di-ginny/generated.png out/w-n-ginny/generated.png
+w-viec-ginny out/viec-ginny/generated.png out/w-n-ginny/generated.png
+w-vui-ginny out/vui-ginny/generated.png out/w-n-ginny/generated.png
+w-ngoi-ginny out/ngoi-ginny/generated.png out/w-n-ginny/generated.png
+w-di-harry out/di-harry/generated.png out/w-n-harry/generated.png
+w-viec-harry out/viec-harry/generated.png out/w-n-harry/generated.png
+w-vui-harry out/vui-harry/generated.png out/w-n-harry/generated.png
+w-ngoi-harry out/ngoi-harry/generated.png out/w-n-harry/generated.png
+w-di-hermione out/di-hermione/generated.png out/w-n-hermione/generated.png
+w-viec-hermione out/viec-hermione/generated.png out/w-n-hermione/generated.png
+w-vui-hermione out/vui-hermione/generated.png out/w-n-hermione/generated.png
+w-ngoi-hermione out/ngoi-hermione/generated.png out/w-n-hermione/generated.png
+w-di-luna out/di-luna/generated.png out/w-n-luna/generated.png
+w-viec-luna out/viec-luna/generated.png out/w-n-luna/generated.png
+w-vui-luna out/vui-luna/generated.png out/w-n-luna/generated.png
+w-ngoi-luna out/ngoi-luna/generated.png out/w-n-luna/generated.png
+w-di-hagrid out/di-hagrid/generated.png out/w-n-hagrid/generated.png
+w-viec-hagrid out/viec-hagrid/generated.png out/w-n-hagrid/generated.png
+w-vui-hagrid out/vui-hagrid/generated.png out/w-n-hagrid/generated.png
+w-ngoi-hagrid out/ngoi-hagrid/generated.png out/w-n-hagrid/generated.png
+w-ron-an out/r6-an/generated.png out/w-ron-dung/generated.png

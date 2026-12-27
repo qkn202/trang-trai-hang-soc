@@ -1,13 +1,13 @@
 /**
  * Quy chuẩn chung cho công cụ hỗ trợ mua bằng Sickle trong mọi mini game:
  * - Tối đa 20 lượt mua bằng Sickle cho MỖI loại công cụ trong 1 màn.
- * - Giá mua tăng theo cấp số nhân với công bội ×1,25, khởi đầu 5.000 Sickle (làm tròn bậc 100):
- *     Lần 1:   5.000  | Lần 2:   6.300  | Lần 3:   7.800  | Lần 4:   9.800
- *     Lần 5:  12.200  | Lần 10: 37.300  | Lần 15: 113.700 | Lần 20: 346.900
+ * - Giá mua tăng theo cấp số nhân với công bội ×1,25, khởi đầu 100 Sickle (làm tròn bậc 5),
+ *   ngang tiền thưởng một màn đầu, nên mua một gợi ý không lỗ hơn bỏ màn:
+ *     Lần 1: 100 | Lần 2: 125 | Lần 3: 155 | Lần 5: 245 | Lần 10: 745 | Lần 20: 6.940
  * - Lượt miễn phí / vật phẩm có sẵn trong túi không tính vào 20 lượt mua bằng Sickle.
  */
 export const MINIGAME_TOOL_MAX_PURCHASES_PER_STAGE = 20;
-export const MINIGAME_TOOL_BASE_SICKLE_COST = 5_000;
+export const MINIGAME_TOOL_BASE_SICKLE_COST = 100;
 export const MINIGAME_TOOL_COST_MULTIPLIER = 1.25;
 
 export function clampMinigameToolCount(
@@ -20,7 +20,7 @@ export function clampMinigameToolCount(
 
 /**
  * Tính giá Sickle cho lượt mua kế tiếp (0-indexed: `purchasesMade` = 0..19).
- * Luôn tăng nghiêm ngặt từ 5.000 Sickle (lần 1) tới 346.900 Sickle (lần 20).
+ * Luôn tăng nghiêm ngặt từ 100 Sickle (lần 1) tới 6.940 Sickle (lần 20).
  */
 export function getMinigameToolSickleCost(purchasesMade: number): number {
   const idx = Math.max(
@@ -32,15 +32,15 @@ export function getMinigameToolSickleCost(purchasesMade: number): number {
   );
   return (
     Math.round(
-      (MINIGAME_TOOL_BASE_SICKLE_COST * Math.pow(MINIGAME_TOOL_COST_MULTIPLIER, idx)) / 100
-    ) * 100
+      (MINIGAME_TOOL_BASE_SICKLE_COST * Math.pow(MINIGAME_TOOL_COST_MULTIPLIER, idx)) / 5
+    ) * 5
   );
 }
 
 /**
  * Helper trạng thái lượt mua bằng Sickle cho 1 loại công cụ trong 1 màn.
  * Giữ tương thích ngược 100% với snapshot cũ (không có `paidBought`):
- * - Nếu snapshot cũ chưa lưu `paidBought`, bắt đầu bậc giá từ 0 (5.000 Sickle) thay vì nhảy vọt giá.
+ * - Nếu snapshot cũ chưa lưu `paidBought`, bắt đầu bậc giá từ 0 (100 Sickle) thay vì nhảy vọt giá.
  * - Khi hoàn tiền (tăng lại `left`), tự động lùi `bought` tương ứng để không bị phạt bậc giá.
  */
 export interface MinigamePaidToolCounter {

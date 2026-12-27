@@ -1,7 +1,9 @@
+import { gameDayKey, gameNow } from './gameClock';
 import { FARM_CROPS, getFarmItemMeta } from '../data/catalog';
 import type { FarmCropId, GameState, RawIngredientId } from '../types/game';
 import { computeFishingCatchFarmXp } from './farmScoreEngine';
 import { grantPowerBerry } from './harvestMoonEngine';
+import { getValleyWonderModifiers } from './valleyWondersAndWorldEvents';
 import type { ParkSimulation } from './simulation';
 
 export type FishingBaitId = 'wheat_bait' | 'herbal_bait' | 'starlight_bait';
@@ -198,7 +200,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Lúa Mạch',
     descVi: 'Viên bột lúa mì thơm nhẹ — dễ dẫn dụ cá đồng nội & sinh vật nước hiền lành.',
     iconSrc: `${SPRITE_BASE}ui_icon_crop_ottery_wheat.webp`,
-    costSickle: 1_500,
+    costSickle: 75,
     cropInputs: [{ cropId: 'ottery_wheat', qty: 2 }],
     yieldQty: 3,
     craftXp: 6,
@@ -210,7 +212,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Thảo Dược',
     descVi: 'Hòa quyện cà rốt mật & bí ngô ngọt — tăng mạnh cơ hội gặp thủy quái quý hiếm.',
     iconSrc: `${SPRITE_BASE}res_herb.webp`,
-    costSickle: 3_500,
+    costSickle: 175,
     cropInputs: [
       { cropId: 'honey_carrot', qty: 2 },
       { cropId: 'garden_pumpkin', qty: 1 },
@@ -225,7 +227,7 @@ export const FISHING_BAIT_RECIPES: Record<FishingBaitId, FishingBaitRecipe> = {
     nameVi: 'Mồi Sao Lấp Lánh',
     descVi: 'Ướp tinh hương hoa cúc & táo vườn — mồi thượng hạng săn Vỏ Cua Lửa & Vảy Kelpie!',
     iconSrc: `${SPRITE_BASE}m3_icon_star.webp`,
-    costSickle: 7_500,
+    costSickle: 375,
     cropInputs: [
       { cropId: 'meadow_daisy', qty: 1 },
       { cropId: 'burrow_apple', qty: 1 },
@@ -251,7 +253,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_sapphire.webp`,
     minWeightKg: 0.4,
     maxWeightKg: 1.8,
-    rewardSickle: 22,
+    rewardSickle: 450,
     rewardXp: 12,
     rewardFeastPoints: 6,
     sweetZoneWidth: 34,
@@ -267,7 +269,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_topaz.webp`,
     minWeightKg: 0.8,
     maxWeightKg: 3.5,
-    rewardSickle: 28,
+    rewardSickle: 560,
     rewardXp: 15,
     rewardFeastPoints: 7,
     bonusSupply: 'herbal_compost',
@@ -284,7 +286,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_emerald.webp`,
     minWeightKg: 0.6,
     maxWeightKg: 2.6,
-    rewardSickle: 40,
+    rewardSickle: 860,
     rewardXp: 20,
     rewardFeastPoints: 9,
     ingredientReward: { id: 'mandrake_leaf', labelVi: 'Lá Mandrake', qty: 1 },
@@ -301,7 +303,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_candy_pink.webp`,
     minWeightKg: 1.1,
     maxWeightKg: 4.4,
-    rewardSickle: 46,
+    rewardSickle: 980,
     rewardXp: 23,
     rewardFeastPoints: 10,
     bonusSupply: 'herbal_compost',
@@ -318,7 +320,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_amethyst.webp`,
     minWeightKg: 2.5,
     maxWeightKg: 9.2,
-    rewardSickle: 68,
+    rewardSickle: 1650,
     rewardXp: 32,
     rewardFeastPoints: 13,
     ingredientReward: { id: 'magic_cacao', labelVi: 'Hạt Ca Cao Phép', qty: 1 },
@@ -335,7 +337,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_herb_elixir.webp`,
     minWeightKg: 0.2,
     maxWeightKg: 0.9,
-    rewardSickle: 76,
+    rewardSickle: 1850,
     rewardXp: 36,
     rewardFeastPoints: 14,
     bonusSupply: 'morning_dew',
@@ -352,7 +354,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_ruby.webp`,
     minWeightKg: 1.5,
     maxWeightKg: 5.8,
-    rewardSickle: 112,
+    rewardSickle: 2900,
     rewardXp: 48,
     rewardFeastPoints: 16,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 1 },
@@ -369,7 +371,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_icon_star.webp`,
     minWeightKg: 3.0,
     maxWeightKg: 14.5,
-    rewardSickle: 165,
+    rewardSickle: 4500,
     rewardXp: 65,
     rewardFeastPoints: 20,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 2 },
@@ -389,7 +391,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_topaz.webp`,
     minWeightKg: 1.4,
     maxWeightKg: 6.2,
-    rewardSickle: 42,
+    rewardSickle: 760,
     rewardXp: 24,
     rewardFeastPoints: 10,
     sweetZoneWidth: 30,
@@ -406,7 +408,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}prop_lotus_lily_cluster.webp`,
     minWeightKg: 0.3,
     maxWeightKg: 1.5,
-    rewardSickle: 38,
+    rewardSickle: 680,
     rewardXp: 22,
     rewardFeastPoints: 9,
     sweetZoneWidth: 32,
@@ -423,7 +425,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_crop_moon_kelp.webp`,
     minWeightKg: 2.2,
     maxWeightKg: 9.8,
-    rewardSickle: 64,
+    rewardSickle: 1400,
     rewardXp: 34,
     rewardFeastPoints: 12,
     bonusSupply: 'herbal_compost',
@@ -441,7 +443,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_sapphire.webp`,
     minWeightKg: 0.5,
     maxWeightKg: 2.4,
-    rewardSickle: 58,
+    rewardSickle: 1250,
     rewardXp: 30,
     rewardFeastPoints: 11,
     sweetZoneWidth: 28,
@@ -458,7 +460,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}res_herb.webp`,
     minWeightKg: 3.5,
     maxWeightKg: 14.0,
-    rewardSickle: 92,
+    rewardSickle: 2400,
     rewardXp: 46,
     rewardFeastPoints: 15,
     bonusSupply: 'morning_dew',
@@ -476,7 +478,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}prop_lightning_rod.webp`,
     minWeightKg: 1.8,
     maxWeightKg: 8.6,
-    rewardSickle: 98,
+    rewardSickle: 2650,
     rewardXp: 48,
     rewardFeastPoints: 15,
     ingredientReward: { id: 'magic_cacao', labelVi: 'Hạt Ca Cao Phép', qty: 1 },
@@ -494,7 +496,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_crop_jade_lotus.webp`,
     minWeightKg: 4.0,
     maxWeightKg: 18.5,
-    rewardSickle: 142,
+    rewardSickle: 3900,
     rewardXp: 64,
     rewardFeastPoints: 18,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 1 },
@@ -512,7 +514,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}prop_beach_seashell_cluster.webp`,
     minWeightKg: 5.5,
     maxWeightKg: 22.0,
-    rewardSickle: 215,
+    rewardSickle: 6200,
     rewardXp: 88,
     rewardFeastPoints: 24,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 2 },
@@ -532,7 +534,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_seafood_lobster.webp`,
     minWeightKg: 1.2,
     maxWeightKg: 5.4,
-    rewardSickle: 56,
+    rewardSickle: 1100,
     rewardXp: 32,
     rewardFeastPoints: 12,
     sweetZoneWidth: 28,
@@ -549,7 +551,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}prop_beach_seashell_cluster.webp`,
     minWeightKg: 0.4,
     maxWeightKg: 2.2,
-    rewardSickle: 48,
+    rewardSickle: 950,
     rewardXp: 28,
     rewardFeastPoints: 11,
     sweetZoneWidth: 30,
@@ -566,7 +568,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_topaz.webp`,
     minWeightKg: 6.0,
     maxWeightKg: 34.0,
-    rewardSickle: 86,
+    rewardSickle: 1950,
     rewardXp: 44,
     rewardFeastPoints: 14,
     sweetZoneWidth: 25,
@@ -583,7 +585,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_crop_moon_kelp.webp`,
     minWeightKg: 0.8,
     maxWeightKg: 3.6,
-    rewardSickle: 82,
+    rewardSickle: 1850,
     rewardXp: 42,
     rewardFeastPoints: 14,
     bonusSupply: 'morning_dew',
@@ -601,7 +603,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_ruby.webp`,
     minWeightKg: 8.0,
     maxWeightKg: 42.0,
-    rewardSickle: 128,
+    rewardSickle: 3200,
     rewardXp: 58,
     rewardFeastPoints: 18,
     ingredientReward: { id: 'magic_cacao', labelVi: 'Hạt Ca Cao Phép', qty: 1 },
@@ -619,7 +621,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_gem_sapphire.webp`,
     minWeightKg: 1.5,
     maxWeightKg: 6.8,
-    rewardSickle: 136,
+    rewardSickle: 3500,
     rewardXp: 62,
     rewardFeastPoints: 18,
     bonusSupply: 'morning_dew',
@@ -637,7 +639,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}ui_icon_crop_starfall_blossom.webp`,
     minWeightKg: 15.0,
     maxWeightKg: 68.0,
-    rewardSickle: 195,
+    rewardSickle: 5400,
     rewardXp: 82,
     rewardFeastPoints: 22,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 2 },
@@ -655,7 +657,7 @@ export const RIVER_FISH_SPECIES: readonly RiverFishSpeciesDef[] = [
     iconSrc: `${SPRITE_BASE}m3_icon_star.webp`,
     minWeightKg: 28.0,
     maxWeightKg: 99.0,
-    rewardSickle: 285,
+    rewardSickle: 8500,
     rewardXp: 118,
     rewardFeastPoints: 30,
     ingredientReward: { id: 'starlight_dust', labelVi: 'Bụi Ánh Sao', qty: 3 },
@@ -693,35 +695,35 @@ export const FISHING_ALMANAC_MILESTONES: readonly FishingAlmanacMilestoneDef[] =
   {
     speciesTarget: 4,
     titleVi: 'Mốc 4/24 Loài Ao & Sông Ottery',
-    rewardSickle: 150,
+    rewardSickle: 2_500,
     rewardStars: 1,
     rewardMorningDew: 2,
-    rewardLabelVi: '+150 Sickle · +1 Sao · +2 Sương Mai',
+    rewardLabelVi: '+2.500 Sickle · +1 Sao · +2 Sương Mai',
   },
   {
     speciesTarget: 8,
     titleVi: 'Mốc 8/24 Bậc Thầy Bến Sông',
-    rewardSickle: 350,
+    rewardSickle: 6_000,
     rewardStars: 2,
     rewardTimeSand: 3,
-    rewardLabelVi: '+350 Sickle · +2 Sao · +3 Cát Thời Gian',
+    rewardLabelVi: '+6.000 Sickle · +2 Sao · +3 Cát Thời Gian',
   },
   {
     speciesTarget: 16,
     titleVi: 'Mốc 16/24 Thuyền Trưởng Hồ Sen & Biển',
-    rewardSickle: 750,
+    rewardSickle: 14_000,
     rewardStars: 4,
     rewardMorningDew: 4,
     rewardTimeSand: 4,
-    rewardLabelVi: '+750 Sickle · +4 Sao · +4 Sương Mai · +4 Cát',
+    rewardLabelVi: '+14.000 Sickle · +4 Sao · +4 Sương Mai · +4 Cát',
   },
   {
     speciesTarget: 24,
     titleVi: 'Trọn Bộ 24/24 Đại Tuyển Tập Ao – Hồ – Biển',
-    rewardSickle: 1600,
+    rewardSickle: 32_000,
     rewardStars: 8,
     rewardTimeSand: 8,
-    rewardLabelVi: '+1.600 Sickle · +8 Sao · +8 Cát Thời Gian',
+    rewardLabelVi: '+32.000 Sickle · +8 Sao · +8 Cát Thời Gian',
   },
 ];
 
@@ -1002,7 +1004,7 @@ export function craftFishingBait(
 export function castFishingLine(
   sim: ParkSimulation,
   baitId: FishingBaitId,
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   seedOverride?: number,
   biomeOverride?: FishingBiomeId
 ): { ok: boolean; msg: string; session: RiverFishingSession | null } {
@@ -1088,7 +1090,7 @@ export function castFishingLine(
 /** Cập nhật trạng thái thả câu: casting -> nibbling hoặc hết giờ cá chạy mất. */
 export function advanceFishingSession(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { phase: 'idle' | 'casting' | 'nibbling' | 'escaped'; msg?: string } {
   const rf = ensureRiverFishingState(sim);
   const session = rf.activeSession;
@@ -1140,7 +1142,7 @@ export function reelInFishingLine(
   record?: RiverCatchRecordSummary;
   tensionUsed?: number;
 } {
-  const nowMs = options?.nowMs ?? Date.now();
+  const nowMs = options?.nowMs ?? gameNow();
   const rf = ensureRiverFishingState(sim);
   const session = rf.activeSession;
   if (!session) {
@@ -1230,11 +1232,15 @@ export function reelInFishingLine(
   rf.totalCatches += 1;
   if (perfect) rf.perfectCatches += 1;
 
-  const rewardSickle = Math.round(species.rewardSickle * (perfect ? 1.25 : 1.0));
+  const harborMult = getValleyWonderModifiers(sim.state).commerceSickleMult;
+  const rewardSickle = Math.round(species.rewardSickle * (perfect ? 1.25 : 1.0) * harborMult);
   const rewardXp = Math.round(species.rewardXp * (perfect ? 1.25 : 1.0));
 
   sim.state.galleons += rewardSickle;
   sim.state.finance.harvestRevenue += rewardSickle;
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({ sickle: rewardSickle });
+  }
   sim.addXp(rewardXp);
   sim.addHarvestFeastPoints(species.rewardFeastPoints);
   sim.recordQuestProgress('harvest_galleons', undefined, rewardSickle);
@@ -1246,10 +1252,8 @@ export function reelInFishingLine(
     bonusParts.push(`+${ing.qty} ${ing.labelVi}`);
   }
   if (species.bonusSupply === 'morning_dew') {
-    sim.state.morningDewPhials = Math.min(
-      99,
-      Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + 1
-    );
+    const prevDew = Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0));
+    sim.state.morningDewPhials = Math.max(prevDew, Math.min(999, prevDew + 1));
     bonusParts.push('+1 Sương Mai');
   } else if (species.bonusSupply === 'herbal_compost') {
     sim.state.herbalCompost = Math.min(
@@ -1365,14 +1369,19 @@ export function claimFishingAlmanacMilestone(
     sim.state.match3.totalStarsEarned += def.rewardStars;
   }
   if (def.rewardMorningDew) {
-    sim.state.morningDewPhials = Math.min(
-      99,
-      Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + def.rewardMorningDew
-    );
+    const prevDew = Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0));
+    sim.state.morningDewPhials = Math.max(prevDew, Math.min(999, prevDew + def.rewardMorningDew));
   }
   if (def.rewardTimeSand) {
     sim.state.timeSand += def.rewardTimeSand;
     sim.onRewardFly?.('sand', def.rewardTimeSand);
+  }
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({
+      sickle: def.rewardSickle,
+      stars: def.rewardStars,
+      sand: def.rewardTimeSand,
+    });
   }
 
   sim.audio.playLevelUp();
@@ -1417,7 +1426,7 @@ export function deployCrabPot(
   sim: ParkSimulation,
   slotIndex: number,
   baitId: FishingBaitId = 'wheat_bait',
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để thả Lồng Tôm Hùm!' };
@@ -1449,7 +1458,7 @@ export function deployCrabPot(
 export function collectCrabPot(
   sim: ParkSimulation,
   slotIndex: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; rewardSickle?: number; bonusGoodId?: 'butter_garlic_lobster' | 'pearl_scallop_soup' } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để kéo Lồng Tôm!' };
@@ -1475,6 +1484,9 @@ export function collectCrabPot(
 
   sim.state.galleons += rewardSickle;
   sim.state.finance.harvestRevenue += rewardSickle;
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({ sickle: rewardSickle });
+  }
   sim.addXp(rewardXp);
 
   let bonusGoodId: 'butter_garlic_lobster' | 'pearl_scallop_soup' | undefined;
@@ -1508,10 +1520,9 @@ export function collectCrabPot(
   return { ok: true, msg, rewardSickle, bonusGoodId };
 }
 
-export function ensureBeachcombSpots(sim: ParkSimulation, nowMs = Date.now()): BeachcombSpot[] {
+export function ensureBeachcombSpots(sim: ParkSimulation, nowMs = gameNow()): BeachcombSpot[] {
   const rf = ensureRiverFishingState(sim);
-  const d = new Date(nowMs + 7 * 3600_000);
-  const dayKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  const dayKey = gameDayKey(nowMs);
   if (rf.beachcombDayKey === dayKey && Array.isArray(rf.beachcombSpots) && rf.beachcombSpots.length > 0) {
     return rf.beachcombSpots;
   }
@@ -1542,7 +1553,7 @@ export function ensureBeachcombSpots(sim: ParkSimulation, nowMs = Date.now()): B
 export function collectBeachcombSpot(
   sim: ParkSimulation,
   spotId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; rewardSickle?: number } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Vịnh Biển Cornish nhà bạn để nhặt vỏ sò!' };
@@ -1580,6 +1591,9 @@ export function collectBeachcombSpot(
 
   sim.state.galleons += rewardSickle;
   sim.state.finance.harvestRevenue += rewardSickle;
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({ sickle: rewardSickle });
+  }
   sim.addXp(24);
   sim.recordFarmScoreAction('sea_harvest', {
     pointsOverride: 10,

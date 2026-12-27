@@ -237,8 +237,8 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
     brewSec: 3600,
     inputs: { sweet_pumpkin: 2, magic_cacao: 1 },
     effectSummary:
-      'Cấp cho quầy tiệm (+85% doanh thu Tiệm 4 phút & hồi đầy 5/5 ❤️ Tim Bùa Gặt Honeydukes) hoặc đóng kiện Tàu Hàng.',
-    directUseLabel: '🍻 Uống & Cấp Tiệm (+85% Sickle • Đầy Tim)',
+      'Cấp cho quầy tiệm (+85% doanh thu Tiệm 4 phút) hoặc đóng kiện Tàu Hàng.',
+    directUseLabel: '🍻 Uống & Cấp Tiệm (+85% Sickle)',
   },
   {
     id: 'felix_potion',

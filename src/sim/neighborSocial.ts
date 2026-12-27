@@ -1,5 +1,7 @@
+import { gameDayKey, gameNow } from './gameClock';
 import { getCatalogItem } from '../data/catalog';
 import { GRID_SIZE, ZONES } from '../data/zones';
+import { expandSavedBuilding, slimBuildingsForSave } from './saveCompaction';
 import {
   CatalogItem,
   FarmCropId,
@@ -111,7 +113,7 @@ export function cacheNeighborSocialExtras(
     coopWeekKey?: string;
     coopPoints?: number;
   },
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): void {
   const keys = buildNeighborValleyCacheKeys(neighbor);
   if (keys.length === 0) return;
@@ -333,6 +335,12 @@ export function prepareGameStateForPersistence(state: GameState): GameState {
     }
   }
 
+  // 0. Bản lưu gọn: bỏ các trường mà migrateLoadedState() tự khôi phục (đá lát 200–300 byte còn khoảng 60)
+  if (Array.isArray(mergedBuildings)) {
+    const markedUids = new Set((slimSocial?.homeLanternMarks ?? []).map((m) => m.buildingUid));
+    mergedBuildings = slimBuildingsForSave(mergedBuildings, gameNow(), markedUids);
+  }
+
   // 1. Prune empty/default/out-of-bounds tileOverrides & orphaned plotSoilState
   const prunedTileOverrides = pruneTileOverridesForPersistence(state.tileOverrides);
   const prunedPlotSoilState = prunePlotSoilStateForPersistence(state.plotSoilState, mergedBuildings);
@@ -439,11 +447,11 @@ export function prepareGameStateForPersistence(state: GameState): GameState {
           ...compacted.puzzleArcade,
           caroSession: null,
           chessSession: null,
+          minesSession: null,
+          fishingSession: null,
+          jigsawSession: null,
           sudokuSession: activeMode === 'sudoku' ? compacted.puzzleArcade.sudokuSession : null,
-          minesSession: activeMode === 'caro' ? compacted.puzzleArcade.minesSession : null,
-          fishingSession: activeMode === 'chess' ? compacted.puzzleArcade.fishingSession : null,
           onetSession: activeMode === 'blocks' ? compacted.puzzleArcade.onetSession : null,
-          jigsawSession: activeMode === 'jigsaw' ? compacted.puzzleArcade.jigsawSession : null,
         }
       : compacted.puzzleArcade,
     languageQuiz: trimQuizSrsBoxesForCompaction(compacted.languageQuiz, 150, 20),
@@ -517,8 +525,8 @@ export const NEIGHBOR_PRESET_NOTES: ReadonlyArray<NeighborPresetNoteMeta> = [
   {
     id: 'lucky_stars',
     emoji: '🌟',
-    shortVi: 'Vượt tháp 7777',
-    textVi: 'Chúc bạn chinh phục đỉnh 7.777 màn và gom thật nhiều Sao!',
+    shortVi: 'Lên đỉnh tháp',
+    textVi: 'Chúc bạn lên tới đỉnh Tháp Giải Đố và gom thật nhiều Sao!',
   },
   {
     id: 'owl_greetings',
@@ -537,18 +545,12 @@ export function getMinigameKindLabelVi(kind: MinigameTrialKind): {
   nameVi: string;
 } {
   switch (kind) {
-    case 'match3':
-      return { icon: '🍬', nameVi: 'Bùa Gặt Honeydukes' };
-    case 'caro':
-      return { icon: '🧨', nameVi: 'Dò Mìn Phép Thuật' };
     case 'sudoku':
       return { icon: '🔢', nameVi: 'Số Học Huyền Bí' };
-    case 'chess':
-      return { icon: '🎯', nameVi: 'Bắn Cá Hồ Đen' };
     case 'blocks':
       return { icon: '🦄', nameVi: 'Sinh Vật Huyền Bí' };
-    case 'jigsaw':
-      return { icon: '🧩', nameVi: 'Tranh Ghép Phép Thuật' };
+    default:
+      return { icon: '🔢', nameVi: 'Số Học Huyền Bí' };
   }
 }
 
@@ -597,54 +599,22 @@ export function useServerCalendarDayKey(dayKey: string | null): void {
   serverDayKeyOverride = dayKey && /^\d{4}-\d{2}-\d{2}$/.test(dayKey) ? dayKey : null;
 }
 
-/**
- * Tính khóa ngày lịch chuẩn Việt Nam (`Asia/Ho_Chi_Minh`, UTC+7) không phụ thuộc múi giờ máy khách.
- */
-let cachedVnDayBucket = -1;
-let cachedVnDayStr = '';
-
-export function getVietnamCalendarKey(nowMs = Date.now()): string {
-  const shifted = nowMs + 7 * 3600_000;
-  const bucket = Math.floor(shifted / 86_400_000);
-  if (bucket === cachedVnDayBucket) return cachedVnDayStr;
-  const vnDate = new Date(shifted);
-  const y = vnDate.getUTCFullYear();
-  const m = String(vnDate.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(vnDate.getUTCDate()).padStart(2, '0');
-  cachedVnDayBucket = bucket;
-  cachedVnDayStr = `${y}-${m}-${day}`;
-  return cachedVnDayStr;
+/** Khóa ngày lịch chuẩn Việt Nam (`Asia/Ho_Chi_Minh`, UTC+7), không phụ thuộc múi giờ máy khách. */
+export function getVietnamCalendarKey(nowMs = gameNow()): string {
+  return gameDayKey(nowMs);
 }
 
 /** HPVN: seconds left until the next Vietnam midnight (UTC+7), when the daily quests reset. */
-export function secondsToVietnamMidnight(nowMs = Date.now()): number {
+export function secondsToVietnamMidnight(nowMs = gameNow()): number {
   return Math.ceil((86_400_000 - ((nowMs + 7 * 3600_000) % 86_400_000)) / 1000);
 }
 
-/**
- * Chuẩn ngày lịch YYYY-MM-DD (ưu tiên khóa ngày máy chủ VN khi trực tuyến, fallback lịch địa phương khi ngoại tuyến).
- */
-export function getLocalCalendarResetKey(nowMs?: number): string {
-  if (serverDayKeyOverride) {
-    return serverDayKeyOverride;
-  }
-  if (nowMs === undefined && 'Temporal' in globalThis) {
-    try {
-      const t = (globalThis as unknown as { Temporal: { Now: { plainDateISO: () => { toString: () => string } } } })
-        .Temporal;
-      return t.Now.plainDateISO().toString();
-    } catch {
-      // Fallback sang Date cục bộ bên dưới
-    }
-  }
-  const d = new Date(nowMs ?? Date.now());
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+/** Khóa ngày `YYYY-MM-DD` để làm mới nhiệm vụ và quà ngày: ưu tiên khóa máy chủ gửi, nếu không thì theo giờ Việt Nam. */
+export function getLocalCalendarResetKey(nowMs = gameNow()): string {
+  return serverDayKeyOverride ?? gameDayKey(nowMs);
 }
 
-export function generatePlayerFriendCode(seedNum = Date.now()): string {
+export function generatePlayerFriendCode(seedNum = gameNow()): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let h = Math.abs(Math.floor(seedNum)) || 777123;
   let part = '';
@@ -684,12 +654,8 @@ const OWL_CRATE_POOL: ReadonlyArray<{
 ];
 
 const SOS_NOTES_BY_KIND: Record<MinigameTrialKind, string> = {
-  match3: 'Màn Bùa Gặt Honeydukes này nhiều thùng gỗ quá, bồ vào ghép kẹo trái cây vượt giúp mình với!',
-  caro: 'Bãi đá cổ dày đặc mìn phép quá, nhờ cao thủ dò đường mở sạch giúp mình với!',
   sudoku: 'Bảng Số Học Huyền Bí 9×9 đang hóc ở vài ô cuối, nhờ bồ suy luận điền số vượt màn này giúp mình nhé!',
-  chess: 'Mực Khổng Lồ & đàn Grindylow dưới Hồ Đen lượn nhanh quá, nhờ cao thủ phóng bùa thu phục giúp mình!',
   blocks: 'Màn Sinh Vật Huyền Bí này đông quá làm mình hoa cả mắt, nhờ bồ nối cặp vượt màn này giúp mình nha!',
-  jigsaw: 'Bức Tranh Ghép Phép Thuật Hogwarts nhiều mảnh viền quá, nhờ bồ tinh mắt ghép nốt giúp mình nha!',
 };
 
 function buildDailyNeighborCrates(neighborId: string, name: string, daySeed: number): NeighborOwlHelpCrate[] {
@@ -759,7 +725,7 @@ export function createDefaultCanonNeighbors(_resetKey?: string): NeighborProfile
   return [];
 }
 
-export function createInitialNeighborSocialState(nowMs = Date.now()): NeighborSocialState {
+export function createInitialNeighborSocialState(nowMs = gameNow()): NeighborSocialState {
   const resetKey = getLocalCalendarResetKey(nowMs);
   return {
     playerFriendCode: generatePlayerFriendCode(nowMs),
@@ -799,10 +765,37 @@ export function createInitialNeighborSocialState(nowMs = Date.now()): NeighborSo
  */
 export function syncNeighborSocialDailyReset(
   social: NeighborSocialState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): boolean {
   const todayKey = getLocalCalendarResetKey(nowMs);
-  if (social.lastSocialResetKey === todayKey) return false;
+  if (social.lastSocialResetKey === todayKey) {
+    // Still sanitize legacy removed minigame kinds on same-day saves so Rescue / SOS never crashes
+    let sanitized = false;
+    if (Array.isArray(social.neighbors)) {
+      for (const nb of social.neighbors) {
+        if (nb?.minigameSos && nb.minigameSos.kind !== 'sudoku' && nb.minigameSos.kind !== 'blocks') {
+          nb.minigameSos = {
+            ...nb.minigameSos,
+            kind: 'sudoku',
+            noteVi: SOS_NOTES_BY_KIND.sudoku,
+          };
+          sanitized = true;
+        }
+      }
+    }
+    if (
+      social.playerMinigameSos &&
+      social.playerMinigameSos.kind !== 'sudoku' &&
+      social.playerMinigameSos.kind !== 'blocks'
+    ) {
+      social.playerMinigameSos = social.playerMinigameSos.claimed
+        ? null
+        : { ...social.playerMinigameSos, kind: 'sudoku' };
+      sanitized = true;
+    }
+    void sanitized;
+    return false;
+  }
 
   const daySeed = hashSeed(todayKey);
   social.lastSocialResetKey = todayKey;
@@ -817,10 +810,12 @@ export function syncNeighborSocialDailyReset(
   social.dailyHonorTourClaimed = false;
   social.dailyFlooShareClaimed = false;
 
-  const kinds: MinigameTrialKind[] = ['match3', 'sudoku', 'caro', 'chess', 'blocks', 'jigsaw'];
+  const kinds: MinigameTrialKind[] = ['sudoku', 'blocks'];
   social.neighbors = social.neighbors.map((nb, idx) => {
     const spot = buildDailyMysterySpot(nb.id, daySeed);
-    const kind = nb.minigameSos?.kind ?? kinds[(daySeed + idx) % kinds.length];
+    const rawKind = nb.minigameSos?.kind;
+    const kind: MinigameTrialKind =
+      rawKind === 'sudoku' || rawKind === 'blocks' ? rawKind : kinds[(daySeed + idx) % kinds.length];
     const baseStage = Math.max(8, Math.min(120, Math.round(nb.level * 0.7) + ((daySeed + idx * 5) % 12)));
     return {
       ...nb,
@@ -848,7 +843,7 @@ export function syncNeighborSocialDailyReset(
 export function createFriendNeighborFromCode(
   rawCode: string,
   customName: string | undefined,
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   verifiedProfile?: VerifiedRealPlayerProfile
 ): NeighborProfileState {
   const cleanCode =
@@ -860,7 +855,7 @@ export function createFriendNeighborFromCode(
   const seed = hashSeed(cleanCode);
   const houses: HouseName[] = ['Gryffindor', 'Ravenclaw', 'Hufflepuff', 'Slytherin'];
   const emojis = ['🧙‍♂️', '🧙‍♀️', '🦉', '🦊', '🦢', '🍀'];
-  const kinds: MinigameTrialKind[] = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw'];
+  const kinds: MinigameTrialKind[] = ['sudoku', 'blocks'];
   const resolvedName =
     (customName ?? '').trim() ||
     (verifiedProfile?.name ?? '').trim() ||
@@ -921,7 +916,7 @@ export function createFriendNeighborFromCode(
 export function classifyBuildingGardenHelpKind(
   item: CatalogItem | undefined,
   b: PlacedBuilding,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): NeighborGardenHelpKind | null {
   if (!item) return null;
   if (nowMs < b.constructEndsAt) return null;
@@ -1010,7 +1005,7 @@ function makePlaced(
  */
 export function buildNeighborValleySnapshot(
   neighbor: NeighborProfileState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): NeighborValleySnapshot {
   const defaultZones: ZoneId[] = ZONES.filter(
     (z) => z.unlockLevel <= Math.max(1, neighbor.level)
@@ -1032,7 +1027,8 @@ export function buildNeighborValleySnapshot(
   if (Array.isArray(sourceBuildings) && sourceBuildings.length > 0) {
     const validReal = sourceBuildings
       .filter((b) => b && typeof b.itemId === 'string' && Boolean(getCatalogItem(b.itemId)))
-      .map((b) => {
+      .map((raw) => {
+        const b = expandSavedBuilding(raw, nowMs);
         const isHelped = neighbor.helpedMarksToday.some((m) => m.buildingUid === b.uid);
         const cloned: PlacedBuilding = {
           ...b,
@@ -1154,7 +1150,7 @@ export function buildNeighborValleySnapshot(
 export function pickSimulatedHomeLanternMark(
   social: NeighborSocialState,
   homeBuildings: PlacedBuilding[],
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): HomeOwlLanternMark | null {
   if (social.neighbors.length === 0) return null;
   const totalHomeHelpsToday =
@@ -1174,7 +1170,7 @@ export function pickSimulatedHomeLanternMark(
     const kind = classifyBuildingGardenHelpKind(item, b, nowMs);
     if (kind) {
       candidates.push({ b, kind });
-    } else if (item?.isFarmlandPlot && Date.now() >= b.constructEndsAt) {
+    } else if (item?.isFarmlandPlot && gameNow() >= b.constructEndsAt) {
       // Kể cả ruộng vừa thu hoạch cũng có thể được bạn ghé tưới ẩm đất màu mỡ!
       candidates.push({ b, kind: 'water_crop' });
     }
@@ -1264,7 +1260,7 @@ export function resolveHpvnAvatarSrc(
 /**
  * Kiểm tra 1 thung lũng thành viên trên Cổng Floo có đang cần hỗ trợ không (`!helped` và đang có cây lớn hoặc đang cháy).
  */
-export function canHelpFlooVisitRow(row: FlooVisitDirectoryRow, nowMs = Date.now()): boolean {
+export function canHelpFlooVisitRow(row: FlooVisitDirectoryRow, nowMs = gameNow()): boolean {
   if (row.helped) return false;
   if ((row.hostHelpsLeft ?? MAX_DAILY_HOST_HELPS_RECEIVED) <= 0) return false;
   const hasActiveFire = Boolean(row.fire && row.fire.until > nowMs);
@@ -1278,7 +1274,7 @@ export function canHelpFlooVisitRow(row: FlooVisitDirectoryRow, nowMs = Date.now
  */
 export function flooVisitOrder(
   rows: ReadonlyArray<FlooVisitDirectoryRow>,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): FlooVisitDirectoryRow[] {
   return rows
     .map((v, idx) => ({ v, idx }))
@@ -1304,7 +1300,7 @@ export function nextFlooVisit(
   queue: ReadonlyArray<FlooVisitDirectoryRow>,
   currentUid: string,
   dir: 1 | -1 = 1,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): FlooVisitDirectoryRow | null {
   if (queue.length === 0) return null;
   const at = queue.findIndex((v) => v.uid === currentUid);
@@ -1395,14 +1391,14 @@ export function normalizeSceneTimeOverride(raw?: string): TimeOverride | undefin
 export function upsertFlooMemberToNeighborProfile(
   existing: NeighborProfileState | undefined,
   row: FlooVisitDirectoryRow,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): NeighborProfileState {
   const cleanUid = String(row.uid || 'member').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
   const id = existing?.id || `player_${cleanUid}`;
   const seed = hashSeed(cleanUid);
   const houses: HouseName[] = ['Gryffindor', 'Ravenclaw', 'Hufflepuff', 'Slytherin'];
   const emojis = ['🧙‍♂️', '🧙‍♀️', '🦉', '🦊', '🦢', '🍀'];
-  const kinds: MinigameTrialKind[] = ['match3', 'caro', 'sudoku', 'chess', 'blocks', 'jigsaw'];
+  const kinds: MinigameTrialKind[] = ['sudoku', 'blocks'];
   const validHouses = new Set<HouseName>(houses);
   const house: HouseName =
     row.house && validHouses.has(row.house)
@@ -1419,7 +1415,9 @@ export function upsertFlooMemberToNeighborProfile(
   const spot = existing
     ? { gx: existing.mysteryGiftGx, gy: existing.mysteryGiftGy }
     : buildDailyMysterySpot(id, daySeed);
-  const sosKind = existing?.minigameSos?.kind ?? kinds[seed % kinds.length];
+  const sosKindRaw = existing?.minigameSos?.kind;
+  const sosKind: MinigameTrialKind =
+    sosKindRaw === 'sudoku' || sosKindRaw === 'blocks' ? sosKindRaw : kinds[seed % kinds.length];
 
   const existingCached = existing ? getCachedNeighborValleySnapshot(existing) : undefined;
   const rawSave =
@@ -1468,13 +1466,20 @@ export function upsertFlooMemberToNeighborProfile(
       existing?.owlHelpCrates && existing.owlHelpCrates.length > 0
         ? existing.owlHelpCrates
         : buildDailyNeighborCrates(id, resolvedName, daySeed),
-    minigameSos:
-      existing?.minigameSos ?? {
-        kind: sosKind,
-        stage: Math.max(4, Math.min(120, Math.round(level * 0.8) + (seed % 8))),
-        noteVi: SOS_NOTES_BY_KIND[sosKind],
-        rescuedToday: false,
-      },
+    minigameSos: existing?.minigameSos
+      ? existing.minigameSos.kind === 'sudoku' || existing.minigameSos.kind === 'blocks'
+        ? existing.minigameSos
+        : {
+            ...existing.minigameSos,
+            kind: sosKind,
+            noteVi: SOS_NOTES_BY_KIND[sosKind],
+          }
+      : {
+          kind: sosKind,
+          stage: Math.max(4, Math.min(120, Math.round(level * 0.8) + (seed % 8))),
+          noteVi: SOS_NOTES_BY_KIND[sosKind],
+          rescuedToday: false,
+        },
     mysteryGiftGx: spot.gx,
     mysteryGiftGy: spot.gy,
   };
@@ -1571,7 +1576,7 @@ export function getHonorGardenById(tourId: string): HonorGardenTourDef | null {
  */
 export function buildHonorGardenSnapshot(
   tourId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): HonorGardenValleySnapshot | null {
   const tour = getHonorGardenById(tourId) ?? HONOR_GARDENS[0];
   if (!tour) return null;

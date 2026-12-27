@@ -1,3 +1,4 @@
+import { gameNow } from './gameClock';
 import { getActiveHouseCupWeekKey, getHouseCupWeeklyCycle } from '../hpvn/houseCup';
 import { recordDailyProphetCrossQuestProgress } from './dailyProphetEngine';
 import { computeDerbyTaskFarmXp } from './farmScoreEngine';
@@ -38,7 +39,7 @@ export const DERBY_MILESTONES: readonly DerbyMilestoneDef[] = [
     tier: 1,
     pointsRequired: 200,
     labelVi: 'Rương Móng Ngựa I',
-    rewardSickle: 180,
+    rewardSickle: 3_000,
     rewardCompost: 2,
     rewardDew: 1,
   },
@@ -46,7 +47,7 @@ export const DERBY_MILESTONES: readonly DerbyMilestoneDef[] = [
     tier: 2,
     pointsRequired: 500,
     labelVi: 'Rương Móng Ngựa II',
-    rewardSickle: 320,
+    rewardSickle: 6_000,
     rewardPlug: 2,
     rewardCompost: 3,
   },
@@ -54,7 +55,7 @@ export const DERBY_MILESTONES: readonly DerbyMilestoneDef[] = [
     tier: 3,
     pointsRequired: 900,
     labelVi: 'Rương Móng Ngựa III',
-    rewardSickle: 480,
+    rewardSickle: 10_000,
     rewardPlug: 2,
     rewardDew: 2,
     rewardSand: 1,
@@ -63,7 +64,7 @@ export const DERBY_MILESTONES: readonly DerbyMilestoneDef[] = [
     tier: 4,
     pointsRequired: 1400,
     labelVi: 'Rương Móng Ngựa IV',
-    rewardSickle: 700,
+    rewardSickle: 16_000,
     rewardPlug: 3,
     rewardCompost: 4,
     rewardSand: 2,
@@ -73,7 +74,7 @@ export const DERBY_MILESTONES: readonly DerbyMilestoneDef[] = [
     tier: 5,
     pointsRequired: 2000,
     labelVi: 'Rương Móng Ngựa V',
-    rewardSickle: 1100,
+    rewardSickle: 25_000,
     rewardPlug: 4,
     rewardDew: 3,
     rewardSand: 2,
@@ -410,7 +411,7 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
 
 function resolveWeeklyDerbyWeekKey(nowMs: number): string {
   const cycleNow = getHouseCupWeeklyCycle(nowMs).weekKey;
-  const cycleWall = getHouseCupWeeklyCycle(Date.now()).weekKey;
+  const cycleWall = getHouseCupWeeklyCycle(gameNow()).weekKey;
   if (cycleNow !== cycleWall) {
     return cycleNow;
   }
@@ -602,7 +603,7 @@ export function sanitizeWeeklyDerbyState(raw: unknown): WeeklyDerbyState | undef
   };
 }
 
-export function ensureWeeklyDerbyState(sim: ParkSimulation, nowMs = Date.now()): WeeklyDerbyState {
+export function ensureWeeklyDerbyState(sim: ParkSimulation, nowMs = gameNow()): WeeklyDerbyState {
   const weekKey = resolveWeeklyDerbyWeekKey(nowMs);
   const existing = sim.state.weeklyDerby;
 
@@ -661,7 +662,7 @@ export function ensureWeeklyDerbyState(sim: ParkSimulation, nowMs = Date.now()):
   return existing;
 }
 
-export function getWeeklyDerbySummary(sim: ParkSimulation, nowMs = Date.now()): WeeklyDerbySummary {
+export function getWeeklyDerbySummary(sim: ParkSimulation, nowMs = gameNow()): WeeklyDerbySummary {
   const derby = ensureWeeklyDerbyState(sim, nowMs);
   const maxTasks = derby.bonusSlotUnlocked ? MAX_WEEKLY_DERBY_BONUS_TASKS : MAX_WEEKLY_DERBY_TASKS;
   let claimableMilestonesCount = 0;
@@ -688,7 +689,7 @@ export function getWeeklyDerbySummary(sim: ParkSimulation, nowMs = Date.now()): 
 export function acceptWeeklyDerbyTask(
   sim: ParkSimulation,
   taskId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để nhận nhiệm vụ Derby!' };
@@ -743,7 +744,7 @@ export function acceptWeeklyDerbyTask(
 export function trashWeeklyDerbyBoardTask(
   sim: ParkSimulation,
   taskId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để quản lý bảng Derby!' };
@@ -769,7 +770,7 @@ export function trashWeeklyDerbyBoardTask(
 export function instantRestoreWeeklyDerbySlot(
   sim: ParkSimulation,
   taskId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để gọi nhiệm vụ Derby mới!' };
@@ -812,7 +813,7 @@ export function instantRestoreWeeklyDerbySlot(
 
 export function abandonWeeklyDerbyActiveTask(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để quản lý nhiệm vụ Derby!' };
@@ -836,7 +837,7 @@ export function recordWeeklyDerbyProgress(
   sim: ParkSimulation,
   eventKind: WeeklyDerbyEventKind,
   amount = 1,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { progressed: boolean; justCompleted: boolean } {
   if (
     sim.isVisitingNeighbor ||
@@ -890,7 +891,7 @@ export function recordWeeklyDerbyProgress(
 
 export function completeWeeklyDerbyActiveTask(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; pointsEarned: number } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để nộp nhiệm vụ Derby!', pointsEarned: 0 };
@@ -945,7 +946,7 @@ export function completeWeeklyDerbyActiveTask(
 
 export function unlockBonusWeeklyDerbySlot(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để mở nhiệm vụ Derby #8!' };
@@ -982,7 +983,7 @@ export function unlockBonusWeeklyDerbySlot(
 export function claimWeeklyDerbyMilestone(
   sim: ParkSimulation,
   tier: 1 | 2 | 3 | 4 | 5,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) {
     return { ok: false, msg: 'Hãy về trang trại nhà để mở Rương Mốc Derby!' };
@@ -1008,7 +1009,7 @@ export function claimWeeklyDerbyMilestone(
   const parts: string[] = [];
   if (def.rewardSickle > 0) {
     sim.state.galleons += def.rewardSickle;
-    parts.push(`+${def.rewardSickle} Sickle`);
+    parts.push(`+${def.rewardSickle.toLocaleString('vi-VN')} Sickle`);
   }
   if (def.rewardCompost && def.rewardCompost > 0) {
     sim.state.herbalCompost = Math.min(
@@ -1023,10 +1024,8 @@ export function claimWeeklyDerbyMilestone(
     parts.push(`+${def.rewardPlug} 🔌`);
   }
   if (def.rewardDew && def.rewardDew > 0) {
-    sim.state.morningDewPhials = Math.min(
-      99,
-      Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + def.rewardDew
-    );
+    const prevDew = Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0));
+    sim.state.morningDewPhials = Math.max(prevDew, Math.min(999, prevDew + def.rewardDew));
     parts.push(`+${def.rewardDew} 🧪`);
   }
   if (def.rewardSand && def.rewardSand > 0) {
@@ -1035,7 +1034,7 @@ export function claimWeeklyDerbyMilestone(
   }
   if (def.rewardTalisman && def.rewardTalisman > 0) {
     const prevTal = Math.max(0, Math.floor(sim.state.phoenixTalismans ?? 0));
-    sim.state.phoenixTalismans = Math.min(DERBY_MAX_PHOENIX_TALISMANS, prevTal + def.rewardTalisman);
+    sim.state.phoenixTalismans = Math.max(prevTal, Math.min(DERBY_MAX_PHOENIX_TALISMANS, prevTal + def.rewardTalisman));
     parts.push(`+${def.rewardTalisman} 🔥`);
   }
   if (def.rewardStars && def.rewardStars > 0) {
@@ -1043,6 +1042,14 @@ export function claimWeeklyDerbyMilestone(
     sim.state.match3.totalStarsEarned =
       Math.max(0, Math.floor(sim.state.match3.totalStarsEarned ?? 0)) + def.rewardStars;
     parts.push(`+${def.rewardStars} 🌟`);
+  }
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({
+      sickle: def.rewardSickle,
+      stars: def.rewardStars,
+      compost: def.rewardCompost,
+      sand: def.rewardSand,
+    });
   }
 
   sim.audio.playLevelUp?.();

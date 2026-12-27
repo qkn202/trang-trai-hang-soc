@@ -1,8 +1,24 @@
+import { gameNow } from './gameClock';
 import { FARM_CROPS, getCatalogItem } from '../data/catalog';
 import { GRID_SIZE } from '../data/zones';
 import type { FarmCropId, GameState, PlacedBuilding } from '../types/game';
 import { APIARY_POLLINATION_RADIUS_TILES } from './hayDay2026Depth';
+import { computeBuildingMapSynergy } from './valleyMapSynergy';
 import type { ParkSimulation } from './simulation';
+
+function isSquadActiveAndUnlocked(
+  state: GameState,
+  memberId: 'hippogriff' | 'unicorn',
+  minLevel: number,
+  habitatId: string
+): boolean {
+  const alch = state.valleyAlchemy;
+  if (!alch || !alch.activeSquadIds.includes(memberId)) return false;
+  if (state.sandboxMode || (state.level ?? 1) >= minLevel) return true;
+  if (state.buildings.some((b) => b.itemId === habitatId)) return true;
+  const morphs = state.suitcase?.discoveredMorphs ?? [];
+  return morphs.some((m) => m.startsWith(`${habitatId}:`));
+}
 
 export type CropGrowthVariant = 'normal' | 'silver' | 'golden' | 'rainbow';
 
@@ -128,7 +144,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Vòi Phun Sương Đồng',
     descVi: 'Phun sương 3×3 trong 15 phút: tự gắn Đẫm Mưa, lớn nhanh +30%, quả nặng hơn +35%.',
     iconKey: 'prop_sprinkler_magic',
-    costSickle: 14_000,
+    costSickle: 700,
     unlockLevel: 1,
     stockQty: 3,
     stockChance: 1.0,
@@ -145,7 +161,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Vòi Phun Sương Bạc',
     descVi: 'Phun sương 3×3 trong 25 phút: lớn nhanh +45%, quả nặng +65%, tăng mạnh biến thể Bạc/Hoàng Kim.',
     iconKey: 'prop_sprinkler_magic',
-    costSickle: 32_000,
+    costSickle: 1_600,
     unlockLevel: 5,
     stockQty: 2,
     stockChance: 0.78,
@@ -162,7 +178,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Vòi Phun Sương Đại Phù Thủy',
     descVi: 'Phủ rộng 5×5 trong 40 phút: lớn nhanh +55%, dễ ra quả Kỳ Quan ×3 & đột biến Hoàng Kim / Cầu Vồng!',
     iconKey: 'prop_sprinkler_magic',
-    costSickle: 78_000,
+    costSickle: 3_900,
     unlockLevel: 15,
     stockQty: 1,
     stockChance: 0.45,
@@ -179,7 +195,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Cột Thu Lôi Ông Arthur',
     descVi: 'Đặt cạnh luống quý (4×4, 3 tia sét): hút thẳng sét khi trời giông để ép đột biến Lôi Điện (+3.0×)!',
     iconKey: 'prop_lightning_rod',
-    costSickle: 46_000,
+    costSickle: 2_300,
     unlockLevel: 8,
     stockQty: 2,
     stockChance: 0.65,
@@ -196,7 +212,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Đài Gọi Sao Băng',
     descVi: 'Đặt cạnh luống quý (4×4, 3 lượt sao): gọi sao băng trong đêm hoặc Starfall để ép đột biến Tinh Tú (+5.0×)!',
     iconKey: 'ui_icon_crop_starfall_blossom',
-    costSickle: 68_000,
+    costSickle: 3_400,
     unlockLevel: 18,
     stockQty: 1,
     stockChance: 0.48,
@@ -213,7 +229,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Xẻng Di Dời Cây Nguyên Vẹn',
     descVi: 'Chuyển cây đa thu hoạch hoặc cây đang giữ đột biến sang luống khác mà không mất đột biến.',
     iconKey: 'ui_icon_hammer_wand',
-    costSickle: 9_500,
+    costSickle: 475,
     unlockLevel: 2,
     stockQty: 4,
     stockChance: 0.92,
@@ -230,7 +246,7 @@ export const GARDEN_GEAR_CATALOG: Record<GardenGearKind, GardenGearMeta> = {
     nameVi: 'Bùa Khóa Yêu Thích',
     descVi: 'Khóa luống quý tránh gặt nhầm để nuôi thêm đột biến, hoặc khóa vật phẩm trong Tủ Quý.',
     iconKey: 'ui_lock',
-    costSickle: 6_000,
+    costSickle: 300,
     unlockLevel: 1,
     stockQty: 5,
     stockChance: 1.0,
@@ -295,7 +311,7 @@ export function sanitizeGrowGardenState(raw: Partial<GrowGardenState> | undefine
         .filter((t): t is TrophyHarvestItem => Boolean(t && typeof t === 'object' && t.cropId in FARM_CROPS))
         .slice(0, MAX_TROPHY_HARVESTS)
         .map((t) => ({
-          id: String(t.id || `tr_${Date.now()}`).slice(0, 48),
+          id: String(t.id || `tr_${gameNow()}`).slice(0, 48),
           cropId: t.cropId,
           weightKg: Math.max(0.1, Math.min(999, Math.round((Number(t.weightKg) || 1) * 100) / 100)),
           sizeRank:
@@ -400,7 +416,7 @@ export function ensureGrowGardenState(stateOrSim: ParkSimulation | GameState): G
   return st.growGarden;
 }
 
-export function getStockWindowInfo(nowMs = Date.now()): { slotKey: number; remainingSec: number } {
+export function getStockWindowInfo(nowMs = gameNow()): { slotKey: number; remainingSec: number } {
   const slotKey = Math.floor(nowMs / STOCK_ROTATION_WINDOW_MS);
   const nextAt = (slotKey + 1) * STOCK_ROTATION_WINDOW_MS;
   return {
@@ -409,7 +425,7 @@ export function getStockWindowInfo(nowMs = Date.now()): { slotKey: number; remai
   };
 }
 
-export function isStarfallEventActive(nowMs = Date.now()): { active: boolean; remainingSec: number } {
+export function isStarfallEventActive(nowMs = gameNow()): { active: boolean; remainingSec: number } {
   const posInCycle = ((nowMs % STARFALL_CYCLE_MS) + STARFALL_CYCLE_MS) % STARFALL_CYCLE_MS;
   if (posInCycle < STARFALL_DURATION_MS) {
     return { active: true, remainingSec: Math.ceil((STARFALL_DURATION_MS - posInCycle) / 1000) };
@@ -541,7 +557,7 @@ const ROTATING_SEED_POOL: ReadonlyArray<{ cropId: FarmCropId; maxQty: number; ch
   { cropId: 'starfall_blossom', maxQty: 1, chance: 0.28, discountMult: 1.0 },
 ];
 
-export function getRotatingSeedStock(sim: ParkSimulation, nowMs = Date.now()): {
+export function getRotatingSeedStock(sim: ParkSimulation, nowMs = gameNow()): {
   slotKey: number;
   remainingSec: number;
   offers: RotatingSeedOffer[];
@@ -574,7 +590,7 @@ export function getRotatingSeedStock(sim: ParkSimulation, nowMs = Date.now()): {
 export function buyFromRotatingSeedStock(
   sim: ParkSimulation,
   cropId: FarmCropId,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) return { ok: false, msg: 'Không thể mua hạt khi đang thăm nhà bạn bè!' };
   const gg = ensureGrowGardenState(sim);
@@ -614,7 +630,7 @@ export interface RotatingGearOffer {
   owned: number;
 }
 
-export function getRotatingGearStock(sim: ParkSimulation, nowMs = Date.now()): {
+export function getRotatingGearStock(sim: ParkSimulation, nowMs = gameNow()): {
   slotKey: number;
   remainingSec: number;
   offers: RotatingGearOffer[];
@@ -647,7 +663,7 @@ export function getRotatingGearStock(sim: ParkSimulation, nowMs = Date.now()): {
 export function buyFromRotatingGearStock(
   sim: ParkSimulation,
   kind: GardenGearKind,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor) return { ok: false, msg: 'Không thể mua dụng cụ khi đang thăm nhà bạn bè!' };
   const gg = ensureGrowGardenState(sim);
@@ -683,7 +699,7 @@ export function placeGardenGear(
   kind: PlacedGardenGear['kind'],
   gx: number,
   gy: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; gear?: PlacedGardenGear } {
   if (sim.isVisitingNeighbor) return { ok: false, msg: 'Không thể đặt thiết bị trên vườn hàng xóm!' };
   const gg = ensureGrowGardenState(sim);
@@ -726,7 +742,7 @@ export function placeGardenGear(
 export function quickDeployGardenGearNearPlots(
   sim: ParkSimulation,
   kind: PlacedGardenGear['kind'],
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   const plot = sim.state.buildings.find((b) => getCatalogItem(b.itemId)?.isFarmlandPlot);
   const gx = plot ? plot.gx : 18;
@@ -747,7 +763,7 @@ export function getActiveGearBuffsAtTile(
   sim: ParkSimulation,
   gx: number,
   gy: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): TileGearBuffSummary {
   const gg = ensureGrowGardenState(sim);
   let hasSprinkler = false;
@@ -807,7 +823,7 @@ export function initializePlotGrowGardenProfile(
   sim: ParkSimulation,
   b: PlacedBuilding,
   cropId: FarmCropId,
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   seedOverride?: number
 ): void {
   const gg = ensureGrowGardenState(sim);
@@ -835,12 +851,29 @@ export function initializePlotGrowGardenProfile(
   const skew = u1 > 0.96 ? 2.6 + u2 * 1.8 : u1 > 0.84 ? 1.55 + u2 * 1.0 : 0.8 + u2 * 0.65;
   const baseKg = getCropBaseWeightKg(cropId);
   const geneMult = hasEliteGene ? 1.18 : 1.0;
-  const rawKg = baseKg * skew * buffs.weightMult * sickleWeightMult * geneMult;
+  const mapSyn = computeBuildingMapSynergy(sim.state, b, cropId, nowMs);
+  const alch = sim.state.valleyAlchemy;
+  const elixirMutActive = Boolean(alch && alch.activeBuffs.mutationBoostEndsAt > nowMs);
+  const squadHasHippogriff = isSquadActiveAndUnlocked(sim.state, 'hippogriff', 5, 'hippogriff_glade');
+  const squadHasUnicorn = isSquadActiveAndUnlocked(sim.state, 'unicorn', 8, 'unicorn_glade');
+  const obsLevel = Math.max(0, Math.min(10, Math.floor(sim.state.valleyWonders?.levels?.hogsmeade_observatory ?? 0)));
+  const extraWeightMult =
+    1 +
+    mapSyn.trophyWeightBonus +
+    (elixirMutActive ? 0.20 : 0) +
+    (squadHasHippogriff ? 0.12 : 0) +
+    obsLevel * 0.03;
+  const rawKg = baseKg * skew * buffs.weightMult * sickleWeightMult * geneMult * extraWeightMult;
   b.cropWeightKg = Math.max(0.2, Math.round(rawKg * 100) / 100);
 
   // Channel 1 Variant Roll (exclusive: normal / silver / golden / rainbow)
   const vRoll = hashFloat01(baseSeed + 37);
-  const bonus = buffs.variantBonus + (hasEliteGene ? 0.12 : 0) + sickleTier * 0.015;
+  const extraVariantBonus =
+    mapSyn.mutationBonusAdd * 0.5 +
+    (elixirMutActive ? 0.18 : 0) +
+    (squadHasUnicorn ? 0.12 : 0) +
+    obsLevel * 0.02;
+  const bonus = buffs.variantBonus + (hasEliteGene ? 0.12 : 0) + sickleTier * 0.015 + extraVariantBonus;
   let variant: CropGrowthVariant = 'normal';
   if (vRoll < Math.min(0.18, 0.012 + bonus * 0.22)) {
     variant = 'rainbow';
@@ -871,7 +904,7 @@ export function initializePlotGrowGardenProfile(
  * Rain -> Wet, Snow -> Chilled (Wet+Chilled -> Frozen!), Storm -> Shocked (guaranteed under Lightning Rod!),
  * Night/Fireflies -> Moonlit, Starfall -> Celestial (guaranteed under Star Caller!).
  */
-export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = Date.now(), force = false): number {
+export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = gameNow(), force = false): number {
   if (sim.isVisitingNeighbor) return 0;
   const gg = ensureGrowGardenState(sim);
   if (!force && nowMs - gg.lastWeatherMutationTickAt < 12_000) return 0;
@@ -886,6 +919,12 @@ export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = Date
     tod === 'night' || sim.state.settings.weatherOverride === 'fireflies';
   const starfall = isStarfallEventActive(nowMs).active || sim.state.settings.weatherOverride === 'fireflies';
 
+  const alch = sim.state.valleyAlchemy;
+  const elixirMutAdd = alch && alch.activeBuffs.mutationBoostEndsAt > nowMs ? 0.35 : 0;
+  const unicornMutAdd = isSquadActiveAndUnlocked(sim.state, 'unicorn', 8, 'unicorn_glade') ? 0.20 : 0;
+  const obsMutAdd =
+    Math.max(0, Math.min(10, Math.floor(sim.state.valleyWonders?.levels?.hogsmeade_observatory ?? 0))) * 0.03;
+
   let appliedCount = 0;
   for (const b of sim.state.buildings) {
     if (!b.cropId) continue;
@@ -893,18 +932,20 @@ export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = Date
     if (!item?.isFarmlandPlot) continue;
 
     const buffs = getActiveGearBuffsAtTile(sim, b.gx, b.gy, nowMs);
+    const tileMapSyn = computeBuildingMapSynergy(sim.state, b, b.cropId, nowMs);
+    const mutRateMult = Math.min(2.2, 1 + elixirMutAdd + unicornMutAdd + obsMutAdd + tileMapSyn.mutationBonusAdd);
     let muts: CropEnvMutationId[] = Array.isArray(b.cropMutations) ? [...b.cropMutations] : [];
     const prevLen = muts.length;
     const prevFrozen = muts.includes('frozen');
     const rollBase = hashU32((Math.floor(nowMs / 10_000) ^ (b.gx * 313 + b.gy * 971)) >>> 0);
 
     if ((weather === 'rain' || buffs.hasSprinkler) && !muts.includes('wet') && !muts.includes('frozen')) {
-      if (buffs.hasSprinkler || force || hashFloat01(rollBase + 1) < 0.35) {
+      if (buffs.hasSprinkler || force || hashFloat01(rollBase + 1) < Math.min(0.85, 0.35 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'wet');
       }
     }
     if (weather === 'snow' && !muts.includes('chilled') && !muts.includes('frozen')) {
-      if (force || hashFloat01(rollBase + 2) < 0.35) {
+      if (force || hashFloat01(rollBase + 2) < Math.min(0.85, 0.35 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'chilled');
       }
     }
@@ -912,12 +953,12 @@ export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = Date
       if (buffs.lightningRod && buffs.lightningRod.chargesLeft > 0) {
         muts = mergeCropEnvMutations(muts, 'shocked');
         buffs.lightningRod.chargesLeft -= 1;
-      } else if (force || hashFloat01(rollBase + 3) < 0.14) {
+      } else if (force || hashFloat01(rollBase + 3) < Math.min(0.6, 0.14 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'shocked');
       }
     }
     if (isNightOrFireflies && !muts.includes('moonlit')) {
-      if (force || hashFloat01(rollBase + 4) < 0.22) {
+      if (force || hashFloat01(rollBase + 4) < Math.min(0.75, 0.22 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'moonlit');
       }
     }
@@ -925,12 +966,12 @@ export function tickGrowGardenWeatherMutations(sim: ParkSimulation, nowMs = Date
       if (buffs.starCaller && buffs.starCaller.chargesLeft > 0) {
         muts = mergeCropEnvMutations(muts, 'celestial');
         buffs.starCaller.chargesLeft -= 1;
-      } else if (force || hashFloat01(rollBase + 5) < 0.16) {
+      } else if (force || hashFloat01(rollBase + 5) < Math.min(0.65, 0.16 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'celestial');
       }
     }
     if (isTileNearSeaOrLotusLake(sim, b.gx, b.gy) && !muts.includes('seamist')) {
-      if (hashFloat01(rollBase + 6) < 0.15) {
+      if (hashFloat01(rollBase + 6) < Math.min(0.65, 0.15 * mutRateMult)) {
         muts = mergeCropEnvMutations(muts, 'seamist');
       }
     }
@@ -952,7 +993,7 @@ export function processGrowGardenOnHarvest(
   sim: ParkSimulation,
   b: PlacedBuilding,
   cropId: FarmCropId,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): {
   trophy: TrophyHarvestItem | null;
   regrewMultiHarvest: boolean;

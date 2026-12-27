@@ -1,0 +1,9 @@
+// node sao.mjs : luật ba sao, tổng sao và bậc hộp pháo hoa (không cần trình duyệt).
+import * as R from '../src/rules.js';
+import * as T from '../src/luattro.js';
+let sai = 0; const la = (t, ok, x = '') => { if (!ok) { sai++; console.log('SAI', t, x); } };
+const s = R.newGame(1); s.kim.fred = 0; const k1 = T.thang(s, 'pvz', 1, 100, 2, R, 2); la('màn 1 hai sao', k1.sao === 2 && k1.them === 2 && s.tro.rec.pvz.sao === '2', s.tro.rec.pvz.sao);
+T.thang(s, 'pvz', 1, 100, 2, R, 1); la('chơi lại kém hơn thì giữ sao cũ', s.tro.rec.pvz.sao === '2'); const k2 = T.thang(s, 'pvz', 1, 100, 2, R, 3); la('chơi lại hơn thì lên', k2.them === 1 && !k2.moi && s.tro.rec.pvz.sao === '3'); la('nhảy màn', T.thang(s, 'pvz', 5, 1, 1, R, 3) === null); la('sao lạ bị kẹp', T.thang(s, 'pvz', 2, 1, 1, R, 99).sao === 3 && T.thang(s, 'pvz', 3, 1, 1, R, undefined).sao === 1);
+const c = R.newGame(1); c.tro = { rec: { pvz: { xong: 20, diem: 1, chuoi: 1 } }, ngay: 0, qua: 0, moi: false, ky: [] }; la('trại cũ mỗi màn một sao', T.saoCua(c, 'pvz') === 20); c.kim.fred = 0; const k = T.thang(c, 'pvz', 21, 1, 1, R, 3); la('cộng tiếp từ trại cũ', T.saoCua(c, 'pvz') === 23 && c.tro.rec.pvz.sao.length === 21); la('chưa có pháo hoa', !c.co.phaohoa && k.phao === 0); const q = T.thang(c, 'pvz', 22, 1, 1, R, 3); la('đủ 25 sao có hộp pháo hoa', q.phao === 1 && c.co.phaohoa === 1, JSON.stringify(q)); la('đặt được hộp', !!R.datGan(c, 'phaohoa', [3, 9])); c.co.phaohoa = 0; T.buKy(c); la('không tặng hai hộp', !c.co.phaohoa);
+for (const id of T.DS) la('mỗi trò hai mục tiêu', T.TRO[id].sao.length === 2, id); let n = 0; const d = R.newGame(1); for (const id of T.DS) { d.tro ??= { rec: {}, ngay: 0, qua: 0, moi: false, ky: [] }; d.tro.rec[id] = { xong: 150, diem: 1, chuoi: 1, sao: '3'.repeat(150) }; } n = T.tongSao(d); la('tối đa 3.600 sao, bậc 6', n === 3600 && T.bacPhao(d) === 6, n);
+console.log(sai ? `${sai} SAI` : 'đạt cả'); process.exit(sai ? 1 : 0);

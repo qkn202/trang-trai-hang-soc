@@ -4,6 +4,7 @@
 // 3. Lịch trình NPC theo buổi (dawn/day/dusk/night), tâm trạng, hội thoại 2 lựa chọn, Tình Bạn (Lv.1..10),
 //    3 Chương Cốt Truyện kèm Canvas Cutscene nhẹ & Vòng lặp Điểm Danh Ngày 1 → Ngày 7
 
+import { gameNow } from './gameClock';
 import { getCatalogItem } from '../data/catalog';
 import { CREATURE_SPECIES_PROFILES } from '../data/suitcase';
 import { getLocalCalendarResetKey, prepareGameStateForPersistence } from './neighborSocial';
@@ -257,7 +258,7 @@ export function migrateRetentionState(
 export function getCategoryMetricValue(
   state: GameState,
   category: AchievementCategory,
-  now = Date.now()
+  now = gameNow()
 ): number {
   switch (category) {
     case 'farm': {
@@ -292,12 +293,14 @@ export function getCategoryMetricValue(
     }
     case 'puzzle': {
       const clearedStagesSum =
-        Math.max(0, Math.floor(state.match3?.maxClearedLevel ?? 0)) +
         Math.max(0, Math.floor(state.puzzleArcade?.sudokuCleared ?? 0)) +
-        Math.max(0, Math.floor(state.puzzleArcade?.caroCleared ?? 0)) +
-        Math.max(0, Math.floor(state.puzzleArcade?.chessCleared ?? 0)) +
         Math.max(0, Math.floor(state.puzzleArcade?.blockCleared ?? 0)) +
-        Math.max(0, Math.floor(state.puzzleArcade?.jigsawCleared ?? 0));
+        Math.max(0, Math.floor(state.bonusArcade?.block_blast?.clearedStages ?? 0)) +
+        Math.max(0, Math.floor(state.bonusArcade?.pvz?.clearedStages ?? 0)) +
+        Math.max(0, Math.floor(state.bonusArcade?.screw_jam?.clearedStages ?? 0)) +
+        Math.max(0, Math.floor(state.bonusArcade?.spot_diff?.clearedStages ?? 0)) +
+        Math.max(0, Math.floor(state.bonusArcade?.magic_coloring?.clearedStages ?? 0)) +
+        Math.max(0, Math.floor(state.bonusArcade?.hogwarts_conquest?.clearedStages ?? 0));
       return Math.max(Math.max(0, Math.floor(state.stats?.minigamesWon ?? 0)), clearedStagesSum);
     }
     case 'language': {
@@ -353,7 +356,7 @@ export function getCategoryMetricValue(
 
 export function evaluateAchievements(
   state: GameState,
-  now = Date.now(),
+  now = gameNow(),
   options?: { silent?: boolean }
 ): string[] {
   const ret = ensureRetentionState(state);
@@ -388,7 +391,7 @@ export function reconcileRetentionStateOnLoad(
   state: GameState,
   rawRetention: Partial<RetentionNarrativeState> | undefined,
   hadPriorSave: boolean,
-  now = Date.now()
+  now = gameNow()
 ): RetentionNarrativeState {
   const rawSchema =
     rawRetention && typeof rawRetention === 'object' && typeof rawRetention.schemaVersion === 'number'
@@ -427,7 +430,7 @@ export function reconcileRetentionStateOnLoad(
 export function claimAchievementReward(
   state: GameState,
   achId: string,
-  now = Date.now()
+  now = gameNow()
 ): { ok: boolean; rewardSickle: number; rewardStars: number } {
   const ret = ensureRetentionState(state);
   const def = ACHIEVEMENT_REGISTRY.find((a) => a.id === achId);
@@ -446,7 +449,7 @@ export function claimAchievementReward(
 
 export function claimAllUnlockedAchievements(
   state: GameState,
-  now = Date.now()
+  now = gameNow()
 ): { claimedIds: string[]; totalSickle: number; totalStars: number } {
   const ret = ensureRetentionState(state);
   const claimedIds: string[] = [];
@@ -520,7 +523,7 @@ const SLOT_STORAGE_PREFIX = 'burrow_save_slot_v12_';
 export function buildSaveSlotMeta(
   state: GameState,
   slotId: SaveSlotId,
-  now = Date.now()
+  now = gameNow()
 ): SaveSlotMetadata {
   const stars =
     (state.match3?.totalStarsEarned ?? 0) +
@@ -542,7 +545,7 @@ export function buildSaveSlotMeta(
   };
 }
 
-export function exportSavePayload(state: GameState, slotId: SaveSlotId = 'slot_1', now = Date.now()): string {
+export function exportSavePayload(state: GameState, slotId: SaveSlotId = 'slot_1', now = gameNow()): string {
   const ret = ensureRetentionState(state);
   ret.activeSaveSlotId = slotId;
   ret.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
@@ -582,7 +585,7 @@ export function importSavePayload(rawJson: string): {
             ...parsed.meta,
             schemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
           }
-        : buildSaveSlotMeta(stateObj, 'slot_1', stateObj.lastSavedAt || Date.now());
+        : buildSaveSlotMeta(stateObj, 'slot_1', stateObj.lastSavedAt || gameNow());
     return { ok: true, meta, state: stateObj };
   } catch {
     return { ok: false, error: 'parse_error' };

@@ -1,0 +1,5 @@
+Create one image: a magical garden plant sprite for a cozy, funny garden-defence game. SUBJECT: a dark-red spiky toothed vine plant with three curling tentacles and one round snapping mouth-bud, aiming upwards, cheeky. It is one single compact plant growing from a small round tuft of leaves at its base, seen slightly from above, facing the viewer. The attached image fixes only the paint finish and rendering quality to match; do not draw that character.
+
+STYLE: premium hand-painted storybook gouache, smooth painterly modelling, soft visible brushwork, rich natural colour, crisp clean silhouette with a thin soft dark-brown contour, no heavy black outline, no 3D render look. Lively, readable shape at small size. Warm sunlight from the UPPER LEFT.
+FRAME: one subject only, the whole subject visible centred, with an even empty margin of about 6 percent. Square image, 1024x1024.
+BACKGROUND: one perfectly flat, uniform colour, exactly pure blue #0000FF, edge to edge. No ground, no cast shadow, no gradient, no texture, no glow, no frame, no text, no watermark. Use no blue or purple-blue anywhere on the subject.

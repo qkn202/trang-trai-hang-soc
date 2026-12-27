@@ -1,0 +1,4036 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d170b" />
+  <link rel="icon" href="data:," />
+  <title>Khảm Ngọc Hang Sóc</title>
+  <link rel="stylesheet" href="chu.css" />
+  <link rel="stylesheet" href="khung.css" />
+  <style>
+    /* =====================================================================
+       BLOCK BLAST! 2026 AUTHENTIC ENGINE × TRANG TRẠI HANG SÓC HARMONY
+       Pure 8×8 · Zero Rotation · Zero Gravity · 3-Move Combo Grace · Smart Deal
+       ===================================================================== */
+    :root {
+      color-scheme: light;
+      --hs-paper: #fdf4dc;
+      --hs-paper-2: #f4dfae;
+      --hs-ink: #431e0a;
+      --hs-ink-soft: #714b2d;
+      --hs-cream: #fff6dc;
+      --hs-wood: #2a1207;
+      --hs-wood-2: #5e2f16;
+      --hs-brass: #b07d43;
+      --hs-brass-bright: #f4c668;
+      --hs-gold-bright: #ffe694;
+      --hs-gold: #f5b301;
+      --hs-gold-deep: #c48200;
+      --hs-ok: #1f6f10;
+      --hs-ok-bg: #e8f8d6;
+      --hs-bad: #b91c1c;
+
+      --bb-mahogany-top: #5e2f16;
+      --bb-mahogany-mid: #3e1d0d;
+      --bb-mahogany-bot: #261006;
+      --bb-crimson-top: #d62f26;
+      --bb-crimson-mid: #a31b16;
+      --bb-crimson-bot: #6c1010;
+      --bb-shadow-deep: rgba(18, 8, 3, 0.56);
+      --hp-house-ribbon: linear-gradient(
+        90deg,
+        #a61c1c 0% 25%,
+        #e8a815 25% 50%,
+        #1d4e89 50% 75%,
+        #1a663d 75% 100%
+      );
+      --bb-brass-stud: radial-gradient(circle at 35% 35%, #fff6cf 0%, #e7b552 55%, #7c4c14 100%);
+      --target-size: 36px;
+    }
+
+    @media (pointer: coarse) {
+      :root { --target-size: 42px; }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', system-ui, -apple-system, sans-serif;
+      color: var(--hs-ink);
+      background-color: #241108;
+      overflow-wrap: break-word;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+
+    :focus-visible {
+      outline: 3px solid var(--hs-gold);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen Cozy Parlor Arena Shell */
+    .hs-bb-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding:
+        max(6px, env(safe-area-inset-top, 0px))
+        max(10px, env(safe-area-inset-right, 0px))
+        max(6px, env(safe-area-inset-bottom, 0px))
+        max(10px, env(safe-area-inset-left, 0px));
+      gap: 6px;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 35%, rgba(64, 34, 16, 0.24) 0%, rgba(18, 9, 4, 0.62) 100%),
+        none;
+      box-shadow: inset 0 0 0 2px var(--hs-brass-bright);
+      overflow: hidden;
+    }
+
+    /* Top Header Bar */
+    .hs-bb-header {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 11px 8px;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse 65% 90% at 18% 0%, rgba(255, 224, 132, 0.16), transparent 65%),
+        linear-gradient(180deg, var(--bb-mahogany-top) 0%, var(--bb-mahogany-mid) 56%, var(--bb-mahogany-bot) 100%);
+      border: 2px solid var(--hs-brass-bright);
+      box-shadow:
+        0 3px 0 var(--hs-wood),
+        0 7px 16px var(--bb-shadow-deep),
+        inset 0 1px 0 rgba(255, 246, 220, 0.28);
+      color: var(--hs-cream);
+      overflow: hidden;
+    }
+
+    .hs-bb-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 3px;
+      background: var(--hp-house-ribbon);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+
+
+
+
+
+    /* Authentic Block Blast 2026 Dual-Mode Switcher (Phiêu Lưu 1–777 | Cổ Điển) */
+
+
+
+
+
+    /* Score, Crown Best, Combo Pill & Controls */
+    .hs-bb-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hs-bb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-block-size: 34px;
+      padding: 3px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--hs-brass-bright);
+      background: linear-gradient(180deg, #fffdf5 0%, #f2dda9 100%);
+      color: var(--hs-ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 0 var(--hs-wood), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .hs-bb-pill img {
+      width: 17px;
+      height: 17px;
+      object-fit: contain;
+    }
+
+    .hs-bb-pill .lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--hs-ink-soft);
+    }
+
+    .hs-bb-pill.is-best {
+      background: linear-gradient(180deg, #fff8d6 0%, #f7d678 100%);
+    }
+
+    .hs-bb-pill.is-combo {
+      background: linear-gradient(180deg, var(--bb-crimson-top) 0%, var(--bb-crimson-bot) 100%);
+      border-color: var(--hs-brass-bright);
+      color: var(--hs-gold-bright);
+      text-shadow: 0 1px 2px rgba(24, 6, 4, 0.75);
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .hs-bb-pill.is-combo.is-idle {
+      background: linear-gradient(180deg, #4f2814 0%, #2f1508 100%);
+      color: #f4dfae;
+    }
+
+    .hs-bb-pill.is-combo.is-urgent {
+      border-color: #fff6a6;
+      box-shadow: 0 0 0 2px rgba(255, 133, 27, 0.65), 0 2px 0 var(--hs-wood);
+    }
+
+    .hs-bb-pill.is-combo.pop {
+      transform: scale(1.1);
+    }
+
+    /* 3-Move Combo Grace Pips (Authentic 2026 Block Blast 3-move window indicator!) */
+    .hs-bb-grace-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hs-bb-grace-pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 246, 220, 0.24);
+      border: 1px solid rgba(255, 246, 220, 0.45);
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .hs-bb-grace-pip.is-lit {
+      background: #ffe694;
+      border-color: #ffffff;
+      box-shadow: 0 0 5px rgba(255, 230, 148, 0.85);
+      transform: scale(1.08);
+    }
+
+    .hs-bb-grace-pip.is-last {
+      background: #ff6b2b;
+      border-color: #fff6a6;
+      box-shadow: 0 0 6px rgba(255, 107, 43, 0.9);
+    }
+
+
+
+
+
+    /* Illuminated Stage Goal / Classic Status Ribbon */
+    .hs-bb-goalbar {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border: 2px solid var(--hs-brass);
+      box-shadow:
+        0 3px 0 var(--hs-wood),
+        0 6px 14px rgba(24, 10, 4, 0.28),
+        inset 0 0 0 1.5px rgba(255, 252, 238, 0.65);
+      font-variant-numeric: tabular-nums;
+      min-block-size: 40px;
+    }
+
+    .hs-bb-goal-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-inline-size: 0;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+    }
+
+
+
+
+
+
+
+    .hs-bb-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1 1 130px;
+      min-inline-size: 90px;
+      max-inline-size: 270px;
+    }
+
+    .hs-bb-progress-wrap[hidden] {
+      display: none;
+    }
+
+    .hs-bb-progress-track {
+      position: relative;
+      flex: 1 1 auto;
+      height: 13px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #3c1c0b 0%, #542912 100%);
+      border: 1.5px solid var(--hs-brass);
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(18, 7, 2, 0.55);
+    }
+
+    .hs-bb-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff851b 0%, #f5b301 65%, #fff6a6 100%);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hs-bb-progress-txt {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--hs-ink);
+      white-space: nowrap;
+    }
+
+    .hs-bb-goal-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hs-bb-goal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf5 0%, #e9cf98 100%);
+      border: 1.5px solid #c99d5e;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--hs-ink);
+      white-space: nowrap;
+      transition: transform 0.16s ease, background-color 0.16s ease;
+    }
+
+    .hs-bb-goal-chip.is-bump {
+      transform: scale(1.16);
+    }
+
+    .hs-bb-goal-chip.is-done {
+      background: var(--hs-ok-bg);
+      border-color: var(--hs-ok);
+      color: var(--hs-ok);
+    }
+
+    .hs-bb-goal-chip img {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+    }
+
+    .hs-bb-hazard-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-inline-size: 0;
+    }
+
+    .hs-bb-hazard-hint[hidden] {
+      display: none;
+    }
+
+    .hs-bb-hazard-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      border: 1.5px solid #c99d5e;
+      background: linear-gradient(180deg, #fffdf5 0%, #e9cf98 100%);
+      color: var(--hs-ink);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .hs-bb-hazard-tag.is-ice {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #f0f9ff 0%, #dbeafe 100%);
+      color: #0c4a6e;
+    }
+
+    .hs-bb-hazard-tag.is-vine {
+      border-color: #1a663d;
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      color: #14532d;
+    }
+
+    .hs-bb-hazard-tag.is-bomb {
+      border-color: var(--bb-crimson-top);
+      background: linear-gradient(180deg, #fff5eb 0%, #fde4cf 100%);
+      color: #7c1d13;
+    }
+
+    .hs-bb-streak-pill {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--bb-crimson-top) 0%, var(--bb-crimson-mid) 58%, var(--bb-crimson-bot) 100%);
+      border: 1.5px solid var(--hs-brass-bright);
+      color: var(--hs-gold-bright);
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(24, 6, 4, 0.8);
+      box-shadow: 0 2px 0 var(--hs-wood);
+    }
+
+    .hs-bb-streak-pill[hidden] {
+      display: none;
+    }
+
+    .hs-bb-streak-pill .streak-mult {
+      padding: 0 4px;
+      border-radius: 999px;
+      background: rgba(24, 10, 4, 0.38);
+      color: #fff6a6;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .hs-bb-rule-chip {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #c99d5e;
+      background: #fffdf5;
+      color: var(--hs-ink-soft);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .hs-bb-luot { margin-left: auto; padding: 3px 11px; border-radius: 12px; background: #f0d6a2; color: #3a2214; font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .hs-bb-luot[hidden] { display: none; }
+    .hs-bb-progress-wrap:not([hidden]) ~ .hs-bb-goal-chips { order: 1; } .hs-bb-progress-wrap:not([hidden]) ~ .hs-bb-hazard-hint { order: 2; } /* thanh điểm và số khối chung một dòng */
+    @media (max-width: 480px) { body .hs-bb-goal-chips { gap: 4px 0; } body.is-embed .hs-bb-goal-chip img, body .hs-bb-goal-chip img { width: 27px !important; height: 27px !important; } body.is-embed .hs-bb-goal-chip, body .hs-bb-goal-chip { padding-right: 5px; gap: 2px; font-size: 15px; } }
+    .hs-bb-luot.gap { background: #c8452c; color: #fff4da; }
+    .hs-bb-rule-chip strong {
+      color: var(--hs-ink);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hs-bb-streak-pill.is-pop {
+        animation: streakPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    @keyframes streakPop {
+      0% { transform: scale(0.84); opacity: 0.72; }
+      55% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Main Play Area — Pure 8×8 Board + Spacious 3-Piece Tray */
+    .hs-bb-stage-area {
+      flex: 1 1 0;
+      min-block-size: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 240px;
+      gap: 10px;
+      align-items: stretch;
+      max-inline-size: 1360px;
+      inline-size: 100%;
+      margin: 0 auto;
+    }
+
+    .hs-bb-board-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 0;
+      min-inline-size: 0;
+    }
+
+    .hs-bb-board-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 20px;
+      background:
+        var(--bb-brass-stud) 6px 6px / 7px 7px no-repeat,
+        var(--bb-brass-stud) calc(100% - 6px) 6px / 7px 7px no-repeat,
+        var(--bb-brass-stud) 6px calc(100% - 6px) / 7px 7px no-repeat,
+        var(--bb-brass-stud) calc(100% - 6px) calc(100% - 6px) / 7px 7px no-repeat,
+        linear-gradient(180deg, #8c4b24 0%, #613016 50%, #3d1c0c 100%);
+      border: 2.5px solid var(--hs-brass-bright);
+      box-shadow:
+        0 6px 0 var(--hs-wood),
+        0 16px 34px var(--bb-shadow-deep),
+        inset 0 2px 0 rgba(255, 246, 220, 0.35);
+    }
+
+    #boardCanvas {
+      display: block;
+      border-radius: 12px;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Pure 3-Piece Tray Dock (NO rotate, NO hammer, NO clutter!) */
+    .hs-bb-dock {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-block-size: 0;
+      padding: 10px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, var(--hs-paper) 0%, var(--hs-paper-2) 100%);
+      border: 2.5px solid var(--hs-brass-bright);
+      box-shadow:
+        0 5px 0 var(--hs-wood),
+        0 12px 26px var(--bb-shadow-deep),
+        inset 0 0 0 2px rgba(176, 125, 67, 0.35);
+    }
+
+    .hs-bb-dock-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1.5px dashed rgba(176, 125, 67, 0.45);
+    }
+
+    .hs-bb-dock-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--hs-ink);
+      line-height: 1.15;
+    }
+
+    .hs-bb-dock-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(67, 30, 10, 0.1);
+      color: var(--hs-ink-soft);
+      white-space: nowrap;
+    }
+
+    .hs-bb-tray {
+      flex: 1 1 0;
+      min-block-size: 0;
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hs-bb-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 0;
+      min-inline-size: 0;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse at 50% 32%, rgba(44, 62, 98, 0.35), transparent 74%),
+        linear-gradient(180deg, #252b42 0%, #191d30 100%);
+      border: 2px solid var(--hs-brass);
+      box-shadow:
+        inset 0 3px 10px rgba(8, 10, 20, 0.65),
+        inset 0 0 0 1px rgba(244, 198, 104, 0.16);
+      cursor: grab;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: border-color 0.14s ease, opacity 0.16s ease, box-shadow 0.14s ease;
+    }
+
+    .hs-bb-slot:active,
+    .hs-bb-slot.is-dragging {
+      cursor: grabbing;
+    }
+
+    .hs-bb-slot.is-selected {
+      border-color: var(--hs-gold-bright);
+      box-shadow:
+        inset 0 3px 8px rgba(8, 10, 20, 0.45),
+        0 0 0 2.5px rgba(245, 179, 1, 0.66);
+    }
+
+    .hs-bb-slot.is-dragging {
+      opacity: 0.18;
+    }
+
+    .hs-bb-slot.is-empty {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .hs-bb-slot.is-blocked {
+      opacity: 0.88;
+    }
+
+    .hs-bb-slot-key {
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(12, 16, 30, 0.68);
+      border: 1px solid rgba(244, 198, 104, 0.36);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--hs-brass-bright);
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse), (max-width: 559px) {
+      .hs-bb-slot-key { display: none; }
+    }
+
+    .hs-bb-slot canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .hs-bb-dock-tip {
+      flex: none;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(67, 30, 10, 0.08);
+      border: 1px solid rgba(176, 125, 67, 0.35);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: var(--hs-ink-soft);
+      text-align: center;
+    }
+
+    .hs-bb-dock-tip strong {
+      color: var(--hs-ink);
+    }
+
+    /* Floating Drag Ghost Canvas (full viewport for seamless 1:1 piece lift) */
+    #dragGhostCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      display: none;
+    }
+
+    /* Contextual Status Banner over board */
+    .hs-bb-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-inline-size: calc(100% - 20px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #1a243d;
+      border: 2px solid var(--hs-brass-bright);
+      color: var(--hs-cream);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 4px 12px var(--bb-shadow-deep);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    .hs-bb-banner.is-visible {
+      opacity: 1;
+    }
+
+    /* Native <dialog> Result & Revive Modal */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    @media (forced-colors: active) {
+      .hs-bb-header, .hs-bb-goalbar, .hs-bb-dock, .hs-bb-board-frame, .hs-bb-pill, .hs-bb-streak-pill, .hs-bb-hazard-tag {
+        border: 2px solid ButtonText;
+        box-shadow: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hs-bb-progress-fill { transition: none; }
+    }
+
+    /* =====================================================================
+       RESPONSIVE: PORTRAIT MOBILE & TABLET (Authentic Vertical Block Blast!)
+       ===================================================================== */
+    @media (max-width: 559px), (max-width: 840px) and (orientation: portrait) {
+      .hs-bb-shell {
+        gap: 4px;
+        padding:
+          max(4px, env(safe-area-inset-top, 0px))
+          max(5px, env(safe-area-inset-right, 0px))
+          max(4px, env(safe-area-inset-bottom, 0px))
+          max(5px, env(safe-area-inset-left, 0px));
+      }
+      .hs-bb-header {
+        padding: 5px 7px;
+        gap: 5px;
+      }
+      .hs-bb-stats {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .hs-bb-pill {
+        min-block-size: 30px;
+        padding: 2px 7px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .hs-bb-pill .lbl { display: none; }
+      .hs-bb-pill img { width: 14px; height: 14px; }
+      .hs-bb-goalbar {
+        padding: 4px 7px;
+        gap: 5px;
+        min-block-size: 34px;
+      }
+      .hs-bb-goal-left { gap: 5px; }
+      .hs-bb-progress-wrap { flex: 1 1 92px; min-inline-size: 74px; gap: 5px; }
+      .hs-bb-progress-track { height: 10px; }
+      .hs-bb-progress-txt { font-size: 11px; }
+      .hs-bb-goal-chip { font-size: 10.5px; padding: 2px 6px; }
+      .hs-bb-rule-chip { display: none; }
+      .hs-bb-stage-area {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 6px;
+      }
+      .hs-bb-board-frame {
+        padding: 4px;
+        border-width: 2px;
+        border-radius: 14px;
+      }
+      .hs-bb-dock {
+        padding: 6px;
+        gap: 0;
+        border-radius: 14px;
+      }
+      .hs-bb-dock-head, .hs-bb-dock-tip {
+        display: none;
+      }
+      .hs-bb-tray {
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        height: 104px;
+        flex: none;
+        gap: 6px;
+      }
+    }
+
+    @media (min-width: 600px) and (max-width: 840px) and (min-height: 860px) {
+      .hs-bb-tray { height: 132px; }
+      .hs-bb-pill .lbl { display: inline; }
+      .hs-bb-stats { width: auto; }
+    }
+
+    @media (max-width: 559px) and (max-height: 700px) {
+      .hs-bb-tray { height: 86px; }
+      .hs-bb-header { padding: 4px 6px; }
+      .hs-bb-dock { padding: 4px 5px; }
+    }
+
+    /* Compact Landscape Windows (650x550..960x640, mobile landscape) */
+    @media (max-height: 640px) and (min-width: 560px),
+           (min-width: 560px) and (max-width: 960px) and (orientation: landscape) {
+      .hs-bb-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(174px, 28vw, 232px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 4px 6px;
+        padding: 4px 6px;
+      }
+      .hs-bb-header {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        flex-wrap: nowrap;
+        padding: 3px 8px;
+        gap: 5px;
+        border-radius: 10px;
+      }
+      .hs-bb-stats { flex-wrap: nowrap; gap: 4px; }
+      .hs-bb-pill { min-block-size: 28px; padding: 2px 7px; font-size: 11px; }
+      .hs-bb-pill .lbl { display: none; }
+      .hs-bb-goalbar {
+        grid-column: 2;
+        grid-row: 2;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 5px 6px;
+        gap: 4px;
+        border-radius: 10px;
+      }
+      .hs-bb-rule-chip { display: none; }
+      .hs-bb-stage-area { display: contents; }
+      .hs-bb-board-wrap { grid-column: 1; grid-row: 2 / 4; }
+      .hs-bb-board-frame { padding: 4px; border-radius: 12px; }
+      .hs-bb-dock { grid-column: 2; grid-row: 3; padding: 6px; gap: 5px; border-radius: 12px; }
+      .hs-bb-dock-tip { display: none; }
+      .hs-bb-tray {
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        gap: 5px;
+        flex: 1 1 0;
+      }
+    }
+
+    /* =====================================================================
+       HPVN EMBED MODE (?embed=1 inside #puzzleArcadeDialog)
+       ===================================================================== */
+    body.is-embed .hs-bb-shell {
+      padding:
+        max(2px, env(safe-area-inset-top, 0px))
+        max(3px, env(safe-area-inset-right, 0px))
+        max(2px, env(safe-area-inset-bottom, 0px))
+        max(3px, env(safe-area-inset-left, 0px));
+      gap: 3px;
+      box-shadow: none;
+    }
+
+    body.is-embed .hs-bb-dock-tip {
+      display: none;
+    }
+
+    body.is-embed .hs-bb-header {
+      flex-wrap: nowrap;
+      padding: 2px 6px;
+      gap: 4px;
+      border-width: 1.5px;
+      border-radius: 9px;
+      box-shadow: 0 2px 0 var(--hs-wood);
+    }
+
+
+
+    body.is-embed .hs-bb-stats {
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+
+    body.is-embed .hs-bb-pill {
+      min-block-size: 24px;
+      padding: 1px 6px;
+      font-size: 11px;
+      gap: 3px;
+    }
+
+    body.is-embed .hs-bb-pill .lbl { display: none; }
+    body.is-embed .hs-bb-pill img { width: 13px; height: 13px; }
+
+    body.is-embed .hs-bb-goalbar {
+      padding: 3px 7px;
+      gap: 5px;
+      min-block-size: 30px;
+      border-width: 1.5px;
+      border-radius: 9px;
+    }
+
+    body.is-embed .hs-bb-progress-track { height: 9px; }
+    body.is-embed .hs-bb-progress-txt, body.is-embed .hs-bb-goal-chip { font-size: 10.5px; }
+    body.is-embed .hs-bb-rule-chip { display: none; }
+    body.is-embed .hs-bb-stage-area { max-inline-size: none; gap: 5px; }
+    body.is-embed .hs-bb-board-frame { padding: 2px; border-width: 1.5px; border-radius: 11px; }
+    body.is-embed .hs-bb-dock { padding: 4px; gap: 4px; border-radius: 11px; }
+
+    @media (min-width: 580px) and (min-aspect-ratio: 102 / 100) and (min-height: 360px),
+           (min-width: 720px) and (min-height: 380px) {
+      body.is-embed .hs-bb-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(154px, 20%, 200px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 3px 5px;
+        padding: 2px 3px;
+      }
+      body.is-embed .hs-bb-header { grid-column: 1 / -1; grid-row: 1; }
+      body.is-embed .hs-bb-goalbar {
+        grid-column: 2;
+        grid-row: 2;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 5px 6px;
+      }
+      body.is-embed .hs-bb-stage-area { display: contents; }
+      body.is-embed .hs-bb-board-wrap { grid-column: 1; grid-row: 2 / 4; }
+      body.is-embed .hs-bb-dock { grid-column: 2; grid-row: 3; }
+      body.is-embed .hs-bb-tray {
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        flex: 1 1 0;
+        gap: 5px;
+      }
+    }
+
+    @media (max-width: 719px) and (max-aspect-ratio: 101 / 100), (max-width: 579px) {
+      body.is-embed .hs-bb-shell {
+        display: flex;
+        flex-direction: column;
+        padding: 2px 1px;
+        gap: 2px;
+      }
+      body.is-embed .hs-bb-header {
+        margin-inline: 2px;
+        padding: 2px 4px;
+        gap: 3px;
+        justify-content: space-between;
+      }
+      body.is-embed .hs-bb-stats {
+        width: auto;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        justify-content: flex-end;
+        gap: 3px;
+      }
+      body.is-embed .hs-bb-pill.is-best {
+        display: none;
+      }
+      body.is-embed .hs-bb-pill {
+        min-block-size: 24px;
+        padding: 1px 6px;
+        font-size: 10.5px;
+        gap: 3px;
+      }
+      body.is-embed .hs-bb-pill.is-combo {
+        gap: 4px;
+        padding: 1px 6px;
+      }
+      body.is-embed .hs-bb-grace-pip {
+        width: 5.5px;
+        height: 5.5px;
+      }
+      body.is-embed .hs-bb-goalbar {
+        margin-inline: 2px;
+        padding: 3px 6px;
+        min-block-size: 28px;
+      }
+      body.is-embed .hs-bb-stage-area {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
+      }
+      body.is-embed .hs-bb-board-frame { padding: 3px; border-radius: 10px; box-shadow: none; }
+      body.is-embed .hs-bb-dock { margin-inline: 2px; padding: 5px; border-radius: 12px; }
+      body.is-embed .hs-bb-dock-head { display: none; }
+      body.is-embed .hs-bb-tray {
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        height: 108px;
+        gap: 6px;
+      }
+    }
+
+    @media (max-height: 680px) and (max-width: 579px) {
+      body.is-embed .hs-bb-tray { height: 78px; }
+    }
+
+    @media (max-height: 600px) and (max-width: 579px) {
+      body.is-embed .hs-bb-tray { height: 64px; }
+    }
+  
+    /* Hộp trang sức của dì Muriel */
+    html, body { background: #3d1420 url(hinh/kham-ngoc-nen.webp) center / cover !important; }
+    body .hs-bb-shell, body.is-embed .hs-bb-shell { background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px !important; gap: 8px !important; }
+    body .hs-bb-header, body.is-embed .hs-bb-header { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; overflow: visible; } .hs-bb-header::before, .hs-bb-header::after { display: none !important; }
+    body .hs-bb-stats, body.is-embed .hs-bb-stats { display: flex; gap: 8px; width: 100%; max-width: 620px; margin: 0 auto; }
+    body .hs-bb-pill, body.is-embed .hs-bb-pill { flex: 1; justify-content: center; min-height: 40px; border: 0 !important; border-radius: 14px; background: #fff4da !important; color: #3a2214 !important; font-size: 16px; box-shadow: 0 3px 0 #a8743c; gap: 6px; } body.is-embed .hs-bb-pill .lbl, .hs-bb-pill .lbl { display: inline; color: #7a5a3e; font-size: 13px; }
+    body .hs-bb-pill.is-combo { background: #f3ddb0 !important; } body .hs-bb-pill.is-combo:not(.is-idle) { background: #e8a92f !important; } .hs-bb-grace-pip { width: 9px !important; height: 9px !important; background: #cfae78 !important; border: 0 !important; } .hs-bb-grace-pip.is-lit { background: #c8452c !important; box-shadow: none !important; }
+    body .hs-bb-goalbar, body.is-embed .hs-bb-goalbar { border: 0; border-radius: 16px; background: #fff4da; box-shadow: 0 3px 0 #a8743c; padding: 8px 12px; max-width: 620px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+    body .hs-bb-goal-chip, body.is-embed .hs-bb-goal-chip { border: 0; background: none; padding: 0 8px 0 0; font-size: 16px; font-weight: 800; color: #3a2214; } body .hs-bb-goal-chip img, body.is-embed .hs-bb-goal-chip img { width: 30px; height: 30px; } .hs-bb-goal-chip.is-done { color: #4b7f2c !important; } body.is-embed .hs-bb-progress-txt { font-size: 14px; }
+    body .hs-bb-progress-track { height: 14px !important; border: 0 !important; background: #e2c388 !important; } body .hs-bb-progress-fill { background: linear-gradient(#e2604a, #b83427) !important; }
+    .hs-bb-hazard-tag { border: 0; background: #f3ddb0; color: #7a5a3e; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 9px; }
+    body .hs-bb-board-frame, body.is-embed .hs-bb-board-frame { padding: 9px; border: 0; border-radius: 20px; background: linear-gradient(135deg, #a5622e, #74401b 50%, #4b260d); box-shadow: inset 0 0 0 2px rgba(255, 214, 140, .55), inset 0 -4px 0 rgba(40, 14, 2, .5), 0 10px 26px rgba(24, 4, 8, .6); } .hs-bb-board-frame::before, .hs-bb-board-frame::after { display: none !important; }
+    body .hs-bb-dock, body.is-embed .hs-bb-dock { border: 0; background: none; box-shadow: none; padding: 0; }
+    body .hs-bb-slot { border: 0 !important; border-radius: 20px; background: linear-gradient(#fff4da, #efd6a3); box-shadow: 0 4px 0 #a8743c, 0 8px 16px rgba(24, 4, 8, .4); } body .hs-bb-slot.is-selected { box-shadow: 0 4px 0 #a8743c, 0 0 0 3px #e8a92f; } body .hs-bb-slot.is-empty { background: rgba(255, 244, 218, .22); box-shadow: none; } .hs-bb-slot-key { display: none; }
+    .hs-bb-pill * { text-shadow: none !important; } @media (min-width: 720px) { body .hs-bb-shell, body.is-embed .hs-bb-shell { max-width: 980px; margin: 0 auto; } .hs-bb-rule-chip { display: none !important; } }
+    .hs-bb-dock-tip { background: none !important; border: 0 !important; color: #f6e0b8 !important; font-size: 14px !important; text-align: center; }
+    @media (max-width: 719px) and (orientation: portrait) {
+      body .hs-bb-shell, body.is-embed .hs-bb-shell { display: flex !important; flex-direction: column; justify-content: space-evenly; }
+      body .hs-bb-stage-area, body.is-embed .hs-bb-stage-area { display: flex !important; flex-direction: column; gap: 14px; flex: 1 1 0; justify-content: center; }
+      body .hs-bb-board-wrap, body.is-embed .hs-bb-board-wrap { flex: none; width: 100%; height: min(calc(100vw - 16px), 62vh); }
+      body .hs-bb-dock, body.is-embed .hs-bb-dock { flex: 0 1 164px; min-height: 90px; display: flex; } body .hs-bb-tray, body.is-embed .hs-bb-tray { height: 100% !important; flex: 1; gap: 8px; }
+    }
+  .hs-bb-dock-tip{background:rgba(48,14,20,.82)!important;color:#fff1d2!important;border-radius:14px;padding:8px 12px!important}
+  .hs-bb-ginny { flex: none; display: flex; align-items: center; gap: 9px; width: fit-content; max-width: min(100% - 12px, 420px); margin: 0 auto; padding: 6px 14px 6px 7px; border-radius: 16px; background: linear-gradient(#fff8e6, #f6e3b8); color: #3a2214; font-size: 14px; font-weight: 700; line-height: 1.3; box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(24, 4, 8, .42); pointer-events: none; z-index: 25; }
+  .hs-bb-ginny[hidden] { display: none !important; }
+  .hs-bb-ginny.tan { visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; } /* tan rồi vẫn giữ chỗ cho hết màn, bàn không nhảy */
+  .hs-bb-ginny img { width: 38px; height: 38px; flex: none; border-radius: 50%; background: #f3c8cf; object-fit: cover; }
+  @media (min-width: 580px) and (min-aspect-ratio: 102 / 100) and (min-height: 360px), (min-width: 720px) and (min-height: 380px), (max-height: 680px) {
+    .hs-bb-ginny { position: absolute; top: 52px; left: 12px; margin: 0; }
+  }
+  @media (max-width: 579px) and (max-height: 680px) {
+    .hs-bb-ginny { top: 76px; left: 50%; transform: translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+  <main class="hs-bb-shell">
+    <header class="hs-bb-header">
+
+
+      <div class="hs-bb-stats">
+        <div class="hs-bb-pill" aria-label="Điểm hiện tại">
+          <span class="lbl">Điểm</span>
+          <span id="uiScore">0</span>
+        </div>
+        <div class="hs-bb-pill is-best" aria-label="Kỷ lục cao nhất">
+          <span class="lbl">Kỷ lục</span>
+          <span id="uiBest">0</span>
+        </div>
+        <div id="uiComboPill" class="hs-bb-pill is-combo is-idle" aria-label="Chuỗi Combo 3 nước">
+          <span id="uiComboTxt">Chuỗi ×0</span>
+          <span id="uiGracePips" class="hs-bb-grace-pips" aria-hidden="true">
+            <span class="hs-bb-grace-pip"></span>
+            <span class="hs-bb-grace-pip"></span>
+            <span class="hs-bb-grace-pip"></span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Adventure Goal Bar / Classic Status Strip -->
+    <section class="hs-bb-goalbar" aria-label="Mục tiêu màn chơi">
+      <div class="hs-bb-goal-left">
+        <div id="uiProgressWrap" class="hs-bb-progress-wrap">
+          <div class="hs-bb-progress-track">
+            <div id="uiProgressFill" class="hs-bb-progress-fill"></div>
+          </div>
+          <span id="uiProgressTxt" class="hs-bb-progress-txt">0 / 600</span>
+        </div>
+        <div id="uiGoalChips" class="hs-bb-goal-chips"></div>
+        <b id="uiLuot" class="hs-bb-luot" hidden></b>
+        <div id="uiHazardHint" class="hs-bb-hazard-hint" hidden aria-label="Ô đặc biệt trong màn"></div>
+        <span id="uiStreakPill" class="hs-bb-streak-pill" hidden aria-label="Chuỗi xóa liên tiếp"></span>
+      </div>
+      <div id="uiRuleChip" class="hs-bb-rule-chip">
+        <span>Dọn trống cả hộp: thêm 300 điểm</span>
+      </div>
+    </section>
+
+    <div id="ginnyNoi" class="hs-bb-ginny" role="status" hidden>
+      <img src="../assets/mat-ginny.webp" alt="Ginny" onerror="this.remove()" />
+      <span>Kéo khối ngọc vào ô trống trên bàn</span>
+    </div>
+
+    <!-- Main Play Arena: Giant Crisp 8×8 Board + Pure 3-Piece Tray -->
+    <section class="hs-bb-stage-area">
+      <div class="hs-bb-board-wrap" id="boardWrap">
+        <div id="boardBanner" class="hs-bb-banner" role="status"></div>
+        <div id="boardFrame" class="hs-bb-board-frame">
+          <canvas id="boardCanvas" aria-label="Bàn Khảm Ngọc 8×8"></canvas>
+        </div>
+      </div>
+
+      <aside class="hs-bb-dock" aria-label="Khay 3 khối gạch">
+
+        <div id="pieceTray" class="hs-bb-tray">
+          <div class="hs-bb-slot" data-slot="0" tabindex="0" role="button" aria-label="Khối 1. Kéo vào bảng hoặc chọn rồi chạm ô trống">
+            <span class="hs-bb-slot-key">1</span>
+            <canvas data-slot-canvas="0"></canvas>
+          </div>
+          <div class="hs-bb-slot" data-slot="1" tabindex="0" role="button" aria-label="Khối 2. Kéo vào bảng hoặc chọn rồi chạm ô trống">
+            <span class="hs-bb-slot-key">2</span>
+            <canvas data-slot-canvas="1"></canvas>
+          </div>
+          <div class="hs-bb-slot" data-slot="2" tabindex="0" role="button" aria-label="Khối 3. Kéo vào bảng hoặc chọn rồi chạm ô trống">
+            <span class="hs-bb-slot-key">3</span>
+            <canvas data-slot-canvas="2"></canvas>
+          </div>
+        </div>
+
+        <div class="hs-bb-dock-tip">
+          Xếp kín một hàng hoặc một cột để cất ngọc. Cứ trong 3 nước lại cất được một hàng thì giữ chuỗi.
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <canvas id="dragGhostCanvas" aria-hidden="true"></canvas>
+
+
+  <script src="tieng.js"></script>
+  <script src="muc.js"></script>
+  <script src="khung.js"></script>
+  <script src="kham-ngoc-hinh.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, BRIDGE SECURITY, SAFE STORAGE & BLOCK BLAST 2026 PALETTE
+    // =========================================================================
+    const GRID = 8;
+    const MAX_STAGE = HSKit.MAX_STAGE;
+    // Symmetric obstacle templates for the harder half of the road
+    const SYMMETRIC_EXTRA_LAYOUTS = [
+      [[3, 3], [3, 4], [4, 3], [4, 4]], // Hollow center core
+      [[0, 0], [0, 7], [7, 0], [7, 7], [3, 3], [4, 4]], // 4 corners + diagonal anchor
+      [[1, 3], [1, 4], [6, 3], [6, 4], [3, 1], [4, 1], [3, 6], [4, 6]], // Cross pillars
+      [[2, 2], [2, 5], [5, 2], [5, 5], [0, 3], [0, 4], [7, 3], [7, 4]], // Bastion walls
+      [[1, 1], [1, 6], [6, 1], [6, 6], [2, 3], [2, 4], [5, 3], [5, 4]], // Twin diamond gates
+    ];
+    const COMBO_GRACE_MOVES = 3; // Signature Block Blast 2026: clear within 3 moves to keep Combo!
+    const ALL_CLEAR_BONUS = 300; // Authentic Block Blast All-Clear flat bonus
+    let REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    // 7 Iconic Vibrant Glossy 3D Block Blast 2026 Cube Colors
+    const BLOCK_COLORS = [
+      { id: 'red',    name: 'Hồng Ngọc',  light: '#ff7b7b', face: '#ef4444', mid: '#dc2626', dark: '#991b1b', glow: '#fca5a5' },
+      { id: 'orange', name: 'Hổ Phách',   light: '#fdba74', face: '#f97316', mid: '#ea580c', dark: '#9a3412', glow: '#fed7aa' },
+      { id: 'yellow', name: 'Hoàng Kim',  light: '#fef08a', face: '#facc15', mid: '#eab308', dark: '#a16207', glow: '#fef9c3' },
+      { id: 'green',  name: 'Lục Bảo',    light: '#86efac', face: '#22c55e', mid: '#16a34a', dark: '#166534', glow: '#bbf7d0' },
+      { id: 'cyan',   name: 'Thủy Ngọc',  light: '#7dd3fc', face: '#0ea5e9', mid: '#0284c7', dark: '#075985', glow: '#bae6fd' },
+      { id: 'blue',   name: 'Lam Ngọc',   light: '#93c5fd', face: '#3b82f6', mid: '#2563eb', dark: '#1e3a8a', glow: '#bfdbfe' },
+      { id: 'purple', name: 'Thạch Anh',  light: '#d8b4fe', face: '#a855f7', mid: '#9333ea', dark: '#581c87', glow: '#e9d5ff' },
+    ];
+
+    // 5 Collectible Adventure Gems (embedded inside glossy blocks on Adventure gem stages)
+    const GEM_TYPES = [
+      { id: 'ruby',     name: 'Hồng Ngọc',  sprite: '',     colorIdx: 0 },
+      { id: 'emerald',  name: 'Lục Bảo',    sprite: '',  colorIdx: 3 },
+      { id: 'sapphire', name: 'Lam Ngọc',   sprite: '', colorIdx: 5 },
+      { id: 'topaz',    name: 'Hoàng Ngọc', sprite: '',    colorIdx: 2 },
+      { id: 'amethyst', name: 'Thạch Anh',  sprite: '', colorIdx: 6 },
+    ];
+
+    for (const gem of GEM_TYPES) gem.sprite = NgocHinh.ngoc(gem.colorIdx, true).toDataURL();
+
+    // =========================================================================
+    // 2. COMPLETE AUTHENTIC BLOCK BLAST! 2026 FIXED-ORIENTATION SHAPE CATALOG
+    //    (38 official non-rotatable shapes including 2/3-block diagonals & 3x3!)
+    // =========================================================================
+    const BB_SHAPES = [
+      // 1-cell dot (rescue / tactical filler)
+      { id: 'dot1',   cells: [[0,0]],                                               weight: 3,  tier: 'small' },
+      // 2-cell dominoes
+      { id: 'h2',     cells: [[0,0],[0,1]],                                         weight: 9,  tier: 'small' },
+      { id: 'v2',     cells: [[0,0],[1,0]],                                         weight: 9,  tier: 'small' },
+      // 2-cell diagonals (iconic Block Blast!)
+      { id: 'd2a',    cells: [[0,0],[1,1]],                                         weight: 5,  tier: 'diag'  },
+      { id: 'd2b',    cells: [[0,1],[1,0]],                                         weight: 5,  tier: 'diag'  },
+      // 3-cell straight bars
+      { id: 'h3',     cells: [[0,0],[0,1],[0,2]],                                   weight: 11, tier: 'med'   },
+      { id: 'v3',     cells: [[0,0],[1,0],[2,0]],                                   weight: 11, tier: 'med'   },
+      // 3-cell small L-corners (4 fixed orientations)
+      { id: 'l3a',    cells: [[0,0],[0,1],[1,0]],                                   weight: 8,  tier: 'small' },
+      { id: 'l3b',    cells: [[0,0],[0,1],[1,1]],                                   weight: 8,  tier: 'small' },
+      { id: 'l3c',    cells: [[0,0],[1,0],[1,1]],                                   weight: 8,  tier: 'small' },
+      { id: 'l3d',    cells: [[0,1],[1,0],[1,1]],                                   weight: 8,  tier: 'small' },
+      // 3-cell diagonals (iconic Block Blast challenge!)
+      { id: 'd3a',    cells: [[0,0],[1,1],[2,2]],                                   weight: 3,  tier: 'diag'  },
+      { id: 'd3b',    cells: [[0,2],[1,1],[2,0]],                                   weight: 3,  tier: 'diag'  },
+      // 4-cell 2×2 square
+      { id: 'sq2',    cells: [[0,0],[0,1],[1,0],[1,1]],                             weight: 14, tier: 'med'   },
+      // 4-cell straight bars
+      { id: 'h4',     cells: [[0,0],[0,1],[0,2],[0,3]],                             weight: 8,  tier: 'med'   },
+      { id: 'v4',     cells: [[0,0],[1,0],[2,0],[3,0]],                             weight: 8,  tier: 'med'   },
+      // 4-cell T-tetrominoes (4 fixed orientations)
+      { id: 't4a',    cells: [[0,0],[0,1],[0,2],[1,1]],                             weight: 6,  tier: 'med'   },
+      { id: 't4b',    cells: [[0,1],[1,0],[1,1],[1,2]],                             weight: 6,  tier: 'med'   },
+      { id: 't4c',    cells: [[0,0],[1,0],[2,0],[1,1]],                             weight: 6,  tier: 'med'   },
+      { id: 't4d',    cells: [[0,1],[1,1],[2,1],[1,0]],                             weight: 6,  tier: 'med'   },
+      // 4-cell L & J tetrominoes (8 fixed orientations)
+      { id: 'l4a',    cells: [[0,0],[1,0],[2,0],[2,1]],                             weight: 6,  tier: 'med'   },
+      { id: 'l4b',    cells: [[0,1],[1,1],[2,1],[2,0]],                             weight: 6,  tier: 'med'   },
+      { id: 'l4c',    cells: [[0,0],[0,1],[1,0],[2,0]],                             weight: 6,  tier: 'med'   },
+      { id: 'l4d',    cells: [[0,0],[0,1],[1,1],[2,1]],                             weight: 6,  tier: 'med'   },
+      { id: 'j4a',    cells: [[0,0],[0,1],[0,2],[1,0]],                             weight: 6,  tier: 'med'   },
+      { id: 'j4b',    cells: [[0,0],[0,1],[0,2],[1,2]],                             weight: 6,  tier: 'med'   },
+      { id: 'j4c',    cells: [[0,0],[1,0],[1,1],[1,2]],                             weight: 6,  tier: 'med'   },
+      { id: 'j4d',    cells: [[0,2],[1,0],[1,1],[1,2]],                             weight: 6,  tier: 'med'   },
+      // 4-cell S & Z tetrominoes (4 fixed orientations)
+      { id: 's4h',    cells: [[0,1],[0,2],[1,0],[1,1]],                             weight: 5,  tier: 'med'   },
+      { id: 'z4h',    cells: [[0,0],[0,1],[1,1],[1,2]],                             weight: 5,  tier: 'med'   },
+      { id: 's4v',    cells: [[0,0],[1,0],[1,1],[2,1]],                             weight: 5,  tier: 'med'   },
+      { id: 'z4v',    cells: [[0,1],[1,0],[1,1],[2,0]],                             weight: 5,  tier: 'med'   },
+      // 5-cell straight bars
+      { id: 'h5',     cells: [[0,0],[0,1],[0,2],[0,3],[0,4]],                       weight: 6,  tier: 'big'   },
+      { id: 'v5',     cells: [[0,0],[1,0],[2,0],[3,0],[4,0]],                       weight: 6,  tier: 'big'   },
+      // 5-cell Big 3×3 L-corners (4 fixed orientations)
+      { id: 'bigLa',  cells: [[0,0],[0,1],[0,2],[1,0],[2,0]],                       weight: 5,  tier: 'big'   },
+      { id: 'bigLb',  cells: [[0,0],[0,1],[0,2],[1,2],[2,2]],                       weight: 5,  tier: 'big'   },
+      { id: 'bigLc',  cells: [[0,0],[1,0],[2,0],[2,1],[2,2]],                       weight: 5,  tier: 'big'   },
+      { id: 'bigLd',  cells: [[0,2],[1,2],[2,0],[2,1],[2,2]],                       weight: 5,  tier: 'big'   },
+      // 6-cell 2×3 & 3×2 rectangles
+      { id: 'rect23', cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],                 weight: 6,  tier: 'big'   },
+      { id: 'rect32', cells: [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],                 weight: 6,  tier: 'big'   },
+      // 9-cell iconic 3×3 Solid Square
+      { id: 'sq3',    cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], weight: 5, tier: 'big'  },
+    ].map((tpl) => {
+      let maxR = 0, maxC = 0;
+      for (const [r, c] of tpl.cells) {
+        if (r > maxR) maxR = r;
+        if (c > maxC) maxC = c;
+      }
+      return { ...tpl, rows: maxR + 1, cols: maxC + 1 };
+    });
+
+    const BB_SHAPES_ASC = [...BB_SHAPES].sort((a, b) => a.cells.length - b.cells.length);
+
+    // =========================================================================
+    // 3. 24 HANDCRAFTED BLOCK BLAST 2026 ADVENTURE 8×8 PIXEL-ART PATTERNS
+    // =========================================================================
+    const ADVENTURE_PATTERNS = [
+      // 0: Heart
+      [
+        '..#..#..',
+        '.##..##.',
+        '.######.',
+        '..####..',
+        '...##...',
+        '........',
+        '........',
+        '........',
+      ],
+      // 1: Diamond Crest
+      [
+        '........',
+        '...##...',
+        '..####..',
+        '.##..##.',
+        '..####..',
+        '...##...',
+        '........',
+        '........',
+      ],
+      // 2: Hogwarts Crown
+      [
+        '........',
+        '.#....#.',
+        '.##..##.',
+        '.######.',
+        '.######.',
+        '........',
+        '........',
+        '........',
+      ],
+      // 3: Starlight
+      [
+        '...##...',
+        '...##...',
+        '.######.',
+        '..####..',
+        '..#..#..',
+        '.#....#.',
+        '........',
+        '........',
+      ],
+      // 4: Twin Pillars
+      [
+        '........',
+        '.##..##.',
+        '.##..##.',
+        '.##..##.',
+        '.##..##.',
+        '.##..##.',
+        '........',
+        '........',
+      ],
+      // 5: Hourglass
+      [
+        '.######.',
+        '..####..',
+        '...##...',
+        '...##...',
+        '..####..',
+        '.######.',
+        '........',
+        '........',
+      ],
+      // 6: Lightning Scar
+      [
+        '....##..',
+        '...##...',
+        '..####..',
+        '..####..',
+        '...##...',
+        '..##....',
+        '........',
+        '........',
+      ],
+      // 7: Castle Arch
+      [
+        '.#.##.#.',
+        '.######.',
+        '.##..##.',
+        '.##..##.',
+        '.##..##.',
+        '........',
+        '........',
+        '........',
+      ],
+      // 8: Bowtie
+      [
+        '........',
+        '.##..##.',
+        '.######.',
+        '..####..',
+        '.######.',
+        '.##..##.',
+        '........',
+        '........',
+      ],
+      // 9: Butterfly
+      [
+        '.##..##.',
+        '.##..##.',
+        '..####..',
+        '..####..',
+        '.##..##.',
+        '.#....#.',
+        '........',
+        '........',
+      ],
+      // 10: Goblet
+      [
+        '.######.',
+        '.######.',
+        '..####..',
+        '...##...',
+        '...##...',
+        '..####..',
+        '........',
+        '........',
+      ],
+      // 11: Clover
+      [
+        '..##.##.',
+        '.######.',
+        '..####..',
+        '.######.',
+        '..##.##.',
+        '........',
+        '........',
+        '........',
+      ],
+      // 12: Potion Flask
+      [
+        '...##...',
+        '..####..',
+        '...##...',
+        '..####..',
+        '.######.',
+        '.######.',
+        '........',
+        '........',
+      ],
+      // 13: Shield
+      [
+        '.######.',
+        '.######.',
+        '.##..##.',
+        '.######.',
+        '..####..',
+        '...##...',
+        '........',
+        '........',
+      ],
+      // 14: Diagonal Ribbon
+      [
+        '.##.....',
+        '.###....',
+        '..###...',
+        '...###..',
+        '....###.',
+        '.....##.',
+        '........',
+        '........',
+      ],
+      // 15: Checker Corners
+      [
+        '.##..##.',
+        '.##..##.',
+        '........',
+        '..####..',
+        '........',
+        '.##..##.',
+        '.##..##.',
+        '........',
+      ],
+      // 16: Crescent Moon
+      [
+        '..####..',
+        '.####...',
+        '.###....',
+        '.###....',
+        '.####...',
+        '..####..',
+        '........',
+        '........',
+      ],
+      // 17: Snowflake
+      [
+        '.#.##.#.',
+        '..####..',
+        '.######.',
+        '..####..',
+        '.#.##.#.',
+        '........',
+        '........',
+        '........',
+      ],
+      // 18: Pyramid Steps
+      [
+        '........',
+        '...##...',
+        '..####..',
+        '.######.',
+        '##.##.##',
+        '........',
+        '........',
+        '........',
+      ],
+      // 19: Lantern
+      [
+        '..####..',
+        '.##..##.',
+        '.#.##.#.',
+        '.#.##.#.',
+        '.##..##.',
+        '..####..',
+        '........',
+        '........',
+      ],
+      // 20: Compass Rose
+      [
+        '...##...',
+        '..#..#..',
+        '.##..##.',
+        '###..###',
+        '.##..##.',
+        '..#..#..',
+        '...##...',
+        '........',
+      ],
+      // 21: Twin Hearts
+      [
+        '.##..##.',
+        '###..###',
+        '.#....#.',
+        '........',
+        '.##..##.',
+        '###..###',
+        '.#....#.',
+        '........',
+      ],
+      // 22: Spiral Rune
+      [
+        '.######.',
+        '.#....#.',
+        '.#.###.#',
+        '.#.#..#.',
+        '.#....#.',
+        '.######.',
+        '........',
+        '........',
+      ],
+      // 23: Phoenix Crest
+      [
+        '.#....#.',
+        '###..###',
+        '.######.',
+        '..####..',
+        '.##..##.',
+        '..#..#..',
+        '........',
+        '........',
+      ],
+    ];
+
+    // Độ khó đi theo đường cong chung của các trò (hs-kit.js): bậc 1..777 trải đều trên 150 màn.
+    const TOP_LEVEL = 777;
+    const levelRatio = (level, from) => Math.max(0, (level - from) / (TOP_LEVEL - from));
+
+    function getStageDifficultyProfile(stageNum) {
+      const level = HSKit.difficultyLevel(stageNum);
+      const progress = levelRatio(level, 1);
+      const smooth = Math.pow(progress, 0.78);
+      return {
+        progress,
+        smallWeightMult: +(1.35 - 0.63 * smooth).toFixed(3),
+        bigWeightMult: +(0.45 + 1.00 * smooth).toFixed(3),
+        diagWeightMult: level <= 3 ? 0.15 : +(0.30 + 1.05 * Math.pow(levelRatio(level, 3), 0.78)).toFixed(3),
+        comboHelpRate: +(0.78 - 0.56 * smooth).toFixed(3),
+        crowdThreshold: Math.round(30 + 14 * smooth),
+        extraBoardBlocks: level < 100 ? 0 : Math.min(7, Math.floor(2 + 5 * levelRatio(level, 100))),
+        bombCadenceMoves: Math.max(8, Math.round(12 - 4 * smooth)),
+      };
+    }
+
+    function getStageHazardConfig(stageNum) {
+      const level = HSKit.difficultyLevel(stageNum);
+      // Màn 1–3 chỉ xếp khối; đá băng, dây leo rồi bom phép vào lần lượt.
+      const iceCount = level >= 4 ? 2 + Math.floor(5.4 * Math.pow(levelRatio(level, 4), 0.85)) : 0;
+      const vineCount = level >= 8 ? 1 + Math.floor(5.4 * Math.pow(levelRatio(level, 8), 0.88)) : 0;
+      const bombTileCount = level >= 12 ? (level >= 250 ? 2 : 1) : 0;
+      return {
+        iceCount,
+        vineCount,
+        bombTileCount,
+        hasIce: iceCount > 0,
+        hasVine: vineCount > 0,
+        hasBombTile: bombTileCount > 0,
+      };
+    }
+
+    function getAdventureStageConfig(stageNum, variant = 0) {
+      const s = HSKit.clampStage(stageNum);
+      const level = HSKit.difficultyLevel(s);
+      const curve = Math.pow(levelRatio(level, 1), 0.72);
+      const isMilestone = s % 5 === 0;
+      const isGemStage = isMilestone || s % 2 === 1;
+      const isScoreStage = isMilestone || s % 2 === 0;
+      const goalScore = isScoreStage ? Math.round((350 + 2950 * curve) / 50) * 50 : 0;
+      const gemTypeCount = level <= 5 ? 2 : level <= 49 ? 3 : level <= 249 ? 4 : 5;
+      const totalGemGoal = isGemStage ? Math.round(5 + 16 * curve) : 0;
+      const gemGoals = [];
+      if (isGemStage) {
+        const startOffset = (s - 1 + variant) % GEM_TYPES.length;
+        let remain = totalGemGoal;
+        for (let i = 0; i < gemTypeCount; i++) {
+          const g = GEM_TYPES[(startOffset + i) % GEM_TYPES.length];
+          const slotsLeft = gemTypeCount - i;
+          const cnt = Math.max(1, Math.ceil(remain / slotsLeft));
+          remain = Math.max(0, remain - cnt);
+          gemGoals.push({ id: g.id, name: g.name, sprite: g.sprite, colorIdx: g.colorIdx, target: cnt, cleared: 0 });
+        }
+      }
+      return {
+        stage: s,
+        level,
+        isGemStage,
+        isScoreStage,
+        goalScore,
+        gemGoals,
+        patternIdx: HSKit.pictureIndex(s, ADVENTURE_PATTERNS.length, variant),
+        hazards: getStageHazardConfig(s),
+        difficulty: getStageDifficultyProfile(s),
+      };
+    }
+
+    // Authentic Block Blast 2026 Scoring Formula (pure & testable!)
+    function computeBlockBlastScore(cellsPlaced, linesCleared, newCombo, isAllClear) {
+      const placementPts = Math.max(0, cellsPlaced);
+      if (linesCleared <= 0) {
+        return { placementPts, linePts: 0, allClearPts: 0, total: placementPts };
+      }
+      // Base line clear: 10 * lines^2 (1->10, 2->40, 3->90, 4->160, 5->250, 6->360)
+      const baseLine = 10 * linesCleared * linesCleared;
+      const comboMult = Math.max(1, newCombo);
+      const linePts = baseLine * comboMult;
+      const allClearPts = isAllClear ? ALL_CLEAR_BONUS : 0;
+      return {
+        placementPts,
+        linePts,
+        allClearPts,
+        total: placementPts + linePts + allClearPts,
+      };
+    }
+
+    // =========================================================================
+    // 4. AUDIO: CRISP MARIMBA COMBO SCALE + TACTILE WOOD THOCK + ADAPTIVE BGM
+    // =========================================================================
+    let audioCtx = null;
+    let masterOut = null;
+    let soundEnabled = true;
+    let bgmUnlocked = false;
+    let bgmDay = null;
+    let bgmFestival = null;
+    let bgmFestivalHold = 0;
+    let bgmMix = 0;
+
+    function createBgmTrack(src) {
+      try {
+        const el = new Audio(src);
+        el.loop = true;
+        el.preload = 'none';
+        el.volume = 0;
+        el.playsInline = true;
+        return el;
+      } catch {
+        return null;
+      }
+    }
+
+    function safePlayTrack(t) {
+      if (!t) return;
+      try {
+        if (t.paused) {
+          const p = t.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch {}
+    }
+
+    function safePauseTrack(t) {
+      if (!t) return;
+      try { if (!t.paused) t.pause(); } catch {}
+    }
+
+    function unlockAdaptiveBgm() {
+      bgmUnlocked = true;
+      if (!bgmDay) bgmDay = createBgmTrack('am/bgm_day.mp3');
+      if (!bgmFestival) bgmFestival = createBgmTrack('am/bgm_festival.mp3');
+      syncAdaptiveBgmPlayback();
+    }
+
+    function syncAdaptiveBgmPlayback() {
+      if (!bgmUnlocked) return;
+      if (!soundEnabled || visibilityPaused) {
+        safePauseTrack(bgmDay);
+        safePauseTrack(bgmFestival);
+        return;
+      }
+      const dayVol = 0.22 * (1 - bgmMix);
+      const festVol = 0.26 * bgmMix;
+      if (bgmDay) {
+        bgmDay.volume = Math.max(0, Math.min(1, dayVol));
+        if (dayVol > 0.008) safePlayTrack(bgmDay); else safePauseTrack(bgmDay);
+      }
+      if (bgmFestival) {
+        bgmFestival.volume = Math.max(0, Math.min(1, festVol));
+        if (festVol > 0.008) safePlayTrack(bgmFestival); else safePauseTrack(bgmFestival);
+      }
+    }
+
+    function updateAdaptiveBgm(dt) {
+      if (bgmFestivalHold > 0) bgmFestivalHold = Math.max(0, bgmFestivalHold - dt);
+      const wantFest = state.combo >= 4 || bgmFestivalHold > 0 || state.status === 'won';
+      const target = wantFest ? 1 : 0;
+      const step = dt * (wantFest ? 1.5 : 0.7);
+      if (bgmMix < target) bgmMix = Math.min(target, bgmMix + step);
+      else if (bgmMix > target) bgmMix = Math.max(target, bgmMix - step);
+      syncAdaptiveBgmPlayback();
+    }
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      window.HSFoley?.setMuted?.(false);
+      window.HSFoley?.unlock?.();
+      unlockAdaptiveBgm();
+      if (!audioCtx) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -12;
+          comp.knee.value = 18;
+          comp.ratio.value = 5;
+          comp.connect(audioCtx.destination);
+          masterOut = comp;
+        } catch {
+          return null;
+        }
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playPickupSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.045);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g).connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    function playPlaceSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('gem_place', { gain: 0.42, rate: 1.0, jitter: 0.04 });
+      const now = ctx.currentTime;
+      // Warm tactile Block Blast wood/marimba pop
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(118, now + 0.065);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(g).connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+
+    function playInvalidSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(155, now);
+      osc.frequency.exponentialRampToValueAtTime(98, now + 0.075);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(g).connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+
+    // Signature Ascending Block Blast Marimba / Xylophone Combo Chime!
+    function playBlastSfx(combo = 1, linesCleared = 1, isAllClear = false) {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('gem_shatter', {
+        gain: isAllClear || linesCleared >= 3 ? 0.52 : 0.42,
+        rate: Math.min(1.45, 0.92 + combo * 0.045),
+        jitter: 0.02,
+      });
+      const now = ctx.currentTime;
+
+      // Soft punchy sub-thump
+      const sub = ctx.createOscillator();
+      const sg = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(linesCleared >= 2 ? 150 : 126, now);
+      sub.frequency.exponentialRampToValueAtTime(42, now + 0.2);
+      sg.gain.setValueAtTime(linesCleared >= 2 ? 0.34 : 0.22, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      sub.connect(sg).connect(masterOut);
+      sub.start(now);
+      sub.stop(now + 0.24);
+
+      // Ascending C-major pentatonic xylophone arpeggio climbing with Combo
+      const pentatonic = [
+        523.25, 587.33, 659.25, 783.99, 880.0,
+        1046.5, 1174.66, 1318.51, 1567.98, 1760.0,
+        2093.0,
+      ];
+      const baseIdx = Math.min(pentatonic.length - 3, Math.max(0, combo - 1));
+      const chordCount = isAllClear ? 4 : Math.min(4, 2 + Math.max(0, linesCleared - 1));
+      for (let i = 0; i < chordCount; i++) {
+        const freq = pentatonic[Math.min(pentatonic.length - 1, baseIdx + i)];
+        const t = now + i * 0.048;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.17, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      }
+    }
+
+    function playWinFanfare() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      window.HSFoley?.play?.('arcade_win_chime', { gain: 0.56, rate: 1.0, jitter: 0 });
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const t = now + i * 0.08;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    function playLoseSfx() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterOut) return;
+      const now = ctx.currentTime;
+      [392.0, 349.23, 311.13, 261.63].forEach((f, i) => {
+        const t = now + i * 0.1;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        osc.connect(g).connect(masterOut);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    }
+
+    // =========================================================================
+    // 5. GAME STATE & FAST BITMASK SMART 3-PIECE SOLVABLE GENERATOR
+    // =========================================================================
+    const chuoiSao = (m) => (m <= 30 ? 2 : m <= 90 ? 3 : 4); // chuỗi cần có để được sao thứ ba
+    const DAU_GAP = { ice: 4, vine: 6, bomb: 8 }, daThayGap = new Set(); // màn đầu tiên xuất hiện băng, dây leo, bom
+    try { for (const k of (localStorage.getItem('hs-kn-gap') || '').split(',')) if (k) daThayGap.add(k); } catch { /* khung riêng tư */ }
+    const nhoGap = (k) => { daThayGap.add(k); try { localStorage.setItem('hs-kn-gap', [...daThayGap].join(',')); } catch { /* khung riêng tư */ } };
+    const kit = HSKit.create({
+      sao: (m) => ['Không hồi sinh', `Có chuỗi ×${chuoiSao(m)}`], id: 'block_blast',
+      help: [
+        ['Đặt khối.', 'Kéo từng khối trong khay vào bàn 8×8, hoặc chọn khối rồi chạm ô trống. Khối không xoay được.'],
+        ['Xóa hàng.', 'Lấp kín một hàng hoặc một cột để xóa. Xóa nhiều hàng một lượt được nhiều điểm hơn.'],
+        ['Giữ chuỗi.', 'Mỗi 3 nước xóa ít nhất một hàng thì combo còn tăng.'],
+        ['Qua màn.', 'Đủ điểm và gom đủ ngọc ghi trên thanh mục tiêu.'],
+        ['Ô đặc biệt.', 'Băng: xóa 2 lần. Dây leo: cắt rồi xóa. Bom: nổ 9 ô.'],
+        ['Số khối.', 'Từ màn 6, mỗi màn chỉ cho đặt một số khối. Gộp nhiều hàng rồi xóa một lượt thì đỡ tốn.'],
+      ],
+      onHelp: () => { state.xemChuThich = true; syncHudDOM(); },
+      loadStage: setupStage,
+      goi: () => goiVan(),
+      setSound: applySoundEnabled,
+      setPaused: setVisibilityPaused,
+      setReducedMotion: (on) => { REDUCED_MOTION = on; },
+      applyBoost: applyMollyClearRescue,
+    });
+    const state = {
+      stage: 1,
+      grid: createEmptyGrid(),
+      tray: [null, null, null],
+      selectedSlot: 0,
+      score: 0,
+      combo: 0,
+      streak: 0,
+      streakGrace: 0, // 3..1 moves remaining to keep Combo alive!
+      maxCombo: 0,
+      linesClearedTotal: 0,
+      movesCount: 0,
+      luotLeft: Infinity, // số khối còn được đặt
+      hetLuot: false,
+      revivesLeft: 1, // Authentic 2026 Block Blast 1× Second Chance per run
+      // Adventure Stage Goals
+      stageConfig: null,
+      stageGoalScore: 0,
+      gemGoals: [],
+      status: 'playing', // 'playing' | 'curtain' | 'won' | 'lost'
+      curtainProgress: 0,
+      // Juice & VFX pools
+      hitStopTimer: 0,
+      shakeTime: 0,
+      shakeMag: 0,
+      flashAlpha: 0,
+      clearWaves: [],     // { r, c, colorIdx, delay, age, maxAge }
+      beams: [],          // { type, index, color, age, maxAge }
+      particles: [],      // 3D cube shards & sparkles
+      flyingGems: [],     // Adventure gems arcing into goal bar
+      floaters: [],       // Good! / Great! / Amazing! / Combo xN / ALL CLEAR!
+      // Input state
+      drag: null,
+      hoverCell: null,
+      toastTimer: 0,
+      toastText: '',
+    };
+
+    function createEmptyGrid() {
+      return Array.from({ length: GRID }, () => Array(GRID).fill(null));
+    }
+
+    function canPlacePieceAt(piece, baseR, baseC, gridRef = state.grid) {
+      if (!piece) return false;
+      for (const [dr, dc] of piece.cells) {
+        const r = baseR + dr;
+        const c = baseC + dc;
+        if (r < 0 || r >= GRID || c < 0 || c >= GRID) return false;
+        if (gridRef[r][c] !== null) return false;
+      }
+      return true;
+    }
+
+    function canPieceFitAnywhere(piece, gridRef = state.grid) {
+      if (!piece) return false;
+      const maxR = GRID - piece.rows;
+      const maxC = GRID - piece.cols;
+      for (let r = 0; r <= maxR; r++) {
+        for (let c = 0; c <= maxC; c++) {
+          if (canPlacePieceAt(piece, r, c, gridRef)) return true;
+        }
+      }
+      return false;
+    }
+
+    // Fast 8-row bitmask helpers for Guaranteed-Solvable 3-Piece Smart Deal
+    function gridToRowMasks(gridRef = state.grid) {
+      const m = new Int32Array(GRID);
+      for (let r = 0; r < GRID; r++) {
+        let bits = 0;
+        for (let c = 0; c < GRID; c++) {
+          if (gridRef[r][c] !== null) bits |= (1 << c);
+        }
+        m[r] = bits;
+      }
+      return m;
+    }
+
+    function countFilledMask(m) {
+      let total = 0;
+      for (let r = 0; r < GRID; r++) {
+        let x = m[r];
+        while (x) { x &= x - 1; total++; }
+      }
+      return total;
+    }
+
+    function canPlaceMask(m, shape, baseR, baseC) {
+      if (baseR < 0 || baseC < 0 || baseR + shape.rows > GRID || baseC + shape.cols > GRID) return false;
+      for (const [dr, dc] of shape.cells) {
+        if (m[baseR + dr] & (1 << (baseC + dc))) return false;
+      }
+      return true;
+    }
+
+    function applyPlaceAndClearMask(m, shape, baseR, baseC) {
+      const next = new Int32Array(m);
+      for (const [dr, dc] of shape.cells) {
+        next[baseR + dr] |= (1 << (baseC + dc));
+      }
+      let fullRowBits = 0;
+      for (let r = 0; r < GRID; r++) {
+        if (next[r] === 0xFF) fullRowBits |= (1 << r);
+      }
+      let fullColMask = 0xFF;
+      for (let r = 0; r < GRID; r++) fullColMask &= next[r];
+
+      let clearedLines = 0;
+      for (let r = 0; r < GRID; r++) {
+        if (fullRowBits & (1 << r)) {
+          next[r] = 0;
+          clearedLines++;
+        } else if (fullColMask) {
+          next[r] &= ~fullColMask;
+        }
+      }
+      let fc = fullColMask;
+      while (fc) { fc &= fc - 1; clearedLines++; }
+      return { next, clearedLines };
+    }
+
+    function listSmartPlacements(m, shape, maxSamples = 6) {
+      const clears = [];
+      const normals = [];
+      const maxR = GRID - shape.rows;
+      const maxC = GRID - shape.cols;
+      for (let r = 0; r <= maxR; r++) {
+        for (let c = 0; c <= maxC; c++) {
+          if (!canPlaceMask(m, shape, r, c)) continue;
+          const res = applyPlaceAndClearMask(m, shape, r, c);
+          if (res.clearedLines > 0) {
+            clears.push({ r, c, ...res });
+          } else {
+            normals.push({ r, c, ...res });
+          }
+        }
+      }
+      clears.sort((a, b) => b.clearedLines - a.clearedLines);
+      const out = clears.slice(0, maxSamples);
+      if (out.length < maxSamples && normals.length > 0) {
+        const step = Math.max(1, Math.floor(normals.length / (maxSamples - out.length)));
+        for (let i = 0; i < normals.length && out.length < maxSamples; i += step) {
+          out.push(normals[i]);
+        }
+      }
+      return { out, hasClear: clears.length > 0, totalFits: clears.length + normals.length };
+    }
+
+    // Verify if a 3-piece triplet has a valid solvable placement sequence (accounting for line clears!)
+    function evaluateTripletSolvability(baseMask, shapes) {
+      const perms = [
+        [0, 1, 2], [0, 2, 1],
+        [1, 0, 2], [1, 2, 0],
+        [2, 0, 1], [2, 1, 0],
+      ];
+      let solvable = false;
+      let bestLines = 0;
+      for (const [i0, i1, i2] of perms) {
+        const p0 = listSmartPlacements(baseMask, shapes[i0], 4);
+        if (p0.totalFits === 0) continue;
+        for (const m0 of p0.out) {
+          const p1 = listSmartPlacements(m0.next, shapes[i1], 4);
+          if (p1.totalFits === 0) continue;
+          for (const m1 of p1.out) {
+            const p2 = listSmartPlacements(m1.next, shapes[i2], 2);
+            if (p2.totalFits > 0) {
+              solvable = true;
+              const lines = m0.clearedLines + m1.clearedLines + (p2.out[0]?.clearedLines || 0);
+              if (lines > bestLines) bestLines = lines;
+              if (bestLines >= 2) return { solvable: true, bestLines };
+            }
+          }
+        }
+      }
+      return { solvable, bestLines };
+    }
+
+    function pickWeightedTemplate(filledCount, allowSpicy, diffProfile = null) {
+      const diff = diffProfile || getStageDifficultyProfile(state.stage);
+      const crowded = filledCount >= diff.crowdThreshold;
+      let totalW = 0;
+      const weights = BB_SHAPES.map((s) => {
+        let w = s.weight;
+        if (s.cells.length <= 3) w *= diff.smallWeightMult;
+        else if (s.cells.length >= 5 || s.id === 'sq3') w *= diff.bigWeightMult;
+        if (s.tier === 'diag') {
+          w *= allowSpicy ? diff.diagWeightMult : Math.min(0.2, diff.diagWeightMult);
+        } else if (!allowSpicy && s.id === 'sq3') {
+          w *= 0.25;
+        }
+        if (crowded) {
+          if (s.cells.length <= 3) w *= 2.0;
+          else if (s.cells.length >= 6) w *= 0.38;
+        }
+        totalW += w;
+        return w;
+      });
+      let roll = Math.random() * totalW;
+      for (let i = 0; i < BB_SHAPES.length; i++) {
+        roll -= weights[i];
+        if (roll <= 0) return BB_SHAPES[i];
+      }
+      return BB_SHAPES[0];
+    }
+
+    function pickDistinctColors(count = 3) {
+      const indices = BLOCK_COLORS.map((_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      return indices.slice(0, count);
+    }
+
+    function getNeededAdventureGems() {
+      if (!state.gemGoals.length) return [];
+      const onBoard = new Map();
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const gId = state.grid[r][c]?.gemId;
+          if (gId) onBoard.set(gId, (onBoard.get(gId) || 0) + 1);
+        }
+      }
+      const needed = [];
+      for (let i = 0; i < state.gemGoals.length; i++) {
+        const goal = state.gemGoals[i];
+        const rem = goal.target - goal.cleared;
+        const avail = onBoard.get(goal.id) || 0;
+        if (rem > avail) {
+          needed.push({ id: goal.id, colorIdx: goal.colorIdx, deficit: rem - avail, order: (i + state.movesCount) % state.gemGoals.length });
+        }
+      }
+      needed.sort((a, b) => (b.deficit - a.deficit) || (a.order - b.order));
+      return needed;
+    }
+
+    function instantiatePiece(tpl, colorIdx, gemId = null, special = null) {
+      const specialCellIdx = (gemId || special) ? Math.floor(Math.random() * tpl.cells.length) : -1;
+      return {
+        id: tpl.id,
+        cells: tpl.cells.map(([r, c]) => [r, c]),
+        rows: tpl.rows,
+        cols: tpl.cols,
+        colorIdx,
+        gemId,
+        special,
+        specialCellIdx,
+      };
+    }
+
+    function ghiCoKhay() {
+      let c = 3, r = 3;
+      for (const p of state.tray) if (p) { if (p.cols > c) c = p.cols; if (p.rows > r) r = p.rows; }
+      state.trayCols = c;
+      state.trayRows = r;
+    }
+
+    function refillTray(guaranteedPlayable = true) {
+      const baseMask = gridToRowMasks(state.grid);
+      const filledCount = countFilledMask(baseMask);
+      const diff = state.stageConfig?.difficulty || getStageDifficultyProfile(state.stage);
+      const allowSpicy = diff.progress >= 0.004 || state.movesCount >= 6;
+      const wantComboHelp = (state.combo >= 1 || filledCount >= 22) && Math.random() < diff.comboHelpRate;
+
+      let chosenTemplates = null;
+      let bestFallback = null;
+      let bestFallbackLines = -1;
+
+      // Smart 2026 Block Blast Solver: find a 3-piece hand where ALL 3 pieces can be solved!
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const picks = [];
+        const usedIds = new Set();
+        for (let i = 0; i < 3; i++) {
+          let tpl = pickWeightedTemplate(filledCount, allowSpicy, diff);
+          for (let tries = 0; tries < 6 && usedIds.has(tpl.id); tries++) {
+            tpl = pickWeightedTemplate(filledCount, allowSpicy, diff);
+          }
+          usedIds.add(tpl.id);
+          picks.push(tpl);
+        }
+        const evalRes = evaluateTripletSolvability(baseMask, picks);
+        if (evalRes.solvable) {
+          if (!wantComboHelp || evalRes.bestLines > 0) {
+            chosenTemplates = picks;
+            break;
+          }
+          if (evalRes.bestLines > bestFallbackLines) {
+            bestFallback = picks;
+            bestFallbackLines = evalRes.bestLines;
+          }
+        }
+      }
+
+      if (!chosenTemplates && bestFallback) {
+        chosenTemplates = bestFallback;
+      }
+
+      // Greedy constructive solvable fallback if the board is very tight
+      if (!chosenTemplates && guaranteedPlayable) {
+        const greedyPicks = [];
+        let simMask = new Int32Array(baseMask);
+        for (let i = 0; i < 3; i++) {
+          let picked = null;
+          // Prefer a clearing piece first, then any fitting piece from small->medium pool
+          for (let tries = 0; tries < 18; tries++) {
+            const cand = pickWeightedTemplate(48, false, diff);
+            const fits = listSmartPlacements(simMask, cand, 2);
+            if (fits.totalFits > 0) {
+              picked = cand;
+              simMask = fits.out[0].next;
+              break;
+            }
+          }
+          if (!picked) {
+            for (const cand of BB_SHAPES_ASC) {
+              const fits = listSmartPlacements(simMask, cand, 1);
+              if (fits.totalFits > 0) {
+                picked = cand;
+                simMask = fits.out[0].next;
+                break;
+              }
+            }
+          }
+          greedyPicks.push(picked || BB_SHAPES_ASC[0]);
+        }
+        chosenTemplates = greedyPicks;
+      }
+
+      if (!chosenTemplates) {
+        chosenTemplates = [
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
+          pickWeightedTemplate(filledCount, allowSpicy, diff),
+        ];
+      }
+
+      const colors = pickDistinctColors(3);
+      const neededGems = getNeededAdventureGems();
+      const wantBombTile = Boolean(state.stageConfig?.hazards.hasBombTile) && state.movesCount > 0 && state.movesCount % diff.bombCadenceMoves === 0;
+
+      for (let i = 0; i < 3; i++) {
+        let gemId = null;
+        let colorIdx = colors[i];
+        let special = null;
+        if (neededGems.length > 0 && i < Math.min(2, neededGems.length)) {
+          gemId = neededGems[i].id;
+          colorIdx = neededGems[i].colorIdx;
+        } else if (wantBombTile && i === 2) {
+          special = 'bomb_tile';
+        }
+        state.tray[i] = instantiatePiece(chosenTemplates[i], colorIdx, gemId, special);
+      }
+
+      state.selectedSlot = 0;
+      ghiCoKhay();
+    }
+
+    // =========================================================================
+    // 6. STAGE INITIALIZATION
+    // =========================================================================
+    function resetCommonRunState() {
+      state.grid = createEmptyGrid();
+      state.trayCols = 3;
+      state.trayRows = 3;
+      state.score = 0;
+      state.combo = 0;
+      state.streak = 0;
+      state.streakGrace = 0;
+      state.maxCombo = 0;
+      state.linesClearedTotal = 0;
+      state.movesCount = 0;
+      state.revivesLeft = 1;
+      state.hoverCell = null;
+      state.drag = null;
+      state.status = 'playing';
+      state.curtainProgress = 0;
+      state.hitStopTimer = 0;
+      state.shakeTime = 0;
+      state.shakeMag = 0;
+      state.flashAlpha = 0;
+      state.clearWaves = [];
+      state.beams = [];
+      state.particles = [];
+      state.flyingGems = [];
+      state.floaters = [];
+      state.toastText = '';
+      state.toastTimer = 0;
+      state.xemChuThich = false;
+      state.chiDan = false;
+      state.chiDanO = null;
+      bgmFestivalHold = 0;
+    }
+
+    function chonOChiDan() {
+      const p = state.tray[0];
+      if (!p) return null;
+      const m = gridToRowMasks(state.grid);
+      let hay = null, diemHay = -1e9;
+      const midC = (GRID - p.cols) * 0.5;
+      for (let r = 0; r <= GRID - p.rows; r++) {
+        for (let c = 0; c <= GRID - p.cols; c++) {
+          if (!canPlacePieceAt(p, r, c)) continue;
+          const { clearedLines } = applyPlaceAndClearMask(m, p, r, c);
+          const diem = clearedLines * 50 - Math.abs(r - 5) * 3 - Math.abs(c - midC) * 2;
+          if (diem > diemHay) { diemHay = diem; hay = { r, c }; }
+        }
+      }
+      return hay;
+    }
+
+    function setupStage(stageNum) {
+      state.stage = HSKit.clampStage(stageNum);
+      kit.begin(state.stage);
+      resetCommonRunState();
+      const cu = moGoi(kit.dangDo());
+      const variant = cu ? cu.v : kit.variant(state.stage);
+      state.variant = variant;
+      const seed = state.stage + variant;
+
+      const cfg = getAdventureStageConfig(state.stage, variant);
+      state.stageConfig = cfg;
+      state.stageGoalScore = cfg.goalScore;
+      state.gemGoals = cfg.gemGoals.map((g) => ({ ...g }));
+      // Số khối được đặt trong màn. 0 là không giới hạn (mấy màn đầu).
+      const luot = HSKit.muc('kham-ngoc', state.stage, 0);
+      state.luotLeft = luot > 0 ? Math.round(luot * (1 + 0.18 * kit.giup())) : Infinity;
+
+      // Populate authentic Block Blast 2026 patterned puzzle board
+      const pattern = ADVENTURE_PATTERNS[cfg.patternIdx];
+      const baseColorOffset = (seed * 2) % BLOCK_COLORS.length;
+      const populatedCells = [];
+
+      for (let r = 0; r < GRID; r++) {
+        const rowStr = pattern[r] || '........';
+        for (let c = 0; c < GRID; c++) {
+          if (rowStr[c] === '#') {
+            // Harmonious colorful Block Blast pixel-art shading (band/symmetry palette)
+            const colorIdx = (baseColorOffset + Math.floor((r + Math.min(c, GRID - 1 - c)) / 2)) % BLOCK_COLORS.length;
+            state.grid[r][c] = {
+              colorIdx,
+              gemId: null,
+              special: null,
+              vine: false,
+              hp: 1,
+              scale: 1,
+            };
+            populatedCells.push([r, c]);
+          }
+        }
+      }
+
+      // Bậc khó cao có thêm khối chặn sẵn, xếp đối xứng; không bao giờ lấp kín một hàng hay cột.
+      const diff = cfg.difficulty || getStageDifficultyProfile(state.stage);
+      const targetExtra = diff.extraBoardBlocks || 0;
+      const maxStartCells = 28;
+      if (targetExtra > 0 && populatedCells.length < maxStartCells) {
+        const rowCounts = new Array(GRID).fill(0);
+        const colCounts = new Array(GRID).fill(0);
+        for (const [r, c] of populatedCells) {
+          rowCounts[r]++;
+          colCounts[c]++;
+        }
+        const preferredSymmetric =
+          cfg.level >= 200
+            ? SYMMETRIC_EXTRA_LAYOUTS[Math.floor(seed / 3) % SYMMETRIC_EXTRA_LAYOUTS.length]
+            : [];
+        const emptyCandidates = [];
+        const seenPref = new Set();
+        for (const [pr, pc] of preferredSymmetric) {
+          if (!state.grid[pr]?.[pc]) {
+            emptyCandidates.push([pr, pc]);
+            seenPref.add(`${pr},${pc}`);
+          }
+        }
+        const fallbackCandidates = [];
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (!state.grid[r][c] && !seenPref.has(`${r},${c}`)) fallbackCandidates.push([r, c]);
+          }
+        }
+        fallbackCandidates.sort((a, b) => {
+          const ha = ((a[0] * 41 + a[1] * 29 + seed * 73) * 2654435761) >>> 0;
+          const hb = ((b[0] * 41 + b[1] * 29 + seed * 73) * 2654435761) >>> 0;
+          return ha - hb;
+        });
+        emptyCandidates.push(...fallbackCandidates);
+        let added = 0;
+        for (const [r, c] of emptyCandidates) {
+          if (added >= targetExtra || populatedCells.length >= maxStartCells) break;
+          if (rowCounts[r] >= 6 || colCounts[c] >= 6) continue;
+          const colorIdx = (baseColorOffset + Math.floor((r + Math.min(c, GRID - 1 - c)) / 2)) % BLOCK_COLORS.length;
+          state.grid[r][c] = {
+            colorIdx,
+            gemId: null,
+            special: null,
+            vine: false,
+            hp: 1,
+            scale: 1,
+          };
+          populatedCells.push([r, c]);
+          rowCounts[r]++;
+          colCounts[c]++;
+          added++;
+        }
+      }
+
+      // Deterministic shuffle of populated cells for gem & hazard seeding
+      populatedCells.sort((a, b) => {
+        const ha = ((a[0] * 37 + a[1] * 19 + seed * 59) * 2654435761) >>> 0;
+        const hb = ((b[0] * 37 + b[1] * 19 + seed * 59) * 2654435761) >>> 0;
+        return ha - hb;
+      });
+
+      const usedSpots = new Set();
+      const pickSpot = () => {
+        for (const [r, c] of populatedCells) {
+          const k = `${r},${c}`;
+          if (!usedSpots.has(k)) {
+            usedSpots.add(k);
+            return [r, c];
+          }
+        }
+        return null;
+      };
+
+      // Embed initial Adventure Collectible Gems inside patterned blocks while leaving room for hazards
+      const hz = cfg.hazards;
+      const reservedForHazards = hz.iceCount + hz.vineCount + hz.bombTileCount;
+      if (cfg.isGemStage && state.gemGoals.length > 0) {
+        const gemBudget = Math.max(state.gemGoals.length, populatedCells.length - reservedForHazards);
+        const perGoalSeeds = state.gemGoals.map((goal) => Math.min(goal.target, Math.max(1, Math.ceil(goal.target * 0.55))));
+        let seeded = 0;
+        let round = 0;
+        while (seeded < gemBudget) {
+          let progressed = false;
+          for (let i = 0; i < state.gemGoals.length && seeded < gemBudget; i++) {
+            if (round >= perGoalSeeds[i]) continue;
+            const spot = pickSpot();
+            if (!spot) break;
+            const [r, c] = spot;
+            state.grid[r][c].gemId = state.gemGoals[i].id;
+            state.grid[r][c].colorIdx = state.gemGoals[i].colorIdx;
+            seeded++;
+            progressed = true;
+          }
+          if (!progressed) break;
+          round++;
+        }
+      }
+
+      // Stage 4+ Gradual Adventure Special Tiles (Stages 1–3 stay 100% pure!)
+      for (let i = 0; i < hz.iceCount; i++) {
+        const spot = pickSpot();
+        if (!spot) break;
+        const [r, c] = spot;
+        state.grid[r][c].special = 'ice';
+        state.grid[r][c].hp = 2;
+      }
+      for (let i = 0; i < hz.vineCount; i++) {
+        const spot = pickSpot();
+        if (!spot) break;
+        const [r, c] = spot;
+        state.grid[r][c].vine = true;
+      }
+      for (let i = 0; i < hz.bombTileCount; i++) {
+        const spot = pickSpot();
+        if (!spot) break;
+        const [r, c] = spot;
+        state.grid[r][c].special = 'bomb_tile';
+      }
+
+      if (!cu || !datLai(cu)) refillTray(true);
+      const daQua1 = kit.unlocked > 1 || Boolean(kit.saoMan && Number(kit.saoMan[0]) > 0);
+      state.chiDan = state.stage === 1 && !cu && state.movesCount === 0 && !daQua1 && Boolean(state.tray[0]);
+      state.chiDanO = state.chiDan ? chonOChiDan() : null;
+      state.hienGap = {
+        ice: hz.hasIce && state.stage === DAU_GAP.ice && !(kit.unlocked > DAU_GAP.ice) && !daThayGap.has('ice'),
+        vine: hz.hasVine && state.stage === DAU_GAP.vine && !(kit.unlocked > DAU_GAP.vine) && !daThayGap.has('vine'),
+        bomb: hz.hasBombTile && state.stage === DAU_GAP.bomb && !(kit.unlocked > DAU_GAP.bomb) && !daThayGap.has('bomb'),
+      };
+      if (state.hienGap.ice) nhoGap('ice');
+      if (state.hienGap.vine) nhoGap('vine');
+      if (state.hienGap.bomb) nhoGap('bomb');
+      syncHudDOM();
+      renderTrayCanvases();
+      lastIdleBoardDrawMs = 0;
+    }
+
+    window.khamNgoc = { state, kit, dat: (i, r, c) => placePieceOnBoard(i, r, c), duoc: (p, r, c) => canPlacePieceAt(p, r, c) };
+    // Ván dở: các con số, viên đã gom, bàn (mỗi ô ba ký tự: màu, rồi mã ngọc, băng, bom, dây leo), khay.
+    const SPECIALS = [null, 'ice', 'bomb_tile'];
+    const SO_GIU = ['score', 'combo', 'streak', 'streakGrace', 'maxCombo', 'linesClearedTotal', 'movesCount', 'revivesLeft'];
+    const gemIdx = (id) => GEM_TYPES.findIndex((g) => g.id === id) + 1;
+    function goiVan() {
+      if (state.status !== 'playing' || !state.movesCount) return null;
+      const o = state.grid.flat().map((c) => {
+        if (!c) return '---';
+        const ma = gemIdx(c.gemId) * 12 + Math.max(0, SPECIALS.indexOf(c.special)) * 4 + (c.vine ? 2 : 0) + ((c.hp ?? 1) > 1 ? 1 : 0);
+        return c.colorIdx.toString(36) + ma.toString(36).padStart(2, '0');
+      });
+      const khay = state.tray.map((p) => (p ? [p.id, p.colorIdx, gemIdx(p.gemId), Math.max(0, SPECIALS.indexOf(p.special)), p.specialCellIdx + 1].join(':') : '-'));
+      const luot = Number.isFinite(state.luotLeft) ? state.luotLeft : 'x';
+      return [state.variant, ...SO_GIU.map((k) => Math.round(state[k])), luot, state.gemGoals.map((g) => g.cleared).join(',') || '-', o.join(''), khay.join(',')].join('.');
+    }
+    function moGoi(d) {
+      const q = d ? d.split('.') : [];
+      if (q.length !== SO_GIU.length + 5 || !q.slice(0, SO_GIU.length + 1).every((x) => /^\d+$/.test(x))) return null;
+      const [luot, gom, o, khay] = q.slice(SO_GIU.length + 1);
+      if (o.length !== GRID * GRID * 3 || khay.split(',').length !== 3) return null;
+      return { v: Number(q[0]), so: q.slice(1, SO_GIU.length + 1).map(Number), luot: luot === 'x' ? Infinity : Number(luot) || 0, gom: gom.split(',').map(Number), o, khay: khay.split(',') };
+    }
+    function datLai(cu) {
+      const tray = cu.khay.map((x) => {
+        const [id, mau, gem, sp, o] = x.split(':');
+        const tpl = BB_SHAPES.find((t) => t.id === id);
+        if (!tpl) return null;
+        return Object.assign(instantiatePiece(tpl, Number(mau) % BLOCK_COLORS.length || 0, GEM_TYPES[gem - 1]?.id ?? null, SPECIALS[sp] ?? null), { specialCellIdx: Math.min(tpl.cells.length, Number(o) || 0) - 1 });
+      });
+      if (!tray.some(Boolean)) return false;
+      SO_GIU.forEach((k, i) => { state[k] = cu.so[i]; });
+      state.luotLeft = cu.luot;
+      state.gemGoals.forEach((g, i) => { g.cleared = Math.max(0, cu.gom[i] || 0); });
+      for (let i = 0; i < GRID * GRID; i++) {
+        const c = cu.o.slice(i * 3, i * 3 + 3), ma = parseInt(c.slice(1), 36);
+        state.grid[Math.floor(i / GRID)][i % GRID] = c === '---' || !(ma >= 0) ? null : {
+          colorIdx: parseInt(c[0], 36) % BLOCK_COLORS.length || 0,
+          gemId: GEM_TYPES[Math.floor(ma / 12) - 1]?.id ?? null,
+          special: SPECIALS[Math.floor(ma / 4) % 3],
+          vine: (ma & 2) > 0,
+          hp: ma & 1 ? 2 : 1,
+          scale: 1,
+        };
+      }
+      state.tray = tray;
+      state.selectedSlot = Math.max(0, tray.findIndex(Boolean));
+      ghiCoKhay();
+      return true;
+    }
+
+    // =========================================================================
+    // 7. PURE BLOCK BLAST 2026 LINE CLEARS, 3-MOVE COMBO & ALL CLEAR
+    // =========================================================================
+    const boardCanvas = document.getElementById('boardCanvas');
+    const bctx = boardCanvas.getContext('2d');
+    const ghostCanvas = document.getElementById('dragGhostCanvas');
+    const gctx = ghostCanvas.getContext('2d');
+    const boardBgCanvas = document.createElement('canvas');
+
+    function getOptimalBbDpr() {
+      const raw = window.devicePixelRatio || 1;
+      const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      const nav = navigator;
+      const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : (isCoarse ? 4 : 8);
+      const mem = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : (isCoarse ? 4 : 8);
+      const lowEnd = Boolean(nav.connection?.saveData) || cores <= 4 || mem <= 4;
+      const cap = lowEnd ? (isCoarse ? 1.35 : 1.5) : (isCoarse ? 1.75 : 2.0);
+      return Math.min(raw, cap);
+    }
+
+    let dpr = getOptimalBbDpr();
+    let boardCssSize = 480;
+    let ghostVisible = false;
+
+    function getBoardMetrics() {
+      const size = boardCssSize;
+      const pad = Math.max(5, Math.round(size * 0.016));
+      const cell = (size - pad * 2) / GRID;
+      return { size, pad, cell };
+    }
+
+    function cellCenter(r, c) {
+      const { pad, cell } = getBoardMetrics();
+      return { x: pad + (c + 0.5) * cell, y: pad + (r + 0.5) * cell };
+    }
+
+
+
+    function showToast(msg, durationSec = 1.9) {
+      state.toastText = msg;
+      state.toastTimer = durationSec;
+      syncBannerDOM();
+      kit.announce(msg);
+    }
+
+    function triggerShake(mag, duration = 0.2) {
+      if (REDUCED_MOTION) return;
+      state.shakeMag = Math.max(state.shakeMag, mag);
+      state.shakeTime = Math.max(state.shakeTime, duration);
+    }
+
+    function addFloater(r, c, text, sub = '', color = '#ffe694', scale = 1) {
+      const { x, y } = cellCenter(r, c);
+      state.floaters.push({ x, y, text, sub, color, scale, age: 0, maxAge: 1.05 });
+    }
+
+    function spawnCubeShards(r, c, colorIdx, count = 8) {
+      const { x, y } = cellCenter(r, c);
+      const pal = BLOCK_COLORS[colorIdx] || BLOCK_COLORS[2];
+      const n = REDUCED_MOTION ? Math.min(3, count) : count;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 75 + Math.random() * 195;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 70,
+          size: 4 + Math.random() * 6,
+          color: i % 3 === 0 ? pal.light : (i % 3 === 1 ? pal.face : '#fff6cc'),
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 14,
+          age: 0,
+          maxAge: 0.42 + Math.random() * 0.34,
+          shape: i % 3 === 0 ? 'spark' : 'cube',
+        });
+      }
+    }
+
+    function spawnFlyingGem(r, c, gemId) {
+      if (REDUCED_MOTION) return;
+      const { x, y } = cellCenter(r, c);
+      const { size } = getBoardMetrics();
+      state.flyingGems.push({
+        gemId,
+        sx: x,
+        sy: y,
+        cx: x + (size * 0.5 - x) * 0.4 + (Math.random() - 0.5) * 70,
+        cy: Math.max(12, y - 90),
+        tx: size * 0.5,
+        ty: 14,
+        age: 0,
+        maxAge: 0.52,
+      });
+    }
+
+    function findFullLines() {
+      const fullRows = [];
+      const fullCols = [];
+      for (let r = 0; r < GRID; r++) {
+        let full = true;
+        for (let c = 0; c < GRID; c++) {
+          if (!state.grid[r][c]) { full = false; break; }
+        }
+        if (full) fullRows.push(r);
+      }
+      for (let c = 0; c < GRID; c++) {
+        let full = true;
+        for (let r = 0; r < GRID; r++) {
+          if (!state.grid[r][c]) { full = false; break; }
+        }
+        if (full) fullCols.push(c);
+      }
+      return { fullRows, fullCols };
+    }
+
+    function previewFullLinesWithPiece(piece, baseR, baseC) {
+      const previewRows = [];
+      const previewCols = [];
+      const placedSet = new Set();
+      for (const [dr, dc] of piece.cells) {
+        placedSet.add(`${baseR + dr},${baseC + dc}`);
+      }
+      for (let r = 0; r < GRID; r++) {
+        let full = true;
+        for (let c = 0; c < GRID; c++) {
+          if (!state.grid[r][c] && !placedSet.has(`${r},${c}`)) { full = false; break; }
+        }
+        if (full) previewRows.push(r);
+      }
+      for (let c = 0; c < GRID; c++) {
+        let full = true;
+        for (let r = 0; r < GRID; r++) {
+          if (!state.grid[r][c] && !placedSet.has(`${r},${c}`)) { full = false; break; }
+        }
+        if (full) previewCols.push(c);
+      }
+      return { previewRows, previewCols };
+    }
+
+    function isBoardCompletelyEmpty() {
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          if (state.grid[r][c] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    function getMultiLineCallout(linesCount) {
+      if (linesCount >= 6) return { text: 'UNBELIEVABLE!', color: '#fde047' };
+      if (linesCount === 5) return { text: 'THẦN KỲ!', color: '#f97316' };
+      if (linesCount === 4) return { text: 'TUYỆT VỜI!', color: '#c084fc' };
+      if (linesCount === 3) return { text: 'GIỎI QUÁ!', color: '#38bdf8' };
+      if (linesCount === 2) return { text: 'KHÉO TAY!', color: '#4ade80' };
+      return null;
+    }
+
+    function resolveBoardClears(pieceColorIdx, cellsPlaced, anchorR, anchorC, forcedCells = null, customHeadline = '') {
+      const { fullRows, fullCols } = forcedCells ? { fullRows: [], fullCols: [] } : findFullLines();
+      const toClear = new Map(); // "r,c" -> waveDelay
+
+      if (forcedCells) {
+        forcedCells.forEach(([r, c], idx) => {
+          if (r >= 0 && r < GRID && c >= 0 && c < GRID && state.grid[r][c]) {
+            toClear.set(`${r},${c}`, idx * 0.018);
+          }
+        });
+      } else {
+        const pal = BLOCK_COLORS[pieceColorIdx] || BLOCK_COLORS[2];
+        for (const r of fullRows) {
+          state.beams.push({ type: 'row', index: r, color: pal.glow, age: 0, maxAge: 0.34 });
+          for (let c = 0; c < GRID; c++) {
+            const k = `${r},${c}`;
+            const d = Math.abs(c - anchorC) * 0.022;
+            if (!toClear.has(k) || d < toClear.get(k)) toClear.set(k, d);
+          }
+        }
+        for (const c of fullCols) {
+          state.beams.push({ type: 'col', index: c, color: pal.glow, age: 0, maxAge: 0.34 });
+          for (let r = 0; r < GRID; r++) {
+            const k = `${r},${c}`;
+            const d = Math.abs(r - anchorR) * 0.022;
+            if (!toClear.has(k) || d < toClear.get(k)) toClear.set(k, d);
+          }
+        }
+      }
+
+      const linesCleared = fullRows.length + fullCols.length;
+      if (toClear.size === 0) {
+        // Authentic 2026 Block Blast 3-Move Combo Grace Window!
+        if (state.combo > 0) {
+          state.streakGrace = Math.max(0, state.streakGrace - 1);
+          if (state.streakGrace === 0) {
+            state.combo = 0;
+            state.streak = 0;
+          }
+        }
+        const placePts = computeBlockBlastScore(cellsPlaced, 0, 0, false).total;
+        state.score += placePts;
+        return 0;
+      }
+
+      // Expand any cleared Adventure Bonus Rune Bomb Tiles (3×3 burst)
+      const bombQueue = [...toClear.keys()];
+      const processedBombs = new Set();
+      while (bombQueue.length > 0) {
+        const k = bombQueue.shift();
+        if (processedBombs.has(k)) continue;
+        const [r, c] = k.split(',').map(Number);
+        const cell = state.grid[r]?.[c];
+        if (cell && cell.special === 'bomb_tile') {
+          processedBombs.add(k);
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && state.grid[nr][nc]) {
+                const nk = `${nr},${nc}`;
+                if (!toClear.has(nk)) {
+                  toClear.set(nk, 0.04);
+                  bombQueue.push(nk);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Apply clears (NO GRAVITY — tiles stay in their exact 8×8 positions!)
+      let sumR = 0, sumC = 0, affectedCount = 0;
+      let gemCollectedAny = false;
+      for (const [k, delay] of toClear.entries()) {
+        const [r, c] = k.split(',').map(Number);
+        const cell = state.grid[r][c];
+        if (!cell) continue;
+        sumR += r;
+        sumC += c;
+        affectedCount++;
+
+        // Adventure Vine (Stage 8+): 1st clear cuts vine, keeps block!
+        if (cell.vine) {
+          cell.vine = false;
+          cell.scale = 0.82;
+          spawnCubeShards(r, c, 3, 6);
+          continue;
+        }
+        // Adventure Ice (Stage 4+): 1st clear cracks 2 -> 1, 2nd clear blasts block!
+        if (cell.special === 'ice' && (cell.hp ?? 2) > 1) {
+          cell.hp = 1;
+          cell.scale = 0.84;
+          spawnCubeShards(r, c, 4, 6);
+          continue;
+        }
+
+        if (cell.gemId) {
+          const goal = state.gemGoals.find((g) => g.id === cell.gemId);
+          if (goal && goal.cleared < goal.target) {
+            goal.cleared++;
+            gemCollectedAny = true;
+            spawnFlyingGem(r, c, cell.gemId);
+          }
+        }
+
+        state.clearWaves.push({
+          r,
+          c,
+          colorIdx: pieceColorIdx >= 0 ? pieceColorIdx : cell.colorIdx,
+          delay: REDUCED_MOTION ? 0 : delay,
+          age: 0,
+          maxAge: 0.24,
+        });
+        spawnCubeShards(r, c, pieceColorIdx >= 0 ? pieceColorIdx : cell.colorIdx, linesCleared >= 2 ? 9 : 6);
+        state.grid[r][c] = null;
+      }
+
+      // Update authentic 3-Move Combo Streak!
+      state.combo = state.combo + 1;
+      state.streak = state.combo;
+      state.streakGrace = COMBO_GRACE_MOVES;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      const effectiveLines = Math.max(1, linesCleared);
+      state.linesClearedTotal += effectiveLines;
+
+      const isAllClear = !forcedCells && isBoardCompletelyEmpty();
+      const scoreRes = computeBlockBlastScore(cellsPlaced, effectiveLines, state.combo, isAllClear);
+      state.score += scoreRes.total;
+
+      const centerR = affectedCount > 0 ? sumR / affectedCount : anchorR;
+      const centerC = affectedCount > 0 ? sumC / affectedCount : anchorC;
+
+      if (isAllClear || effectiveLines >= 3 || state.combo >= 5) {
+        state.hitStopTimer = 0.032;
+        triggerShake(Math.min(10, 4 + effectiveLines * 1.4), 0.26);
+        state.flashAlpha = 0.22;
+        bgmFestivalHold = Math.max(bgmFestivalHold, 7.5);
+      } else if (effectiveLines >= 2) {
+        triggerShake(4.2, 0.18);
+      } else {
+        triggerShake(2.2, 0.12);
+      }
+      playBlastSfx(state.combo, effectiveLines, isAllClear);
+
+      // Authentic Block Blast 2026 Floating Callouts
+      const multiCall = getMultiLineCallout(linesCleared);
+      if (customHeadline) {
+        addFloater(centerR, centerC, customHeadline, `+${scoreRes.total.toLocaleString('vi-VN')}`, '#fff6a6', 1.12);
+      } else if (isAllClear) {
+        addFloater(3.3, 3.5, 'SẠCH BONG!', `+${scoreRes.total.toLocaleString('vi-VN')} (+300)`, '#fde047', 1.28);
+      } else if (multiCall && state.combo >= 2) {
+        addFloater(centerR, centerC, multiCall.text, `CHUỖI ×${state.combo} · +${scoreRes.total}`, multiCall.color, 1.18);
+      } else if (multiCall) {
+        addFloater(centerR, centerC, multiCall.text, `+${scoreRes.total}`, multiCall.color, 1.14);
+      } else if (state.combo >= 2) {
+        addFloater(centerR, centerC, `CHUỖI ×${state.combo}!`, `+${scoreRes.total}`, '#ffe694', 1.08);
+      } else {
+        addFloater(centerR, centerC, `+${scoreRes.total}`, '', '#fff6dc', 0.96);
+      }
+
+      if (gemCollectedAny) {
+        setTimeout(() => {
+          document.querySelectorAll('.hs-bb-goal-chip').forEach((ch) => {
+            ch.classList.add('is-bump');
+            setTimeout(() => ch.classList.remove('is-bump'), 180);
+          });
+        }, 120);
+      }
+      kit.announce(`${isAllClear ? 'Trống bảng +300!' : multiCall ? multiCall.text : 'Xóa hàng'} Combo ${state.combo}, cộng ${scoreRes.total} điểm`);
+      return affectedCount;
+    }
+
+    function placePieceOnBoard(slotIdx, baseR, baseC) {
+      if (state.status !== 'playing') return false;
+      const piece = state.tray[slotIdx];
+      if (!piece || !canPlacePieceAt(piece, baseR, baseC)) return false;
+
+      for (let i = 0; i < piece.cells.length; i++) {
+        const [dr, dc] = piece.cells[i];
+        const isSpec = i === piece.specialCellIdx;
+        state.grid[baseR + dr][baseC + dc] = {
+          colorIdx: piece.colorIdx,
+          gemId: isSpec ? piece.gemId : null,
+          special: isSpec ? piece.special : null,
+          vine: false,
+          hp: 1,
+          scale: 0.62,
+        };
+      }
+
+      state.tray[slotIdx] = null;
+      state.movesCount++;
+      if (state.chiDan) {
+        state.chiDan = false;
+        state.chiDanO = null;
+      }
+      state.luotLeft--;
+      playPlaceSfx();
+
+      const anchorR = baseR + piece.rows / 2 - 0.5;
+      const anchorC = baseC + piece.cols / 2 - 0.5;
+      resolveBoardClears(piece.colorIdx, piece.cells.length, anchorR, anchorC);
+
+      if (state.tray.every((p) => p === null)) {
+        refillTray(true);
+      } else if (!state.tray[state.selectedSlot]) {
+        const nextIdx = state.tray.findIndex((p) => p !== null);
+        state.selectedSlot = nextIdx >= 0 ? nextIdx : 0;
+      }
+
+      checkWinOrLoss();
+      syncHudDOM();
+      renderTrayCanvases();
+      return true;
+    }
+
+    function isAdventureStageCleared() {
+      if (!state.stageConfig) return false;
+      const scoreOk = !state.stageConfig.isScoreStage || state.score >= state.stageGoalScore;
+      const gemsOk = !state.stageConfig.isGemStage || state.gemGoals.every((g) => g.cleared >= g.target);
+      return scoreOk && gemsOk;
+    }
+
+    function checkWinOrLoss() {
+      if (state.status !== 'playing') return;
+
+      if (isAdventureStageCleared()) {
+        state.status = 'won';
+        playWinFanfare();
+        kit.win({ score: state.score, combo: state.maxCombo, sao: [state.revivesLeft > 0, state.maxCombo >= chuoiSao(state.stage)], stats: runStats() });
+        return;
+      }
+
+      const remaining = state.tray.filter(Boolean);
+      const anyFits = remaining.some((p) => canPieceFitAnywhere(p));
+      state.hetLuot = state.luotLeft <= 0;
+      if (!anyFits || state.hetLuot) {
+        // Authentic 2026 Block Blast dramatic gray-out curtain before Revive / Game Over!
+        state.status = 'curtain';
+        state.curtainProgress = 0;
+        playLoseSfx();
+      }
+    }
+
+    // Authentic 2026 Block Blast 1× Second Chance Revive: opens center 4×4 space + fresh solvable 3-piece hand!
+    function performRevive() {
+      if (state.revivesLeft <= 0) return;
+      state.revivesLeft--;
+      if (state.luotLeft < 8) state.luotLeft = 8;
+      state.status = 'playing';
+      state.curtainProgress = 0;
+
+      // Clear center 4×4 (rows 2..5, cols 2..5) cleanly with golden sparkles so player gets real breathing room!
+      for (let r = 2; r <= 5; r++) {
+        for (let c = 2; c <= 5; c++) {
+          const item = state.grid[r][c];
+          if (item) {
+            spawnCubeShards(r, c, item.colorIdx, 6);
+            state.grid[r][c] = null;
+          }
+        }
+      }
+      refillTray(true);
+      addFloater(3.5, 3.5, 'HỒI SINH!', 'ĐÃ MỞ TRỐNG TÂM 4×4', '#4ade80', 1.15);
+      playBlastSfx(3, 2, false);
+      triggerShake(5, 0.2);
+      syncHudDOM();
+      renderTrayCanvases();
+    }
+
+    // Parent HPVN Bridge Molly Apple Pie Rescue (100% compatible with bonusArcadeBridge.ts!)
+    function applyMollyClearRescue() {
+      if (state.status !== 'playing') return { ok: false, msgVi: 'Chỉ dùng được khi ván đang diễn ra!' };
+
+      state.drag = null;
+      let bestRow = -1, bestRowCnt = 0;
+      for (let r = 0; r < GRID; r++) {
+        let cnt = 0;
+        for (let c = 0; c < GRID; c++) if (state.grid[r][c]) cnt++;
+        if (cnt > bestRowCnt) { bestRowCnt = cnt; bestRow = r; }
+      }
+      let bestCol = -1, bestColCnt = 0;
+      if (bestRowCnt === 0) {
+        for (let c = 0; c < GRID; c++) {
+          let cnt = 0;
+          for (let r = 0; r < GRID; r++) if (state.grid[r][c]) cnt++;
+          if (cnt > bestColCnt) { bestColCnt = cnt; bestCol = c; }
+        }
+      }
+
+      const targets = [];
+      let fxR = 3.5, fxC = 3.5;
+      if (bestRow >= 0 && bestRowCnt > 0) {
+        fxR = bestRow;
+        state.beams.push({ type: 'row', index: bestRow, color: '#ffe694', age: 0, maxAge: 0.45 });
+        for (let c = 0; c < GRID; c++) if (state.grid[bestRow][c]) targets.push([bestRow, c]);
+      } else if (bestCol >= 0 && bestColCnt > 0) {
+        fxC = bestCol;
+        state.beams.push({ type: 'col', index: bestCol, color: '#ffe694', age: 0, maxAge: 0.45 });
+        for (let r = 0; r < GRID; r++) if (state.grid[r][bestCol]) targets.push([r, bestCol]);
+      }
+
+      if (targets.length > 0) {
+        resolveBoardClears(2, 0, fxR, fxC, targets, 'BÁNH TÁO BÀ MOLLY!');
+        state.score += 120;
+      } else {
+        state.score += 150;
+        addFloater(3.5, 3.5, 'BÁNH TÁO BÀ MOLLY!', '+150 · ĐỔI 3 KHỐI!', '#fff6a6', 1.12);
+        playBlastSfx(2, 2, false);
+      }
+
+      refillTray(true);
+
+      const rescueMsg = 'Bánh táo bác Molly quét sạch 1 hàng và đổi 3 khối mới!';
+      checkWinOrLoss();
+      syncHudDOM();
+      renderTrayCanvases();
+
+      return { ok: true, msgVi: rescueMsg };
+    }
+
+    // =========================================================================
+    // 8. CANVAS RENDERING (Authentic Glossy 3D Block Blast Cubes & Color-Sync!)
+    // =========================================================================
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function rebuildBoardBackgroundCache() {
+      const { size, pad, cell } = getBoardMetrics();
+      boardBgCanvas.width = Math.round(size * dpr);
+      boardBgCanvas.height = Math.round(size * dpr);
+      const ctx = boardBgCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      roundRectPath(ctx, 0, 0, size, size, 12);
+      ctx.clip();
+      NgocHinh.nhung(ctx, size, pad, cell, GRID);
+      ctx.restore();
+    }
+
+    function resizeBoardCanvas() {
+      dpr = getOptimalBbDpr();
+      const wrap = document.getElementById('boardWrap');
+      const frame = document.getElementById('boardFrame');
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const cs = getComputedStyle(frame);
+      const frameX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+        + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+      const frameY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+        + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+      const avail = Math.min(rect.width - frameX, rect.height - frameY, 1200);
+      const side = Math.max(140, Math.floor(avail));
+      boardCssSize = side;
+      boardCanvas.style.width = `${side}px`;
+      boardCanvas.style.height = `${side}px`;
+      boardCanvas.width = Math.round(side * dpr);
+      boardCanvas.height = Math.round(side * dpr);
+
+      ghostCanvas.width = Math.round(window.innerWidth * dpr);
+      ghostCanvas.height = Math.round(window.innerHeight * dpr);
+      ghostCanvas.style.width = `${window.innerWidth}px`;
+      ghostCanvas.style.height = `${window.innerHeight}px`;
+
+      rebuildBoardBackgroundCache();
+      renderTrayCanvases();
+      lastIdleBoardDrawMs = 0;
+    }
+
+    // Authentic Glossy 3D Beveled Block Blast 2026 Cube Renderer
+    /** Một viên ngọc trong ô. item.gemId: viên có ổ vàng, phải gom đủ. */
+    function drawBlockCube(ctx, x, y, size, item, alpha = 1, nowSec = 0, overrideColorIdx = -1, grayOut = false) {
+      const pad = Math.max(0.6, size * 0.02), bx = x + pad, by = y + pad, bs = Math.max(4, size - pad * 2);
+      const boc = Boolean(item.gemId) && !grayOut, laBom = item.special === 'bomb_tile' && !grayOut;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(30, 0, 8, 0.46)';
+      ctx.beginPath();
+      ctx.ellipse(bx + bs * 0.52, by + bs * 0.58, bs * 0.46, bs * 0.41, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (overrideColorIdx >= 0) {
+        ctx.shadowColor = '#fff3c4';
+        ctx.shadowBlur = bs * 0.3;
+      }
+      const hinhNgoc = laBom && NgocHinh.bom ? NgocHinh.bom() : NgocHinh.ngoc(grayOut ? 7 : overrideColorIdx >= 0 ? overrideColorIdx : item.colorIdx, boc);
+      ctx.drawImage(hinhNgoc, bx, by, bs, bs);
+      ctx.shadowBlur = 0;
+      if (!REDUCED_MOTION && !grayOut && !laBom && size > 26) {
+        const t = (nowSec * 0.45 + ((x * 7 + y * 13) % 97) / 97) % 1;
+        if (t < 0.07) {
+          ctx.globalAlpha = alpha * Math.sin((t / 0.07) * Math.PI);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) ctx.lineTo(bx + bs * 0.3 + Math.cos(k * 0.785) * bs * (k % 2 ? 0.04 : 0.2), by + bs * 0.28 + Math.sin(k * 0.785) * bs * (k % 2 ? 0.04 : 0.2));
+          ctx.fill();
+          ctx.globalAlpha = alpha;
+        }
+      }
+
+      // Stage 4+ Lớp băng trong xanh có vệt sáng và vết nứt, thấy rõ ngọc bên trong, nứt thêm sau lần xóa đầu
+      if (item.special === 'ice' && !grayOut && NgocHinh.bang) {
+        ctx.drawImage(NgocHinh.bang((item.hp ?? 2) >= 2), bx, by, bs, bs);
+      }
+
+      // Stage 12+ Ngòi cháy trên viên ngọc sẫm viền đồng
+      if (laBom) {
+        const fx = bx + bs * 0.86, fy = by + bs * 0.13, nhip = REDUCED_MOTION ? 1 : 0.88 + Math.sin(nowSec * 16 + x) * 0.16;
+        const rL = Math.max(3, bs * 0.17 * nhip), loe = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, rL * 1.6);
+        loe.addColorStop(0, 'rgba(255, 252, 220, 0.98)');
+        loe.addColorStop(0.45, 'rgba(255, 166, 36, 0.85)');
+        loe.addColorStop(1, 'rgba(235, 64, 18, 0)');
+        ctx.fillStyle = loe;
+        ctx.beginPath();
+        ctx.arc(fx, fy, rL * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff9d6';
+        ctx.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2 + (REDUCED_MOTION ? 0 : nowSec * 5), l = k % 2 ? rL * 0.34 : rL * (k % 4 === 0 ? 1.05 : 0.78);
+          ctx.lineTo(fx + Math.cos(a) * l, fy + Math.sin(a) * l);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Stage 8+ Dây leo quấn quanh viên ngọc có lá nhỏ
+      if (item.vine && !grayOut && NgocHinh.dayLeo) {
+        ctx.drawImage(NgocHinh.dayLeo(), bx, by, bs, bs);
+      }
+
+      ctx.restore();
+    }
+
+    function renderTrayCanvases() {
+      const slotEls = Array.from(document.querySelectorAll('.hs-bb-slot'));
+      if (slotEls.length === 0) return;
+
+      let minW = Infinity, minH = Infinity;
+      const slotDims = slotEls.map((el) => {
+        const rect = el.getBoundingClientRect();
+        const w = Math.max(24, rect.width || el.clientWidth);
+        const h = Math.max(24, rect.height || el.clientHeight);
+        if (w < minW) minW = w;
+        if (h < minH) minH = h;
+        return { w, h };
+      });
+
+      // Cả 3 khung dùng chung một cỡ viên ngọc, canh chính giữa cả ngang lẫn dọc; khối dài 5 ô đứng dọc được dùng hết chiều cao khung
+      const pad = 8;
+      let maxC = state.trayCols || 3, maxR = state.trayRows || 3;
+      for (const piece of state.tray) {
+        if (!piece) continue;
+        if (piece.cols > maxC) maxC = piece.cols;
+        if (piece.rows > maxR) maxR = piece.rows;
+      }
+      const cellW = (minW - pad * 2) / maxC;
+      const cellH = maxR >= 5 ? (minH - 8) / maxR : (minH - pad * 2) / maxR;
+      const uniformCell = Math.max(12, Math.min(getBoardMetrics().cell, cellW, cellH));
+
+      slotEls.forEach((slotEl, i) => {
+        const idx = Number(slotEl.dataset.slot);
+        const piece = state.tray[idx];
+        const canvas = slotEl.querySelector('canvas');
+        const { w, h } = slotDims[i];
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const fits = piece ? canPieceFitAnywhere(piece) : false;
+        slotEl.classList.toggle('is-empty', !piece);
+        slotEl.classList.toggle('is-selected', Boolean(piece) && state.selectedSlot === idx);
+        slotEl.classList.toggle('is-dragging', Boolean(state.drag?.active && state.drag.slotIdx === idx));
+        slotEl.classList.toggle('is-blocked', Boolean(piece) && !fits);
+
+        if (!piece) return;
+        let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+        for (const [r, c] of piece.cells) {
+          if (r < minR) minR = r;
+          if (r > maxR) maxR = r;
+          if (c < minC) minC = c;
+          if (c > maxC) maxC = c;
+        }
+        const spanC = maxC - minC + 1, spanR = maxR - minR + 1;
+        const ox = (w - spanC * uniformCell) * 0.5 - minC * uniformCell;
+        const oy = (h - spanR * uniformCell) * 0.5 - minR * uniformCell;
+        const nowSec = performance.now() / 1000;
+        const mo = fits ? 1 : 0.42; // khối không đặt được: mờ đi nhưng giữ nguyên màu viên ngọc
+        for (let k = 0; k < piece.cells.length; k++) {
+          const [r, c] = piece.cells[k];
+          const isSpec = k === piece.specialCellIdx;
+          drawBlockCube(
+            ctx,
+            ox + c * uniformCell,
+            oy + r * uniformCell,
+            uniformCell,
+            {
+              colorIdx: piece.colorIdx,
+              gemId: isSpec ? piece.gemId : null,
+              special: isSpec ? piece.special : null,
+            },
+            mo,
+            nowSec,
+            -1,
+            false
+          );
+        }
+      });
+    }
+
+    function getDragLiftY(pointerType, rows, cell, clientY = null) {
+      if (pointerType !== 'touch') return 0;
+      const pieceH = rows * cell;
+      // Smooth Block Blast 2026 thumb lift (~72px) so thumb never occludes target row
+      const baseLift = Math.max(66, Math.round(pieceH * 0.52 + 28));
+      if (!Number.isFinite(clientY)) return -baseLift;
+      const rect = boardCanvas.getBoundingClientRect();
+      const topLimit = Math.max(8, rect.top - cell * 0.16);
+      const desiredTop = clientY - baseLift - pieceH * 0.5;
+      if (desiredTop >= topLimit) return -baseLift;
+      const overshoot = topLimit - desiredTop;
+      return -Math.round(Math.max(20, baseLift - overshoot * 0.78));
+    }
+
+    const TAY_BB = typeof Path2D === 'function' ? new Path2D('M0 0 C-2.5 1.5 -3.5 4.5 -3.2 14 L-3.2 21 L-6.8 18.2 C-9.2 16.4 -12.4 18.4 -11.2 21.4 L-4.5 34.5 C-2.6 38.2 1.2 40.5 6.2 40.5 L14.5 40.5 C19.8 40.5 23.2 36.8 23.2 31.2 L23.2 18.8 C23.2 15.8 20.2 14.4 18.2 15.8 L18.2 14.6 C18.2 11.8 15.0 10.6 13.0 12.2 L13.0 11.2 C13.0 8.4 9.6 7.4 7.6 9.2 L7.6 4.2 C7.6 0.8 3.2 -1.2 0 0 Z') : null;
+    function veTayChiDanBb(ctx, x, y, alpha, nhan) {
+      if (!TAY_BB || alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(-0.28);
+      const k = 0.96 * (1 - 0.08 * nhan);
+      ctx.scale(k, k);
+      ctx.shadowColor = 'rgba(20, 8, 4, 0.48)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = '#fff6df';
+      ctx.fill(TAY_BB);
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3a2214';
+      ctx.stroke(TAY_BB);
+      ctx.restore();
+    }
+
+    function renderChiDanGhost(nowSec) {
+      const piece = state.tray[0], dich = state.chiDanO;
+      const slotEl = document.querySelector('.hs-bb-slot[data-slot="0"]');
+      if (!piece || !dich || !slotEl || !boardCanvas.width) return false;
+      const sRect = slotEl.getBoundingClientRect(), bRect = boardCanvas.getBoundingClientRect();
+      if (sRect.width <= 0 || bRect.width <= 0) return false;
+      const { pad, cell } = getBoardMetrics();
+      const x1 = sRect.left + sRect.width * 0.5, y1 = sRect.top + sRect.height * 0.5;
+      const x2 = bRect.left + pad + (dich.c + piece.cols * 0.5) * cell;
+      const y2 = bRect.top + pad + (dich.r + piece.rows * 0.5) * cell;
+      const pha = REDUCED_MOTION ? 0.62 : (nowSec % 2.2) / 2.2;
+      if (pha > 0.9) return false;
+      let u = 0, alpha = 1, nhan = 0;
+      if (pha < 0.16) {
+        alpha = pha / 0.16;
+        nhan = alpha;
+      } else if (pha < 0.72) {
+        const t = (pha - 0.16) / 0.56;
+        u = t * t * (3 - 2 * t);
+        nhan = 1;
+      } else {
+        u = 1;
+        alpha = 1 - (pha - 0.72) / 0.18;
+        nhan = alpha;
+      }
+      if (!ghostVisible) {
+        ghostCanvas.style.display = 'block';
+        ghostVisible = true;
+      }
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      const hx = x1 + (x2 - x1) * u, hy = y1 + (y2 - y1) * u;
+      gctx.save();
+      gctx.globalAlpha = alpha * 0.82;
+      gctx.lineCap = 'round';
+      gctx.strokeStyle = 'rgba(28, 10, 4, 0.45)';
+      gctx.lineWidth = 8;
+      gctx.beginPath(); gctx.moveTo(x1, y1); gctx.lineTo(hx, hy); gctx.stroke();
+      gctx.strokeStyle = '#ffe694';
+      gctx.lineWidth = 4;
+      gctx.setLineDash([8, 7]);
+      gctx.lineDashOffset = REDUCED_MOTION ? 0 : -nowSec * 52;
+      gctx.beginPath(); gctx.moveTo(x1, y1); gctx.lineTo(hx, hy); gctx.stroke();
+      gctx.setLineDash([]);
+      if (u > 0.35) {
+        gctx.globalAlpha = alpha * Math.min(0.85, (u - 0.35) / 0.4);
+        gctx.strokeStyle = '#ffe694';
+        gctx.lineWidth = 2.5;
+        for (const [dr, dc] of piece.cells) {
+          roundRectPath(gctx, bRect.left + pad + (dich.c + dc) * cell + 2, bRect.top + pad + (dich.r + dr) * cell + 2, cell - 4, cell - 4, 7);
+          gctx.stroke();
+        }
+      }
+      gctx.restore();
+
+      const drawCell = cell * (0.82 + 0.18 * u);
+      const drawX = hx - (piece.cols * drawCell) * 0.5;
+      const drawY = hy - (piece.rows * drawCell) * 0.5;
+      for (let i = 0; i < piece.cells.length; i++) {
+        const [r, c] = piece.cells[i];
+        const isSpec = i === piece.specialCellIdx;
+        drawBlockCube(
+          gctx,
+          drawX + c * drawCell,
+          drawY + r * drawCell,
+          drawCell,
+          { colorIdx: piece.colorIdx, gemId: isSpec ? piece.gemId : null, special: isSpec ? piece.special : null },
+          alpha * 0.72,
+          nowSec
+        );
+      }
+      veTayChiDanBb(gctx, hx + 4, hy + 8, alpha, nhan);
+      return true;
+    }
+
+    function renderDragGhost(nowSec) {
+      if (!state.drag?.active) {
+        if (state.chiDan && state.status === 'playing' && !kit.isCardOpen() && renderChiDanGhost(nowSec)) return;
+        if (ghostVisible) {
+          gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          gctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          ghostCanvas.style.display = 'none';
+          ghostVisible = false;
+        }
+        return;
+      }
+      if (!ghostVisible) {
+        ghostCanvas.style.display = 'block';
+        ghostVisible = true;
+      }
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      const piece = state.tray[state.drag.slotIdx];
+      if (!piece) return;
+
+      const { cell } = getBoardMetrics();
+      const scale = state.drag.scale || 1;
+      const drawCell = cell * scale;
+      const liftY = getDragLiftY(state.drag.pointerType, piece.rows, cell, state.drag.clientY);
+      const drawX = state.drag.clientX - (piece.cols * drawCell) / 2;
+      const drawY = state.drag.clientY + liftY - (piece.rows * drawCell) / 2;
+
+      for (let i = 0; i < piece.cells.length; i++) {
+        const [r, c] = piece.cells[i];
+        const isSpec = i === piece.specialCellIdx;
+        drawBlockCube(
+          gctx,
+          drawX + c * drawCell,
+          drawY + r * drawCell,
+          drawCell,
+          {
+            colorIdx: piece.colorIdx,
+            gemId: isSpec ? piece.gemId : null,
+            special: isSpec ? piece.special : null,
+          },
+          0.95,
+          nowSec
+        );
+      }
+    }
+
+    function renderBoard(nowSec) {
+      const { size, pad, cell } = getBoardMetrics();
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bctx.clearRect(0, 0, size, size);
+
+      bctx.save();
+      if (state.shakeTime > 0 && !REDUCED_MOTION) {
+        const mag = state.shakeMag * (state.shakeTime / 0.22);
+        bctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
+      // Static cached dark 8×8 grid
+      bctx.drawImage(boardBgCanvas, 0, 0, size, size);
+
+      const activePreview = state.drag?.active ? state.drag : getHoverSnapPreview();
+      const previewPiece = activePreview ? state.tray[activePreview.slotIdx] : null;
+      const clearRowSet = new Set(activePreview?.valid ? activePreview.previewRows : []);
+      const clearColSet = new Set(activePreview?.valid ? activePreview.previewCols : []);
+      const willClearAny = clearRowSet.size > 0 || clearColSet.size > 0;
+      const syncColorIdx = willClearAny && previewPiece ? previewPiece.colorIdx : -1;
+
+      // Subtle glowing lane strip behind rows/cols about to blast
+      if (willClearAny && previewPiece) {
+        const pal = BLOCK_COLORS[previewPiece.colorIdx] || BLOCK_COLORS[2];
+        const pulse = 0.2 + Math.sin(nowSec * 12) * 0.07;
+        bctx.save();
+        bctx.globalAlpha = pulse;
+        bctx.fillStyle = pal.glow;
+        for (const r of clearRowSet) {
+          roundRectPath(bctx, pad, pad + r * cell, cell * GRID, cell, 8);
+          bctx.fill();
+        }
+        for (const c of clearColSet) {
+          roundRectPath(bctx, pad + c * cell, pad, cell, cell * GRID, 8);
+          bctx.fill();
+        }
+        bctx.restore();
+      }
+
+      // Draw placed 8×8 blocks — with SIGNATURE BLOCK BLAST 2026 COLOR-SYNC on clearing rows/cols!
+      const curtainThreshold = state.status === 'curtain' ? state.curtainProgress * (GRID * 2) : -1;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const item = state.grid[r][c];
+          if (!item) continue;
+          const x = pad + c * cell;
+          const y = pad + r * cell;
+          const isInClearingLine = clearRowSet.has(r) || clearColSet.has(c);
+          const grayOut = state.status === 'curtain' && (r + c) <= curtainThreshold;
+          const sc = item.scale ?? 1;
+          if (sc !== 1) {
+            bctx.save();
+            bctx.translate(x + cell / 2, y + cell / 2);
+            bctx.scale(sc, sc);
+            drawBlockCube(bctx, -cell / 2, -cell / 2, cell, item, 1, nowSec, isInClearingLine ? syncColorIdx : -1, grayOut);
+            bctx.restore();
+          } else {
+            drawBlockCube(bctx, x, y, cell, item, 1, nowSec, isInClearingLine ? syncColorIdx : -1, grayOut);
+          }
+        }
+      }
+
+      // Snap ghost shadow on valid cells (authentic Block Blast semi-transparent block preview!)
+      if (activePreview && activePreview.valid && previewPiece) {
+        const ghostAlpha = state.drag?.active ? 0.45 : 0.3;
+        for (let i = 0; i < previewPiece.cells.length; i++) {
+          const [dr, dc] = previewPiece.cells[i];
+          const isSpec = i === previewPiece.specialCellIdx;
+          drawBlockCube(
+            bctx,
+            pad + (activePreview.snapC + dc) * cell,
+            pad + (activePreview.snapR + dr) * cell,
+            cell,
+            {
+              colorIdx: previewPiece.colorIdx,
+              gemId: isSpec ? previewPiece.gemId : null,
+              special: isSpec ? previewPiece.special : null,
+            },
+            ghostAlpha,
+            nowSec
+          );
+        }
+      }
+
+      // Sequential Wave-Sweep Pop-Out Tiles
+      for (const cw of state.clearWaves) {
+        if (cw.age < cw.delay) continue;
+        const t = Math.min(1, (cw.age - cw.delay) / cw.maxAge);
+        const sc = t < 0.25 ? 1 + t * 0.45 : Math.max(0.01, 1.12 * (1 - (t - 0.25) / 0.75));
+        const x = pad + cw.c * cell;
+        const y = pad + cw.r * cell;
+        bctx.save();
+        bctx.translate(x + cell / 2, y + cell / 2);
+        bctx.scale(sc, sc);
+        drawBlockCube(bctx, -cell / 2, -cell / 2, cell, { colorIdx: cw.colorIdx }, 1 - t * 0.85, nowSec);
+        if (t < 0.4) {
+          bctx.fillStyle = `rgba(255, 255, 255, ${(1 - t / 0.4) * 0.65})`;
+          roundRectPath(bctx, -cell * 0.44, -cell * 0.44, cell * 0.88, cell * 0.88, 6);
+          bctx.fill();
+        }
+        bctx.restore();
+      }
+
+      // Luminous Blast Beams
+      for (const bm of state.beams) {
+        const p = bm.age / bm.maxAge;
+        const alpha = (1 - p) * 0.78;
+        bctx.save();
+        bctx.globalAlpha = alpha;
+        bctx.fillStyle = bm.color;
+        if (bm.type === 'row') {
+          const h = cell * (1 - p * 0.55);
+          roundRectPath(bctx, pad, pad + (bm.index + 0.5) * cell - h / 2, cell * GRID, h, 8);
+          bctx.fill();
+        } else {
+          const w = cell * (1 - p * 0.55);
+          roundRectPath(bctx, pad + (bm.index + 0.5) * cell - w / 2, pad, w, cell * GRID, 8);
+          bctx.fill();
+        }
+        bctx.restore();
+      }
+
+      // 3D Cube Shards & Sparkles
+      for (const pt of state.particles) {
+        const p = pt.age / pt.maxAge;
+        const alpha = Math.max(0, 1 - p);
+        const s = pt.size * (1 - p * 0.45);
+        bctx.save();
+        bctx.globalAlpha = alpha;
+        bctx.translate(pt.x, pt.y);
+        bctx.rotate(pt.rot);
+        bctx.fillStyle = pt.color;
+        if (pt.shape === 'cube') {
+          roundRectPath(bctx, -s / 2, -s / 2, s, s, 2);
+          bctx.fill();
+        } else {
+          bctx.beginPath();
+          bctx.moveTo(0, -s); bctx.lineTo(s * 0.35, -s * 0.35);
+          bctx.lineTo(s, 0);  bctx.lineTo(s * 0.35, s * 0.35);
+          bctx.lineTo(0, s);  bctx.lineTo(-s * 0.35, s * 0.35);
+          bctx.lineTo(-s, 0); bctx.lineTo(-s * 0.35, -s * 0.35);
+          bctx.closePath();
+          bctx.fill();
+        }
+        bctx.restore();
+      }
+
+      // Flying Adventure Gems arcing cleanly to top goal counter!
+      for (const fg of state.flyingGems) {
+        const t = Math.min(1, fg.age / fg.maxAge);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const mt = 1 - ease;
+        const gx = mt * mt * fg.sx + 2 * mt * ease * fg.cx + ease * ease * fg.tx;
+        const gy = mt * mt * fg.sy + 2 * mt * ease * fg.cy + ease * ease * fg.ty;
+        const gImg = NgocHinh.ngoc((GEM_TYPES.find((q) => q.id === fg.gemId) || GEM_TYPES[0]).colorIdx, true);
+        if (gImg) {
+          const gs = cell * (0.78 - t * 0.28);
+          bctx.save();
+          bctx.globalAlpha = t > 0.85 ? (1 - t) / 0.15 : 1;
+          bctx.drawImage(gImg, gx - gs / 2, gy - gs / 2, gs, gs);
+          bctx.restore();
+        }
+      }
+
+      // Brief Impact Flash
+      if (state.flashAlpha > 0.01 && !REDUCED_MOTION) {
+        bctx.fillStyle = `rgba(255, 248, 210, ${state.flashAlpha})`;
+        roundRectPath(bctx, 0, 0, size, size, 12);
+        bctx.fill();
+      }
+
+      // Floating Arcade Callouts (Good! / Great! / Excellent! / Amazing! / Combo xN / ALL CLEAR!)
+      for (const fl of state.floaters) {
+        const p = fl.age / fl.maxAge;
+        const popScale = p < 0.16 ? 0.62 + (p / 0.16) * 0.48 : 1.08 - p * 0.12;
+        const alpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+        const yOff = -p * 42;
+        bctx.save();
+        bctx.globalAlpha = alpha;
+        bctx.font = '800 22px "Be Vietnam Pro", sans-serif';
+        const measuredW = Math.max(40, bctx.measureText(fl.text).width);
+        const effScale = Math.min(fl.scale * popScale, (size - 24) / measuredW);
+        const halfW = (measuredW * effScale) / 2 + 12;
+        const fx = Math.max(halfW, Math.min(size - halfW, fl.x));
+        const fy = Math.max(30, Math.min(size - 40, fl.y + yOff));
+        bctx.translate(fx, fy);
+        bctx.scale(effScale, effScale);
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.lineWidth = 5;
+        bctx.strokeStyle = '#141a2e';
+        bctx.strokeText(fl.text, 0, 0);
+        bctx.fillStyle = fl.color;
+        bctx.fillText(fl.text, 0, 0);
+        if (fl.sub) {
+          bctx.font = '800 14.5px "Be Vietnam Pro", sans-serif';
+          bctx.lineWidth = 4;
+          bctx.strokeText(fl.sub, 0, 22);
+          bctx.fillStyle = '#fff6dc';
+          bctx.fillText(fl.sub, 0, 22);
+        }
+        bctx.restore();
+      }
+
+      bctx.restore();
+    }
+
+    // =========================================================================
+    // 9. MAIN ANIMATION LOOP (Demand-Driven Idle Throttle + Clean rAF Cancel)
+    // =========================================================================
+    let lastTime = performance.now();
+    let visibilityPaused = false;
+    let bbRafId = 0;
+    let lastIdleBoardDrawMs = 0;
+
+    function scheduleBbLoop() {
+      if (bbRafId || visibilityPaused) return;
+      bbRafId = requestAnimationFrame(frame);
+    }
+
+    function setVisibilityPaused(paused) {
+      visibilityPaused = Boolean(paused);
+      if (visibilityPaused) {
+        if (bbRafId) {
+          cancelAnimationFrame(bbRafId);
+          bbRafId = 0;
+        }
+        state.drag = null;
+        if (audioCtx?.state === 'running') audioCtx.suspend().catch(() => {});
+        syncAdaptiveBgmPlayback();
+      } else {
+        lastTime = performance.now();
+        lastIdleBoardDrawMs = 0;
+        if (soundEnabled && audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+        syncAdaptiveBgmPlayback();
+        scheduleBbLoop();
+      }
+    }
+
+    function frame(now) {
+      bbRafId = 0;
+      if (visibilityPaused) {
+        lastTime = now;
+        return;
+      }
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      let dt = rawDt;
+      if (state.hitStopTimer > 0) {
+        state.hitStopTimer = Math.max(0, state.hitStopTimer - rawDt);
+        dt = rawDt * 0.14;
+      }
+
+      if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - rawDt);
+      if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - rawDt * 1.5);
+      if (state.toastTimer > 0) {
+        state.toastTimer = Math.max(0, state.toastTimer - rawDt);
+        if (state.toastTimer === 0) syncBannerDOM();
+      }
+
+      // Smooth scale-up of freshly picked dragged piece (0.72 -> 1.0)
+      if (state.drag?.active && state.drag.scale < 1) {
+        state.drag.scale = Math.min(1, state.drag.scale + rawDt * 8.5);
+      }
+
+      // Dramatic Block Blast gray-out curtain animation before Revive/Game Over
+      if (state.status === 'curtain') {
+        state.curtainProgress += rawDt * (REDUCED_MOTION ? 6 : 1.75);
+        if (state.curtainProgress >= 1.15) {
+          state.status = 'lost';
+          const canRevive = state.revivesLeft > 0;
+          kit.lose({
+            score: state.score,
+            title: state.hetLuot ? 'Hết lượt xếp' : 'Hết chỗ đặt khối',
+            note: canRevive
+              ? 'Hồi sinh mở trống 16 ô giữa bàn, đổi 3 khối mới và cho ít nhất 8 lượt.'
+              : state.hetLuot ? 'Gộp hai, ba hàng rồi xóa một lượt: vừa nhiều điểm vừa đỡ tốn khối.' : 'Chừa vùng trống 3×3 giữa bàn và xóa ít nhất một hàng mỗi 3 nước để giữ chuỗi.',
+            stats: runStats(),
+            revive: canRevive ? { label: 'Hồi sinh (còn 1)', run: performRevive } : null,
+          });
+        }
+      }
+
+      let hasActiveTileAnim = false;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const item = state.grid[r][c];
+          if (item && item.scale !== undefined && item.scale < 1) {
+            item.scale = Math.min(1, item.scale + dt * 5.8);
+            hasActiveTileAnim = true;
+          }
+        }
+      }
+
+      for (let i = state.clearWaves.length - 1; i >= 0; i--) {
+        state.clearWaves[i].age += dt;
+        if (state.clearWaves[i].age >= state.clearWaves[i].delay + state.clearWaves[i].maxAge) {
+          state.clearWaves.splice(i, 1);
+        }
+      }
+      for (let i = state.beams.length - 1; i >= 0; i--) {
+        state.beams[i].age += dt;
+        if (state.beams[i].age >= state.beams[i].maxAge) state.beams.splice(i, 1);
+      }
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.age += dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 490 * dt;
+        pt.rot += pt.vrot * dt;
+        if (pt.age >= pt.maxAge) state.particles.splice(i, 1);
+      }
+      for (let i = state.flyingGems.length - 1; i >= 0; i--) {
+        state.flyingGems[i].age += rawDt;
+        if (state.flyingGems[i].age >= state.flyingGems[i].maxAge) state.flyingGems.splice(i, 1);
+      }
+      for (let i = state.floaters.length - 1; i >= 0; i--) {
+        state.floaters[i].age += rawDt;
+        if (state.floaters[i].age >= state.floaters[i].maxAge) state.floaters.splice(i, 1);
+      }
+      updateAdaptiveBgm(rawDt);
+
+      const nowSec = now / 1000;
+      const isBoardBusy = Boolean(
+        state.drag ||
+        state.hoverCell ||
+        state.status === 'curtain' ||
+        hasActiveTileAnim ||
+        state.hitStopTimer > 0 ||
+        state.shakeTime > 0 ||
+        state.flashAlpha > 0 ||
+        state.clearWaves.length > 0 ||
+        state.beams.length > 0 ||
+        state.particles.length > 0 ||
+        state.flyingGems.length > 0 ||
+        state.floaters.length > 0
+      );
+      if (isBoardBusy || now - lastIdleBoardDrawMs >= 80) {
+        lastIdleBoardDrawMs = now;
+        renderBoard(nowSec);
+      }
+      renderDragGhost(nowSec);
+      scheduleBbLoop();
+    }
+
+    // =========================================================================
+    // 10. HUD SYNC
+    // =========================================================================
+    const uiScore = document.getElementById('uiScore');
+    const uiBest = document.getElementById('uiBest');
+    const uiComboPill = document.getElementById('uiComboPill');
+    const uiComboTxt = document.getElementById('uiComboTxt');
+    const uiGracePips = document.getElementById('uiGracePips');
+    const uiProgressWrap = document.getElementById('uiProgressWrap');
+    const uiProgressFill = document.getElementById('uiProgressFill');
+    const uiProgressTxt = document.getElementById('uiProgressTxt');
+    const uiGoalChips = document.getElementById('uiGoalChips');
+    const uiHazardHint = document.getElementById('uiHazardHint');
+    const uiStreakPill = document.getElementById('uiStreakPill');
+    const boardBanner = document.getElementById('boardBanner');
+    const ginnyNoi = document.getElementById('ginnyNoi');
+    let lastRenderedCombo = 0;
+
+
+
+    function syncBannerDOM() {
+      if (state.toastTimer > 0 && state.toastText) {
+        boardBanner.textContent = state.toastText;
+        boardBanner.classList.add('is-visible');
+      } else {
+        boardBanner.classList.remove('is-visible');
+      }
+    }
+
+    function syncHudDOM() {
+      uiScore.textContent = state.score.toLocaleString('vi-VN');
+      uiBest.textContent = Math.max(kit.best, state.score).toLocaleString('vi-VN');
+
+      // 3-Move Combo Pill + Grace Pips (compact on narrow embed screens)
+      const narrowEmbed = kit.embedded && window.innerWidth <= 579;
+      uiComboTxt.textContent = narrowEmbed
+        ? `×${state.combo}`
+        : (state.combo > 0 ? `Chuỗi ×${state.combo}` : 'Chuỗi ×0');
+      uiComboPill.classList.toggle('is-idle', state.combo === 0);
+      uiComboPill.classList.toggle('is-urgent', state.combo > 0 && state.streakGrace === 1);
+      const pips = uiGracePips.querySelectorAll('.hs-bb-grace-pip');
+      pips.forEach((pip, i) => {
+        const lit = state.combo > 0 && i < state.streakGrace;
+        pip.classList.toggle('is-lit', lit);
+        pip.classList.toggle('is-last', lit && state.streakGrace === 1);
+      });
+      if (state.combo > lastRenderedCombo && state.combo >= 1) {
+        uiComboPill.classList.add('pop');
+        setTimeout(() => uiComboPill.classList.remove('pop'), 160);
+      }
+      lastRenderedCombo = state.combo;
+
+      const uiLuot = document.getElementById('uiLuot');
+      uiLuot.hidden = !Number.isFinite(state.luotLeft);
+      uiLuot.textContent = `Còn ${Math.max(0, state.luotLeft)} khối`;
+      uiLuot.classList.toggle('gap', state.luotLeft <= 6);
+
+      if (state.stageConfig) {
+        if (state.stageConfig.isScoreStage) {
+          uiProgressWrap.hidden = false;
+          const pct = Math.min(100, Math.round((state.score / Math.max(1, state.stageGoalScore)) * 100));
+          uiProgressFill.style.width = `${pct}%`;
+          uiProgressTxt.textContent = `${state.score.toLocaleString('vi-VN')} / ${state.stageGoalScore.toLocaleString('vi-VN')}`;
+        } else {
+          uiProgressWrap.hidden = true;
+        }
+
+        if (state.stageConfig.isGemStage) {
+          uiGoalChips.innerHTML = state.gemGoals.map((g) => {
+            const done = g.cleared >= g.target;
+            return `<span class="hs-bb-goal-chip ${done ? 'is-done' : ''}" title="${g.name}">
+              <img src="${g.sprite}" alt="" />
+              ${Math.min(g.cleared, g.target)}/${g.target}
+            </span>`;
+          }).join('');
+        } else {
+          uiGoalChips.innerHTML = '';
+        }
+
+        const hz = state.stageConfig.hazards, hg = state.hienGap || {}, xem = Boolean(state.xemChuThich);
+        const tags = [];
+        if (hz.hasIce && (xem || hg.ice)) tags.push('<span class="hs-bb-hazard-tag">Băng: xóa 2 lần</span>');
+        if (hz.hasVine && (xem || hg.vine)) tags.push('<span class="hs-bb-hazard-tag">Dây leo: cắt rồi xóa</span>');
+        if (hz.hasBombTile && (xem || hg.bomb)) tags.push('<span class="hs-bb-hazard-tag">Bom: nổ 9 ô</span>');
+        if (tags.length > 0) {
+          uiHazardHint.hidden = false;
+          uiHazardHint.innerHTML = tags.join('');
+        } else {
+          uiHazardHint.hidden = true;
+          uiHazardHint.innerHTML = '';
+        }
+      }
+
+      if (state.streak >= 2) {
+        uiStreakPill.hidden = false;
+        uiStreakPill.innerHTML = `Chuỗi ×${state.streak}, còn ${state.streakGrace} nước`;
+      } else {
+        uiStreakPill.hidden = true;
+        uiStreakPill.textContent = '';
+      }
+      if (ginnyNoi) { const nhac = state.chiDan && state.status === 'playing'; if (nhac) state.manNhac = state.stage; ginnyNoi.hidden = !nhac && state.manNhac !== state.stage; ginnyNoi.classList.toggle('tan', !nhac); }
+      syncBannerDOM();
+    }
+
+    function runStats() {
+      return [
+        ['Điểm', state.score.toLocaleString('vi-VN')],
+        ['Hàng đã xóa', state.linesClearedTotal],
+        ['Combo cao nhất', `×${Math.max(1, state.maxCombo)}`],
+      ];
+    }
+
+    // =========================================================================
+    // 11. ZERO-LAG POINTER DRAG & DROP + SINGLE-POINTER ACCESSIBLE CLICK-PLACE
+    // =========================================================================
+    function computeSnapForClient(piece, clientX, clientY, pointerType) {
+      const rect = boardCanvas.getBoundingClientRect();
+      const { pad, cell } = getBoardMetrics();
+      const liftY = getDragLiftY(pointerType, piece.rows, cell, clientY);
+      const localX = clientX - rect.left - (piece.cols * cell) / 2;
+      const localY = clientY + liftY - rect.top - (piece.rows * cell) / 2;
+      const rawC = (localX - pad) / cell;
+      const rawR = (localY - pad) / cell;
+      const snapC = Math.round(rawC);
+      const snapR = Math.round(rawR);
+
+      const overBoard =
+        rawC >= -0.65 && rawC <= GRID - piece.cols + 0.65 &&
+        rawR >= -0.65 && rawR <= GRID - piece.rows + 0.65;
+      if (!overBoard) {
+        return { snapR, snapC, valid: false, overBoard: false, previewRows: [], previewCols: [] };
+      }
+
+      const candidates = [
+        [snapR, snapC],
+        [snapR, snapC - 1], [snapR, snapC + 1],
+        [snapR - 1, snapC], [snapR + 1, snapC],
+      ].sort((a, b) => ((a[0] - rawR) ** 2 + (a[1] - rawC) ** 2) - ((b[0] - rawR) ** 2 + (b[1] - rawC) ** 2));
+
+      for (const [r, c] of candidates) {
+        if (canPlacePieceAt(piece, r, c)) {
+          const { previewRows, previewCols } = previewFullLinesWithPiece(piece, r, c);
+          return { snapR: r, snapC: c, valid: true, overBoard: true, previewRows, previewCols };
+        }
+      }
+      return { snapR, snapC, valid: false, overBoard: true, previewRows: [], previewCols: [] };
+    }
+
+    function computeClickSnapOnBoard(piece, cellR, cellC) {
+      const baseR = Math.max(0, Math.min(GRID - piece.rows, cellR - Math.floor(piece.rows / 2)));
+      const baseC = Math.max(0, Math.min(GRID - piece.cols, cellC - Math.floor(piece.cols / 2)));
+      const candidates = [
+        [baseR, baseC],
+        [baseR, baseC - 1], [baseR, baseC + 1],
+        [baseR - 1, baseC], [baseR + 1, baseC],
+      ];
+      for (const [r, c] of candidates) {
+        if (canPlacePieceAt(piece, r, c)) {
+          const { previewRows, previewCols } = previewFullLinesWithPiece(piece, r, c);
+          return { snapR: r, snapC: c, valid: true, overBoard: true, previewRows, previewCols };
+        }
+      }
+      return null;
+    }
+
+    function getHoverSnapPreview() {
+      if (!state.hoverCell || state.status !== 'playing') return null;
+      const piece = state.tray[state.selectedSlot];
+      if (!piece) return null;
+      const snap = computeClickSnapOnBoard(piece, state.hoverCell.r, state.hoverCell.c);
+      return snap ? { slotIdx: state.selectedSlot, ...snap } : null;
+    }
+
+    document.querySelectorAll('.hs-bb-slot').forEach((slotEl) => {
+      const idx = Number(slotEl.dataset.slot);
+      let downX = 0, downY = 0;
+
+      slotEl.addEventListener('pointerdown', (e) => {
+        if (state.status !== 'playing') return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (state.drag) return;
+        const piece = state.tray[idx];
+        if (!piece) return;
+        ensureAudio();
+        state.selectedSlot = idx;
+        downX = e.clientX;
+        downY = e.clientY;
+        slotEl.setPointerCapture(e.pointerId);
+
+        // Zero-lag touch lift (authentic Block Blast 2026!); small 4px threshold on mouse for click-select
+        const immediateLift = e.pointerType === 'touch';
+        const initialSnap = immediateLift
+          ? computeSnapForClient(piece, e.clientX, e.clientY, e.pointerType)
+          : { snapR: -1, snapC: -1, valid: false, overBoard: false, previewRows: [], previewCols: [] };
+
+        state.drag = {
+          slotIdx: idx,
+          pointerId: e.pointerId,
+          pointerType: e.pointerType,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          active: immediateLift,
+          scale: immediateLift ? 0.72 : 1,
+          ...initialSnap,
+        };
+        if (immediateLift) playPickupSfx();
+        renderTrayCanvases();
+      });
+
+      slotEl.addEventListener('pointermove', (e) => {
+        if (!state.drag || state.drag.slotIdx !== idx || state.drag.pointerId !== e.pointerId) return;
+        const piece = state.tray[idx];
+        if (!piece) return;
+        if (!state.drag.active && Math.hypot(e.clientX - downX, e.clientY - downY) > 4) {
+          state.drag.active = true;
+          state.drag.scale = 0.78;
+          playPickupSfx();
+          renderTrayCanvases();
+        }
+        if (!state.drag.active) return;
+        const snap = computeSnapForClient(piece, e.clientX, e.clientY, e.pointerType);
+        state.drag.clientX = e.clientX;
+        state.drag.clientY = e.clientY;
+        state.drag.snapR = snap.snapR;
+        state.drag.snapC = snap.snapC;
+        state.drag.valid = snap.valid;
+        state.drag.overBoard = snap.overBoard;
+        state.drag.previewRows = snap.previewRows;
+        state.drag.previewCols = snap.previewCols;
+      });
+
+      const endDrag = (e) => {
+        if (!state.drag || state.drag.slotIdx !== idx || state.drag.pointerId !== e.pointerId) return;
+        const drag = state.drag;
+        state.drag = null;
+        if (drag.active && drag.valid) {
+          placePieceOnBoard(idx, drag.snapR, drag.snapC);
+        } else {
+          if (drag.active && drag.overBoard) playInvalidSfx();
+          renderTrayCanvases();
+        }
+      };
+
+      slotEl.addEventListener('pointerup', endDrag);
+      slotEl.addEventListener('pointercancel', () => {
+        if (state.drag && state.drag.slotIdx === idx) {
+          state.drag = null;
+          renderTrayCanvases();
+        }
+      });
+      slotEl.addEventListener('lostpointercapture', () => {
+        if (state.drag && state.drag.slotIdx === idx) {
+          state.drag = null;
+          renderTrayCanvases();
+        }
+      });
+
+      slotEl.addEventListener('keydown', (e) => {
+        if (state.status !== 'playing') return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (state.tray[idx]) {
+            ensureAudio();
+            state.selectedSlot = idx;
+            renderTrayCanvases();
+          }
+        }
+      });
+    });
+
+    function clientToBoardCell(clientX, clientY) {
+      const rect = boardCanvas.getBoundingClientRect();
+      const { pad, cell } = getBoardMetrics();
+      const c = Math.floor((clientX - rect.left - pad) / cell);
+      const r = Math.floor((clientY - rect.top - pad) / cell);
+      if (r < 0 || r >= GRID || c < 0 || c >= GRID) return null;
+      return { r, c };
+    }
+
+    boardCanvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      state.hoverCell = clientToBoardCell(e.clientX, e.clientY);
+    });
+
+    boardCanvas.addEventListener('pointerleave', () => {
+      state.hoverCell = null;
+    });
+
+    boardCanvas.addEventListener('pointerdown', (e) => {
+      if (state.status !== 'playing') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      ensureAudio();
+      const pos = clientToBoardCell(e.clientX, e.clientY);
+      if (!pos) return;
+      const piece = state.tray[state.selectedSlot];
+      if (piece) {
+        const snap = computeClickSnapOnBoard(piece, pos.r, pos.c);
+        if (snap && snap.valid) {
+          placePieceOnBoard(state.selectedSlot, snap.snapR, snap.snapC);
+        } else {
+          playInvalidSfx();
+        }
+      }
+    });
+
+    function applySoundEnabled(nextEnabled) {
+      soundEnabled = Boolean(nextEnabled);
+      if (!soundEnabled && audioCtx?.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      } else if (soundEnabled && audioCtx?.state === 'suspended' && !visibilityPaused) {
+        audioCtx.resume().catch(() => {});
+      }
+      syncAdaptiveBgmPlayback();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (state.status !== 'playing') return;
+      if (e.key === '1' || e.key === '2' || e.key === '3') {
+        const idx = Number(e.key) - 1;
+        if (state.tray[idx]) {
+          state.selectedSlot = idx;
+          renderTrayCanvases();
+        }
+      } else if (e.key === 'Escape' && state.drag) {
+        state.drag = null;
+        renderTrayCanvases();
+      }
+    });
+
+    window.addEventListener('resize', resizeBoardCanvas);
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(() => resizeBoardCanvas());
+      ro.observe(document.getElementById('boardWrap'));
+      ro.observe(document.getElementById('pieceTray'));
+    }
+    window.addEventListener('pagehide', () => {
+      ro?.disconnect();
+    });
+
+    const handleFirstAudioGesture = () => {
+      if (soundEnabled) ensureAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstAudioGesture, { once: true, passive: true });
+    window.addEventListener('keydown', handleFirstAudioGesture, { once: true, passive: true });
+
+    // Boot!
+    kit.start();
+    resizeBoardCanvas();
+    requestAnimationFrame(resizeBoardCanvas);
+    lastIdleBoardDrawMs = 0;
+    scheduleBbLoop();
+  })();
+  </script>
+</body>
+</html>

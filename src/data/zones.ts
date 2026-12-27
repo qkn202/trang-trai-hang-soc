@@ -19,7 +19,7 @@ export const ZONES: ZoneDef[] = [
     unlockLevel: 1,
     unlockCost: 0,
     guardianName: 'Bà Molly Weasley',
-    guardianQuote: 'Đất đồi Hang Sóc rộng rãi ngập nắng đã sẵn sàng! Con hãy chơi Giải Đố tích 🌟 Sao để tự tay dựng từng ngôi nhà nhé!',
+    guardianQuote: 'Đất đồi Hang Sóc rộng rãi ngập nắng đã sẵn sàng! Con hãy gặt lúa, giao đơn cú lấy 🌟 Sao để tự tay dựng từng ngôi nhà nhé!',
     accentColor: '#d97706',
   },
   {

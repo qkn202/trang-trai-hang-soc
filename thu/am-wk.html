@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Thử giải mã nhạc</title>
+<script type="module">
+const ra = []; for (const k of ['sang', 'bep', 'toi', 'mua', 'hoi', 'thuong', 'tro', 'nngay', 'ndem', 'nmua', 'tieng']) { const m = (await import(`../assets/nhac/${k}.js`)).default, s = atob(m.mp3), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new C(2, 44100, 44100); try { const a = await new Promise((ok, no) => { const r = c.decodeAudioData(b.buffer, ok, no); r?.catch?.(no); }); const d = a.getChannelData(0); let dau = 0; while (dau < d.length && Math.abs(d[dau]) < 1e-4) dau++; ra.push(`${k} ${a.duration.toFixed(2)}/${m.dai?.toFixed(2) ?? ''} đầu ${(dau / a.sampleRate).toFixed(3)}`); } catch (e) { ra.push(`${k} HỎNG ${e}`); } }
+console.warn('nhạc: ' + ra.join(' | ')); window.xong = ra;
+</script>

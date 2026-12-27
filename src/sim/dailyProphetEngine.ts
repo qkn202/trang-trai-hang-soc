@@ -1,3 +1,4 @@
+import { gameNow } from './gameClock';
 import {
   FARM_CROPS,
   FARM_GOODS,
@@ -253,7 +254,7 @@ function resolveState(stateOrSim: ParkSimulation | GameState): GameStateWithDail
   return ('state' in stateOrSim ? stateOrSim.state : stateOrSim) as GameStateWithDailyProphet;
 }
 
-export function createInitialDailyProphetEditionState(nowMs = Date.now()): DailyProphetEditionState {
+export function createInitialDailyProphetEditionState(nowMs = gameNow()): DailyProphetEditionState {
   return {
     crossQuestDateKey: getVietnamCalendarKey(nowMs),
     farmProgress: 0,
@@ -265,7 +266,7 @@ export function createInitialDailyProphetEditionState(nowMs = Date.now()): Daily
 
 export function sanitizeDailyProphetEditionState(
   raw: Partial<DailyProphetEditionState> | undefined | null,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): DailyProphetEditionState {
   const todayKey = getVietnamCalendarKey(nowMs);
   const base = createInitialDailyProphetEditionState(nowMs);
@@ -299,7 +300,7 @@ export function sanitizeDailyProphetEditionState(
 
 export function ensureDailyProphetEditionState(
   stateOrSim: ParkSimulation | GameState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): DailyProphetEditionState {
   const state = resolveState(stateOrSim);
   const todayKey = getVietnamCalendarKey(nowMs);
@@ -327,7 +328,7 @@ export function ensureDailyProphetEditionState(
  */
 export function getDailyProphetEdition(
   levelOrSim: number | ParkSimulation | GameState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): DailyProphetEdition {
   const rawLevel =
     typeof levelOrSim === 'number'
@@ -392,7 +393,7 @@ export function getDailyProphetEdition(
       ? unlockedRareSeeds[(seed >>> 12) % unlockedRareSeeds.length]
       : 'english_rose';
 
-  const rewardSickle = 90 + Math.min(80, safeLevel * 5);
+  const rewardSickle = 2_500 + Math.min(3_500, safeLevel * 120);
   const rewardXp = 45 + Math.min(45, safeLevel * 2);
 
   return {
@@ -423,7 +424,7 @@ export function getDailyProphetEdition(
       farmKind: chosenFarm.kind,
       farmLabelVi: chosenFarm.labelVi(chosenFarm.target),
       farmTarget: chosenFarm.target,
-      minigameLabelVi: 'Thắng 1 màn Bùa Gặt, Khảo Thí hoặc Bonus Arcade',
+      minigameLabelVi: 'Thắng 1 màn Đại Sảnh Khảo Thí hoặc Bonus Arcade',
       minigameTarget: 1,
       rewardSickle,
       rewardXp,
@@ -450,7 +451,7 @@ export function doesItemMatchDailyProphetBuff(
 export function getDailyProphetYieldMultiplier(
   stateOrSim: ParkSimulation | GameState,
   itemId: FarmItemId,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): number {
   const edition = getDailyProphetEdition(stateOrSim, nowMs);
   return doesItemMatchDailyProphetBuff(itemId, edition.weatherBuff.category)
@@ -463,7 +464,7 @@ export function getDailyProphetYieldBonusQty(
   stateOrSim: ParkSimulation | GameState,
   itemId: FarmItemId,
   baseYieldQty: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): number {
   if (baseYieldQty <= 0) return 0;
   const edition = getDailyProphetEdition(stateOrSim, nowMs);
@@ -475,7 +476,7 @@ export function getDailyProphetYieldBonusQty(
 export function getDailyProphetHotItemMultiplier(
   stateOrSim: ParkSimulation | GameState,
   itemId: FarmItemId,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): number {
   const edition = getDailyProphetEdition(stateOrSim, nowMs);
   return edition.hotItem.itemId === itemId ? 1 + DAILY_PROPHET_HOT_ITEM_BONUS_PCT / 100 : 1.0;
@@ -485,7 +486,7 @@ export function applyDailyProphetHotItemBonus(
   stateOrSim: ParkSimulation | GameState,
   itemId: FarmItemId,
   basePayoutSickle: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { totalSickle: number; bonusSickle: number; isHotItem: boolean } {
   const safeBase = Math.max(0, Math.round(basePayoutSickle));
   const mult = getDailyProphetHotItemMultiplier(stateOrSim, itemId, nowMs);
@@ -498,7 +499,7 @@ export function applyDailyProphetHotItemBonus(
 
 export function isDailyProphetCrossQuestReady(
   stateOrSim: ParkSimulation | GameState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): boolean {
   const state = resolveState(stateOrSim);
   const dp = ensureDailyProphetEditionState(state, nowMs);
@@ -513,7 +514,7 @@ export function isDailyProphetCrossQuestReady(
 
 export function hasDailyProphetUnreadBadge(
   stateOrSim: ParkSimulation | GameState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): boolean {
   const dp = ensureDailyProphetEditionState(stateOrSim, nowMs);
   const todayKey = getVietnamCalendarKey(nowMs);
@@ -522,7 +523,7 @@ export function hasDailyProphetUnreadBadge(
 
 export function getDailyProphetBadgeCount(
   stateOrSim: ParkSimulation | GameState,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): number {
   const dp = ensureDailyProphetEditionState(stateOrSim, nowMs);
   const todayKey = getVietnamCalendarKey(nowMs);
@@ -534,7 +535,7 @@ export function getDailyProphetBadgeCount(
 
 export function markDailyProphetRead(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; newlyRead: boolean; dateKey: string } {
   const dp = ensureDailyProphetEditionState(sim, nowMs);
   const todayKey = getVietnamCalendarKey(nowMs);
@@ -553,7 +554,7 @@ export function recordDailyProphetCrossQuestProgress(
   sim: ParkSimulation,
   kind: DailyProphetProgressKind,
   delta = 1,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { updated: boolean; readyToClaim: boolean } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview || delta <= 0) {
     return { updated: false, readyToClaim: false };
@@ -592,7 +593,7 @@ export function recordDailyProphetCrossQuestProgress(
 
 export function claimDailyProphetCrossQuest(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): {
   ok: boolean;
   msg: string;
@@ -647,10 +648,11 @@ export function claimDailyProphetCrossQuest(
   sim.state.galleons += cq.rewardSickle;
   sim.state.finance.harvestRevenue += cq.rewardSickle;
   sim.addXp(cq.rewardXp);
-  sim.state.morningDewPhials = Math.min(
-    99,
-    Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0)) + cq.rewardMorningDew
-  );
+  const prevDew = Math.max(0, Math.floor(sim.state.morningDewPhials ?? 0));
+  sim.state.morningDewPhials = Math.max(prevDew, Math.min(999, prevDew + cq.rewardMorningDew));
+  if (typeof sim.creditVerifiedMilestoneGrant === 'function') {
+    sim.creditVerifiedMilestoneGrant({ sickle: cq.rewardSickle });
+  }
   sim.addCropSeeds(cq.rewardSeedCropId, cq.rewardSeedQty);
   sim.addHarvestFeastPoints(cq.rewardFeastPoints);
   sim.recordQuestProgress('harvest_galleons', undefined, cq.rewardSickle);

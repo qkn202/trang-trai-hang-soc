@@ -1,3 +1,4 @@
+import { gameDate, gameNow } from './gameClock';
 import {
   FARM_CROPS,
   FARM_GOODS,
@@ -10,7 +11,7 @@ import {
 } from '../data/catalog';
 import { HARVEST_FEAST_TIERS } from '../data/quests';
 import { CRAFTED_TO_BARN_EQUIV, createCargoCrates } from '../data/synergiesAndSupply';
-import { resolveSeasonFromDayCount, SeasonId } from '../engine/presentationCeiling';
+import { resolveSeasonForDate, SeasonId } from '../engine/presentationCeiling';
 import type {
   CountyFairBasket,
   CountyFairState,
@@ -143,7 +144,7 @@ export function computeApiaryPollinationInfo(
   sim: ParkSimulation,
   buildingUid?: string
 ): ApiaryPollinationInfo {
-  const now = Date.now();
+  const now = gameNow();
   const apiary = buildingUid
     ? sim.state.buildings.find((b) => b.uid === buildingUid && b.itemId === 'burrow_cider_apiary')
     : sim.state.buildings.find((b) => b.itemId === 'burrow_cider_apiary');
@@ -222,15 +223,8 @@ export function getActiveSeasonFarmSynergy(
   sim: ParkSimulation,
   overrideSeason?: SeasonId | 'auto'
 ): SeasonFarmSynergyInfo {
-  const effectiveOverride: SeasonId | 'auto' =
-    overrideSeason !== undefined
-      ? overrideSeason
-      : sim.state.settings?.yuleThemeMode !== 'off' &&
-          typeof sim.isWinterMainMapActive === 'function' &&
-          sim.isWinterMainMapActive()
-        ? 'winter'
-        : 'auto';
-  const profile = resolveSeasonFromDayCount(sim.state.level ?? 1, effectiveOverride);
+  // Ưu đãi theo mùa đi theo lịch thật cho mọi người chơi; công tắc Giáng Sinh chỉ đổi cảnh vật.
+  const profile = resolveSeasonForDate(gameDate(), overrideSeason);
 
   if (profile.id === 'spring') {
     return {
@@ -488,7 +482,7 @@ export function buildDailyCountyFairBaskets(level: number, dayKey: string): Coun
 
 export function ensureCountyFairState(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): CountyFairState {
   const dayKey = getVietnamCalendarKey(nowMs);
   const cur = sim.state.countyFair;
@@ -526,7 +520,7 @@ export function ensureCountyFairState(
 export function addCountyFairRibbons(
   sim: ParkSimulation,
   amount: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): number {
   if (amount <= 0) return 0;
   const cf = ensureCountyFairState(sim, nowMs);
@@ -538,7 +532,7 @@ export function addCountyFairRibbons(
 export function fulfillCountyFairBasket(
   sim: ParkSimulation,
   basketId: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; ribbonsEarned: number; stampedToday: boolean } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return {
@@ -604,7 +598,7 @@ export function fulfillCountyFairBasket(
 export function claimCountyFairRibbonMilestone(
   sim: ParkSimulation,
   tier: 100 | 200 | 300,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về vườn nhà để nhận mốc thưởng Ruy-băng Hội Chợ!' };
@@ -653,7 +647,7 @@ export function claimCountyFairRibbonMilestone(
 export function claimCountyFairStampMilestone(
   sim: ParkSimulation,
   dayTarget: 3 | 5 | 7,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về vườn nhà để mở Rương Lịch Đóng Dấu 7 Ngày!' };
@@ -865,7 +859,7 @@ function buildMultitaskSlot(
 
 export function ensureMultitaskBoard(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): MultitaskEventBoardState {
   const dayKey = getVietnamCalendarKey(nowMs);
   const cur = sim.state.multitaskBoard;
@@ -904,7 +898,7 @@ export function ensureMultitaskBoard(
   return cur;
 }
 
-export function tickMultitaskBoard(sim: ParkSimulation, nowMs = Date.now()): boolean {
+export function tickMultitaskBoard(sim: ParkSimulation, nowMs = gameNow()): boolean {
   const board = sim.state.multitaskBoard;
   if (!board || !Array.isArray(board.slots)) return false;
   const dayKey = getVietnamCalendarKey(nowMs);
@@ -935,7 +929,7 @@ export function recordMultitaskProgress(
   sim: ParkSimulation,
   kind: MultitaskTaskKind,
   delta = 1,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { updatedSlots: number[]; newlyReadySlots: number[] } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview || delta <= 0) {
     return { updatedSlots: [], newlyReadySlots: [] };
@@ -967,7 +961,7 @@ export function recordMultitaskProgress(
 export function claimMultitaskSlot(
   sim: ParkSimulation,
   slotIndex: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; ribbonsEarned: number; sickleEarned: number; xpEarned: number } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return {
@@ -1047,7 +1041,7 @@ export function claimMultitaskSlot(
 export function trashMultitaskSlot(
   sim: ParkSimulation,
   slotIndex: number,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): { ok: boolean; msg: string; readyAt?: number } {
   if (sim.isVisitingNeighbor || sim.isHeadmasterPreview) {
     return { ok: false, msg: 'Hãy về Trang Trại Hang Sóc để đổi ô nhiệm vụ!' };
@@ -1256,7 +1250,7 @@ export interface RiverBoatForecastInfo {
 
 export function getRiverBoatForecastInfo(
   sim: ParkSimulation,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): RiverBoatForecastInfo {
   const supply = sim.state.supply;
   const trainIndex = Math.max(1, Math.floor(supply.cargoTrainIndex || 1));

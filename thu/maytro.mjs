@@ -1,0 +1,99 @@
+// Mở tám trò mà không cần trình duyệt, rồi cho máy chơi như người: tay thường thì nhìn sót, tay giỏi thì ít sót. dokho.mjs và soanman.mjs dùng chung.
+import { readFileSync } from 'node:fs';
+const DAY = new URL('../tro/', import.meta.url), doc = (f) => readFileSync(new URL(f, DAY), 'utf8');
+/** Vật giả thay cho trang web: gọi gì cũng trả về chính nó. */
+export const GIA = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? () => [][Symbol.iterator]() : k === 'then' ? undefined : GIA), apply: () => GIA, construct: () => GIA, set: () => true, has: () => true, deleteProperty: () => true });
+const goc = {}; try { new Function('window', doc('muc.js'))(goc); } catch { /* chưa soạn lần nào */ } new Function('window', 'document', doc('khung.js'))(goc, GIA); export const Kit = goc.HSKit, MUC = (goc.MUC ??= {});
+/** Tỉ lệ thắng ngay ván đầu mà tay thường nên có ở từng màn. Màn trùm khó hơn một bậc, màn ngay sau đó nghỉ một nhịp. */
+const DUONG = [[1, 1], [3, 1], [5, 0.96], [10, 0.91], [20, 0.83], [30, 0.77], [50, 0.69], [80, 0.6], [120, 0.5], [150, 0.43]];
+export function dich(m) { const i = DUONG.findIndex(([a]) => a >= m), [x1, y1] = DUONG[Math.max(0, i - 1)], [x2, y2] = DUONG[i], y = x2 === x1 ? y2 : y1 + ((y2 - y1) * (m - x1)) / (x2 - x1); return m < 6 ? y : y - (m % 10 === 0 ? 0.07 : 0) + (m % 10 === 1 ? 0.05 : 0); }
+/** Kit giả: chỉ giữ số màn, kết quả ván. */
+const kitGia = (kq) => ({ ...Kit, create: (g) => { kq.game = g; return new Proxy({ begin: () => { kq.thang = null; }, variant: () => kq.bien ?? 0, dangDo: () => null, giup: () => kq.giup ?? 0, win: (r) => { kq.thang = true; kq.r = r; }, lose: (r) => { kq.thang = false; kq.r = r; }, elapsedMs: () => kq.ms ?? 0, stage_: 0, isCardOpen: () => false }, { get: (t, k) => (k in t ? t[k] : k === 'stage' ? kq.man : GIA) }); } });
+/** Chạy đoạn mã chính của một trò và lấy ra các hàm bên trong. */
+export function mo(tep, ra, them = {}) {
+  const h = doc(tep), kq = {}, m = [...h.matchAll(/<script(?: id="[\w-]+")?>([\s\S]*?)<\/script>/g)].map((x) => x[1]).pop(), i = m.lastIndexOf('})();'), W = new Proxy({ HSKit: kitGia(kq) }, { get: (t, k) => (k in t ? t[k] : them[k] ?? GIA), set: (t, k, v) => { t[k] = v; return true; } });
+  const ten = { window: W, document: GIA, HSKit: W.HSKit, localStorage: GIA, performance: { now: () => kq.ms ?? 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame: () => 0, setTimeout: (f) => { (kq.hen ??= []).push(f); return 0; }, clearTimeout: () => 0, setInterval: (f) => { kq.nhip = f; return 0; }, clearInterval: () => 0, addEventListener: () => 0, matchMedia: () => ({ matches: true }), Image: GIA, Path2D: GIA, Audio: GIA, ResizeObserver: GIA, IntersectionObserver: GIA, MutationObserver: GIA, navigator: GIA, location: { search: '', origin: '' }, parent: GIA, getComputedStyle: () => GIA, innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, URLSearchParams, NgocHinh: GIA, AnHinh: GIA, ...them };
+  const x = {}; new Function(...Object.keys(ten), '__ra', `${m.slice(0, i)}\n;Object.assign(__ra, { ${ra} });\n${m.slice(i)}`)(...Object.values(ten), x); return { ...x, kq };
+}
+const chon = (a, r) => a[Math.floor(r() * a.length)];
+
+/* ---- Khảm Ngọc: xếp từng khối, tránh để bàn lởm chởm, chừa chỗ cho khối còn trong khay. Tay thường nhìn sót và ước lượng lệch ---- */
+export function khamNgoc() {
+  const G = mo('kham-ngoc.html', 'state, setupStage, placePieceOnBoard, canPlacePieceAt, applyPlaceAndClearMask, gridToRowMasks, performRevive, GRID'), bit = new Uint8Array(256); for (let i = 1; i < 256; i++) bit[i] = bit[i >> 1] + (i & 1);
+  /** Số cạnh giữa ô có và ô trống (mép bàn coi như có): càng ít thì bàn càng gọn. */
+  const gon = (m) => { let n = 0; for (let r = 0; r < 8; r++) { const x = m[r]; n += bit[(x ^ ((x << 1) | 1)) & 255] + (x & 128 ? 0 : 1) + bit[x ^ (r ? m[r - 1] : 255)]; } return n + bit[m[7] ^ 255]; }, day = (m) => { let n = 0; for (let r = 0; r < 8; r++) n += bit[m[r]]; return n; };
+  const to = (m) => { let a = 0, b = 0, c = 0; for (let r = 0; r < 8; r++) { const x = ~m[r] & 255; if (x & (x >> 1) & (x >> 2) & (x >> 3) & (x >> 4)) b = 1; if (r < 6) { const y = ~(m[r] | m[r + 1] | m[r + 2]) & 255; if (y & (y >> 1) & (y >> 2)) a = 1; if (r < 4 && ~(m[r] | m[r + 1] | m[r + 2] | m[r + 3] | m[r + 4]) & 255) c = 1; } } return a * 5 + b * 3 + c * 3; };
+  const vua = (m, p) => { for (let a = 0; a <= 8 - p.rows; a++) for (let b = 0; b <= 8 - p.cols; b++) if (p.cells.every(([i, j]) => !(m[a + i] & (1 << (b + j))))) return true; return false; };
+  const f = (man, bien, nhin, r, hoi = 1, lech = 5, toiDa = 700) => {
+    G.kq.man = man; G.kq.bien = bien; G.setupStage(man); const s = G.state, ngoc = s.gemGoals.length > 0; let di = 0; f.vet = [];
+    while (di < toiDa) {
+      if (s.status === 'won') return { thang: true, di }; if (s.status !== 'playing') { if (hoi && s.revivesLeft > 0) { G.performRevive(); continue; } return { thang: false, di }; }
+      const m = G.gridToRowMasks(s.grid); let hay = null;
+      s.tray.forEach((p, k) => { if (!p) return; const kia = s.tray.filter((q, i) => q && i !== k); for (let a = 0; a <= 8 - p.rows; a++) for (let b = 0; b <= 8 - p.cols; b++) { if (!G.canPlacePieceAt(p, a, b)) continue; const { next, clearedLines: x } = G.applyPlaceAndClearMask(m, p, a, b); let q = 0; if (x && ngoc) { for (let i = 0; i < 8; i++) { let h = 1, c = 1; for (let j = 0; j < 8; j++) { if (!(m[i] & (1 << j)) && !p.cells.some(([u, v]) => u + a === i && v + b === j)) h = 0; if (!(m[j] & (1 << i)) && !p.cells.some(([u, v]) => u + a === j && v + b === i)) c = 0; } if (h) for (let j = 0; j < 8; j++) q += !!s.grid[i][j]?.gemId; if (c) for (let j = 0; j < 8; j++) q += !!s.grid[j][i]?.gemId; } }
+        const d = x * 7 + (x > 1 ? x * 3 : 0) + q * 1.6 - gon(next) * 0.9 - day(next) * 0.32 + to(next) - kia.reduce((n, o) => n + (vua(next, o) ? 0 : 16), 0) + r() * lech - (r() > nhin ? 12 : 0); if (!hay || d > hay.d) hay = { d, k, a, b }; } });
+      if (!hay) return { thang: false, di }; G.placePieceOnBoard(hay.k, hay.a, hay.b); di++; if (f.ghi) f.vet.push([s.score, s.gemGoals.reduce((n, g) => n + g.cleared, 0)]);
+    } return { thang: false, di };
+  }; f.G = G; return f;
+}
+
+/* ---- Gỡ Ấn: thấy ấn vừa hộp thì gỡ, thỉnh thoảng gỡ bừa; tay giỏi khi phải gỡ bừa thì chọn màu sắp có hộp ---- */
+export function goAn() {
+  const G = mo('go-an.html', 'generateStage, computeScrewBlockedBy, getStageConfig, STAGE_STEPS, sweepsOf, extraHolesOf, BUFFER_CAPACITY, ACTIVE_BOX_COUNT, BOX_SLOTS, verifyStageSolvable'); G.kq.man = 1;
+  const kho = new Map(), ban = (m, h) => { const k = `${m}.${h}`; if (!kho.has(k)) kho.set(k, G.generateStage(m, h)); return kho.get(k); };
+  const f = (man, hat, nham, r, khon = 0, quet = G.sweepsOf(man), lo = G.extraHolesOf(man)) => {
+    const g = { ...ban(man, hat ?? Kit.muc('go-an', man, 1)) }, het = new Set(), P = new Set(g.plates.map((p) => p.id)), con = new Map(), giu = []; for (const s of g.screws) con.set(s.plateId, (con.get(s.plateId) || 0) + 1);
+    let ke = 0, da = 0, q = quet, them = lo; const hop = Array.from({ length: G.ACTIVE_BOX_COUNT }, () => (ke < g.boxQueue.length ? { m: g.boxQueue[ke++], n: 0 } : null));
+    const don = () => { for (let lai = true; lai; ) { lai = false; hop.forEach((h, b) => { if (!h) return; for (let i = giu.length - 1; i >= 0 && h.n < G.BOX_SLOTS; i--) if (giu[i] === h.m) { giu.splice(i, 1); h.n++; lai = true; } if (h.n >= G.BOX_SLOTS) { hop[b] = ke < g.boxQueue.length ? { m: g.boxQueue[ke++], n: 0 } : null; lai = true; } }); } };
+    let cho = G.BUFFER_CAPACITY; const bo = (s) => { het.add(s.id); con.set(s.plateId, con.get(s.plateId) - 1); if (!con.get(s.plateId)) P.delete(s.plateId); };
+    /* quét khay: gom trọn một hộp của màu nhiều nhất trong khay, thiếu thì lấy thẳng trên bàn */
+    const quetKhay = () => { const d = {}; for (const c of giu) d[c] = (d[c] ?? 0) + 1; const c = +Object.keys(d).sort((a, b) => d[b] - d[a])[0]; let h = hop.findIndex((x) => x && x.m === c), can = h >= 0 ? G.BOX_SLOTS - hop[h].n : G.BOX_SLOTS; for (let i = giu.length - 1; i >= 0 && can; i--) if (giu[i] === c) { giu.splice(i, 1); can--; } for (const s of g.screws) if (can && !het.has(s.id) && s.colorIdx === c) { bo(s); can--; } if (h >= 0) hop[h] = ke < g.boxQueue.length ? { m: g.boxQueue[ke++], n: 0 } : null; else { const j = g.boxQueue.indexOf(c, ke); if (j >= 0) g2.push(j), g.boxQueue = g.boxQueue.filter((_, i) => i !== j); } don(); }, g2 = [];
+    while (het.size < g.screws.length) {
+      const mo_ = g.screws.filter((s) => !het.has(s.id) && s.iceCount <= da && !(s.lockedByScrewId && !het.has(s.lockedByScrewId)) && !G.computeScrewBlockedBy(s, g.plates, P)); if (!mo_.length) return { thang: false, da };
+      const vua = mo_.filter((s) => hop.some((h) => h && h.m === s.colorIdx)); let pool = vua.length && r() > nham ? vua : mo_; if (!vua.length && r() < khon) { const sau = g.boxQueue.slice(ke, ke + 2), t = mo_.filter((s) => sau.includes(s.colorIdx)); if (t.length) pool = t; }
+      /* tay giỏi: gỡ màu có hộp trước; phải gửi khay thì chọn màu đã có trong khay hoặc sắp có hộp, và ưu tiên làm rơi tấm che */
+      const cham = (s) => { const h = hop.find((x) => x && x.m === s.colorIdx), sau = g.boxQueue.indexOf(s.colorIdx, ke) - ke; return (h ? 100 + h.n * 20 : giu.filter((c) => c === s.colorIdx).length * 18 - (sau < 0 ? 9 : sau) * 7) + (con.get(s.plateId) === 1 ? 14 : 0) + r() * 12; }, tot = khon >= 0.8 ? mo_.map((s) => [cham(s), s]).sort((a, b) => b[0] - a[0])[0][1] : null;
+      const s = tot ?? chon(pool, r), h = hop.find((h) => h && h.m === s.colorIdx); if (!h && giu.length >= cho) { if (them-- > 0) { cho += 1; continue; } if (q-- > 0) { quetKhay(); continue; } return { thang: false, da }; }
+      het.add(s.id); da++; con.set(s.plateId, con.get(s.plateId) - 1); if (!con.get(s.plateId)) P.delete(s.plateId); if (h) h.n++; else giu.push(s.colorIdx); don();
+    } return { thang: true, da };
+  }; f.G = G; f.kho = kho; return f;
+}
+
+/* ---- Chiếm Thành: mỗi lượt nghĩ kéo được một đường quân ---- */
+export function chiemThanh() {
+  const o = { HSKit: Kit }; new Function('globalThis', doc('chiem-thanh.html').match(/<script id="hc-engine">([\s\S]*?)<\/script>/)[1])(o); const E = o.HCEngine;
+  const f = (man, bien, nghi, r, them = {}) => {
+    const s = E.createGameState(man, { variant: bien, suc: Kit.muc('chiem-thanh', man, 1), ...them }); let t = nghi; for (let n = 0; n < 6000 && s.status === 'playing'; n++) {
+      if ((t -= 0.05) <= 0) { t = nghi * (0.6 + 0.8 * r()); let hay = null; for (const m of s.towers) { if (m.owner !== s.playerFaction || m.troops < 5) continue; const ra = E.getOutgoingLanes(s, m.id); if (ra.length >= E.getLaneCap(m.troops) && ra.some((l) => s.towers[l.toId].owner !== s.playerFaction)) continue; for (const d of s.towers) { if (d.owner === s.playerFaction || ra.some((l) => l.toId === d.id)) continue; const gia = Math.hypot(d.x - m.x, d.y - m.y) * 0.65 + d.troops * E.ARCHETYPE_META[d.archetype].defMult * 11 - (d.archetype === 'barracks' ? 60 : 0) - m.troops * 3 + r() * 60; if (!hay || gia < hay.gia) hay = { a: m.id, b: d.id, gia }; } }
+        if (hay) E.addOrToggleLane(s, hay.a, hay.b, s.playerFaction); else if (s.elapsed > 6 && s.spells.surge > 0) E.castSpell(s, 'surge'); else if (s.elapsed > 15 && s.spells.meteor > 0) E.castSpell(s, 'meteor', null); else if (s.elapsed > 20 && s.spells.protego > 0) E.castSpell(s, 'protego'); }
+      s.events.length = 0; E.stepGame(s, 0.05);
+    } return { thang: s.status === 'won', t: s.elapsed, chuan: s.parTime, sao: E.computeStars?.(s) ?? 0 };
+  }; f.E = E; return f;
+}
+
+/* ---- Sinh Vật: tìm một đôi mất lâu hơn khi bàn đông mà ít đôi nối được ---- */
+export function sinhVat() {
+  const G = mo('sinh-vat.html', 'moMan, bam, doi, duong, lay: () => s');
+  return (man, bien, cham, r, huyt = null) => {
+    G.kq.man = man; G.kq.bien = bien; G.kq.ms = 0; G.kq.hen = []; G.moMan(man); const s = G.lay(), t0 = s.giay; if (huyt !== null) s.huyt = huyt; const h0 = s.huyt; let doiTong = 0, luot = 0, them = 0;
+    const xa = () => { const h = G.kq.hen; G.kq.hen = []; for (const f of h) f(); }; xa();
+    while (!s.xong && luot++ < 400) {
+      const g = {}; s.b.forEach((v, i) => { if (v) (g[v.k] ??= []).push(i); }); const ds = []; for (const k in g) for (let i = 0; i < g[k].length; i++) for (let j = i + 1; j < g[k].length; j++) if (G.duong(g[k][i], g[k][j])) ds.push([g[k][i], g[k][j]]); if (!ds.length) { xa(); if (s.xong || !s.con) break; s.xong || 0; if (!G.doi()) return { thang: false, vi: 'ket', t: t0 - s.giay, doi: doiTong }; continue; }
+      const N = s.b.filter(Boolean).length, tb = 1 + (cham * N) / ds.length, tt = Math.min(40, 0.8 + tb * -Math.log(1 - r() * 0.98)); G.kq.ms += tt * 1000; s.giay -= tt; if (s.giay <= 0) return { thang: false, vi: 'gio', t: G.kq.ms / 1000, doi: doiTong };
+      const [a, b] = chon(ds, r); s.chon = -1; G.bam(a); G.bam(b); xa(); doiTong++; if (s.chuoi >= 3) them += 2;
+    } return { thang: s.con === 0, vi: s.con ? 'huyt' : '', t: G.kq.ms / 1000, doi: doiTong, con: s.giay, huyt: s.huyt, can: G.kq.ms / 1000 - them, dung: h0 - s.huyt };
+  };
+}
+
+/* ---- Soi Tranh: mỗi chỗ khác có một nhịp phát hiện riêng, chỗ càng mờ càng lâu ---- */
+export async function soiTranh() {
+  const w = {}; new Function('window', doc('soi-ds.js'))(w); class Anh { set src(_) { queueMicrotask(() => this.onload()); } } const G = mo('soi-tranh.html', 'moMan, lay: () => s', { SOI: w.SOI, Image: Anh });
+  const KHO = { thuong: 1, guong: 1.5, dem: 1.7, chop: 1.4, duoi: 0.8 }, kho = new Map(); const bay = async (m, bien = 0) => { const k = `${m}.${bien}`; if (!kho.has(k)) { G.kq.man = m; G.kq.bien = bien; const p = G.moMan(m); await p; const s = G.lay(); kho.set(k, { ch: s.ch.map((c) => c.d), can: s.can, hien: s.hien, kieu: s.kieu, mach: s.mach, gio: s.gio }); } return kho.get(k); };
+  /** Trả về số giây cần để xong, kể cả giờ phạt chạm nhầm. */
+  return { bay, giay(b, tam, r, mach = b.mach) { const con = b.ch.slice(0, b.hien); let sau = b.hien, t = 0, n = 0, cho = 0; while (n < b.can && t < 900) { const L = con.map((d) => 1 / (tam * KHO[b.kieu] * Math.pow(1100 / d, 0.55))), tong = L.reduce((a, x) => a + x, 0), dt = -Math.log(1 - r()) / tong; if (cho + dt > 38 && mach > 0) { mach--; t += 38 - cho + 5; cho = 0; con.splice(Math.floor(r() * con.length), 1); } else { t += dt + 1.2 + (r() < dt / 45 ? 8 : 0); cho = 0; let x = r() * tong, i = 0; while ((x -= L[i]) > 0 && i < L.length - 1) i++; con.splice(i, 1); } n++; if (b.kieu === 'duoi' && sau < b.ch.length) con.push(b.ch[sau++]); if (!con.length) break; } return t; } };
+}
+
+/* ---- Kính Màu: gắn từng mảnh, đổi màu, đọc số khi kính mờ, thỉnh thoảng gắn nhầm ---- */
+export function kinhMau() {
+  const w = {}; new Function('window', doc('kinh-ds.js'))(w); const G = mo('kinh-mau.html', 'doan', { KINH_DS: w.KINH_DS });
+  return { doan: (m) => ({ ...G.doan(m), n: G.doan(m).k[2] }), van(m, tay, r) { const d = this.doan(m), chuan = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283 * r()), nhanh = tay * Math.exp(chuan() * 0.24), moi = (d.mo ? 1.75 : 0.85) + (d.lan ? 0.5 : 0) + (d.kho ? 0.2 : 0), mau = d.kho ? 11 : 7; let t = mau * 1.6 * nhanh, sai = 0; for (let i = 0; i < d.n; i++) { t += moi * nhanh * (0.5 + r()); if (r() < (d.mo ? 0.026 : 0.012) * tay) { sai++; t += 0.8; } } return { t, sai, hong: d.nham > 0 && sai >= d.nham }; } };
+}

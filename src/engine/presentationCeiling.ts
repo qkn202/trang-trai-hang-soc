@@ -1,16 +1,18 @@
 // P1 — Presentation Ceiling Canvas 2D:
 // 1. Pooled Particle Manager (7 loại hạt, 0 cấp phát mỗi frame, culling, delta-time clamp, reduced-motion guard)
-// 2. Chu kỳ 4 Mùa (60 ngày = 4 × 15 ngày: Xuân / Hạ / Thu / Đông) + bảng màu lá & thiên hướng thời tiết
+// 2. Bốn mùa Xuân / Hạ / Thu / Đông theo ngày thật (src/data/valleySeasons.ts) + bảng màu lá & thiên hướng thời tiết
 // 3. Parallax 3 lớp (Bầu trời & Đỉnh núi xa / Đồi sương thung lũng / Cỏ tiền cảnh)
 // 4. Ánh sáng cửa sổ/đèn lồng động ban đêm + Bề mặt ướt phản chiếu sau mưa
 // 5. Sương mù chiều sâu isometric (Depth Fog), LUT màu theo thời tiết, Event Bloom, Film Grain & Chromatic Aberration
 
+import { gameDate } from '../sim/gameClock';
 import { getCatalogItem } from '../data/catalog';
+import { getValleySeason, type SeasonId } from '../data/valleySeasons';
 import type { ParkSimulation } from '../sim/simulation';
 import { WeatherKind } from '../types/game';
 import { Camera, ELEV_PX, gridToScreen } from './isometric';
 
-export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
+export type { SeasonId } from '../data/valleySeasons';
 
 export type PooledParticleKind =
   | 'harvest_sparkle'
@@ -132,6 +134,25 @@ export function resolveSeasonFromDayCount(
   const base = SEASON_PROFILES[activeId];
   return {
     ...base,
+    dayInSeason,
+    daysPerSeason: DAYS_PER_SEASON,
+    dayProgress: Number(((dayInSeason - 1) / DAYS_PER_SEASON).toFixed(3)),
+  };
+}
+
+/** Mùa theo ngày thật. `dayInSeason` chạy 1–15 rồi lặp lại (chu kỳ hội thi mùa vụ). */
+export function resolveSeasonForDate(
+  now: Date = gameDate(),
+  overrideSeason?: SeasonId | 'auto'
+): SeasonProfile {
+  const season = getValleySeason(now);
+  const activeId =
+    overrideSeason && overrideSeason !== 'auto' && overrideSeason in SEASON_PROFILES
+      ? overrideSeason
+      : season.def.seasonId;
+  const dayInSeason = ((season.dayIndex - 1) % DAYS_PER_SEASON) + 1;
+  return {
+    ...SEASON_PROFILES[activeId],
     dayInSeason,
     daysPerSeason: DAYS_PER_SEASON,
     dayProgress: Number(((dayInSeason - 1) / DAYS_PER_SEASON).toFixed(3)),
@@ -581,7 +602,10 @@ export class PresentationCeilingController {
   ): void {
     const dt = this.lastTickMs > 0 ? (now - this.lastTickMs) / 1000 : 1 / 60;
     this.lastTickMs = now;
-    const season = resolveSeasonFromDayCount(sim.state.level ?? 1, this.seasonOverride);
+    const season =
+      this.seasonOverride === 'auto' && typeof sim.getVisualSeason === 'function'
+        ? sim.getVisualSeason()
+        : resolveSeasonForDate(gameDate(), this.seasonOverride);
     const tabHidden = typeof document !== 'undefined' && Boolean(document.hidden);
 
     this.particlePool.tick(dt, viewW, viewH, {

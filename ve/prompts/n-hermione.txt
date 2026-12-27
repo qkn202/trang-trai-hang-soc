@@ -1,0 +1,9 @@
+Create one image: a full-body game character sprite.
+CHARACTER: Hermione, a clever farm guest of about thirteen with very bushy brown hair and brown eyes. Keep the outfit of the reference.
+POSE: standing, turned slightly to the right, hugging two thick old books with one arm, the other hand raised with one finger as if explaining, bright eager smile. Feet flat on one invisible line.
+REFERENCES: the first attached image fixes the paint finish and rendering quality to match (it shows a different person; do not copy her clothes or face). The other attached images fix this character's design: face, hair, clothes and colours. Redraw the character at full body in much higher detail.
+
+STYLE (same for the whole set): premium hand-painted 2D character art for a top-tier cozy farm game. Storybook gouache look, smooth painterly modelling with soft visible brushwork, rich natural colour, warm rim light in the hair, finely painted fabric (knit stitches, linen folds, embroidered flowers), crisp clean silhouette with a thin soft dark-brown contour, no heavy black outline, no pixel art, no 3D render look. Charming, slightly stylised proportions: head about one third of the height, small hands with correct five fingers, expressive lively face with bright catchlights in the eyes. Warm sunlight from the UPPER LEFT, soft cool shade on the lower right side. The camera looks slightly down at the subject, as in a three-quarter farm game.
+This is an original storybook design of the character. It must not resemble any real actor.
+FRAME: one subject only, the whole subject visible from hair to shoes, centred, with an even empty margin of about 6 percent. Square image, 1024x1024.
+BACKGROUND: one perfectly flat, uniform colour, exactly pure blue #0000FF, edge to edge. No ground, no cast shadow, no gradient, no texture, no glow, no frame, no text, no watermark. Use no blue or purple-blue anywhere on the subject.

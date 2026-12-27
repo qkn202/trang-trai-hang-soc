@@ -1,0 +1,334 @@
+/* hs-kit.css: phần nhìn chung của các minigame nhúng (bảng kết quả, hướng dẫn, thông báo).
+   Bảng màu, cỡ chữ và khung giấy lấy đúng giá trị của .pa-victory-card trong trang trại để tám trò là một bộ. */
+:root {
+  --hsk-paper: #fdf4dc;
+  --hsk-ink: #4a2c16;
+  --hsk-ink-soft: #7a5638;
+  --hsk-brass: #b07d43;
+  --hsk-brass-bright: #f4c668;
+  --hsk-gold: #f5b301;
+  --hsk-gold-deep: #c98a00;
+  --hsk-shade: rgba(74, 44, 22, 0.34);
+}
+
+/* Chỉ khi mở thẳng tệp: thanh màn chơi thay cho thanh của trang trại. */
+@media (max-width: 430px) { .hsk-bar { gap: 3px !important; padding: 4px 5px !important; } .hsk-bar .hsk-btn { padding: 0 7px !important; font-size: 12px !important; } .hsk-bar-stage { min-inline-size: 72px !important; font-size: 12px; } }
+body.hsk-standalone {
+  --hsk-bar-h: 44px;
+}
+.hsk-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 44px;
+  padding: 4px 8px;
+  overflow-x: auto;
+  background: #381b0c;
+  color: #fff6dc;
+  font: 700 13px / 1.2 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+}
+.hsk-bar .hsk-btn {
+  flex: none;
+  min-block-size: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.hsk-bar .hsk-btn:disabled {
+  opacity: 0.45;
+}
+.hsk-bar-stage {
+  flex: none;
+  min-inline-size: 84px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hsk-card {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(100% - 24px, 360px);
+  block-size: fit-content;
+  max-block-size: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 2px solid var(--hsk-brass);
+  border-radius: 16px;
+  background: var(--hsk-paper);
+  color: var(--hsk-ink);
+  font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 8px 20px var(--hsk-shade);
+}
+.hsk-card::backdrop {
+  background: rgba(58, 36, 23, 0.6);
+}
+.hsk-card[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.hsk-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.hsk-reward {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Quà riêng của từng trò cho trang trại: dòng nhỏ dưới phần thưởng chung. */
+.hsk-reward small {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--hsk-ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+.hsk-note {
+  margin: 0;
+  color: var(--hsk-ink-soft);
+  text-wrap: pretty;
+}
+.hsk-art {
+  inline-size: 100%;
+  max-block-size: 34vh;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--hsk-brass);
+  border-radius: 8px;
+}
+.hsk-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  margin: 0;
+}
+.hsk-stats > div {
+  padding: 2px 8px;
+}
+.hsk-stats > div + div {
+  border-inline-start: 1px solid rgba(176, 125, 67, 0.4);
+}
+.hsk-stats dt {
+  color: var(--hsk-ink-soft);
+  font-size: 12px;
+}
+.hsk-stats dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hsk-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  inline-size: 100%;
+}
+.hsk-btn {
+  min-block-size: 44px;
+  padding: 8px;
+  border: 2px solid var(--hsk-brass);
+  border-radius: 12px;
+  background: var(--hsk-paper);
+  color: var(--hsk-ink);
+  font: 700 14px / 1.2 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  box-shadow: 0 3px 0 var(--hsk-shade);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hsk-btn.is-gold,
+.hsk-btn.hsk-ve,
+.hsk-btn:not(.hsk-ve):nth-last-child(2):nth-child(even),
+.hsk-btn:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.hsk-btn.is-gold {
+  border-color: var(--hsk-gold-deep);
+  background: linear-gradient(180deg, var(--hsk-brass-bright) 0%, var(--hsk-gold) 100%);
+  box-shadow: 0 3px 0 var(--hsk-gold-deep);
+}
+.hsk-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--hsk-shade);
+}
+.hsk-card:focus,
+.hsk-btn:focus {
+  outline: none;
+}
+body.dung-phim .hsk-btn:focus-visible {
+  outline: 3px solid #1f6fb2;
+  outline-offset: 2px;
+}
+.hsk-help {
+  text-align: start;
+}
+.hsk-help[open] {
+  align-items: stretch;
+}
+.hsk-help-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hsk-toast {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 88px;
+  z-index: 60;
+  inline-size: fit-content;
+  max-inline-size: min(100% - 24px, 360px);
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 2px solid var(--hsk-brass);
+  border-radius: 12px;
+  background: var(--hsk-paper);
+  color: var(--hsk-ink);
+  font: 700 13px / 1.35 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px var(--hsk-shade);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+.hsk-toast.is-on {
+  opacity: 1;
+  transform: none;
+}
+.hsk-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-height: 420px) {
+  .hsk-card {
+    inline-size: min(100% - 24px, 520px);
+    padding: 12px;
+  }
+  .hsk-card[open] {
+    gap: 8px;
+  }
+  .hsk-art {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hsk-toast {
+    transition: none;
+  }
+}
+body.hsk-standalone > :is(main, [class$='-shell'], [class$='-app']) {
+  block-size: calc(100dvh - 44px);
+  max-block-size: calc(100dvh - 44px);
+  margin-block-start: 44px;
+}
+
+/* ---------- Bảng thắng, thua theo giấy và gạch của trại ---------- */
+.hsk-card { border: 0 !important; border-radius: 26px !important; background: #fff4da !important; color: #3a2214 !important; box-shadow: 0 6px 0 #a8743c, 0 20px 44px rgba(30, 12, 2, .5) !important; padding: 20px 18px !important; width: min(92vw, 380px); overflow: visible; }
+.hsk-card::backdrop { background: rgba(40, 20, 8, .55) !important; }
+.hsk-title { font-size: 24px !important; font-weight: 800 !important; line-height: 1.2; }
+.hsk-nguoi { display: flex; align-items: center; gap: 12px; margin: 12px 0; text-align: left; }
+.hsk-nguoi img { flex: none; width: 84px; height: 84px; border-radius: 22px; background: #a9d8c8; object-fit: cover; box-shadow: 0 3px 0 #a8743c; }
+.hsk-nguoi p { position: relative; margin: 0; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: #fbe6bb; font-weight: 600; font-size: 15px; line-height: 1.4; }
+.hsk-reward { font-size: 16px !important; font-weight: 700 !important; color: #7a5a3e !important; background: none !important; border: 0 !important; } .hsk-reward.co-qua { color: #3a2214 !important; background: #dcebb8 !important; border-radius: 14px; padding: 10px 12px !important; }
+.hsk-reward small { display: block; font-size: 14px !important; }
+.hsk-btn { min-height: 52px; border: 0 !important; border-radius: 17px !important; font-size: 17px !important; font-weight: 800 !important; background: #f3ddb0 !important; color: #3a2214 !important; box-shadow: 0 4px 0 #cfa76a !important; }
+.hsk-btn.is-gold, .hsk-actions .hsk-btn:first-child { background: #d1502f !important; color: #fff6de !important; box-shadow: 0 4px 0 #93321a !important; }
+.hsk-bar .hsk-btn { min-height: 34px; font-size: 13px !important; background: #f3ddb0 !important; color: #3a2214 !important; box-shadow: none !important; }
+.hsk-toast { border: 0 !important; background: rgba(58, 34, 20, .92) !important; color: #fff4da !important; font-size: 15px !important; }
+
+/* ---------- Khoảnh khắc thắng: người giữ trò, ba sao, giấy màu ---------- */
+.hsk-card.is-win { padding-top: 0 !important; animation: hsk-len .42s cubic-bezier(.2, 1.35, .4, 1) both; }
+.hsk-canh { position: relative; align-self: stretch; height: 156px; margin: 0 -18px; border-radius: 26px 26px 0 0; background: #d8b06a var(--nen) center 38% / cover; }
+.hsk-canh::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 244, 218, 0) 78%, #fff4da 99%); pointer-events: none; }
+.hsk-canh img { position: absolute; z-index: 2; left: 6px; bottom: 5px; height: 186px; width: auto; max-width: 46%; object-fit: cover; object-position: top; filter: drop-shadow(5px -1px 6px rgba(58, 34, 20, .38)); transform-origin: 50% 100%; animation: hsk-nhay .34s .04s cubic-bezier(.2, 1.4, .4, 1) both, hsk-mung .42s var(--cuoi, .48s) cubic-bezier(.25, 1.55, .45, 1), hsk-lac 2.6s calc(var(--cuoi, .48s) + .46s) ease-in-out infinite; }
+.hsk-canh p { position: absolute; z-index: 3; right: 14px; bottom: 34px; left: 44%; margin: 0; padding: 11px 13px; border-radius: 16px 16px 16px 4px; background: #fffaf0; box-shadow: 0 3px 0 rgba(120, 74, 30, .35); font-weight: 650; font-size: 14.5px; line-height: 1.38; text-align: left; text-wrap: balance; animation: hsk-nhay .38s .18s cubic-bezier(.2, 1.4, .4, 1) both; }
+.is-win .hsk-nguoi { position: relative; z-index: 1; }
+.is-win .hsk-nguoi img { transform-origin: 50% 100%; animation: hsk-mung .4s var(--cuoi, .45s) cubic-bezier(.25, 1.55, .45, 1); }
+.is-win .hsk-title { position: relative; z-index: 1; margin-top: -8px; font-size: 27px !important; }
+.is-win .hsk-reward { position: relative; z-index: 1; animation: hsk-qua .38s var(--qua, 0ms) cubic-bezier(.2, 1.55, .4, 1) both; }
+.is-win .hsk-stats, .is-win .hsk-actions, .is-win .hsk-note { position: relative; z-index: 1; }
+.hsk-sao { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.hsk-sao li { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 13px; line-height: 1.25; color: #7a5a3e; }
+.hsk-sao li.dat { color: #3a2214; font-weight: 700; }
+.hsk-sao svg { width: 54px; height: 52px; overflow: visible; }
+.hsk-sao li:nth-child(2) svg { margin-top: -6px; width: 62px; height: 60px; }
+.hsk-sao .lo { fill: none; stroke: #c49a5c; stroke-width: 2.3; stroke-linejoin: round; }
+.hsk-sao .sang { fill: #ffc42e; stroke: #b4711a; stroke-width: 2; stroke-linejoin: round; }
+.hsk-sao .bong { fill: #fff3c0; }
+.hsk-sao .sang, .hsk-sao .bong { opacity: 0; transform-box: view-box; transform-origin: 24px 24px; }
+.hsk-sao .dat .sang { animation: hsk-dong .44s var(--tre, 0ms) cubic-bezier(.22, 1.4, .36, 1) both; }
+.hsk-sao .dat .bong { animation: hsk-dong .44s calc(var(--tre, 0ms) + 50ms) cubic-bezier(.22, 1.4, .36, 1) both; }
+.hsk-vun { position: absolute; left: 50%; top: 26px; width: 0; height: 0; pointer-events: none; }
+.hsk-sao li:nth-child(2) .hsk-vun { top: 24px; }
+.hsk-vun i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: #ffd84d; box-shadow: 0 0 4px rgba(255, 196, 46, .75), 0 0 0 1px rgba(180, 113, 26, .4); opacity: 0; animation: hsk-vun .48s calc(var(--tre, 0ms) + 215ms) cubic-bezier(.16, .84, .34, 1) both; }
+.hsk-vun i:nth-child(even) { width: 6px; height: 6px; left: -3px; top: -3px; border-radius: 50%; background: #fff8d6; }
+.hsk-giay { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.hsk-canh > .hsk-giay { z-index: 1; }
+.hsk-card > .hsk-giay { inset: 0 0 auto; height: 180px; }
+.hsk-giay i { position: absolute; top: 0; display: block; }
+@keyframes hsk-len { from { transform: translateY(36px) scale(.92); opacity: 0; } }
+@keyframes hsk-nhay { from { transform: translateY(48px) scale(.75); opacity: 0; } }
+@keyframes hsk-mung { 0%, 100% { transform: none; } 38% { transform: translateY(-16px) scale(1.05, 1.06); } 72% { transform: translateY(2px) scale(1.02, .96); } }
+@keyframes hsk-lac { 50% { transform: rotate(1.6deg) translateY(-3px); } }
+@keyframes hsk-dong { 0% { transform: translateY(-44px) scale(1.85) rotate(-28deg); opacity: 0; } 56% { transform: translateY(3px) scale(.86) rotate(5deg); opacity: 1; } 78% { transform: translateY(-2px) scale(1.13) rotate(-2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes hsk-vun { 0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 0; } 22% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.15) rotate(95deg); opacity: 0; } }
+@keyframes hsk-qua { from { opacity: 0; transform: translateY(8px) scale(.84); } to { opacity: 1; transform: none; } }
+@media (max-height: 700px) {
+  .is-win .hsk-stats { display: none; }
+  .hsk-canh { height: 128px; }
+  .hsk-canh img { height: 152px; }
+  .hsk-canh p { bottom: 24px; }
+  .hsk-card[open] { gap: 9px; }
+}
+@media (max-height: 540px) and (orientation: portrait) {
+  .hsk-card.is-win { padding-bottom: 12px !important; }
+  .hsk-canh { height: 104px; }
+  .hsk-canh img { height: 118px; }
+  .hsk-canh p { bottom: 16px; padding: 8px 10px; font-size: 13.5px; }
+  .is-win .hsk-title { font-size: 22px !important; margin-top: -4px; }
+  .is-win .hsk-sao svg, .is-win .hsk-sao li:nth-child(2) svg { width: 42px; height: 40px; margin: 0; }
+  .is-win .hsk-reward { font-size: 14px !important; padding: 7px 10px !important; }
+  .is-win .hsk-btn { min-height: 46px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .hsk-card.is-win { inline-size: min(100% - 24px, 680px); width: auto; padding: 0 16px 14px 0 !important; }
+  .hsk-card.is-win[open] { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
+  .hsk-canh { grid-row: 1 / 6; height: 100%; min-height: 230px; margin: 0; border-radius: 26px 0 0 26px; }
+  .hsk-canh::after { background: none; }
+  .hsk-canh img { left: 40px; height: 170px; max-width: 80%; }
+  .hsk-canh p { inset: 10px 10px auto; }
+  .is-win .hsk-title { margin-top: 12px; font-size: 22px !important; }
+  .is-win .hsk-note { display: none; }
+  .is-win .hsk-sao svg, .is-win .hsk-sao li:nth-child(2) svg { width: 40px; height: 38px; margin: 0; }
+  .is-win .hsk-actions { display: flex; gap: 8px; align-self: end; }
+  .is-win .hsk-actions .hsk-btn { flex: 1; min-height: 46px; font-size: 15px !important; }
+}
+.hsk-card.is-tinh, .hsk-card.is-tinh .hsk-canh img, .hsk-card.is-tinh .hsk-canh p, .hsk-card.is-tinh .hsk-nguoi img, .hsk-card.is-tinh .hsk-sao .dat .sang, .hsk-card.is-tinh .hsk-sao .dat .bong, .hsk-card.is-tinh .hsk-reward { animation: none !important; opacity: 1 !important; transform: none !important; }
+.hsk-card.is-tinh .hsk-giay, .hsk-card.is-tinh .hsk-vun { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .hsk-card.is-win, .hsk-canh img, .hsk-canh p, .hsk-nguoi img, .hsk-sao .dat .sang, .hsk-sao .dat .bong, .is-win .hsk-reward { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .hsk-giay, .hsk-vun { display: none !important; }
+}

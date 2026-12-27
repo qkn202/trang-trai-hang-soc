@@ -2,35 +2,34 @@
 // and stores nothing about the cup, in the save or on the device: this is a memory copy of the server's numbers.
 // The load and every save reply carry the member's own numbers; op 'cup' adds the week's totals per HPVN house
 // (supporting both legacy flat week totals and per-discipline Medal Bracket arenas without daily caps).
+import { gameNow } from '../sim/gameClock';
 import { flushFarmSave, request, setHouseCupSyncHandler } from './bridge';
 import type { HouseName } from '../types/game';
 
 export type HouseCupDisciplineId =
-  | 'match3'
-  | 'caro'
   | 'sudoku'
-  | 'chess'
   | 'blocks'
-  | 'jigsaw'
   | 'block_blast'
   | 'pvz'
-  | 'bubble_shooter'
+  | 'screw_jam'
+  | 'spot_diff'
+  | 'magic_coloring'
+  | 'hogwarts_conquest'
   | 'farm'
   | 'derby';
 
 export const HOUSE_CUP_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
-  'match3',
-  'caro',
   'sudoku',
-  'chess',
   'blocks',
-  'jigsaw',
   'block_blast',
   'pvz',
-  'bubble_shooter',
+  'screw_jam',
+  'spot_diff',
+  'magic_coloring',
+  'hogwarts_conquest',
 ];
 
-/** 10 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 9 mini-game (6 cổ điển + Khảm Ngọc, Vườn Thủ & Bắn Bóng) + Nông Trại (`farm`). */
+/** 9 đấu trường thống nhất Cúp 4 Nhà & Cúp Liên Minh F2: 8 mini-game (Số Học, Sinh Vật, Khảm Ngọc, Vườn Thủ, Gỡ Ấn, Tìm Điểm, Kính Màu, Chiếm Thành) + Nông Trại (`farm`). */
 export const HOUSE_CUP_ALL_DISCIPLINE_ORDER: readonly HouseCupDisciplineId[] = [
   ...HOUSE_CUP_DISCIPLINE_ORDER,
   'farm',
@@ -519,7 +518,7 @@ const HOUSE_CUP_DAY_MS = 86_400_000;
 const HOUSE_CUP_FIRST_SEASON_START_MS = Date.UTC(2026, 10, 20, 10, 0, 0, 0); // 2026-11-20 17:00:00+07:00
 
 /** Mã tuần ISO 8601 (`YYYY-Www`) tính theo giờ Việt Nam (UTC+7). */
-export function getVietnamIsoWeekKey(epochMs = Date.now()): string {
+export function getVietnamIsoWeekKey(epochMs = gameNow()): string {
   const vn = new Date(epochMs + HOUSE_CUP_VN_OFFSET_MS);
   const utcDay = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate()));
   const dayNum = utcDay.getUTCDay() || 7; // Mon=1..Sun=7
@@ -545,7 +544,7 @@ export interface HouseCupWeeklyCycleInfo {
  * - Cả 6 ngày 23 giờ trong 1 kỳ đua dùng chung 1 `weekKey` (tuần ISO của ngày Thứ Sáu chốt sổ `endsAt`),
  *   nên Cúp Nhà và BXH cá nhân từng tuần reset & chốt thưởng trùng khớp từng phút.
  */
-export function getHouseCupWeeklyCycle(nowMs = Date.now()): HouseCupWeeklyCycleInfo {
+export function getHouseCupWeeklyCycle(nowMs = gameNow()): HouseCupWeeklyCycleInfo {
   const startDay = HOUSE_CUP_SEASON_START_WEEKDAY_VN;
   const startHour = HOUSE_CUP_SEASON_START_HOUR_VN;
   const endDay = HOUSE_CUP_PAYOUT_WEEKDAY_VN;
@@ -583,7 +582,7 @@ export function getHouseCupWeeklyCycle(nowMs = Date.now()): HouseCupWeeklyCycleI
  * Mã tuần Cúp Nhà đang chạy: ưu tiên `weekKey` máy chủ HPVN trả về (khi không phải stub `'Local'`),
  * dự phòng theo đúng chu kỳ 17:00 Thứ Sáu → 16:00 Thứ Sáu tuần sau (ICT).
  */
-export function getActiveHouseCupWeekKey(nowMs = Date.now()): string {
+export function getActiveHouseCupWeekKey(nowMs = gameNow()): string {
   const serverWeek = typeof view?.weekKey === 'string' ? view.weekKey.trim() : '';
   const serverEndsAt =
     typeof view?.endsAt === 'number' && Number.isFinite(view.endsAt) && view.endsAt > 0
@@ -600,7 +599,7 @@ export function getActiveHouseCupWeekKey(nowMs = Date.now()): string {
 }
 
 /** Chuỗi ngắn hiển thị mốc chốt sổ / khai màn Cúp Nhà tuần hiện tại (dùng chung cho Cúp Nhà & BXH Tuần). */
-export function formatHouseCupWeeklySchedulePillVi(nowMs = Date.now()): string {
+export function formatHouseCupWeeklySchedulePillVi(nowMs = gameNow()): string {
   const cycle = getHouseCupWeeklyCycle(nowMs);
   const ar = view?.allianceReward;
   let label = cycle.phase === 'active' ? 'Chốt 16:00 T6' : 'Mở 17:00 T6';
@@ -643,7 +642,7 @@ export function resetHouseCupViewForTest(): void {
 }
 
 /** Converts an ISO week key (`YYYY-Www`) to a continuous Monday-based week serial so consecutive weeks always advance by +1 (even across year boundaries). */
-export function getIsoWeekSerial(weekKey?: string, nowMs = Date.now()): number {
+export function getIsoWeekSerial(weekKey?: string, nowMs = gameNow()): number {
   const m = typeof weekKey === 'string' ? /^(\d{4})-W(\d{1,2})$/i.exec(weekKey.trim()) : null;
   if (m) {
     const year = Number(m[1]);
@@ -665,7 +664,7 @@ export function getIsoWeekSerial(weekKey?: string, nowMs = Date.now()): number {
 
 export function getWeeklyHouseAlliances(
   weekKey?: string,
-  nowMs = Date.now()
+  nowMs = gameNow()
 ): readonly [HouseCupAllianceSpec, HouseCupAllianceSpec] {
   const serial = getIsoWeekSerial(weekKey, nowMs);
   const idx = ((serial % 3) + 3) % 3;
@@ -1590,12 +1589,12 @@ export function fetchHouseCup(): Promise<HouseCupView | null> {
       : Promise.resolve();
   inFlight = flushPending
     .then(() => {
-      if (fetchedAt > 0 && Date.now() - fetchedAt < 60_000) return view;
+      if (fetchedAt > 0 && gameNow() - fetchedAt < 60_000) return view;
       const reqVersion = cupCacheVersion;
       return request('farm', { op: 'cup' }).then((reply) => {
         applyHouseCup(reply);
         if (cupCacheVersion === reqVersion) {
-          fetchedAt = Date.now();
+          fetchedAt = gameNow();
         }
         return view;
       });

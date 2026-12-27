@@ -1,3 +1,4 @@
+import { gameNow } from './gameClock';
 import {
   GameState,
   HouseName,
@@ -14,7 +15,6 @@ import { CURRENT_ARCADE_DISCIPLINE_REV } from './puzzleShared';
 import {
   getMaxStageForDiscipline,
   MAX_BONUS_ARCADE_STAGE,
-  MAX_BUBBLE_SHOOTER_STAGE,
   MAX_MATCH3_STAGE,
   MAX_MINIGAME_STAGE,
 } from '../data/match3Levels';
@@ -31,33 +31,31 @@ import {
   houseWeekPoints,
 } from '../hpvn/houseCup';
 
-/** 10 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (6 mini-game cổ điển + Khảm Ngọc, Vườn Thủ & Bắn Bóng + Nông Trại). */
+/** 9 môn chính thức tính điểm Cúp 4 Nhà & BXH Tuần (Số Học, Sinh Vật, Khảm Ngọc, Vườn Thủ, Gỡ Ấn, Tìm Điểm, Kính Màu, Chiếm Thành + Nông Trại). */
 export const HOUSE_CUP_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
-  'match3',
-  'caro',
   'sudoku',
-  'chess',
   'blocks',
-  'jigsaw',
   'block_blast',
   'pvz',
-  'bubble_shooter',
+  'screw_jam',
+  'spot_diff',
+  'magic_coloring',
+  'hogwarts_conquest',
   'farm',
 ];
 
-/** Danh sách các mini-game chỉ xếp BXH Cá Nhân Tổng (hiện trống vì Khảm Ngọc, Vườn Thủ & Bắn Bóng đã tính điểm Cúp 4 Nhà). */
+/** Danh sách các mini-game chỉ xếp BXH Cá Nhân Tổng (hiện trống vì cả 8 mini-game & Nông Trại đều tính điểm Cúp 4 Nhà). */
 export const OVERALL_ONLY_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [];
 
 export const SCORED_LEADERBOARD_GAMES: ReadonlyArray<LeaderboardGameId> = [
-  'match3',
-  'caro',
   'sudoku',
-  'chess',
   'blocks',
-  'jigsaw',
   'block_blast',
   'pvz',
-  'bubble_shooter',
+  'screw_jam',
+  'spot_diff',
+  'magic_coloring',
+  'hogwarts_conquest',
   'farm',
 ];
 
@@ -70,26 +68,24 @@ export function isOverallOnlyLeaderboardGame(gameId: string): boolean {
 export function isHouseCupLeaderboardGame(
   gameId: string
 ): gameId is
-  | 'match3'
-  | 'caro'
   | 'sudoku'
-  | 'chess'
   | 'blocks'
-  | 'jigsaw'
   | 'block_blast'
   | 'pvz'
-  | 'bubble_shooter'
+  | 'screw_jam'
+  | 'spot_diff'
+  | 'magic_coloring'
+  | 'hogwarts_conquest'
   | 'farm' {
   return (
-    gameId === 'match3' ||
-    gameId === 'caro' ||
     gameId === 'sudoku' ||
-    gameId === 'chess' ||
     gameId === 'blocks' ||
-    gameId === 'jigsaw' ||
     gameId === 'block_blast' ||
     gameId === 'pvz' ||
-    gameId === 'bubble_shooter' ||
+    gameId === 'screw_jam' ||
+    gameId === 'spot_diff' ||
+    gameId === 'magic_coloring' ||
+    gameId === 'hogwarts_conquest' ||
     gameId === 'farm'
   );
 }
@@ -97,21 +93,20 @@ export function isHouseCupLeaderboardGame(
 export function isScoredLeaderboardGame(
   gameId: string
 ): gameId is
-  | 'match3'
-  | 'caro'
   | 'sudoku'
-  | 'chess'
   | 'blocks'
-  | 'jigsaw'
   | 'block_blast'
   | 'pvz'
-  | 'bubble_shooter'
+  | 'screw_jam'
+  | 'spot_diff'
+  | 'magic_coloring'
+  | 'hogwarts_conquest'
   | 'farm' {
   return isHouseCupLeaderboardGame(gameId) || isOverallOnlyLeaderboardGame(gameId);
 }
 
 export function normalizeScoredLeaderboardGame(gameId?: string): LeaderboardGameId {
-  return gameId && isScoredLeaderboardGame(gameId) ? gameId : 'match3';
+  return gameId && isScoredLeaderboardGame(gameId) ? gameId : 'sudoku';
 }
 
 export const MAX_PUZZLE_TOWER_STAGE = MAX_MINIGAME_STAGE;
@@ -134,34 +129,6 @@ export interface LeaderboardGameMeta {
 }
 
 export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMeta> = {
-  match3: {
-    id: 'match3',
-    icon: '🍬',
-    spriteIcon: '/game/trang-trai-hang-soc/sprites/m3_farm_pinwheel.webp',
-    shortVi: 'Bùa Gặt Honeydukes',
-    tabVi: 'Bùa Gặt',
-    titleVi: 'Bùa Gặt Honeydukes',
-    cupTitleVi: 'BXH Tuần Bùa Gặt Honeydukes (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
-    unitAccumVi: 'màn tích luỹ',
-  },
-  caro: {
-    id: 'caro',
-    icon: '🧨',
-    spriteIcon: '/game/trang-trai-hang-soc/paintings/mines_flag.webp?v=flag1',
-    shortVi: 'Dò Mìn Phép Thuật',
-    tabVi: 'Dò Mìn',
-    titleVi: 'Dò Mìn Phép Thuật',
-    cupTitleVi: 'BXH Tuần Dò Mìn Phép Thuật (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
-    unitAccumVi: 'màn tích luỹ',
-  },
   sudoku: {
     id: 'sudoku',
     icon: '🔢',
@@ -176,20 +143,6 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     detailColVi: 'Thắng Tuần & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
-  chess: {
-    id: 'chess',
-    icon: '🎯',
-    spriteIcon: '/game/trang-trai-hang-soc/paintings/plimpy_icon.webp?v=sea2',
-    shortVi: 'Bắn Cá Hồ Đen',
-    tabVi: 'Bắn Cá',
-    titleVi: 'Bắn Cá Hồ Đen',
-    cupTitleVi: 'BXH Tuần Bắn Cá Hồ Đen (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
-    unitAccumVi: 'màn tích luỹ',
-  },
   blocks: {
     id: 'blocks',
     icon: '🦄',
@@ -198,20 +151,6 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     tabVi: 'Sinh Vật',
     titleVi: 'Sinh Vật Huyền Bí',
     cupTitleVi: 'BXH Tuần Sinh Vật Huyền Bí (Khớp Cúp Nhà)',
-    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
-    primaryColVi: 'Màn Tuần',
-    secondaryColVi: 'Điểm Tuần',
-    detailColVi: 'Thắng Tuần & Chuỗi',
-    unitAccumVi: 'màn tích luỹ',
-  },
-  jigsaw: {
-    id: 'jigsaw',
-    icon: '🧩',
-    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_jigsaw.webp',
-    shortVi: 'Tranh Ghép Phép Thuật',
-    tabVi: 'Tranh Ghép',
-    titleVi: 'Tranh Ghép Phép Thuật',
-    cupTitleVi: 'BXH Tuần Tranh Ghép Phép Thuật (Khớp Cúp Nhà)',
     subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
@@ -246,15 +185,57 @@ export const LEADERBOARD_GAME_META: Record<LeaderboardGameId, LeaderboardGameMet
     detailColVi: 'Thắng Tuần & Chuỗi',
     unitAccumVi: 'màn tích luỹ',
   },
-  bubble_shooter: {
-    id: 'bubble_shooter',
-    icon: '🫧',
-    spriteIcon: '/game/trang-trai-hang-soc/paintings/bubble-shooter/orb_rainbow.webp',
-    shortVi: 'Bắn Bóng Độc Dược',
-    tabVi: 'Bắn Bóng',
-    titleVi: 'Bắn Bóng Độc Dược',
-    cupTitleVi: 'BXH Tuần Bắn Bóng Độc Dược (Khớp Cúp Nhà)',
+  screw_jam: {
+    id: 'screw_jam',
+    icon: '🔒',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_lock.webp',
+    shortVi: 'Gỡ Ấn Niêm Phong',
+    tabVi: 'Gỡ Ấn',
+    titleVi: 'Gỡ Ấn Niêm Phong',
+    cupTitleVi: 'BXH Tuần Gỡ Ấn Niêm Phong (Khớp Cúp Nhà)',
     subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  spot_diff: {
+    id: 'spot_diff',
+    icon: '🔎',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_lantern.webp',
+    shortVi: 'Soi Tranh Khác Biệt',
+    tabVi: 'Tìm Điểm',
+    titleVi: 'Soi Tranh Khác Biệt',
+    cupTitleVi: 'BXH Tuần Soi Tranh Khác Biệt (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó màn vượt mới',
+    primaryColVi: 'Màn Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Thắng Tuần & Chuỗi',
+    unitAccumVi: 'màn tích luỹ',
+  },
+  magic_coloring: {
+    id: 'magic_coloring',
+    icon: '🌷',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/ui_icon_crop_rainbow_tulip.webp',
+    shortVi: 'Kính Màu Hogwarts',
+    tabVi: 'Tô Màu',
+    titleVi: 'Kính Màu Hogwarts',
+    cupTitleVi: 'BXH Tuần Kính Màu Hogwarts (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — xếp hạng theo Điểm Tuần có trọng số độ khó tranh hoàn thành',
+    primaryColVi: 'Tranh Tuần',
+    secondaryColVi: 'Điểm Tuần',
+    detailColVi: 'Tranh Tuần & Chuỗi',
+    unitAccumVi: 'tranh tích luỹ',
+  },
+  hogwarts_conquest: {
+    id: 'hogwarts_conquest',
+    icon: '🏰',
+    spriteIcon: '/game/trang-trai-hang-soc/sprites/beast_phoenix.webp',
+    shortVi: 'Đại Chiến Phép Thuật',
+    tabVi: 'Chiếm Thành',
+    titleVi: 'Đại Chiến Phép Thuật',
+    cupTitleVi: 'BXH Tuần Đại Chiến Phép Thuật (Khớp Cúp Nhà)',
+    subtitleVi: 'BXH cá nhân từng tuần — HPH vs Tử Thần Thực Tử theo trọng số độ khó màn vượt mới',
     primaryColVi: 'Màn Tuần',
     secondaryColVi: 'Điểm Tuần',
     detailColVi: 'Thắng Tuần & Chuỗi',
@@ -568,32 +549,11 @@ function deriveBaseRecordFromState(
   const pa = state.puzzleArcade;
   const sharedStreak = Math.max(0, Math.floor(m3?.winStreak ?? 0));
 
-  if (gameId === 'match3') {
-    const cleared = Math.max(
-      0,
-      Math.min(
-        MAX_MATCH3_STAGE,
-        m3?.maxClearedLevel ?? Math.max(0, (m3?.currentLevel ?? 1) - 1)
-      )
-    );
-    const wins = Math.max(cleared, Math.floor(m3?.levelsWon ?? 0));
-    const rating = cleared * 150 + wins * 25 + sharedStreak * 40;
-    return {
-      bestStage: cleared,
-      highScore: rating,
-      bestSessionScore: cleared > 0 ? 1200 + cleared * 85 : 0,
-      totalWins: wins,
-      bestStreak: sharedStreak,
-      bestEfficiency: cleared > 0 ? 1200 + cleared * 85 : undefined,
-      updatedAt: 0,
-    };
-  }
-
   if (gameId === 'farm') {
     const fs = state.farmScore;
     const cleared = Math.max(
       0,
-      Math.min(MAX_PUZZLE_TOWER_STAGE, Math.floor(Number(fs?.clearedMilestones) || 0))
+      Math.min(getMaxStageForDiscipline('farm'), Math.floor(Number(fs?.clearedMilestones) || 0))
     );
     const totalXp = Math.max(0, Math.floor(Number(fs?.totalSeasonXp) || 0));
     const streak = Math.max(0, Math.floor(Number(fs?.streakDays) || 0));
@@ -609,7 +569,14 @@ function deriveBaseRecordFromState(
     };
   }
 
-  if (gameId === 'block_blast' || gameId === 'pvz' || gameId === 'bubble_shooter') {
+  if (
+    gameId === 'block_blast' ||
+    gameId === 'pvz' ||
+    gameId === 'screw_jam' ||
+    gameId === 'spot_diff' ||
+    gameId === 'magic_coloring' ||
+    gameId === 'hogwarts_conquest'
+  ) {
     const br = state.bonusArcade?.[gameId];
     const gameMaxStage = getMaxStageForDiscipline(gameId);
     const unlocked = Math.max(1, Math.floor(Number(br?.unlockedStage) || 1));
@@ -641,33 +608,14 @@ function deriveBaseRecordFromState(
     };
   }
 
-  const rev = Math.floor(Number(pa?.arcadeDisciplineRev) || 0);
-  const stageMap: Record<'caro' | 'sudoku' | 'chess' | 'blocks' | 'jigsaw', number> = {
-    caro:
-      rev >= CURRENT_ARCADE_DISCIPLINE_REV
-        ? Math.max(
-            0,
-            Math.min(MAX_PUZZLE_TOWER_STAGE, pa?.caroCleared ?? Math.max(0, (pa?.caroStage ?? 1) - 1))
-          )
-        : 0,
+  const stageMap: Record<'sudoku' | 'blocks', number> = {
     sudoku: Math.max(
       0,
       Math.min(MAX_PUZZLE_TOWER_STAGE, pa?.sudokuCleared ?? Math.max(0, (pa?.sudokuStage ?? 1) - 1))
     ),
-    chess:
-      rev >= CURRENT_ARCADE_DISCIPLINE_REV
-        ? Math.max(
-            0,
-            Math.min(MAX_PUZZLE_TOWER_STAGE, pa?.chessCleared ?? Math.max(0, (pa?.chessStage ?? 1) - 1))
-          )
-        : 0,
     blocks: Math.max(
       0,
       Math.min(MAX_PUZZLE_TOWER_STAGE, pa?.blockCleared ?? Math.max(0, (pa?.blockStage ?? 1) - 1))
-    ),
-    jigsaw: Math.max(
-      0,
-      Math.min(MAX_PUZZLE_TOWER_STAGE, pa?.jigsawCleared ?? Math.max(0, (pa?.jigsawStage ?? 1) - 1))
     ),
   };
 
@@ -751,15 +699,14 @@ export function ensureMinigameLeaderboardState(
         ? state.minigameLeaderboard
         : {}),
       records: {
-        match3: deriveBaseRecordFromState(state, 'match3'),
-        caro: deriveBaseRecordFromState(state, 'caro'),
         sudoku: deriveBaseRecordFromState(state, 'sudoku'),
-        chess: deriveBaseRecordFromState(state, 'chess'),
         blocks: deriveBaseRecordFromState(state, 'blocks'),
-        jigsaw: deriveBaseRecordFromState(state, 'jigsaw'),
         block_blast: deriveBaseRecordFromState(state, 'block_blast'),
         pvz: deriveBaseRecordFromState(state, 'pvz'),
-        bubble_shooter: deriveBaseRecordFromState(state, 'bubble_shooter'),
+        screw_jam: deriveBaseRecordFromState(state, 'screw_jam'),
+        spot_diff: deriveBaseRecordFromState(state, 'spot_diff'),
+        magic_coloring: deriveBaseRecordFromState(state, 'magic_coloring'),
+        hogwarts_conquest: deriveBaseRecordFromState(state, 'hogwarts_conquest'),
         farm: deriveBaseRecordFromState(state, 'farm'),
         seedquiz: deriveBaseRecordFromState(state, 'seedquiz'),
       },
@@ -767,28 +714,16 @@ export function ensureMinigameLeaderboardState(
   }
 
   const rawRecords = state.minigameLeaderboard.records as unknown as Record<string, unknown>;
-  if ('suika' in rawRecords) {
-    delete rawRecords.suika;
+  for (const deadKey of ['suika', 'match3', 'caro', 'chess', 'jigsaw', 'bubble_shooter', 'suitcase_brawl']) {
+    if (deadKey in rawRecords) {
+      delete rawRecords[deadKey];
+    }
   }
 
   const activeWeekKey = getActiveLeaderboardWeekKey(nowMs);
   state.minigameLeaderboard.activeWeekKey = activeWeekKey;
 
-  const rev = Math.floor(Number(state.puzzleArcade?.arcadeDisciplineRev) || 0);
   for (const gid of SCORED_LEADERBOARD_GAMES) {
-    if ((gid === 'caro' || gid === 'chess') && rev < CURRENT_ARCADE_DISCIPLINE_REV) {
-      state.minigameLeaderboard.records[gid] = {
-        bestStage: 0,
-        highScore: 0,
-        bestSessionScore: 0,
-        totalWins: 0,
-        bestStreak: 0,
-        bestEfficiency: undefined,
-        updatedAt: 0,
-        weekly: createEmptyWeeklyProgress(activeWeekKey),
-      };
-      continue;
-    }
     const base = deriveBaseRecordFromState(state, gid);
     const cur = state.minigameLeaderboard.records[gid];
     if (!cur) {
@@ -797,7 +732,7 @@ export function ensureMinigameLeaderboardState(
         weekly: createEmptyWeeklyProgress(activeWeekKey),
       };
     } else {
-      cur.bestStage = Math.max(cur.bestStage ?? 0, base.bestStage);
+      cur.bestStage = Math.min(getMaxStageForDiscipline(gid), Math.max(cur.bestStage ?? 0, base.bestStage));
       cur.totalWins = Math.max(cur.totalWins ?? 0, base.totalWins);
       cur.bestStreak = Math.max(cur.bestStreak ?? 0, base.bestStreak);
       cur.highScore = Math.max(cur.highScore ?? 0, base.highScore);
@@ -806,7 +741,7 @@ export function ensureMinigameLeaderboardState(
     }
   }
 
-  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 9 mini-game + Nông Trại đều tính điểm Cúp 4 Nhà
+  // Chỉ giữ Học Viện Thần Chú (seedquiz) ngoài BXH & Cúp 4 Nhà; đủ 8 mini-game + Nông Trại đều tính điểm Cúp 4 Nhà
   state.minigameLeaderboard.records.seedquiz = {
     bestStage: 0,
     highScore: 0,
@@ -845,21 +780,12 @@ export function rollSortingHatHouse(state: GameState, randomFn = Math.random): H
   return setPlayerHogwartsHouse(state, pick);
 }
 
-function getMaxLeaderboardStageForGame(gameId: LeaderboardGameId): number {
-  if (gameId === 'match3') return MAX_MATCH3_STAGE;
-  if (gameId === 'bubble_shooter') return MAX_BUBBLE_SHOOTER_STAGE;
-  if (gameId === 'block_blast' || gameId === 'pvz') {
-    return MAX_BONUS_ARCADE_STAGE;
-  }
-  return MAX_PUZZLE_TOWER_STAGE;
-}
-
 export function formatAllTimeStageDisplayVi(gameId: LeaderboardGameId, bestStage: number): string {
   const safeVal = Math.max(0, Math.floor(bestStage || 0));
   if (gameId === 'seedquiz') {
     return `${safeVal.toLocaleString('vi-VN')} câu đúng`;
   }
-  const maxStage = getMaxLeaderboardStageForGame(gameId);
+  const maxStage = getMaxStageForDiscipline(gameId);
   if (safeVal >= maxStage) {
     return `👑 ${maxStage}/${maxStage}`;
   }
@@ -901,14 +827,6 @@ function formatDetailDisplayVi(
     const box5 = Math.max(0, Math.floor(efficiency ?? 0));
     return `📦 ${box5} từ Hộp 5 • 🔥×${bestStreak}`;
   }
-  if (gameId === 'caro') {
-    const eff = efficiency && efficiency > 0 ? ` • ⚡${efficiency} lượt` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
-  }
-  if (gameId === 'chess') {
-    const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
-  }
   if (gameId === 'sudoku') {
     const eff =
       efficiency !== undefined && efficiency >= 0
@@ -922,10 +840,6 @@ function formatDetailDisplayVi(
     const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
-  if (gameId === 'jigsaw') {
-    const eff = efficiency && efficiency > 0 ? ` • 🧩Combo ×${efficiency}` : '';
-    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
-  }
   if (gameId === 'block_blast') {
     const eff = efficiency && efficiency > 0 ? ` • ⚡Combo ×${efficiency}` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
@@ -934,8 +848,20 @@ function formatDetailDisplayVi(
     const eff = efficiency && efficiency > 0 ? ` • 🌊${efficiency} đợt` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
-  if (gameId === 'bubble_shooter') {
-    const eff = efficiency && efficiency > 0 ? ` • 🫧Combo ×${efficiency}` : '';
+  if (gameId === 'screw_jam') {
+    const eff = efficiency && efficiency > 0 ? ` • 🔒Chuỗi ×${efficiency}` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'spot_diff') {
+    const eff = efficiency && efficiency > 0 ? ` • 🔎Chuỗi ×${efficiency}` : '';
+    return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'magic_coloring') {
+    const eff = efficiency && efficiency > 0 ? ` • 🌷Chuỗi ×${efficiency}` : '';
+    return `${totalWins} tranh tuần • 🔥×${bestStreak}${eff}`;
+  }
+  if (gameId === 'hogwarts_conquest') {
+    const eff = efficiency && efficiency > 0 ? ` • 🏰Chiếm ×${efficiency}` : '';
     return `${totalWins} thắng tuần • 🔥×${bestStreak}${eff}`;
   }
   if (gameId === 'farm') {
@@ -2130,6 +2056,8 @@ export interface MinigameSessionMetricInput {
   previousClearedStage?: number;
   clearedStage?: number;
   playedStage?: number;
+  /** Thắng một thử thách ngày: tính như một màn mới của tuần, theo khung điểm của màn đó. */
+  isTrial?: boolean;
   sessionScore?: number;
   efficiency?: number;
   streak?: number;
@@ -2142,7 +2070,7 @@ export function recordMinigameSessionResult(
   gameId: LeaderboardGameId,
   input: MinigameSessionMetricInput = {}
 ): LeaderboardRankChange {
-  // Đủ 8 game mini (Bùa Gặt, Dò Mìn, Số Học, Bắn Cá, Sinh Vật, Tranh Ghép, Khảm Ngọc, Vườn Thủ) + Nông Trại đều tính điểm BXH Tuần & Cúp 4 Nhà
+  // Đủ 4 game mini (Số Học, Sinh Vật, Khảm Ngọc, Vườn Thủ) + Nông Trại đều tính điểm BXH Tuần & Cúp 4 Nhà
   if (!isScoredLeaderboardGame(gameId)) {
     const playerHouse = getPlayerHogwartsHouse(state);
     return {
@@ -2208,8 +2136,8 @@ export function recordMinigameSessionResult(
 
   if (input.efficiency !== undefined && Number.isFinite(input.efficiency)) {
     const eff = Math.max(0, Math.round(input.efficiency));
-    if (gameId === 'sudoku' || gameId === 'caro') {
-      // Lower mistakes (Sudoku) or fewer moves (Dò Mìn) is better!
+    if (gameId === 'sudoku') {
+      // Lower mistakes (Sudoku) is better!
       if (rec.bestEfficiency === undefined || eff < rec.bestEfficiency) {
         rec.bestEfficiency = eff;
       }
@@ -2225,11 +2153,7 @@ export function recordMinigameSessionResult(
       ? rec.bestEfficiency !== undefined
         ? Math.max(0, (5 - rec.bestEfficiency) * 90)
         : 0
-      : gameId === 'caro'
-        ? rec.bestEfficiency !== undefined
-          ? Math.max(0, Math.min(250, 260 - rec.bestEfficiency * 3))
-          : 0
-        : Math.round((rec.bestEfficiency ?? 0) * 0.25);
+      : Math.round((rec.bestEfficiency ?? 0) * 0.25);
   const effectiveWins = Math.min(rec.totalWins, rec.bestStage * 2 + 10);
   const computedRating = Math.max(
     baseAfter.highScore,
@@ -2244,25 +2168,20 @@ export function recordMinigameSessionResult(
     computedRating
   );
 
-  const nowTs = input.nowMs ?? Date.now();
+  const nowTs = input.nowMs ?? gameNow();
   if (overallOnly) {
     // Môn chỉ tính BXH Cá Nhân Tổng: giữ weekly trống, chỉ cập nhật BXH Tổng mọi thời đại
     rec.weekly = createEmptyWeeklyProgress(activeWeekKey);
   } else {
     // Cập nhật điểm tuần Cách A khớp 100% Cúp Nhà (20 / 25 / 30 / 35 đ/màn theo khung độ khó màn vượt mới)
-    const maxStage = getMaxLeaderboardStageForGame(gameId);
     const stageBands = houseCupStageScoreBands();
     if (nextBestStage > prevBestStage) {
       const progress = computeWeeklyStageProgressScore(prevBestStage, nextBestStage, 10, stageBands);
       weekly.stagesCleared += progress.deltaStages;
       weekly.weightedScore += progress.weightedScore;
-    } else if (
-      prevBestStage >= maxStage &&
-      (input.playedStage === undefined || Math.floor(input.playedStage) >= maxStage)
-    ) {
-      // Người chơi đã chạm đỉnh tháp (777 / 7777): chỉ chơi thắng lại đúng màn đỉnh mới ghi 1 màn tuần theo khung cao nhất
+    } else if (input.isTrial) {
       weekly.stagesCleared += 1;
-      weekly.weightedScore += computeStageDifficultyPoints(maxStage, stageBands);
+      weekly.weightedScore += computeStageDifficultyPoints(Math.floor(input.playedStage ?? 1), stageBands);
     }
     weekly.wins += 1;
     weekly.bestStreak = Math.max(weekly.bestStreak, Math.floor(input.streak ?? 0), 1);

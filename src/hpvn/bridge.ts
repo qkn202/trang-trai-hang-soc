@@ -3,6 +3,8 @@ import type {
   BonusArcadeRunProofRejectReason,
 } from '../sim/bonusArcadeGames';
 import type { ProofOfPlayEnvelope } from '../sim/proofOfPlay';
+import { acceptServerNow } from './serverClock';
+import type { HostFeature } from './serverRules';
 
 // [P1-A6] Break runtime circular import bridge.ts <-> houseCup.ts via callback registration
 const BRIDGE_DERBY_MAX_WEEKLY_MEMBER_POINTS = 2500;
@@ -69,14 +71,33 @@ function isLocalStandaloneAllowed(): boolean {
   return Boolean(import.meta.env.DEV) || LOCAL_STANDALONE_HOSTS.has(String(location.hostname || '').toLowerCase());
 }
 
+let handoffHash = '';
+
 function scrubIdentityHashFromUrl(): void {
   try {
     if (typeof window !== 'undefined' && typeof location !== 'undefined' && location.hash) {
+      handoffHash = location.hash;
       window.history?.replaceState?.(null, '', `${location.pathname}${location.search}`);
     }
   } catch {
     // Ignore history API restrictions in opaque frames
   }
+}
+
+/**
+ * Tải lại game từ bên trong khung HPVN. Phần định danh đã bị xoá khỏi địa chỉ nên `location.reload()` một mình sẽ luôn
+ * dừng ở màn hình «Cần mở game từ HPVN»: tải lại cả trang HPVN, hoặc gắn lại định danh khi khung ở khác nguồn.
+ */
+export function reloadGame(): void {
+  if (window.parent !== window) {
+    try {
+      window.parent.location.reload();
+      return;
+    } catch {
+      window.history.replaceState(null, '', `${location.pathname}${location.search}${handoffHash}`);
+    }
+  }
+  location.reload();
 }
 
 function readIdentity(): HpvnIdentity | null {
@@ -151,15 +172,14 @@ function buildLocalCupStub() {
   };
   const house = houseMap[String(identity?.house || '').toLowerCase()] ?? null;
   const disciplines = {
-    match3: { Gryffindor: 185, Ravenclaw: 165, Hufflepuff: 120, Slytherin: 145 },
-    caro: { Gryffindor: 150, Ravenclaw: 110, Hufflepuff: 105, Slytherin: 135 },
     sudoku: { Gryffindor: 130, Ravenclaw: 140, Hufflepuff: 115, Slytherin: 125 },
-    chess: { Gryffindor: 160, Ravenclaw: 125, Hufflepuff: 95, Slytherin: 145 },
     blocks: { Gryffindor: 120, Ravenclaw: 135, Hufflepuff: 110, Slytherin: 155 },
-    jigsaw: { Gryffindor: 135, Ravenclaw: 115, Hufflepuff: 100, Slytherin: 110 },
     block_blast: { Gryffindor: 140, Ravenclaw: 155, Hufflepuff: 115, Slytherin: 130 },
     pvz: { Gryffindor: 125, Ravenclaw: 130, Hufflepuff: 150, Slytherin: 140 },
-    bubble_shooter: { Gryffindor: 135, Ravenclaw: 145, Hufflepuff: 120, Slytherin: 150 },
+    screw_jam: { Gryffindor: 135, Ravenclaw: 125, Hufflepuff: 145, Slytherin: 130 },
+    spot_diff: { Gryffindor: 130, Ravenclaw: 150, Hufflepuff: 140, Slytherin: 135 },
+    magic_coloring: { Gryffindor: 135, Ravenclaw: 145, Hufflepuff: 155, Slytherin: 125 },
+    hogwarts_conquest: { Gryffindor: 150, Ravenclaw: 130, Hufflepuff: 120, Slytherin: 145 },
     farm: { Gryffindor: 145, Ravenclaw: 130, Hufflepuff: 175, Slytherin: 120 },
   };
   return {
@@ -258,6 +278,45 @@ export function computeSaveRetryDelayMs(attempt: number): number {
   return Math.min(60_000, 4_000 * (2 ** safe));
 }
 
+/** Tính năng máy chủ khai báo khi tải trại. Máy chủ cũ không khai báo gì, nên client không gọi thao tác lạ. */
+const hostFeatures = new Set<HostFeature>();
+export const hostSupports = (feature: HostFeature): boolean => hostFeatures.has(feature);
+
+/**
+ * Vé ván chơi: máy chủ phát khi ván bắt đầu và tự ghi giờ. Kết quả chỉ được tính điểm khi nộp kèm vé, nên không thể bịa
+ * hàng loạt màn thắng trong một giây. Luật phía máy chủ: src/hpvn/serverRules.ts.
+ */
+const runTickets = new Map<string, string>();
+const runTicketsRequested = new Set<string>();
+
+function askForTicket(gameId: string, message: object, onFailure?: () => void): void {
+  runTicketsRequested.add(gameId);
+  void request<{ ticket?: string }>('farm', message)
+    .then((reply) => {
+      if (typeof reply?.ticket === 'string') runTickets.set(gameId, reply.ticket);
+    })
+    .catch(() => onFailure?.()) // mất mạng: ván vẫn chơi bình thường, chỉ không tính vào bảng xếp hạng
+    .finally(() => runTicketsRequested.delete(gameId));
+}
+
+/** Báo máy chủ một ván vừa bắt đầu. Gọi lại khi chơi lại màn cũng được: vé đang giữ vẫn dùng tiếp. */
+export function openRun(gameId: string): void {
+  if (!hostSupports('runs') || runTickets.has(gameId) || runTicketsRequested.has(gameId)) return;
+  askForTicket(gameId, { op: 'run-start', gameId });
+}
+
+/** Nộp một ván thắng ngay khi nó kết thúc; phản hồi mang theo vé của ván kế tiếp. */
+function closeRun(gameId: string, stage: number, score: number): void {
+  if (!hostSupports('runs')) return;
+  const ticket = runTickets.get(gameId);
+  if (!ticket) {
+    openRun(gameId);
+    return;
+  }
+  runTickets.delete(gameId);
+  askForTicket(gameId, { op: 'run-finish', gameId, ticket, stage, score }, () => runTickets.set(gameId, ticket));
+}
+
 // Hàng đợi Proof-of-Play trong RAM (tối đa 16 gói nén < 1.2 KB/gói, khử trùng theo nonce, chỉ giữ tạm trong bộ nhớ).
 const pendingProofOfPlays: ProofOfPlayEnvelope[] = [];
 
@@ -276,6 +335,7 @@ export function enqueueProofOfPlay(envelope: ProofOfPlayEnvelope | undefined | n
     return false;
   }
   pendingProofOfPlays.push(envelope);
+  closeRun(envelope.gameId, envelope.stage, envelope.sessionScore);
   while (pendingProofOfPlays.length > MAX_PENDING_POPS) {
     pendingProofOfPlays.shift();
   }
@@ -368,7 +428,7 @@ export function resetBonusArcadeSubmissionReplayCacheForTest(): void {
 }
 
 /**
- * Verifies a Bonus Arcade (`block_blast` | `pvz` | `bubble_shooter`) leaderboard & House Cup record
+ * Verifies a Bonus Arcade (`block_blast` | `pvz`) leaderboard & House Cup record
  * locally via `verifyBonusArcadeRunProof` (rejecting tampered, out-of-bounds, impossible-duration,
  * or replayed runs before ever hitting the host bridge), then non-blockingly syncs it to the HPVN
  * host via the `bonus-arcade-overall` RPC with `houseCupEligible: true`.
@@ -454,6 +514,7 @@ export async function submitBonusArcadeOverallRecord(
     houseCupEligible,
     ts: Date.now(),
   };
+  closeRun(payload.gameId, payload.stage, payload.score);
 
   try {
     await request('bonus-arcade-overall', wirePayload);
@@ -478,10 +539,40 @@ export function setInboxListener(fn: (entries: unknown[]) => void) {
   if (held.length) fn(held);
 }
 
+interface FarmLoadReply {
+  save?: string | null;
+  inbox?: unknown[];
+  cup?: unknown;
+  serverNow?: number;
+  features?: HostFeature[];
+  previousSaves?: PreviousSave[];
+}
+
+export interface PreviousSave {
+  savedAt: number;
+  level: number;
+}
+
+/** Bản lưu cũ mà máy chủ còn giữ, để mở lại khi bản mới nhất không đọc được. */
+export let previousSaves: PreviousSave[] = [];
+
+/** Đưa trại về một bản lưu cũ trên máy chủ; bản đang hỏng do máy chủ cất lại, không bị xoá. */
+export async function restorePreviousSave(savedAt: number): Promise<void> {
+  await request('farm', { op: 'restore', savedAt });
+}
+
 /** The member's farm JSON, or null for a new farm. Claims the farm for this page. */
 export async function loadFarm(): Promise<string | null> {
-  const result = await request<{ save?: string | null; inbox?: unknown[]; cup?: unknown }>('farm', { op: 'load' });
-  sent = typeof result?.save === 'string' ? result.save : null;
+  const result = await request<FarmLoadReply>('farm', { op: 'load' });
+  acceptServerNow(result?.serverNow);
+  for (const feature of result?.features ?? []) hostFeatures.add(feature);
+  previousSaves = hostSupports('restore') && Array.isArray(result?.previousSaves) ? result.previousSaves : [];
+  const save: unknown = result?.save;
+  // Chỉ `null`/không có mới là trại mới. Kiểu khác là phản hồi hỏng: dừng lại, đừng mở trại trống rồi ghi đè.
+  if (save !== undefined && save !== null && typeof save !== 'string') {
+    throw new Error(`Phản hồi tải trang trại không hợp lệ (${typeof save})`);
+  }
+  sent = save ?? null;
   try { localStorage.removeItem(`hpvn-farm-draft:${identity?.uid}`); } catch { /* blocked */ } // the 12/11 draft's leftover; drop this line after 01/2027
   houseCupSyncHandler?.applyHouseCup(result?.cup);
   deliverInbox(result?.inbox);
@@ -505,19 +596,23 @@ export interface FarmProgressSyncPayload {
 const MAX_FARM_DERBY_SYNC_TASKS = 8;
 const MAX_FARM_PROGRESS_MILESTONES = 7777;
 
+function readSaveObject(save: string | object): object | null {
+  if (typeof save !== 'string') return save;
+  try {
+    const parsed: unknown = JSON.parse(save);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Trích xuất bản tóm tắt điểm Nông Trại Mốc Vụ Mùa (`farmProgress`) từ chuỗi JSON lưu nông trại
  * để đính kèm vào `op: 'save'` (Môn #7 thống nhất Cúp Nhà & BXH như 6 mini-game).
  */
-export function extractFarmProgressSyncPayload(rawJson: string): FarmProgressSyncPayload | null {
-  if (typeof rawJson !== 'string' || !rawJson) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== 'object') return null;
+export function extractFarmProgressSyncPayload(save: string | object): FarmProgressSyncPayload | null {
+  const parsed = readSaveObject(save);
+  if (!parsed) return null;
   const fs = (parsed as { farmScore?: unknown }).farmScore;
   if (!fs || typeof fs !== 'object') return null;
   const f = fs as Record<string, unknown>;
@@ -555,15 +650,9 @@ export function extractFarmProgressSyncPayload(rawJson: string): FarmProgressSyn
  * Trích xuất bản tóm tắt Derby tuần (`farmDerby`) từ chuỗi JSON lưu nông trại để đính kèm vào `op: 'save'`.
  * Tự kẹp điểm về `0..2500` và số nhiệm vụ về `0..8`; trả `null` an toàn khi save chưa có `weeklyDerby`.
  */
-export function extractFarmDerbySyncPayload(rawJson: string): FarmDerbySyncPayload | null {
-  if (typeof rawJson !== 'string' || !rawJson) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== 'object') return null;
+export function extractFarmDerbySyncPayload(save: string | object): FarmDerbySyncPayload | null {
+  const parsed = readSaveObject(save);
+  if (!parsed) return null;
   const derby = (parsed as { weeklyDerby?: unknown }).weeklyDerby;
   if (!derby || typeof derby !== 'object') return null;
   const d = derby as Record<string, unknown>;
@@ -598,11 +687,12 @@ function flush(urgent = false): Promise<void> {
   const save = latest;
   if (new TextEncoder().encode(save).length > MAX_SAVE_BYTES) { onSaveStatus('too-big'); return flight; }
   inFlightPayload = save;
-  const farmDerby = extractFarmDerbySyncPayload(save);
-  const farmProgress = extractFarmProgressSyncPayload(save);
+  const parsedSave = readSaveObject(save); // bản lưu lớn mất vài mili giây để đọc nên chỉ đọc một lần
+  const farmDerby = parsedSave && extractFarmDerbySyncPayload(parsedSave);
+  const farmProgress = parsedSave && extractFarmProgressSyncPayload(parsedSave);
   // [P1-A3] Capture proofsBatch INSIDE the serialized flight task (not before chaining!) so concurrent flush() never submits duplicate nonces
   let proofsBatch: ProofOfPlayEnvelope[] = [];
-  const dispatchSave = (): Promise<{ inbox?: unknown[]; cup?: unknown } | null> => {
+  const dispatchSave = (): Promise<{ inbox?: unknown[]; cup?: unknown; serverNow?: number } | null> => {
     if (stopped) return Promise.resolve(null);
     proofsBatch = pendingProofOfPlays.slice(0, MAX_POPS_PER_SAVE);
     const payload = {
@@ -613,7 +703,7 @@ function flush(urgent = false): Promise<void> {
       ...(farmProgress ? { farmProgress } : {}),
       ...(farmDerby ? { farmDerby } : {}),
     };
-    return request<{ inbox?: unknown[]; cup?: unknown }>('farm', payload);
+    return request<{ inbox?: unknown[]; cup?: unknown; serverNow?: number }>('farm', payload);
   };
   // Increment synchronously on EVERY enqueue so a same-tick flush(true) after flush(false)
   // never races with the queued microtask or duplicates proofOfPlays nonces.
@@ -637,6 +727,7 @@ function flush(urgent = false): Promise<void> {
         }
       }
       onSaveStatus('saved');
+      acceptServerNow(result.serverNow);
       if (result?.cup && typeof result.cup === 'object') {
         houseCupSyncHandler?.applyHouseCup(result.cup);
       } else {

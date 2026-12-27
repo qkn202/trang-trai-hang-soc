@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Số Học: sổ cái của Percy</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="chu.css" />
+<link rel="stylesheet" href="khung.css" />
+<style>
+  :root { --giay: #fff6de; --giay2: #f8e8c1; --muc: #3a2214; --nhat: #7a5a3e; --son: #b8402c; --xanh: #24558f; --ke: #b9cfd0; --vang: #e8a92f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; justify-items: center; align-content: space-evenly; gap: 8px; padding: 8px; font: 600 15px/1.35 'Be Vietnam Pro', sans-serif; color: var(--muc); background: #5a3a22 url(hinh/so-hoc-nen.webp) center / cover; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body:not(.is-embed) { padding-top: 56px; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; }
+  #loi { width: 100%; max-width: 560px; min-height: 62px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--giay); box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(40, 18, 4, .3); }
+  #loi img { width: 52px; height: 52px; border-radius: 14px; background: #a9d8c8; }
+  #loi p { margin: 0; flex: 1; } #loi b { font-size: 17px; white-space: nowrap; } #loi small { display: block; color: var(--nhat); font-size: 13px; text-align: right; }
+  #loi.nhac { background: #fff0c0; }
+  #so { position: relative; width: min(calc(100vw - 16px), 58vh, 560px); aspect-ratio: 1; padding: 10px; border-radius: 14px; background: linear-gradient(160deg, #7c4a26, #4f2b12); box-shadow: 0 12px 26px rgba(30, 12, 2, .5), inset 0 1px 0 rgba(255, 220, 160, .5); }
+  #ban { position: relative; width: 100%; height: 100%; display: grid; grid-template: repeat(9, 1fr) / repeat(9, 1fr); border-radius: 5px; overflow: hidden; background: var(--giay); }
+  #ban::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(33.33% - 1.25px), var(--son) 0 calc(33.33% + 1.25px), transparent 0 calc(66.66% - 1.25px), var(--son) 0 calc(66.66% + 1.25px), transparent 0), linear-gradient(transparent calc(33.33% - 1.25px), var(--son) 0 calc(33.33% + 1.25px), transparent 0 calc(66.66% - 1.25px), var(--son) 0 calc(66.66% + 1.25px), transparent 0); opacity: .85; }
+  .o { position: relative; display: grid; place-items: center; background: transparent; box-shadow: inset -1px -1px 0 var(--ke); font-size: clamp(20px, min(6.1vw, 3.5vh), 32px); font-weight: 700; color: var(--xanh); }
+  .o.cho { background: rgba(214, 180, 120, .26); color: var(--muc); font-weight: 800; }
+  .o.lien { background-color: rgba(232, 169, 47, .15); } .o.giong { background-color: rgba(232, 169, 47, .42); } .o.chon { background-color: #ffd56a; box-shadow: inset 0 0 0 3px #c9821a; z-index: 1; }
+  .o.trung { color: #fff; background-color: var(--son); } .o.sai::after { content: ''; position: absolute; width: 78%; height: 3px; border-radius: 3px; background: var(--son); rotate: -28deg; } .o.chi { box-shadow: inset 0 0 0 3px var(--son); animation: nhay 1s ease-in-out 3; }
+  .o.meo { box-shadow: inset 0 0 0 3px #6fa24a; background-color: #e3f0cf; } .o span { display: block; } .o.viet span { animation: viet .26s cubic-bezier(.2, 1.6, .4, 1); } .o.xong { animation: xong .6s ease calc(var(--i) * 38ms); }
+  .o i { position: absolute; inset: 1px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); font: 700 clamp(9px, min(2.6vw, 1.5vh), 13px)/1 'Be Vietnam Pro', sans-serif; color: #6c7f93; place-items: center; } .o i u { text-decoration: none; } .o i u.on { color: var(--son); font-weight: 800; }
+  @keyframes viet { from { scale: .3; opacity: 0; } } @keyframes xong { 35% { background-color: #a8d468; scale: 1.08; } } @keyframes nhay { 50% { background-color: #ffe08a; } }
+  #dau { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -13deg; padding: 8px 20px; border: 5px double var(--son); border-radius: 12px; color: var(--son); font-size: 40px; font-weight: 800; background: rgba(255, 246, 222, .86); opacity: 0; pointer-events: none; white-space: nowrap; } #dau.on { opacity: 1; animation: dong .34s cubic-bezier(.3, 0, .3, 1.4); } @keyframes dong { from { scale: 2.6; opacity: 0; } }
+  #phim { width: 100%; max-width: 560px; display: grid; gap: 8px; }
+  #so9 { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+  #so9 button, #viec button { border-radius: 13px; background: linear-gradient(var(--giay), #f0d6a2); box-shadow: 0 4px 0 #a8743c, 0 7px 12px rgba(40, 18, 4, .28); }
+  #so9 button { display: grid; justify-items: center; align-content: center; height: 62px; font-size: 25px; font-weight: 800; line-height: 1.1; } #so9 small { font-size: 12px; font-weight: 700; color: var(--nhat); } #so9 button.het { background: #c9a273; color: #8a6440; box-shadow: 0 4px 0 #855a2e; } #so9 button.het small { visibility: hidden; } #so9 button.dang { background: var(--vang); }
+  #viec { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } #viec button { min-height: 56px; padding: 4px 2px; font-size: 13px; line-height: 1.2; font-weight: 700; } #viec svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #viec .on { background: var(--son); color: #fff6de; box-shadow: 0 4px 0 #7c2417; } #viec button:disabled { background: #c9a273; color: #7f5a38; box-shadow: 0 4px 0 #855a2e; }
+  button:active:not(:disabled) { translate: 0 2px; } .o:active { translate: 0 0 !important; } button:focus-visible { outline: 3px solid var(--vang); outline-offset: 1px; }
+  @media (min-width: 760px) and (orientation: landscape) { body { justify-content: center; grid-template-columns: auto 330px; grid-template-rows: auto auto; column-gap: 26px; } #so { grid-row: 1 / 3; width: min(76vh, 620px); } body { align-content: center; } #loi { align-self: end; } #phim { align-self: start; } #so9 { grid-template-columns: repeat(3, 1fr); gap: 8px; } #viec { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-height: 640px) and (orientation: portrait) { #loi { min-height: 48px; padding: 4px 10px; } #so9 button { height: 48px; } #viec button { min-height: 46px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="loi" role="status"><img src="../assets/mat-percy.webp" alt="" onerror="this.remove()"><p id="cau"></p><div><b id="con"></b><small id="gio"></small></div></div>
+<div id="so"><div id="ban" role="grid" aria-label="Bảng số 9 hàng 9 cột"></div><div id="dau" aria-hidden="true">KHỚP SỔ</div></div>
+<div id="phim">
+  <div id="so9" aria-label="Chọn số"></div>
+  <div id="viec">
+    <button data-v="nhap" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Ghi nháp</button>
+    <button data-v="san"><svg viewBox="0 0 24 24"><path d="M4 5h4M4 12h4M4 19h4M12 5h8M12 12h8M12 19h8"/></svg>Nháp sẵn</button>
+    <button data-v="xoa"><svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5-6zM12 9l5 6M17 9l-5 6"/></svg>Xóa</button>
+    <button data-v="lui"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h9a6 6 0 0 1 0 12h-2"/></svg>Lùi lại</button>
+    <button data-v="hoi"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1"/><circle cx="12" cy="12" r="10"/></svg><span id="hoi">Hỏi Percy</span></button>
+  </div>
+</div>
+<script src="tieng.js"></script>
+<script src="khung.js"></script>
+<script src="so-hoc-ban.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), ban = $('#ban'), B = window.SoHocBan, hoiMan = (m) => (m <= 40 ? 3 : 2) + kit.giup(), soatMan = (m) => (m <= 60 ? 3 : 2) + kit.giup();
+  const keu = (c, o) => { window.HSFoley?.unlock?.(); window.HSFoley?.play?.(c, o); };
+  const hang = (i) => (i / 9) | 0, cot = (i) => i % 9, hop = (i) => ((hang(i) / 3) | 0) * 3 + ((cot(i) / 3) | 0);
+  const NHOM = Array.from({ length: 27 }, (_, k) => Array.from({ length: 81 }, (_, i) => i).filter((i) => (k < 9 ? hang(i) === k : k < 18 ? cot(i) === k - 9 : hop(i) === k - 18)));
+  const TEN = (k) => (k < 9 ? `Hàng ${k + 1}` : k < 18 ? `Cột ${k - 8}` : `Ô vuông thứ ${k - 17}`), KE = Array.from({ length: 81 }, (_, i) => [...new Set(NHOM.filter((n) => n.includes(i)).flat())].filter((j) => j !== i));
+  let s = null, dongHo = 0, henGiu = 0;
+
+  /** Bàn của màn, giải nén từ hệ 36. v khác 0: bàn biến thể của ngày, tráo số, hàng, cột mà vẫn đúng luật. */
+  function layBan(m, v) {
+    const [giai, goi, bac, chuan] = B.ban[m - 1]; let n = 0n; for (const c of goi) n = n * 36n + BigInt(parseInt(c, 36)); const bit = n.toString(2).padStart(81, '0');
+    let G = [...giai].map(Number), C = [...bit].map((c) => c === '1');
+    if (v) { const r = HSKit.mulberry32(v * 7919 + m), tron = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, so = tron([1, 2, 3, 4, 5, 6, 7, 8, 9]), day = () => tron([0, 1, 2]).flatMap((b) => tron([0, 1, 2]).map((k) => b * 3 + k)), H = day(), K = day(), xoay = r() < 0.5, g = [], c = []; for (let i = 0; i < 81; i++) { const a = H[hang(i)], b = K[cot(i)], j = xoay ? b * 9 + a : a * 9 + b; g.push(so[G[j] - 1]); c.push(C[j]); } G = g; C = c; }
+    return { G, C, bac: B.bac[bac], chuan };
+  }
+
+  const noi = (t, nhac) => { $('#cau').textContent = t; $('#loi').classList.toggle('nhac', !!nhac); };
+  function moMan(m) {
+    kit.begin(m); const cu = moGoi(kit.dangDo(), m), v = cu ? cu.v : kit.variant(m), b = layBan(m, v); s = { v, ...b, o: b.G.map((d, i) => (b.C[i] ? d : 0)), nhap: Array(81).fill(0), sai: new Set(), chon: -1, so: 0, chi: -1, lui: [], hoi: hoiMan(m), soat: soatMan(m), xong: false, diem: 0, chuoi: 0, dai: 1, nhip: 0, butChi: false };
+    s.hoiDau = s.hoi; s.soatDau = s.soat; s.chon = s.o.indexOf(0); $('#dau').classList.remove('on'); if (cu) Object.assign(s, cu); noi(cu ? 'Sổ hôm trước tôi vẫn giữ nguyên. Ta tính tiếp.' : m === 1 ? 'Chọn ô trống rồi bấm số. Mỗi hàng, cột, ô vuông lớn có đủ 1 tới 9.' : `Sổ hôm nay: ${b.bac.toLowerCase()}. Bắt đầu từ chỗ còn ít ô trống nhất.`); ve();
+  }
+  /** Gói bàn dở: biến thể, 81 số, nháp, ô đang chọn, lượt hỏi, lượt soát, điểm, chuỗi dài nhất. */
+  const goi = () => [s.v, s.o.join(''), s.nhap.map((n) => n.toString(36).padStart(2, '0')).join(''), s.chon + 1, s.hoi, s.soat, s.diem, s.dai].join('.');
+  function moGoi(d, m) {
+    const p = d?.split('.'); if (p?.length !== 8 || !/^\d{81}$/.test(p[1]) || !/^[\da-z]{162}$/.test(p[2])) return null; const v = Number(p[0]), b = layBan(m, v), o = [...p[1]].map(Number); if (b.C.some((c, i) => c && o[i] !== b.G[i])) return null;
+    return { v, o, nhap: Array.from({ length: 81 }, (_, i) => parseInt(p[2].slice(i * 2, i * 2 + 2), 36) & 1022), chon: Number(p[3]) - 1, hoi: Number(p[4]), soat: Math.max(1, Number(p[5])), diem: Number(p[6]), dai: Number(p[7]) };
+  }
+  const giu = () => { clearTimeout(henGiu); henGiu = setTimeout(() => { if (s && !s.xong) kit.giu(goi()); }, 300); };
+  const dem = (d) => s.o.reduce((n, v) => n + (v === d), 0), trung = (i) => s.o[i] && KE[i].some((j) => s.o[j] === s.o[i]);
+  function ve() {
+    const c = s.chon, so = s.so || (c >= 0 ? s.o[c] : 0);
+    for (let i = 0; i < 81; i++) {
+      const e = ban.children[i], d = s.o[i], k = ['o']; if (s.C[i]) k.push('cho'); if (s.meo?.has(i)) k.push('meo'); if (c >= 0 && KE[c].includes(i)) k.push('lien'); if (so && d === so) k.push('giong'); if (i === c) k.push('chon'); if (trung(i) && !s.C[i]) k.push('trung'); if (s.sai.has(i)) k.push('sai'); if (i === s.chi) k.push('chi'); if (e.moi) k.push('viet'); if (e.xong !== undefined) k.push('xong');
+      const h = d ? `<span>${d}</span>` : s.nhap[i] ? `<i>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((q) => (s.nhap[i] & (1 << q) ? `<u class="${q === so ? 'on' : ''}">${q}</u>` : '<u></u>')).join('')}</i>` : ''; if (e.h !== h) e.innerHTML = e.h = h; e.className = k.join(' '); e.setAttribute('aria-label', `Hàng ${hang(i) + 1} cột ${cot(i) + 1}, ${d || 'trống'}`);
+    }
+    for (const b of $('#so9').children) { const d = Number(b.dataset.d), n = 9 - dem(d); b.querySelector('small').textContent = n > 0 ? `×${n}` : "đủ"; b.classList.toggle('het', n <= 0); b.classList.toggle('dang', so === d); }
+    const v = (k) => $(`[data-v=${k}]`); v('nhap').classList.toggle('on', s.butChi); v('nhap').setAttribute('aria-pressed', s.butChi); v('lui').disabled = !s.lui.length; v('hoi').disabled = !s.hoi; $('#hoi').textContent = `Hỏi Percy (${s.hoi})`; $('#con').textContent = `Còn ${dem(0)} ô`;
+  }
+  const nho = () => { giu(); s.lui.push([s.o.slice(), s.nhap.slice(), s.chon]); if (s.lui.length > 120) s.lui.shift(); };
+  function viet(d) {
+    const i = s.chon; if (s.xong || i < 0) return; if (s.C[i]) { s.so = d; ve(); return; }
+    s.chi = -1; s.meo = null; s.sai.delete(i); nho();
+    if (s.butChi && !s.o[i]) { s.nhap[i] ^= 1 << d; keu('click', { volume: 0.4 }); ve(); return; }
+    if (s.o[i] === d) { s.o[i] = 0; keu('click'); ve(); return; }
+    giu(); s.o[i] = d; s.nhap[i] = 0; s.so = 0; for (const j of KE[i]) s.nhap[j] &= ~(1 << d);
+    const e = ban.children[i]; e.moi = true; setTimeout(() => { e.moi = false; }, 280); keu('place', { volume: 0.7 });
+    if (trung(i)) { s.chuoi = 0; noi(`Số ${d} đã có trong hàng, cột hoặc ô vuông này rồi.`, true); }
+    else { s.diem += 10; const day = NHOM.filter((n) => n.includes(i) && n.every((j) => s.o[j] && !trung(j))); if (day.length) { s.chuoi += day.length; s.dai = Math.max(s.dai, s.chuoi); s.diem += 50 * day.length * Math.min(5, s.chuoi); for (const n of day) n.forEach((j, k) => { const x = ban.children[j]; x.style.setProperty('--i', k); x.xong = 1; setTimeout(() => { delete x.xong; }, 1000); }); keu('match_pop'); noi(day.length > 1 ? `Một số khép ${day.length} chỗ liền. Gọn lắm.` : `${TEN(NHOM.indexOf(day[0]))} đã đủ chín số.`); } }
+    ve(); if (!s.o.includes(0)) soat();
+  }
+  function soat() {
+    const sai = s.o.map((d, i) => (d !== s.G[i] ? i : -1)).filter((i) => i >= 0);
+    if (!sai.length) { s.xong = true; const g = Math.round(kit.elapsedMs() / 1000), nhanh = Math.max(0, s.chuan - g); s.diem += 500 + nhanh * 2 + s.hoi * 80 + s.soat * 60; $('#dau').classList.add('on'); keu('build_complete'); for (let i = 0; i < 81; i++) { const x = ban.children[i]; x.style.setProperty('--i', hang(i) + cot(i)); x.xong = 1; } ve(); setTimeout(() => { for (const x of ban.children) delete x.xong; kit.win({ score: s.diem, combo: s.dai, sao: [s.hoi === s.hoiDau, s.soat === s.soatDau], stats: [['Điểm', s.diem.toLocaleString('vi-VN')], ['Thời gian', phut(g)], ['Khép liền nhau', `×${s.dai}`]] }); }, 1300); return; }
+    s.soat -= 1; s.sai = new Set(sai); s.chuoi = 0; keu('crate_crack', { volume: 0.7 }); ve();
+    if (!s.soat) { s.xong = true; setTimeout(() => kit.lose({ stats: [['Còn lệch', `${sai.length} ô`], ['Thời gian', phut(Math.round(kit.elapsedMs() / 1000))]] }), 900); return; }
+    noi(`Sổ lệch ${sai.length} ô, tôi đã gạch. Còn ${s.soat} lần soát.`, true);
+  }
+  const phut = (g) => `${(g / 60) | 0}:${String(g % 60).padStart(2, '0')}`;
+  /** Mẹo khó hơn: khóa số trong một ô vuông, cặp số đóng. Trả về [ô, lời giảng, các ô làm chứng] khi mẹo mở ra được một ô chắc chắn. */
+  function meo() {
+    const C = s.o.map((d, i) => (d ? 0 : [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((m, q) => (KE[i].some((j) => s.o[j] === q) ? m : m | (1 << q)), 0))), dem = (m) => { let n = 0; for (; m; m &= m - 1) n += 1; return n; }, ten = (k) => TEN(k).toLowerCase();
+    const ra = (vi, chung) => { // có ô nào vừa thành chắc chắn không
+      for (let i = 0; i < 81; i++) if (dem(C[i]) === 1) return [i, `${vi} Ô này chỉ còn đúng một số vừa.`, chung, Math.log2(C[i])];
+      for (let k = 0; k < 27; k++) for (let d = 1; d <= 9; d++) { const o = NHOM[k].filter((i) => C[i] & (1 << d)); if (o.length === 1) return [o[0], `${vi} Vậy số ${d} trong ${ten(k)} chỉ còn vừa ô này.`, chung, d]; } return null;
+    };
+    for (let vong = 0; vong < 6; vong++) {
+      let doi = false;
+      for (let b = 0; b < 27; b++) for (let d = 1; d <= 9; d++) { // số d của nhóm b nằm gọn trong một nhóm khác
+        const o = NHOM[b].filter((i) => C[i] & (1 << d)); if (o.length < 2 || o.length > 3) continue; for (let k = 0; k < 27; k++) { if (k === b || (b < 18 && k < 18) || !o.every((i) => NHOM[k].includes(i))) continue; const bo = NHOM[k].filter((i) => !o.includes(i) && C[i] & (1 << d)); if (!bo.length) continue; for (const i of bo) C[i] &= ~(1 << d); doi = true; const r = ra(`${TEN(b)}: số ${d} chỉ nằm trong ${ten(k)}, nên chỗ khác của ${ten(k)} không có ${d}.`, o); if (r) return r; } }
+      for (let k = 0; k < 27; k++) for (let x = 0; x < 9; x++) for (let y = x + 1; y < 9; y++) { // hai ô cùng chỉ còn hai số giống nhau
+        const a = NHOM[k][x], c = NHOM[k][y]; if (!C[a] || C[a] !== C[c] || dem(C[a]) !== 2) continue; const bo = NHOM[k].filter((i) => i !== a && i !== c && C[i] & C[a]); if (!bo.length) continue; for (const i of bo) C[i] &= ~C[a]; doi = true; const so = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => C[a] & (1 << d)), r = ra(`${TEN(k)}: hai ô này chỉ có thể là ${so[0]} và ${so[1]}, nên chỗ khác không dùng hai số đó.`, [a, c]); if (r) return r; }
+      if (!doi) return null;
+    } return null;
+  }
+  /** Percy chỉ một ô và nói vì sao, người chơi tự viết số. */
+  function hoi() {
+    if (!s.hoi || s.xong) return; const sai = s.o.findIndex((d, i) => d && d !== s.G[i]); s.hoi -= 1; keu('wand_spell', { volume: 0.5 });
+    if (sai >= 0) { s.chon = s.chi = sai; noi(`Khoan đã. Số ${s.o[sai]} ở đây chưa đúng, xóa nó rồi tính tiếp.`, true); ve(); return; }
+    const vua = (i, d) => !s.o[i] && !KE[i].some((j) => s.o[j] === d); let tim = null;
+    for (const k of [...Array(9).keys()].map((x) => x + 18).concat([...Array(18).keys()])) { for (let d = 1; d <= 9 && !tim; d++) if (!NHOM[k].some((i) => s.o[i] === d)) { const c = NHOM[k].filter((i) => vua(i, d)); if (c.length === 1) tim = [c[0], `${TEN(k)} chưa có số ${d}, và chỉ ô này còn chỗ cho nó.`]; } if (tim) break; }
+    if (!tim) for (let i = 0; i < 81 && !tim; i++) if (!s.o[i]) { const c = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => vua(i, d)); if (c.length === 1) tim = [i, `Hàng, cột và ô vuông quanh đây đã dùng tám số. Chỉ còn số ${c[0]}.`]; }
+    if (!tim) tim = meo();
+    if (!tim) { let i = -1, it = 10; for (let j = 0; j < 81; j++) if (!s.o[j]) { const n = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => vua(j, d)).length; if (n < it) { it = n; i = j; } } tim = [i, `Chỗ này phải thử nhiều bước. Tôi tính ra số ${s.G[i]}.`]; }
+    s.chon = s.chi = tim[0]; s.meo = new Set(tim[2]); s.butChi = false; noi(tim[1], true); ve();
+  }
+  const VIEC = {
+    nhap: () => { s.butChi = !s.butChi; keu('click'); noi(s.butChi ? 'Đang ghi nháp: bấm nhiều số vào một ô.' : 'Viết mực.'); },
+    san: () => { nho(); for (let i = 0; i < 81; i++) if (!s.o[i]) s.nhap[i] = [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((m, d) => (KE[i].some((j) => s.o[j] === d) ? m : m | (1 << d)), 0); keu('place', { volume: 0.5 }); noi('Đã ghi mọi số còn vừa vào ô trống.'); },
+    xoa: () => { const i = s.chon; if (i < 0 || s.C[i] || !(s.o[i] || s.nhap[i])) return; nho(); s.o[i] = 0; s.nhap[i] = 0; s.sai.delete(i); keu('click'); }, lui: () => { const p = s.lui.pop(); if (!p) return; [s.o, s.nhap, s.chon] = p; s.sai.clear(); keu('click'); }, hoi,
+  };
+  for (let i = 0; i < 81; i++) { const e = document.createElement('button'); e.type = 'button'; e.className = 'o'; e.tabIndex = -1; e.onclick = () => { if (s.xong) return; s.chon = i; s.so = 0; s.chi = -1; keu('click', { volume: 0.25 }); ve(); }; ban.append(e); }
+  $('#so9').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" data-d="${d}">${d}<small></small></button>`).join(''); $('#so9').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) viet(Number(b.dataset.d)); };
+  $('#viec').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b && !s.xong) { VIEC[b.dataset.v](); ve(); } };
+  addEventListener('keydown', (e) => { if (!s || kit.isCardOpen() || e.ctrlKey || e.metaKey) return; const k = e.key, b = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[k]; if (b) { s.chon = (Math.max(0, s.chon) + b + 81) % 81; ve(); } else if (k >= '1' && k <= '9') viet(Number(k)); else if (k === 'Backspace' || k === 'Delete') { VIEC.xoa(); ve(); } else if (k === 'n') { VIEC.nhap(); ve(); } else if (k === 'z') { VIEC.lui(); ve(); } else if (k === 'h') hoi(); else return; e.preventDefault(); });
+  const kit = HSKit.create({
+    sao: ['Không hỏi Percy', 'Đúng ngay lần soát đầu'], id: 'sudoku', help: [['Luật.', 'Mỗi hàng, mỗi cột và mỗi ô vuông lớn có đủ số 1 tới 9, không số nào lặp.'], ['Ghi nháp.', 'Chưa chắc thì ghi nháp nhỏ trong ô. Bấm Nháp sẵn để ghi hết số còn vừa.'], ['Soát sổ.', 'Điền kín bàn thì Percy soát. Sai thì ô lệch bị gạch, được soát 3 lần.'], ['Hỏi Percy.', 'Percy chỉ một ô và giảng mẹo tìm ra nó, ô làm chứng viền xanh. Số thì bạn tự viết.'], ['Nghỉ tay.', 'Thoát lúc nào cũng được, bàn dở được giữ nguyên cho lần sau.']],
+    loadStage: moMan, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: () => {}, setReducedMotion: () => {}, applyBoost: () => { s.hoi += 1; hoi(); },
+  });
+  dongHo = setInterval(() => { if (s && !s.xong) $('#gio').textContent = phut(Math.round(kit.elapsedMs() / 1000)); }, 500); window.soHoc = { get s() { return s; }, viet, hoi, meo, kit }; kit.start(); void dongHo;
+})();
+</script>
+</body>
+</html>

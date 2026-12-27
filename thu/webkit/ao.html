@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Trại đã đổi mái và màu</title>
+<script type="module">
+// Cất sẵn một trại đã chơi hết truyện, đã đổi mái và sơn màu, rồi mở game. chay.sh dùng trang này để xem Safari vẽ đúng không.
+import * as R from '../../src/rules.js';
+const s = R.newGame(5); Object.assign(s, { gap: true, story: R.STORY.length, stage: 5, mill: true, mo: true, order: R.EXTRA[7], t: 0.3, weather: 'nang', day: +(new URLSearchParams(location.search).get('ngay') ?? 20), ao: { nha: { k: 'vay', t: 'bo', g: 'trang' }, kho: { m: 'lam' }, choitra: { m: 'lam' }, tiemweasley: { m: 'luc', t: 'sua' }, co: ['k.vay'] } }); for (const [k, i, j] of [['choitra', -9, 0], ['tiemweasley', 0, 7], ['nhacay', -10, 5]]) { let o = null; for (let r = 0; r < 9 && !o; r++) for (let a = -r; a <= r && !o; a++) for (let b = -r; b <= r && !o; b++) if (R.canPut(s, k, { i: i + a, j: j + b, r: 0 })) o = { i: i + a, j: j + b, r: 0 }; if (o) s.do.push({ k, ...o }); } for (const k in s.kim) s.kim[k] = 0;
+localStorage.setItem('hang-soc-ve-tay-v2', JSON.stringify(s)); location.replace('../../index.html?canh=0');
+</script>

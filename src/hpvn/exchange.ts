@@ -4,6 +4,7 @@
 //    farm Sickles → HPVN Galleons (`op: 'galleons'`, default rate 1.000.000 Sickle = 100.000 Galleons, i.e. 10:1).
 // 3. Weekly House Cup Alliance #1 Prize Pool: 200.000 Galleons split evenly at Friday 16:00 ICT (scoring window
 //    Friday 17:00 → next Friday 16:00 ICT) among all members of the #1 Alliance with >= 5 matches in any 1 minigame.
+import { gameNow } from '../sim/gameClock';
 import { deliverInbox, flushFarmSave, isStandaloneLocal, request } from './bridge';
 import {
   HOUSE_CUP_ALL_DISCIPLINE_ORDER,
@@ -24,15 +25,14 @@ const vn = (n: number) => n.toLocaleString('vi-VN');
 const VN_UTC_OFFSET_MS = 7 * 3_600_000;
 const DAY_MS = 86_400_000;
 const DISCIPLINE_LABEL_VI: Record<HouseCupDisciplineId, string> = {
-  match3: 'Bùa Gặt',
-  caro: 'Dò Mìn',
   sudoku: 'Số Học',
-  chess: 'Bắn Cá',
   blocks: 'Sinh Vật',
-  jigsaw: 'Tranh Ghép',
   block_blast: 'Khảm Ngọc',
   pvz: 'Vườn Thủ',
-  bubble_shooter: 'Bắn Bóng',
+  screw_jam: 'Gỡ Ấn',
+  spot_diff: 'Tìm Điểm',
+  magic_coloring: 'Tô Màu',
+  hogwarts_conquest: 'Chiếm Thành',
   farm: 'Nông Trại',
   derby: 'Nông Trại',
 };
@@ -194,7 +194,7 @@ function nextExchangeRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  return `req_${gameNow().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 /** The page names only a pack and a request id; the server prices it, debits the wallet and sends the Sickles as an
@@ -265,7 +265,7 @@ function formatVnDateKey(epochMs: number): string {
  * - Khung 16:00 → 17:00 Thứ Sáu: 1 giờ nghỉ tổng kết chờ mở mùa tuần mới lúc 17:00.
  */
 export function getAllianceWeeklyScheduleState(
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   opts?: {
     startWeekdayVn?: number;
     startHourVn?: number;
@@ -341,7 +341,7 @@ export function getAllianceWeeklyScheduleState(
 
 /** Tính mốc thời gian kết thúc & chốt thưởng (16:00 Thứ Sáu tuần kế tiếp, UTC+7) của kỳ hiện tại/sắp mở. */
 export function getNextFridayPayoutTimeMs(
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   payoutWeekdayVn = ALLIANCE_WEEKLY_PAYOUT_WEEKDAY_VN,
   payoutHourVn = ALLIANCE_WEEKLY_PAYOUT_HOUR_VN
 ): number {
@@ -350,7 +350,7 @@ export function getNextFridayPayoutTimeMs(
 
 /** Mã kỳ phát thưởng theo ngày Thứ Sáu kết thúc kỳ giờ Việt Nam (`YYYY-MM-DD`, ví dụ `'2026-11-27'`). */
 export function getFridayPayoutCycleKey(
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   payoutWeekdayVn = ALLIANCE_WEEKLY_PAYOUT_WEEKDAY_VN,
   payoutHourVn = ALLIANCE_WEEKLY_PAYOUT_HOUR_VN
 ): string {
@@ -360,7 +360,7 @@ export function getFridayPayoutCycleKey(
 /** Chuỗi đếm ngược tới mốc bắt đầu hoặc kết thúc kỳ thưởng. */
 export function formatCountdownToFridayPayoutVi(
   targetAt: number,
-  nowMs = Date.now(),
+  nowMs = gameNow(),
   soonLabel = 'Sắp mở'
 ): string {
   const diffMs = Math.max(0, Math.floor(targetAt - nowMs));
@@ -442,7 +442,7 @@ export function buildAllianceWeeklyRewardBannerHtml(opts: {
 }): string {
   const info = opts.cup?.allianceReward ?? houseCupAllianceReward();
   if (!info.enabled) return '';
-  const nowMs = opts.nowMs ?? Date.now();
+  const nowMs = opts.nowMs ?? gameNow();
   const pool = Math.max(0, Math.floor(info.poolAmount || ALLIANCE_WEEKLY_PRIZE_POOL_GALLEONS));
   const minGames = Math.max(1, Math.floor(info.minGamesAnyMinigame || ALLIANCE_WEEKLY_MIN_GAMES));
   const startDay = info.startWeekdayVn ?? ALLIANCE_WEEKLY_START_WEEKDAY_VN;
@@ -607,7 +607,7 @@ export function renderFarmExchange(box: HTMLElement, hud: GameHUD): void {
 
     const prizeInfo = houseCupAllianceReward();
     const prizePool = Math.max(0, Math.floor(prizeInfo.poolAmount || ALLIANCE_WEEKLY_PRIZE_POOL_GALLEONS));
-    const prizeNow = Date.now();
+    const prizeNow = gameNow();
     const prizeSched = getAllianceWeeklyScheduleState(prizeNow, {
       startWeekdayVn: prizeInfo.startWeekdayVn,
       startHourVn: prizeInfo.startHourVn,

@@ -1,25 +1,26 @@
 import type { BonusArcadeGameId, MinigameTrialKind } from '../types/game';
+import { clampStage } from './stageCurve';
 
 /**
  * Unified, Fair Minigame Sickle Reward System — Single Source of Truth.
  *
- * Applies identically across ALL 9 scored minigames:
- * - Bùa Gặt Honeydukes (`match3`)
- * - Đại Sảnh Khảo Thí (`caro`/Dò Mìn, `sudoku`/Số Học, `chess`/Bắn Cá, `blocks`/Sinh Vật, `jigsaw`/Tranh Ghép)
- * - 3 Bonus Arcade (`block_blast`/Khảm Ngọc, `pvz`/Vườn Thủ, `bubble_shooter`/Bắn Bóng)
+ * Applies identically across ALL 8 scored minigames:
+ * - Đại Sảnh Khảo Thí (`sudoku`/Số Học, `blocks`/Sinh Vật)
+ * - 6 Bonus Arcade (`block_blast`/Khảm Ngọc, `pvz`/Vườn Thủ, `screw_jam`/Gỡ Ấn, `spot_diff`/Tìm Điểm, `magic_coloring`/Kính Màu, `hogwarts_conquest`/Chiếm Thành)
  *
  * Fairness invariants:
- * 1. Equal baseline at every stage: 100 S (Stage 1) -> 300 S (Stage 51) -> 400 S (Stage 101)
- *    -> 700 S (Stage 251) -> 1,100 S (Stage 777) -> 1,500 S (Stage 7,777), rounded to nearest 5 S.
+ * 1. Equal baseline at every stage: 100 S (Stage 1) -> 330 S (Stage 50) -> 565 S (Stage 100)
+ *    -> 800 S (Stage 150), a straight line rounded to nearest 5 S. Kept below what the fields earn
+ *    even for someone clearing 40 stages a day: the farm is the main income, exams are the side dish.
  * 2. Bounded transparent modifiers on First Clear only:
  *    - Difficulty/Milestone: normal ×1.00, hard ×1.15, boss ×1.35, finale ×1.60
  *    - Exam Win Streak: +10% per streak step, capped at ×1.30 (3+ streak)
  *    - Featured Discipline (Đề Cử Cụ Dumbledore): +25%
- *    - Skill / Performance bonus (remaining moves, high combo, big jigsaw): +0%..+20%
- *    - Fish Shooter (`chess`) documented Farm Specialty perk: +35% Sickle (MINIGAME_FARM_SPECIALTIES.chess)
- * 3. Anti-farming Replay policy (identical across all 9 games):
- *    - Replaying an already-cleared stage pays 35% of unified base (min 35 S, max 350 S),
+ *    - Skill / Performance bonus (remaining moves, high combo, zero mistakes): +0%..+20%
+ * 3. Anti-farming Replay policy (identical across all games):
+ *    - Replaying an already-cleared stage pays 35% of unified base (min 35 S, max 280 S),
  *      rounded to nearest 5 S, with NO boss/streak/featured amplification.
+ *    - The day's trial stages (dailyTrials.ts) pay the full base once, also without amplification.
  */
 
 export type UnifiedRewardMinigameId = MinigameTrialKind | BonusArcadeGameId;
@@ -29,7 +30,7 @@ export type MinigameStageRewardTier = 'normal' | 'hard' | 'boss' | 'finale';
 export const UNIFIED_MINIGAME_BASE_SICKLE_STAGE_1 = 100;
 export const UNIFIED_MINIGAME_REPLAY_RATIO = 0.35;
 export const UNIFIED_MINIGAME_REPLAY_MIN_SICKLE = 35;
-export const UNIFIED_MINIGAME_REPLAY_MAX_SICKLE = 350;
+export const UNIFIED_MINIGAME_REPLAY_MAX_SICKLE = 280;
 export const UNIFIED_MINIGAME_MAX_PERFORMANCE_BONUS = 0.2;
 export const UNIFIED_MINIGAME_STREAK_STEP = 0.1;
 export const UNIFIED_MINIGAME_STREAK_MAX_STEPS = 3;
@@ -49,27 +50,12 @@ function roundToNearest5(value: number): number {
 }
 
 /**
- * Pure stage-only unified base Sickle reward (identical across all 9 minigames).
- *
- * Stage benchmarks:
- * - Stage 1     ->   100 S
- * - Stage 10    ->   135 S
- * - Stage 25    ->   195 S
- * - Stage 50    ->   295 S
- * - Stage 100   ->   400 S
- * - Stage 250   ->   700 S
- * - Stage 500   ->   890 S
- * - Stage 777   -> 1,100 S
- * - Stage 2000  -> 1,170 S
- * - Stage 7777  -> 1,500 S
+ * Pure stage-only unified base Sickle reward (identical across all 8 minigames).
+ * Stage 1 -> 100 S, 25 -> 215 S, 50 -> 330 S, 75 -> 450 S, 100 -> 565 S, 125 -> 685 S, 150 -> 800 S.
  */
 export function getUnifiedMinigameStageBaseSickle(stage: number): number {
-  const s = Number.isFinite(stage) ? Math.max(1, Math.min(7777, Math.floor(stage))) : 1;
-  const band1 = Math.min(s - 1, 50) * 4; // St 1..51: +200 -> 300
-  const band2 = Math.min(Math.max(0, s - 51), 200) * 2; // St 52..251: +400 -> 700
-  const band3 = Math.min(Math.max(0, s - 251), 526) * (400 / 526); // St 252..777: +400 -> 1,100
-  const band4 = Math.min(Math.max(0, s - 777), 7000) * (400 / 7000); // St 778..7777: +400 -> 1,500
-  return roundToNearest5(UNIFIED_MINIGAME_BASE_SICKLE_STAGE_1 + band1 + band2 + band3 + band4);
+  const steps = clampStage(stage) - 1;
+  return roundToNearest5(UNIFIED_MINIGAME_BASE_SICKLE_STAGE_1 + steps * 4.7);
 }
 
 /**
@@ -88,6 +74,8 @@ export interface UnifiedMinigameSickleInput {
   gameId: UnifiedRewardMinigameId;
   stage: number;
   isFirstClear: boolean;
+  /** Thử thách của ngày: màn đã qua nhưng trả đủ giá màn, không nhân thêm gì. */
+  isTrial?: boolean;
   tier?: MinigameStageRewardTier;
   winStreak?: number;
   featuredBonusApplied?: boolean;
@@ -102,8 +90,8 @@ export interface UnifiedMinigameSickleOutcome {
 }
 
 /**
- * Authoritative Sickle payout calculator shared by Match-3, all 5 Puzzle Arcade modes,
- * and all 3 Bonus Arcade games.
+ * Authoritative Sickle payout calculator shared by active Puzzle Arcade modes
+ * and Bonus Arcade games.
  */
 export function computeUnifiedMinigameSickleReward(
   input: UnifiedMinigameSickleInput
@@ -132,6 +120,8 @@ export function computeUnifiedMinigameSickleReward(
     );
     const perfMult = 1 + perfRatio;
     baseSickle = roundToNearest5(stageBase * tierMult * streakMult * featuredMult * perfMult);
+  } else if (input.isTrial) {
+    baseSickle = stageBase;
   } else {
     baseSickle = Math.max(
       UNIFIED_MINIGAME_REPLAY_MIN_SICKLE,
@@ -142,11 +132,8 @@ export function computeUnifiedMinigameSickleReward(
     );
   }
 
-  // Fish Shooter (`chess`) has documented Farm Specialty "+35% Sickle · Đồng cỏ ×2"
-  const specialtySickleBonus =
-    input.gameId === 'chess' && baseSickle > 0
-      ? Math.max(1, Math.round(baseSickle * UNIFIED_FISH_SHOOTER_SPECIALTY_BONUS_RATIO))
-      : 0;
+  // All active minigames share identical unified Sickle payout rules (no hidden per-game multiplier).
+  const specialtySickleBonus = 0;
 
   return {
     baseSickle,
