@@ -310,6 +310,13 @@ Chủ game duyệt mục 1, mục 2 và hai lỗi ở trên, bảo chỉ sửa, 
 - **Dẫn đường**: bác Arthur nhờ cày thêm cho đủ tám luống, bấm là cầm sẵn luống trong Xây; thẻ Luống đất và hạt vừa mở đứng đầu khay; mỗi lúc ba bong bóng trên mọi màn hình, phần còn lại nằm ở Sổ trại, thẻ Hôm nay, "Đang chờ ngoài trại".
 - **Sickle mỗi ngày** (24 hạt giống, `thu/daihan.mjs`): chơi nhiều 14.405 ± 53 (trước 15.564 ± 56), chơi đều 7.253 ± 72 (trước 7.277 ± 46). Người chơi nhiều nhận ít hơn chừng 7% vì hàng dồn vào đơn lớn chứ không ra chợ; muốn bù thì tăng `TY_MAM`, đang là 1,6.
 
+## Chạm thẳng vào người giữ trò (2026-12-29)
+Chủ game báo: bấm vào bác Arthur không hiện trò chơi.
+
+- **Nguyên nhân** (`tapThing` trong `src/main.js`): bác Arthur bị bỏ khỏi danh sách người mời chơi, chạm vào bác bị tính là chạm vào xe bay. Nay chạm bác thì mời Gỡ Ấn, chạm xe thì vẫn là chuyện của xe. Bong bóng mời cũng đi theo bác.
+- **Chạm vào mặt**: vùng chạm của người trước đây chỉ quanh ngực, nên chạm đầu người cao (Percy, Bill) lại trúng bác Molly hay ngôi nhà phía sau. Nay đo cả đoạn từ ngực lên đầu.
+- **Bài kiểm mới**: `thu/chamnguoi.mjs`. Bài `tro` cũ chỉ bấm bong bóng mời nên không thấy lỗi này.
+
 ## Điểm tự chấm lần cuối, 2026-12-25
 Thước: 10 là game nông trại hàng đầu. Bảng cũ (toàn 9,1 tới 9,3) quá cao, đã bỏ. Trung bình 11 mặt: **8,1** (trước đợt 4 là 5,8). Riêng chín mặt nằm trong tầm mã và hình: 8,6. **Chưa đạt mốc 9** chủ game đặt ra.
 
