@@ -317,6 +317,19 @@ Chủ game báo: bấm vào bác Arthur không hiện trò chơi.
 - **Chạm vào mặt**: vùng chạm của người trước đây chỉ quanh ngực, nên chạm đầu người cao (Percy, Bill) lại trúng bác Molly hay ngôi nhà phía sau. Nay đo cả đoạn từ ngực lên đầu.
 - **Bài kiểm mới**: `thu/chamnguoi.mjs`. Bài `tro` cũ chỉ bấm bong bóng mời nên không thấy lỗi này.
 
+## Trò thứ chín: Xếp Kệ (chủ game giao 2026-12-29: "làm thêm sắp xếp đồ")
+Xếp ba món giống nhau vào một ngăn thì được cất. Tính theo lượt nhấc, không có đồng hồ. Hình dựng bằng Blender, không vẽ thêm.
+
+- **Người giữ trò**: chủ game đổi từ bác Molly sang Fleur cùng ngày, biết trước là người mới phải chơi tới phần đám cưới mới thấy. Trò mở khi Fleur tới ở (`mo` của `goods_sort` trong `src/luattro.js`). Chạm Fleur ra lời mời, chạm bác Molly vẫn là tờ đơn.
+- **Quà**: không cho Sickle. Hộp bánh thêm 1 tim cho lần Giao đẹp kế tiếp, giữ nhiều nhất ba hộp. Vẫn chung ba phần quà mỗi ngày với các trò khác. Màn 10 được Kệ gia vị (`kegiavi`).
+- **Cúp Nhà**: trò này không tính, vì máy chủ chỉ có môn cho tám trò cũ. Muốn tính thì máy chủ phải thêm môn trước.
+- **Độ khó** (máy tay thường, thắng ngay ván đầu): màn 10 khoảng 78%, màn 50 57%, màn 100 56%, màn 150 53%. Các màn cuối dễ hơn đường chung (48% và 36%) vì tủ khó hơn nữa thì hay kẹt cứng, không công bằng. Chưa đo trên người thật.
+- **Đồ kèm theo**: thêm khay thì chỗ thừa cạnh khay được lấp bằng ngăn kéo hẹp; danh sách trò xếp ba cột trên máy tính, thẻ lẻ cuối nằm ngang trên điện thoại.
+- **Mất tín hiệu chuột trên Safari** (máy Mac, bấm nhanh lúc máy bận): `pointerup`, rồi cả `pointerdown` kế tiếp, bị đổi thành `pointermove`; `mousedown` và `mouseup` vẫn tới đủ. Trước khi sửa, năm trong tám trò cũ bị hụt lượt: Chiếm Thành, Gỡ Ấn, Khảm Ngọc, Soi Tranh, Vườn Thủ. `buChuot()` trong `tro/khung.js` phát bù cho cả chín trò. Kiểm bằng `thu/matchuot.mjs` (Chrome) và `thu/webkit/chuot.sh` (nhân Safari). Trại chính (`src/main.js`) cũng nghe `pointerup` nhưng chưa kiểm.
+- **Chủ game chơi thử** (2026-12-29): "game ổn", không yêu cầu sửa gì.
+- **Đã kiểm** (2026-12-29): trình duyệt 85 trên 87 trong một lượt chạy chung, hai bài quá giờ (`tro`, `vando`) chạy riêng đều đạt; cổng dự án 10 trên 10; bản gói 4G giả lập máy yếu 3,2 giây (mức là 3,9); nhân Safari chơi hết ba màn cả lúc máy bận. Cách chia tủ sửa sau lượt chạy chung, đã chạy lại `xepke`, `vando`, `tro` cho trò này.
+- **Bài kiểm mới**: `thu/xepke.mjs`. `thu/vando.mjs`, `tro.mjs`, `thang.mjs`, `sao.mjs`, `than.mjs`, `chamnguoi.mjs` đã có thêm trò này.
+
 ## Điểm tự chấm lần cuối, 2026-12-25
 Thước: 10 là game nông trại hàng đầu. Bảng cũ (toàn 9,1 tới 9,3) quá cao, đã bỏ. Trung bình 11 mặt: **8,1** (trước đợt 4 là 5,8). Riêng chín mặt nằm trong tầm mã và hình: 8,6. **Chưa đạt mốc 9** chủ game đặt ra.
 

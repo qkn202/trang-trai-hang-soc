@@ -267,7 +267,7 @@ body.hsk-standalone > :is(main, [class$='-shell'], [class$='-app']) {
 .hsk-canh p { position: absolute; z-index: 3; right: 14px; bottom: 34px; left: 44%; margin: 0; padding: 11px 13px; border-radius: 16px 16px 16px 4px; background: #fffaf0; box-shadow: 0 3px 0 rgba(120, 74, 30, .35); font-weight: 650; font-size: 14.5px; line-height: 1.38; text-align: left; text-wrap: balance; animation: hsk-nhay .38s .18s cubic-bezier(.2, 1.4, .4, 1) both; }
 .is-win .hsk-nguoi { position: relative; z-index: 1; }
 .is-win .hsk-nguoi img { transform-origin: 50% 100%; animation: hsk-mung .4s var(--cuoi, .45s) cubic-bezier(.25, 1.55, .45, 1); }
-.is-win .hsk-title { position: relative; z-index: 1; margin-top: -8px; font-size: 27px !important; }
+.is-win .hsk-title { position: relative; z-index: 1; margin-top: -8px; font-size: 27px !important; } .is-win:not(:has(.hsk-canh)) .hsk-title { margin-top: 18px; } /* mở thẳng tệp trò thì không có cảnh ở đầu bảng */
 .is-win .hsk-reward { position: relative; z-index: 1; animation: hsk-qua .38s var(--qua, 0ms) cubic-bezier(.2, 1.55, .4, 1) both; }
 .is-win .hsk-stats, .is-win .hsk-actions, .is-win .hsk-note { position: relative; z-index: 1; }
 .hsk-sao { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; align-self: stretch; margin: 0; padding: 0; list-style: none; }

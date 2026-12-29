@@ -212,6 +212,7 @@ export const ITEMS = {
   kinhlup: { vi: 'Kính lúp khổng lồ', w: 2, d: 1, gia: 0, ky: 'spot_diff', nhu: 'bunhin', giup: 'Soi kỹ từng bông: lúa mì ở gần được thêm 1' },
   dongho: { vi: 'Đồng hồ mặt trời', w: 1, d: 1, gia: 0, ky: 'sudoku', nhu: 'gieng', giup: 'Nhắc đúng giờ tưới: luống ở gần lâu khô gấp đôi' },
   otrung: { vi: 'Ổ trứng rồng', w: 2, d: 2, gia: 0, xoay: true, ky: 'blocks', nhu: 'tong', giup: 'Ấm đất: đậu, bí, mận, hoa ở gần được thêm 1' },
+  kegiavi: { vi: 'Kệ gia vị', w: 2, d: 1, gia: 0, xoay: true, ky: 'goods_sort' },
   odenmau: { vi: 'Lồng đèn kính màu', w: 1, d: 1, gia: 0, xoay: true, ky: 'magic_coloring', nhu: 'den', giup: 'Sáng như đèn bão: luống ở gần không dính sương giá' },
   bien: { vi: 'Biển trại cũ', w: 3, d: 1, gia: 0, xoay: true, ky: 'cu' },
   kebanh: { vi: 'Kệ bánh', w: 3, d: 1, gia: 0, xoay: true, ky: 'nang' },

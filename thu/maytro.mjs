@@ -1,4 +1,4 @@
-// Mở tám trò mà không cần trình duyệt, rồi cho máy chơi như người: tay thường thì nhìn sót, tay giỏi thì ít sót. dokho.mjs và soanman.mjs dùng chung.
+// Mở chín trò mà không cần trình duyệt, rồi cho máy chơi như người: tay thường thì nhìn sót, tay giỏi thì ít sót. dokho.mjs và soanman.mjs dùng chung.
 import { readFileSync } from 'node:fs';
 const DAY = new URL('../tro/', import.meta.url), doc = (f) => readFileSync(new URL(f, DAY), 'utf8');
 /** Vật giả thay cho trang web: gọi gì cũng trả về chính nó. */
@@ -96,4 +96,19 @@ export async function soiTranh() {
 export function kinhMau() {
   const w = {}; new Function('window', doc('kinh-ds.js'))(w); const G = mo('kinh-mau.html', 'doan', { KINH_DS: w.KINH_DS });
   return { doan: (m) => ({ ...G.doan(m), n: G.doan(m).k[2] }), van(m, tay, r) { const d = this.doan(m), chuan = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283 * r()), nhanh = tay * Math.exp(chuan() * 0.24), moi = (d.mo ? 1.75 : 0.85) + (d.lan ? 0.5 : 0) + (d.kho ? 0.2 : 0), mau = d.kho ? 11 : 7; let t = mau * 1.6 * nhanh, sai = 0; for (let i = 0; i < d.n; i++) { t += moi * nhanh * (0.5 + r()); if (r() < (d.mo ? 0.026 : 0.012) * tay) { sai++; t += 0.8; } } return { t, sai, hong: d.nham > 0 && sai >= d.nham }; } };
+}
+
+/* ---- Xếp Kệ: tay thường sót loài, ước lượng lệch, lâu lâu nhấc nhầm; tay giỏi thì ít sót. Kẹt thì xin Fleur cái khay, mỗi ván một lần ---- */
+export const TAY_KE = { thuong: { sot: 0.3, lech: 1.7, nham: 0.07, nghi: 1.5 }, gioi: { sot: 0.05, lech: 0.35, nham: 0.01, nghi: 0.8 } };
+export function xepKe() {
+  const o = {}; new Function('window', doc('xep-ke-luat.js'))(o); const X = o.XepKe, kho = new Map(), ban = (m, b = 0) => { const k = `${m}.${b}`; if (!kho.has(k)) kho.set(k, X.banCua(m, b, Kit.mulberry32)); return kho.get(k); };
+  /** luot: số lượt được nhấc, bỏ trống là lấy theo muc.js. Trả về số lượt đã dùng và số giây ước chừng. */
+  const f = (m, bien, tay, r, luot = null) => {
+    const goc = ban(m, bien), s = X.sao(goc), T = TAY_KE[tay], toiDa = luot ?? goc.chuan + Kit.muc('xep-ke', m, 8); let di = 0, t = 3, khay = false, thay = {}; const nhin = (k) => (thay[k] ??= r() > T.sot);
+    while (s.con && di < toiDa) {
+      let b = null; if (r() < T.nham) { const a = s.ke.flatMap((k, i) => k.lop[0].flatMap((_, j) => (X.nhac(s, i, j) ? [[i, j]] : []))), c = s.ke.map((_, i) => [i, X.trongO(s, i)]).filter(([, q]) => q >= 0), [i, j] = chon(a, r), L = c.filter(([q]) => q !== i); if (L.length) b = [i, j, ...chon(L, r)]; }
+      b ??= X.nghi(s, r, T.lech, nhin) ?? X.nghi(s, r, T.lech); if (!b) { if (khay) return { thang: false, vi: 'ket', di, t }; khay = true; s.ke.push({ cho: 1, khoa: 0, lop: [[-1]] }); t += 3; continue; }
+      const k = X.dat(s, ...b); di++; t += 1 + T.nghi * (0.4 + 1.2 * r()); if (k.bo >= 0) { thay = {}; t += 0.5; }
+    } return { thang: !s.con, vi: s.con ? 'luot' : '', di, t, khay };
+  }; f.X = X; f.ban = ban; return f;
 }

@@ -7,13 +7,43 @@
  *   - đồng hồ ván: đo thời gian chơi thật, dừng khi tạm dừng hoặc ẩn trang;
  *   - bảng kết quả, bảng hướng dẫn, thông báo ngắn.
  *
- * Khi nhúng, thanh trên cùng (chuyển màn, chơi lại, hướng dẫn, âm thanh) do trang trại vẽ một lần cho cả tám trò.
+ * Khi nhúng, thanh trên cùng (chuyển màn, chơi lại, hướng dẫn, âm thanh) do trang trại vẽ một lần cho cả chín trò.
  * Mở thẳng tệp để thử thì khung tự vẽ một thanh nhỏ thay thế.
  *
  * Bản này đã tách khỏi game cũ: đường độ khó dốc hơn từ đầu, và số riêng của từng màn nằm ở muc.js (thu/soanman.mjs soạn bằng máy chơi thử).
  */
 (function (root) {
   'use strict';
+
+  /*
+   * Bù tín hiệu chuột bị mất, dùng chung cho cả chín trò.
+   * Safari trên máy Mac: bấm nhanh lúc máy bận thì có lúc pointerup hoặc pointerdown bị đổi thành pointermove,
+   * làm món đang kéo kẹt lại hoặc cú bấm không ăn. mousedown và mouseup vẫn tới đủ, nên thấy chúng tới mà thiếu bạn đi cùng thì phát bù.
+   * Chỉ bù cho chuột: màn cảm ứng cũng phát mousedown, mouseup sau khi đã nhấc ngón tay, không được tính là mất.
+   */
+  function buChuot() {
+    let giu = false, loai = '', so = 1, bat = null;
+    const nghe = (ten, viec) => root.addEventListener(ten, (ev) => { if (ev.isTrusted) viec(ev); }, true);
+    const phat = (ten, ev) => {
+      const noi = (bat?.isConnected && bat) || root.document.elementFromPoint(ev.clientX, ev.clientY) || ev.target;
+      noi.dispatchEvent(new PointerEvent(ten, { bubbles: true, cancelable: true, composed: true, view: root, pointerId: so, pointerType: 'mouse', isPrimary: true, button: 0, buttons: ten === 'pointerdown' ? 1 : 0, clientX: ev.clientX, clientY: ev.clientY, screenX: ev.screenX, screenY: ev.screenY, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, altKey: ev.altKey, metaKey: ev.metaKey }));
+    };
+    const nho = (ev) => { loai = ev.pointerType; so = ev.pointerId; };
+    nghe('pointermove', nho);
+    nghe('pointerdown', (ev) => { nho(ev); giu = true; });
+    nghe('pointerup', (ev) => { nho(ev); giu = false; });
+    nghe('pointercancel', () => { giu = false; });
+    nghe('gotpointercapture', (ev) => { bat = ev.target; });
+    nghe('lostpointercapture', () => { bat = null; });
+    nghe('mousedown', (ev) => { if (ev.button || loai !== 'mouse' || giu) return; giu = true; phat('pointerdown', ev); });
+    nghe('mouseup', (ev) => {
+      if (ev.button || loai !== 'mouse' || !giu) return;
+      giu = false; phat('pointerup', ev);
+      try { bat?.releasePointerCapture(so); } catch { /* trò đã tự nhả */ }
+      bat = null;
+    });
+  }
+  if (typeof PointerEvent === 'function' && root.document) buChuot();
 
   const CHANNEL = 'hs-bonus-arcade';
   const MAX_STAGE = 150;

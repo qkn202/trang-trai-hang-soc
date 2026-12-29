@@ -96,7 +96,7 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 4, 130
 /* hình nhỏ cho giao diện: vẽ sẵn từ chính mô hình trong game bằng thu/hinhmon.mjs */
 const icon = Object.fromEntries([...['sua', 'banh', 'banhbi', 'man', 'ken', 'nhay', 'trung', 'tao', 'banhtao', 'keo', 'nuoc', 'sup', 'dautay', 'sam', 'len', 'aolen', 'phan', 'xu', 'xe', 'cup'], ...Object.keys(R.ITEMS).filter((k) => (!R.ITEMS[k].nha || ['vac', 'cupnha', 'que', 'chuongcuu', 'kho'].includes(k)) && !k.startsWith('chau_')).map((k) => `x-${k}`)].map((k) => [k, `assets/mon/${k}.webp`]));
 let san = false; // trại đã mở cho chơi
-const KY = [...BO.kyniem, ...BO.suasang, ...BO.hoimua, 'dentroi', 'bigiai']; // còn món nào trong khay thì nút Xây nhấp nháy
+const KY = [...BO.kyniem, ...BO.suasang, ...BO.hoimua, 'dentroi', 'bigiai', 'kegiavi']; // còn món nào trong khay thì nút Xây nhấp nháy
 gl.setClearColor(0x000000, 0);
 
 Object.assign(icon, ICONS, { cu: 'assets/cu-dau.webp', fleur: 'assets/mat-fleur.webp' });
@@ -637,14 +637,14 @@ $('#canh').addEventListener('pointerdown', (e) => { snd.start(); if (!e.target.c
 $('#kimBtn').onclick = () => { snd.start(); if (dangMo(S).length) { tro.danhSach(); return; } xemKim(); };
 const xemKim = () => { const L = B4.kimDu(S), m = Object.keys(L).length; dongho.set(L); const n = Object.values(L).filter((v) => v === R.O_NHA).length; dongho.say(`${n} trên ${m} kim đang ở nhà`, m > 9 ? 'Có cả kim của Fleur, và kim của cháu.' : n < 9 ? 'Mỗi người về, Hang Sóc lại mọc thêm một phần.' : B4.cuoiMo(S) ? 'Cả nhà đông đủ, mà đồng hồ vẫn khẽ rung.' : 'Cả nhà đã đông đủ.'); dongho.open(); snd.chime(1); };
 
-/* ---------- tám trò của người nhà ---------- */
+/* ---------- chín trò của người nhà ---------- */
 /** Hình đồng hồ chín kim trên nút: ai về nhà thì kim người đó sáng vàng, ai còn đi xa thì kim xám. */
 function veKim() {
   const L = B4.kimDu(S), m = Object.keys(L).length, kim = Object.keys(L).map((k, i) => { const nha = L[k] === R.O_NHA; return `<g transform="rotate(${((i + 0.5) * 360) / m} 24 24)"><path d="M24 8.500l2.700 5.200-1.500.4V24h-2.400v-9.900l-1.500-.4Z" fill="${nha ? (i % 2 ? '#e08a1e' : '#c9472c') : '#c3b08c'}"/></g>`; }).join('');
   return `<circle cx="24" cy="24" r="22" fill="#8a4f22"/><circle cx="24" cy="24" r="20" fill="#e9b13e"/><circle cx="24" cy="24" r="16.500" fill="#fff6df" stroke="#8a4f22" stroke-width="1.200"/>${kim}<circle cx="24" cy="24" r="3.200" fill="#5a2f14"/>`;
 }
 /** Chỗ bấm của từng trò trong trại, [x, cao, z]. */
-const CHO = { xe: () => [SPOT.xe.x + 1.7, 1.5, SPOT.xe.z + 0.4], ban: () => [SPOT.tiec.x - 1.6, 1.5, SPOT.tiec.z + 0.6], ruong: () => [SPOT.nha.x + 2.4, 1.6, SPOT.nha.z + 3.1], rao: () => [4.9, 1.4, 7.6], kho: () => [SPOT.kho.x + 1.2, 2, SPOT.kho.z + 1.6], hop: () => [SPOT.nha.x - 2.4, 2, SPOT.nha.z + 2.8], chuong: () => [PEN.x1 + 0.6, 1.4, PEN.z1], cua: () => [SPOT.nha.x + 0.4, 4.4, SPOT.nha.z + 1.6] };
+const CHO = { xe: () => [SPOT.xe.x + 1.7, 1.5, SPOT.xe.z + 0.4], ban: () => [SPOT.tiec.x - 1.6, 1.5, SPOT.tiec.z + 0.6], ruong: () => [SPOT.nha.x + 2.4, 1.6, SPOT.nha.z + 3.1], rao: () => [4.9, 1.4, 7.6], kho: () => [SPOT.kho.x + 1.2, 2, SPOT.kho.z + 1.6], hop: () => [SPOT.nha.x - 2.4, 2, SPOT.nha.z + 2.8], chuong: () => [PEN.x1 + 0.6, 1.4, PEN.z1], cua: () => [SPOT.nha.x + 0.4, 4.4, SPOT.nha.z + 1.6], bep: () => [SPOT.nha.x, 4.4, SPOT.nha.z + 1.6] };
 let nghiTro = false, troMo = null;
 const tro = new PhongTro({
   icon: (k) => icon[k], so: () => [daNghe(S).length, soMau(S)], moSo, moCan, can: () => (S.can ? [Object.values(S.can).reduce((a, d) => a + R.huyCua(d), 0), 3 * Object.keys(R.CAN).length] : null), cup: () => { sheet.close(); xemCup(); }, cupLoi: () => { const c = cupNay; return !c ? 'Bốn đồng hồ cát trước sân' : `Còn ${R.doDai((c.den - gioNay()) / 1000)}, ${c.dau ? `${NHA[c.dau].vi} dẫn đầu` : 'chưa nhà nào có điểm'}`; },
@@ -699,7 +699,7 @@ const TIM = '<svg class="traiTim" viewBox="0 0 24 24" aria-hidden="true"><path d
 const theTim = (o) => { const w = o.who ?? 'molly'; return T5.thanMo(S) && T5.THICH[w] && !o.id ? `<em class="the timSo" aria-label="Thân thiết ${T5.timCua(S, w)} trên ${T5.mocKe(S, w)} tim">${TIM}${T5.timCua(S, w)}/${T5.mocKe(S, w)}</em>` : ''; };
 const theMam = (o) => (o.them ? '<em class="the">Cả mâm</em>' : '');
 const nhuDep = (o) => { const d = T5.kemDep(S, o); if (!d) return ''; const co = Math.min(S.bag[d[0]], d[1]), du = co >= d[1], nut = !du && R.coMon(S, d[0]); return `<${nut ? `button type="button" data-chi="${d[0]}" aria-label="Món kèm để giao đẹp: ${co} trên ${d[1]} ${R.GOODS[d[0]]}, chỉ cho tôi chỗ làm"` : 'span'} class="need dep ${du ? 'ok' : ''}">${TIM}${pic(d[0])}${co}/${d[1]} ${R.GOODS[d[0]]}</${nut ? 'button' : 'span'}>`; };
-const nutDep = (o, i, rong = '') => { const d = T5.kemDep(S, o); return d && T5.duDep(S, o) && R.has(S, o.need) ? `<button class="go dep ${rong}" data-dep="${i}" aria-label="Giao đẹp: kèm ${d[1]} ${R.GOODS[d[0]]}, thêm ${T5.timDon(o)} tim">Giao đẹp${rong ? `, kèm ${d[1]} ${R.GOODS[d[0]]}` : ''} <span>+${T5.timDon(o)}${TIM}</span></button>` : ''; };
+const nutDep = (o, i, rong = '') => { const d = T5.kemDep(S, o); return d && T5.duDep(S, o) && R.has(S, o.need) ? `<button class="go dep ${rong}" data-dep="${i}" aria-label="Giao đẹp: kèm ${d[1]} ${R.GOODS[d[0]]}, thêm ${T5.timGui(S, o)} tim">Giao đẹp${rong ? `, kèm ${d[1]} ${R.GOODS[d[0]]}` : ''} <span>+${T5.timGui(S, o)}${TIM}</span></button>` : ''; };
 function giaoDep(i) {
   const o = i < 0 ? S.order : S.cho?.[i], d = T5.kemDep(S, o); if (!d || !T5.duDep(S, o) || !R.has(S, o.need)) return null; if (i < 0) give(); else giaoDon(i); const r = T5.guiDep(S, o, d); if (!r) return null;
   vuaGiao = [r.w, T5.LOI_THICH[r.w]]; vayTay = r.w; drawn = ''; save(); return r;
@@ -922,7 +922,7 @@ function tapThing(px, py) {
     ...(gia ? [['cup', gia[0], 0.8, gia[1], 44]] : []),
     ...S.do.flatMap((o) => { const it = R.ITEMS[o.k]; if (!it.ky || !coHinh(o.k)) return []; const [x, z] = R.center(it, o); return [[TRO[it.ky] ? `ky-${it.ky}` : `mon-${it.ky}`, x, o.k === 'otrung' ? 0.35 : 0.8, z, 34]]; }),
     ...S.do.filter((o) => o.k === 'cay').map((o) => { const [x, z] = R.center(R.ITEMS.cay, o); return ['cay', x, 1.35, z, R.coMon(S, 'tao') ? 44 : 1, o]; }), ['ga', SPOT.ga.x, 0.8, SPOT.ga.z, 48], ...(S.do.some((o) => o.k === 'vac') ? [['vac', SPOT.vac.x, 0.7, SPOT.vac.z, 46]] : []), ...choTrai(), ...(tuyet.nguoi() ? [['tuyet', ...tuyet.nguoi(), 40]] : []),
-    ...(luaTrai.dang ? [['lua', luaTrai.dang[0], 0.6, luaTrai.dang[1], 40]] : []), ...(vatNho.meo.co ? [['meo', vatNho.meo.x, 0.3, vatNho.meo.z, 26]] : []), ['cow', cow.pos.x, 0.8, cow.pos.z, 50], ['oven', SPOT.oven.x, 0.9, SPOT.oven.z, 50], ['molly', SPOT.molly.x, 0.9, SPOT.molly.z, 44], ['nha', SPOT.nha.x, 2.4, SPOT.nha.z + 1.4, 84], ...(S.stage >= 2 ? [['xe', SPOT.xe.x, 0.8, SPOT.xe.z, 54]] : []), ...['harry', 'hermione', 'luna', 'hagrid', 'fleur'].filter((t) => folk.by[t]?.on && folk.by[t].s.visible).map((t) => [`ng-${t}`, folk.by[t].x, 1.0, folk.by[t].z, t === 'hagrid' ? 46 : 34]), ...NGUOI.filter(([, ai]) => folk.by[ai].on && folk.by[ai].s.visible).map(([id, ai]) => [`ky-${id}`, folk.by[ai].x, 1.0, folk.by[ai].z, 38]),
+    ...(luaTrai.dang ? [['lua', luaTrai.dang[0], 0.6, luaTrai.dang[1], 40]] : []), ...(vatNho.meo.co ? [['meo', vatNho.meo.x, 0.3, vatNho.meo.z, 26]] : []), ['cow', cow.pos.x, 0.8, cow.pos.z, 50], ['oven', SPOT.oven.x, 0.9, SPOT.oven.z, 50], ['molly', SPOT.molly.x, 0.9, SPOT.molly.z, 44], ['nha', SPOT.nha.x, 2.4, SPOT.nha.z + 1.4, 84], ...(S.stage >= 2 ? [['xe', SPOT.xe.x, 0.8, SPOT.xe.z, 54]] : []), ...['harry', 'hermione', 'luna', 'hagrid'].filter((t) => folk.by[t]?.on && folk.by[t].s.visible).map((t) => [`ng-${t}`, folk.by[t].x, 1.0, folk.by[t].z, t === 'hagrid' ? 46 : 34]), ...NGUOI.filter(([, ai]) => folk.by[ai].on && folk.by[ai].s.visible).map(([id, ai]) => [`ky-${id}`, folk.by[ai].x, 1.0, folk.by[ai].z, 38]),
   ].map(([k, x, y, z, r, vat]) => { const p = aiO(k, x), [a, b] = toScreen(x, y, z), [c, d] = p ? toScreen(...folk.dau(p.ten)) : [a, b], l = (c - a) ** 2 + (d - b) ** 2, t = l ? Math.min(1, Math.max(0, ((px - a) * (c - a) + (py - b) * (d - b)) / l)) : 0; /* người thì đo tới cả đoạn từ ngực lên đầu, để chạm vào mặt vẫn trúng người */ return [k, Math.hypot(a + (c - a) * t - px, b + (d - b) * t - py) / (r * Math.max(1, view.zoom) * (innerWidth > 760 ? 1.25 : 1)), x, z, vat, p]; }).filter((a) => a[1] < 1).map(([k, xa, x, z, vat, p]) => [k, xa, x, z, vat, !!p, xa + (p?.way ? 0.25 : k === 'meo' ? -0.3 : 0)]).sort((a, b) => a[6] - b[6]);
   /* vật gần nhất với người gần nhất: vật đang có việc chờ thì được cộng thêm phần nhường; chú mèo nhỏ cũng được nhường khi đứng sát người */
   const vat = H.find((a) => !a[5]), ng = H.find((a) => a[5]), T = !vat || !ng ? vat ?? ng : vat[6] - nhuong(vat[0], vat[4]) <= ng[6] ? vat : ng;
@@ -977,7 +977,7 @@ async function xemGiua() { const c = GI.giuaCho(S); if (!c || dang) return; awai
 async function moCuoi() { if (!B4.moCuoi(S)) return; save(); drawn = ''; await dienCuoi(0); hint('Việc cần nhờ nằm ở đầu Sổ trại, góp dần dần thôi nhé.', 5); }
 async function xongCuoi() {
   const n = B4.buocCuoi(S) + 1, c = B4.xongChang(S); if (!c) return; save(); drawn = ''; await dienCuoi(n);
-  if (c.qua) { snd.win(); hint(`${R.ITEMS[c.qua].vi} nằm trong khay Xây rồi. Bày ở đâu tùy cháu.`, 6); } else if (n === 1) hint('Fleur dọn tới Hang Sóc ở rồi. Chạm vào Fleur để nói chuyện.', 5); else hint(c.tin, 4);
+  if (c.qua) { snd.win(); hint(`${R.ITEMS[c.qua].vi} nằm trong khay Xây rồi. Bày ở đâu tùy cháu.`, 6); } else if (n === 1) hint('Fleur dọn tới Hang Sóc ở rồi. Chạm vào Fleur để chơi Xếp Kệ.', 5); else hint(c.tin, 4);
 }
 /** Tải trước phần hình của món k mà người chơi đang xem trong sổ (bỏ trống: chỉ những gì trại cần). */
 const chuan = (k) => Promise.all([taiCan(), ...[k === 'cuoi' || k === 'anh' ? k : boCua(k)].filter(Boolean).map(taiBo)]);

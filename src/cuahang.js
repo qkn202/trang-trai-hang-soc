@@ -21,7 +21,7 @@ export function cachCo(s, k) {
   if (it.ky === 'giong') return `Lai được ${moc(MOC_GIONG)} giống lạ`;
   if (it.ky === 'anh') return `Chụp đủ ${moc(MOC_ANH)} thứ cho album`;
   if (it.ky === 'cuoi') return `Xong chặng "${CUOI.find((c) => c.qua === k).ten}"`;
-  return { truyen: 'Giao đủ hàng cho tiệc sinh nhật trong truyện', can: 'Cân một món được huy hiệu vàng', sao: 'Gom sao ở tám trò chơi', floo: 'Có khi trại nối được với bạn bè' }[it.ky] ?? '';
+  return { truyen: 'Giao đủ hàng cho tiệc sinh nhật trong truyện', can: 'Cân một món được huy hiệu vàng', sao: 'Gom sao ở các trò chơi', floo: 'Có khi trại nối được với bạn bè' }[it.ky] ?? '';
 }
 
 export class CuaHang {

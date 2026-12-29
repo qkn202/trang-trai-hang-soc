@@ -3274,6 +3274,7 @@
 
       window.__HC_DEBUG__ = {
         getState: () => state,
+        cho: (i) => { const p = toScreen(state.towers[i].x, state.towers[i].y), r = canvas.getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; },
         loadStage: (n) => loadStage(n),
         step: (dt) => { tatChiDan(); E.stepGame(state, dt); drainEngineEvents(); syncHud(); render(); },
         castSpell: (id, targetId) => { const r = E.castSpell(state, id, targetId); drainEngineEvents(); syncHud(); render(); return r; },

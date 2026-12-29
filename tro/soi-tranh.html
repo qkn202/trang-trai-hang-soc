@@ -118,7 +118,7 @@
     sao: ['Không cần mách', 'Không chạm nhầm'], id: 'spot_diff', help: [['Tìm chỗ khác.', 'Chạm vào chỗ hai bức ảnh không giống nhau, ở bức nào cũng được.'], ['Phóng to.', 'Chụm hai ngón, lăn chuột hoặc bấm Phóng to: hai bức phóng cùng lúc.'], ['Chạm nhầm.', 'Mất 8 giây. Chạm bừa ba lần liền thì phải chờ một chút.'], ['Màn lạ.', 'Ảnh lật gương, tắt đèn, chớp mắt, hay George đổi liên tục: đọc lời George ở trên.']],
     loadStage: moMan, goi, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: (v) => { dung = v; }, setReducedMotion: () => {}, applyBoost: () => { if (s) { s.gio += 30; hud(); } },
   });
-  window.soiTranh = { get s() { return s; }, cham, con, kit, kieuMan }; requestAnimationFrame(khung); kit.start();
+  window.soiTranh = { cho: (i, x, y) => { const r = CV[i].getBoundingClientRect(), k = (rong / W) * s.z; return [r.left + rong / 2 + (x - s.x) * k, r.top + (rong * 0.75) / 2 + (y - s.y) * k]; }, get s() { return s; }, cham, con, kit, kieuMan }; requestAnimationFrame(khung); kit.start();
 })();
 </script>
 </body>

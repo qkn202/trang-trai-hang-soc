@@ -1705,7 +1705,7 @@
       syncHudDOM();
     }
 
-    window.goAn = { state, kit, go: (s) => attemptUnscrew(s), duoc: (s) => isScrewAccessible(s) };
+    window.goAn = { state, kit, go: (s) => attemptUnscrew(s), duoc: (s) => isScrewAccessible(s), cho: (s) => { const p = boardToScreen(s.x, s.y), r = canvas.getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; } };
     // Ván dở: số hiệu bàn, các con số, hàng đợi hộp, hộp đang mở, từng chốt (0 còn, r đã gỡ, b ở khay), băng, khay chờ, tấm treo.
     const SO_GIU = ['nextBoxIdx', 'boxesCompleted', 'extraHolesLeft', 'sweepsLeft', 'khayDay', 'undosLeft', 'score', 'combo', 'maxCombo', 'movesCount'];
     function goiVan() {

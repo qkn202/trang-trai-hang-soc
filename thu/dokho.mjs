@@ -9,6 +9,7 @@ const TRO = {
   'soi-tranh': async () => { const f = await T.soiTranh(), b = {}; return async (m, i, r, gioi) => { b[m] ??= await f.bay(m); const t = f.giay(b[m], gioi ? 27 : 42, r); return { thang: t <= b[m].gio, t }; }; },
   'kinh-mau': () => { const f = T.kinhMau(); return (m, i, r, gioi) => { const k = f.van(m, gioi ? 0.72 : 1, r), g = T.Kit.muc('kinh-mau', m, 0); return { thang: !k.hong && (!g || k.t <= g), t: k.t }; }; },
   'vuon-thu': async () => { const { dau } = await import('./dauvuon.mjs'), { vuonGioi } = await import('./caotay.mjs'); return (m, i, r, gioi) => (gioi ? vuonGioi(m, i) : dau(m, i, 1)); },
+  'xep-ke': () => { const f = T.xepKe(); return (m, i, r, gioi) => f(m, 0, gioi ? 'gioi' : 'thuong', r); },
 };
 if (!isMainThread) { const { tro, lan, ds } = workerData, f = await TRO[tro](), ra = []; for (const m of ds) { const o = { m }; for (const g of [0, 1]) { let w = 0, t = 0; const n = tro === 'vuon-thu' ? Math.max(6, lan >> 1) : lan; for (let i = 0; i < n; i++) { const x = await f(m, i, T.Kit.mulberry32(m * 977 + i * 31 + g), g); w += x.thang; t += x.t ?? x.di ?? 0; } o[g ? 'gioi' : 'thuong'] = w / n; o[g ? 'tg' : 'tt'] = t / n; } ra.push(o); } parentPort.postMessage(ra); }
 else {

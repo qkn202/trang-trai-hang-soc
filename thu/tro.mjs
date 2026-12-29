@@ -6,7 +6,7 @@ await song(ds, 4, async (id) => {
   const T = TRO[id], { page: p, loi, dong } = await moGame(b, { q: '?canh=0' }), t = (s) => p.screenshot({ path: `${RA}tro-${T.tep}-${s}.png` }); p.setDefaultTimeout(8000);
   try {
     // ngày được chọn sao cho trò này là trò được mời, để bấm đúng chiếc ghim của nó
-    await p.evaluate(({ i, ds }) => { const s = trai.S; s.gap = true; s.mo = true; for (const k in s.kim) s.kim[k] = 0; s.day = ds.length + i; trai.applyStage?.(false); }, { i: DS.indexOf(id), ds: DS });
+    await p.evaluate(({ i, ds }) => { const s = trai.S; s.gap = true; s.mo = true; for (const k in s.kim) s.kim[k] = 0; s.cuoi = { b: 1, tu: 1, gop: {} }; /* Fleur đã tới ở */ s.day = ds.length + i; trai.applyStage?.(false); }, { i: DS.indexOf(id), ds: DS });
     const g = p.locator(`.pin[aria-label="Trò ${T.ten}"]`); await g.waitFor({ state: 'visible' }); if (id === ds[0]) await t('trai'); await g.click(); await p.waitForSelector('#sheet .go'); await p.waitForTimeout(250); await t('moi');
     await p.click('#sheet .go'); await p.waitForSelector('#tro.xong'); await p.waitForTimeout(1500); await t('choi');
     const f = p.frames().find((x) => x.url().includes(`tro/${T.tep}`)); const ma = await p.evaluate('trai.tro.ma'); await f.evaluate(({ id, token }) => parent.postMessage({ channel: 'hs-bonus-arcade', gameId: id, token, type: 'victory', runId: 'thu_1', stage: 1, score: 500, combo: 3 }, '*'), { id, token: ma }); await p.waitForFunction((id) => trai.S.tro.rec[id]?.xong === 1, id);

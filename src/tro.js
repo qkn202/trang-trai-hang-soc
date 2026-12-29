@@ -1,12 +1,12 @@
-// Cửa vào tám trò: bảng người giữ trò, khung nhúng, nhận kết quả và trả quà. Luật nằm ở luattro.js.
+// Cửa vào chín trò: bảng người giữ trò, khung nhúng, nhận kết quả và trả quà. Luật nằm ở luattro.js.
 import { itDong } from './caidat.js';
-import { TRO, DS, MAN, MOC, QUA_NGAY, recCua, saoCua, chuoiSao, tongSao, MOCSAO, bacPhao, moDuoc, loiMoi, conQua, conMoi, thang, thua, soTro, giuVan } from './luattro.js';
+import { TRO, DS, MAN, MOC, QUA_NGAY, quaCua, recCua, saoCua, chuoiSao, tongSao, MOCSAO, bacPhao, moDuoc, loiMoi, conQua, conMoi, thang, thua, soTro, giuVan } from './luattro.js';
 import { LOI_TRO as LOI, taiChuSau } from './chusau.js';
 
-const KENH = 'hs-bonus-arcade', TEN = { arthur: 'Bác Arthur', ron: 'Ron', ginny: 'Ginny', fred: 'Fred', george: 'George', percy: 'Percy', charlie: 'Charlie', bill: 'Bill' };
-const HINH = { arthur: 'arthur-dung', ron: 'ron-dung', ginny: 'n-ginny', fred: 'n-fred', george: 'n-george', percy: 'n-percy', charlie: 'n-charlie', bill: 'n-bill' };
+const KENH = 'hs-bonus-arcade', TEN = { arthur: 'Bác Arthur', ron: 'Ron', ginny: 'Ginny', fred: 'Fred', george: 'George', percy: 'Percy', charlie: 'Charlie', bill: 'Bill', fleur: 'Fleur' };
+const HINH = { arthur: 'arthur-dung', ron: 'ron-dung', ginny: 'n-ginny', fred: 'n-fred', george: 'n-george', percy: 'n-percy', charlie: 'n-charlie', bill: 'n-bill', fleur: 'n-fleur' };
 /* màu thẻ riêng của từng trò trong danh sách */
-const MAU = { screw_jam: '#bcd8e6', hogwarts_conquest: '#cfe3a4', block_blast: '#efb9bf', pvz: '#b9d79a', spot_diff: '#f6cf97', sudoku: '#ecdcb4', blocks: '#e3c49c', magic_coloring: '#d3c6ee' };
+const MAU = { screw_jam: '#bcd8e6', hogwarts_conquest: '#cfe3a4', block_blast: '#efb9bf', pvz: '#b9d79a', spot_diff: '#f6cf97', sudoku: '#ecdcb4', blocks: '#e3c49c', magic_coloring: '#d3c6ee', goods_sort: '#f2cfa6' };
 const SAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.300 7 .9-5.100 4.800L18.200 21 12 17.500 5.800 21l1.300-7L2 9.200l7-.9z"/></svg>';
 const tuoi = (id) => `assets/${HINH[TRO[id].ai]}.webp`, mat = (id) => `assets/mat-${TRO[id].ai}.webp`;
 const chon = (ds, i) => ds[Math.abs(i) % ds.length];
@@ -25,7 +25,7 @@ export class PhongTro {
     const { S, open, sheet } = this.g, T = TRO[id], r = recCua(S, id), L = LOI[id], con = conQua(S), hom = loiMoi(S) === id && conMoi(S), man = Math.min(MAN, r.xong + 1), sau = MOC.find((m) => m > r.xong), nghe = MOC.filter((m) => m <= r.xong).length;
     open(`<div class="moi" style="--nen:url(assets/${T.tep}.webp)"><img src="${tuoi(id)}" alt="${TEN[T.ai]}"><blockquote>${chon(L.moi, S.day + r.xong)}</blockquote></div><h2>${T.ten}</h2><p>${T.viec}</p>
       <div class="row"><span><b>${r.xong >= MAN ? 'Đã qua đủ 150 màn' : `Màn ${man}`}</b><small>${sau ? `Tới màn ${sau}: ${TEN[T.ai]} kể một chuyện${sau === 10 ? `, tặng ${T.ky[1].toLowerCase()}` : ''}` : 'Mọi chuyện đã được kể'}</small></span><i class="vach" style="--k:${sau ? ((r.xong - (MOC[nghe - 1] ?? 0)) / (sau - (MOC[nghe - 1] ?? 0))) * 100 : 100}%"></i></div>
-      <div class="row"><span><b>${con ? T.qua[1] : 'Hôm nay đã nhận đủ quà'}</b><small>${con ? `Quà cho ${con} ván thắng nữa hôm nay${hom ? '. Ván đầu nhân đôi' : ''}` : 'Chơi thêm vẫn tính màn và điểm Cúp Nhà'}</small></span><span class="cham">${Array.from({ length: QUA_NGAY }, (_, i) => `<i class="${i < con ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="row"><span><b>${con ? quaCua(S, id) : 'Hôm nay đã nhận đủ quà'}</b><small>${con ? `Quà cho ${con} ván thắng nữa hôm nay${hom ? '. Ván đầu nhân đôi' : ''}` : T.cup === false ? 'Chơi thêm vẫn tính màn và sao' : 'Chơi thêm vẫn tính màn và điểm Cúp Nhà'}</small></span><span class="cham">${Array.from({ length: QUA_NGAY }, (_, i) => `<i class="${i < con ? 'on' : ''}"></i>`).join('')}</span></div>
       <button class="row banDo" id="banDo"><span class="saoTo">${SAO}</span><span><b>${saoCua(S, id)} trên ${MAN * 3} sao</b><small>${T.sao.join('. ')}. Mỗi điều thêm một sao.</small></span><em>Bản đồ</em></button>
       <button class="go wide">${r.do ? `Chơi tiếp ván dở màn ${r.do.man}` : 'Vào chơi'}</button>${nghe ? `<button class="plain" id="ngheLai">Nghe lại ${nghe} chuyện của ${TEN[T.ai]}</button>` : ''}`,
     (b) => { b.querySelector('.go').onclick = () => { sheet.close(); this.vao(id); }; b.querySelector('#banDo').onclick = () => this.banDo(id); const n = b.querySelector('#ngheLai'); if (n) n.onclick = () => this.chuyen(id, nghe); });
@@ -38,10 +38,10 @@ export class PhongTro {
       (b) => { b.querySelectorAll('[data-trang]').forEach((x) => { x.onclick = () => this.banDo(id, +x.dataset.trang); }); b.querySelectorAll('[data-man]').forEach((x) => { x.onclick = () => { sheet.close(); this.vao(id, +x.dataset.man); }; }); b.querySelector('#lui').onclick = () => this.moi(id); });
   }
   chuyen(id, n) { const T = TRO[id]; this.g.open(`<div class="speaker"><img src="${mat(id)}" alt=""><div><h2>Chuyện của ${TEN[T.ai]}</h2></div></div>${LOI[id].thu.slice(0, n).map((t, i) => `<div class="row"><span><small>Màn ${MOC[i]}</small><span>${t}</span></span></div>`).join('')}<button class="go wide">Đóng</button>`, (b) => { b.querySelector('.go').onclick = () => this.g.sheet.close(); }); }
-  /** Danh sách tám trò, mở từ đồng hồ chín kim. */
+  /** Danh sách chín trò, mở từ đồng hồ chín kim. */
   danhSach() {
     const { S, open } = this.g, hom = loiMoi(S);
-    open(`<h2>Trò của cả nhà</h2><p>Ai về nhà thì bày trò người đó giữ. Hôm nay còn ${conQua(S)} phần quà.</p><button class="row cupn" id="xemCup"><img src="${this.g.icon('cup')}" alt=""><span><b>Cúp Nhà</b><small>${this.g.cupLoi()}</small></span></button>${this.saoTong()}${this.g.can() ? `<button class="row soCan" id="soCan"><img src="${this.g.icon('x-bigiai') ?? this.g.icon('bi')}" alt=""><span><b>Sổ cân của bác Hagrid</b><small>${this.g.can()[0]} trên ${this.g.can()[1]} huy chương nông sản</small></span></button>` : ''}<div class="ds">${DS.map((id) => { const T = TRO[id], r = recCua(S, id), on = moDuoc(S, id); return `<button data-id="${id}" ${on ? '' : 'disabled'} class="${hom === id && conMoi(S) ? 'hom' : ''}" style="--m:${MAU[id]}"><span class="anhTro"><img src="assets/the-${T.tep}.webp" alt=""><img class="ai" src="${mat(id)}" alt=""></span><b>${T.ten}</b><small>${on ? (r.do ? `Màn ${r.do.man} đang dở` : `Màn ${Math.min(MAN, r.xong + 1)}, ${saoCua(S, id)} sao`) : `Chờ ${TEN[T.ai]} về`}</small></button>`; }).join('')}</div>${this.g.so()[0] ? `<button class="plain" id="soChuyen">Sổ chuyện nhà, ${this.g.so().join(' trên ')} mẩu</button>` : ''}`,
+    open(`<h2>Trò của cả nhà</h2><p>Ai về nhà thì bày trò người đó giữ. Hôm nay còn ${conQua(S)} phần quà.</p><button class="row cupn" id="xemCup"><img src="${this.g.icon('cup')}" alt=""><span><b>Cúp Nhà</b><small>${this.g.cupLoi()}</small></span></button>${this.saoTong()}${this.g.can() ? `<button class="row soCan" id="soCan"><img src="${this.g.icon('x-bigiai') ?? this.g.icon('bi')}" alt=""><span><b>Sổ cân của bác Hagrid</b><small>${this.g.can()[0]} trên ${this.g.can()[1]} huy chương nông sản</small></span></button>` : ''}<div class="ds">${DS.map((id) => { const T = TRO[id], r = recCua(S, id), on = moDuoc(S, id); return `<button data-id="${id}" ${on ? '' : 'disabled'} class="${hom === id && conMoi(S) ? 'hom' : ''}" style="--m:${MAU[id]}"><span class="anhTro"><img src="assets/the-${T.tep}.webp" alt=""><img class="ai" src="${mat(id)}" alt=""></span><b>${T.ten}</b><small>${on ? (r.do ? `Màn ${r.do.man} đang dở` : `Màn ${Math.min(MAN, r.xong + 1)}, ${saoCua(S, id)} sao`) : T.cho_ ?? `Chờ ${TEN[T.ai]} về`}</small></button>`; }).join('')}</div>${this.g.so()[0] ? `<button class="plain" id="soChuyen">Sổ chuyện nhà, ${this.g.so().join(' trên ')} mẩu</button>` : ''}`,
       (b) => { const sc = b.querySelector('#soChuyen'); if (sc) sc.onclick = () => this.g.moSo(); const ca = b.querySelector('#soCan'); if (ca) ca.onclick = () => this.g.moCan(); b.querySelector('#xemCup').onclick = () => this.g.cup(); b.querySelectorAll('[data-id]').forEach((x) => { x.onclick = () => this.moi(x.dataset.id); }); });
   }
   /** Tổng sao và mốc pháo hoa kế tiếp, nằm đầu danh sách trò. */
@@ -65,7 +65,7 @@ export class PhongTro {
     if (d.type === 'victory') {
       if (typeof d.runId !== 'string' || !d.runId || d.runId === this.van) return; this.van = d.runId; // một ván chỉ tính một lần
       const k = thang(S, id, Math.floor(d.stage), d.score, d.combo, R, d.sao); if (!k) return; const cup = this.g.ghi(id, Math.floor(d.stage), k.moi); save(); ve();
-      this.gui('victory-result', { stage: d.stage, quaVi: k.qua ? `${k.qua}${k.doi ? ', nhân đôi vì là trò mời hôm nay' : ''}` : 'Đã đủ quà hôm nay. Màn này vẫn tính điểm Cúp Nhà.', coQua: !!k.qua, extraVi: [k.ky ? `${TEN[T.ai]} tặng ${k.ky.toLowerCase()}, có trong khay Xây` : '', k.phao === 1 ? 'Fred và George gửi hộp pháo hoa, có trong khay Xây' : k.phao ? `Hộp pháo hoa lên bậc ${k.phao}` : '', cup].filter(Boolean).join('. '), loiVi: k.moc ? LOI[id].thu[MOC.indexOf(k.moc)] : undefined });
+      this.gui('victory-result', { stage: d.stage, quaVi: k.qua ? `${k.qua}${k.doi ? ', nhân đôi vì là trò mời hôm nay' : ''}` : T.cup === false ? 'Đã đủ quà hôm nay. Màn và sao vẫn được ghi.' : 'Đã đủ quà hôm nay. Màn này vẫn tính điểm Cúp Nhà.', coQua: !!k.qua, extraVi: [k.ky ? `${TEN[T.ai]} tặng ${k.ky.toLowerCase()}, có trong khay Xây` : '', k.phao === 1 ? 'Fred và George gửi hộp pháo hoa, có trong khay Xây' : k.phao ? `Hộp pháo hoa lên bậc ${k.phao}` : '', cup].filter(Boolean).join('. '), loiVi: k.moc ? LOI[id].thu[MOC.indexOf(k.moc)] : undefined });
     }
   }
   dong() {

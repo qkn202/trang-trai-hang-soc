@@ -99,6 +99,8 @@ Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên b
 |---|---|---|
 | `rec[trò].sao` | Chuỗi số 1 tới 3, mỗi chữ là sao của một màn | `sao-la` |
 | `rec[trò].do` | Ván dở `{ man, d, ms }`: `man` không vượt màn kế tiếp, `d` dài tối đa 2.400 ký tự gồm chữ, số và `. , : -`, `ms` không âm. Chỉ để chơi tiếp, máy chủ không tính thưởng từ đây | `do-la` |
+| `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia nhưng không có môn ở Cúp Nhà: `choMayChu` và `ghiCup` bỏ qua, máy chủ không phải thêm gì | `man-la`, `sao-la` |
+| `giup.tim` | Hộp bánh Fleur gói, 0 tới 3. Mỗi hộp cho lần Giao đẹp kế tiếp thêm 1 tim, không cho Sickle | `giup`; `than` khi tim tăng quá mức cho phép |
 | `can[cây]` | Kỷ lục hội cân, số nguyên 0 tới 2.200 cho sáu giống trong `CAN`. Không sinh Sickle. Món `bigiai` chỉ hợp lệ khi có ít nhất một kỷ lục từ 1.850 | `can-la`, `mon-can` |
 | `phaohoa` | Hộp pháo hoa Weasley, có khi đủ sao | `mon-sao` |
 | `vat` | Chuyện nhà mỗi ngày: ngày, truyện đã nghe | không cho Sickle |
@@ -222,7 +224,7 @@ Người chơi máy chạy 90 ngày giờ thật (`node thu/daihan.mjs 90`; `AI=
 - **Cú mệt** (`CU_MET`, `phanDon`): ba đơn đầu ngày trả gấp đôi, từ đơn thứ 21 trong ngày trả 60%, từ đơn thứ 37 trả 32% (trước 26/12/2026 là 25 và 41, 35%; phần nền của mỗi đơn cũng hạ từ 45 xuống 38 vì ngày nay có thêm đơn lớn và đơn nhỏ). Đây là chỗ giảm thu nhập của người cày và của máy. `kiem()` tính trần tiền theo đúng các nấc này.
 - **Tu bổ** (`changThu`, `s.lon[món].tu`): món lớn xong ba chặng thì tu bổ được mãi, mỗi lần đắt hơn lần trước, nên Sickle luôn có chỗ tiêu. Tu bổ chỉ thêm dây cờ để nhìn và kinh nghiệm cấp trại.
 - Tỷ giá hiện nay là 1.000.000 Sickle đổi 100.000 Galleon. Nếu không tiêu gì, người chơi đều cần khoảng 105 ngày cho một gói, người mở game 10 tiếng khoảng 60 ngày (trước đây khoảng 27 ngày). Giữ nguyên gói 1.000.000.
-- Thắng tám trò không cho Sickle, chỉ cho quà giúp việc trong trại.
+- Thắng chín trò không cho Sickle, chỉ cho quà giúp việc trong trại.
 - Chỗ tiêu Sickle: sáu việc sửa sang tổng cộng 120.700, bốn khu đất 206.000, bốn món lớn 1.110.000, tu bổ từ 135.000 một lần và tăng mãi, xe hàng mỗi tuần ba món (1.500 tới 9.000 một món), luống đất đắt dần, đồ trang trí.
 - Thần lùn trả công 15 con mỗi ngày; ba đơn đầu ngày trả gấp đôi, để người chơi ít không thua xa.
 

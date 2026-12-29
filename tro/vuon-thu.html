@@ -332,7 +332,7 @@
     sao: (m) => [`Còn đủ ${(cfg?.m === m ? cfg : man(m)).lan.length} bù nhìn`, 'Không mất cây nào'], id: 'pvz', help: [['Trồng cây.', 'Bấm một thẻ rồi bấm ô cỏ, hoặc kéo thẻ ra vườn. Mỗi cây tốn nắng.'], ['Lên bậc.', 'Trồng hai cây cùng loại chồng lên nhau: bậc 2, rồi bậc 3.'], ['Nhuộm phép.', 'Trồng Hạt Lửa, Hoa Sói hay Bụi Bướm lên Xúc Tu hoặc Bẫy, cây đó mang luôn phép.'], ['Bù nhìn.', 'Mỗi làn một bù nhìn. Lùn tới sát luống cà rốt thì nó xông lên quét sạch làn, một lần duy nhất.']],
     loadStage: moMan, goi, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: (v) => { dung = v; }, setReducedMotion: () => {}, applyBoost: () => { if (T) { T.nang += 100; hud(); } },
   });
-  window.vuonThu = { get T() { return T; }, get cfg() { return cfg; }, kit, vao, dat, chon, get chay() { return chay; }, set nhanh(v) { nhanh = v; } };
+  window.vuonThu = { cho: (c, h) => { const b = cv.getBoundingClientRect(); return [b.left + ox + (X0 + (c + 0.5) * OX) * K, b.top + oy + (Y0 + (h + 0.5) * OY) * K]; }, get T() { return T; }, get cfg() { return cfg; }, kit, vao, dat, chon, get chay() { return chay; }, set nhanh(v) { nhanh = v; } };
   Promise.all([nap('nen', 'hinh/vuon-thu-nen.webp'), ...(innerWidth > innerHeight * 0.85 ? (khung.tai = 1, ['trai', 'phai'].map((m) => nap(m, `hinh/vuon-thu-${m}.webp`))) : []), ...Object.entries(HINH).map(([k, v]) => nap(k, `../assets/${v[0]}.webp`))]).then(() => { if (A.nang) $('#nang').classList.add('co'); co(); requestAnimationFrame(khung); kit.start(); setTimeout(co, 60); }); new ResizeObserver(co).observe($('#day'));
 })();
 </script>

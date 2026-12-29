@@ -1,12 +1,12 @@
-// node goi.mjs : đóng gói rồi thử chính bản gói: không thiếu tệp nào, mọi bộ hình và tám trò mở được, đo thời gian vào trại trên mạng giả lập và giữ trong ngân sách.
+// node goi.mjs : đóng gói rồi thử chính bản gói: không thiếu tệp nào, mọi bộ hình và chín trò mở được, đo thời gian vào trại trên mạng giả lập và giữ trong ngân sách.
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { phucVu } from './phucvu.mjs';
 const G = new URL('..', import.meta.url).pathname; console.log(execFileSync('node', [`${G}dong-goi.mjs`], { encoding: 'utf8' }).trim().split('\n').at(-1).replace(G, '')); const may = await phucVu(`${G}goi/`), loi = [];
 const br = await chromium.launch({ channel: 'chrome', args: ['--no-first-run'] }), VAO = 'window.trai?.S && document.querySelector("#boot").classList.contains("gone")';
-/* 1. mọi tệp, mọi bộ hình, tám trò */
+/* 1. mọi tệp, mọi bộ hình, chín trò */
 const du = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), p = await c.newPage(); p.on('response', (r) => { if (r.status() >= 400) loi.push(`${r.status()} ${r.url().replace(may.dia, '')}`); }); p.on('pageerror', (e) => loi.push(String(e.stack).slice(0, 260))); p.on('console', (m) => { if (m.type() === 'error') loi.push(m.text().slice(0, 200)); });
-  await p.goto(`${may.dia}?dung=1`); await p.waitForFunction(VAO, null, { timeout: 30000 }); await p.evaluate(async () => { const T = window.trai, S = T.S, R = T.R; S.gap = true; S.story = R.STORY.length; for (const k in S.kim) S.kim[k] = 0; S.stage = 5; S.mo = true; S.order = { ...R.EXTRA[0] }; S.capNhan = 1; await T.dayDu; await T.dangDu; await T.taiHet(); T.applyStage(false); T.bay(); T.step(5); });
+  await p.goto(`${may.dia}?dung=1`); await p.waitForFunction(VAO, null, { timeout: 30000 }); await p.evaluate(async () => { const T = window.trai, S = T.S, R = T.R; S.gap = true; S.story = R.STORY.length; for (const k in S.kim) S.kim[k] = 0; S.cuoi = { b: 1, tu: 1, gop: {} }; S.stage = 5; S.mo = true; S.order = { ...R.EXTRA[0] }; S.capNhan = 1; await T.dayDu; await T.dangDu; await T.taiHet(); T.applyStage(false); T.bay(); T.step(5); });
   for (const id of await p.evaluate(() => Object.keys(window.trai.tro.DS ?? window.trai.TRO))) { await p.evaluate((k) => window.trai.tro.vao(k, 1), id); const f = await (await p.waitForSelector('#tro iframe', { timeout: 9000 })).contentFrame(); await p.waitForFunction(() => document.querySelector('#tro').classList.contains('xong') || document.querySelector('#tro .xong'), null, { timeout: 12000 }).catch(() => loi.push(`trò ${id} không mở được`)); void f; await p.waitForTimeout(250); await p.evaluate(() => window.trai.tro.dong()); await p.waitForTimeout(150); } await c.close(); };
 /* 2. thời gian vào trại */
 const MANG = [['nhanh', null, 1, 1200], ['4G, máy yếu', { latency: 60, downloadThroughput: 9e6 / 8, uploadThroughput: 3e6 / 8 }, 4, 3900], ['3G', { latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 7.5e5 / 8 }, 2, 13500]];

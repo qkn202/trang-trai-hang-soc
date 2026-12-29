@@ -4,7 +4,7 @@
 import { CHAU_TOI_DA, GIONG, kiemLai, MOC_GIONG, tangGiong } from './laigiong.js';
 import { QUAY_TRANG } from './homnay.js';
 import * as R from './rules.js';
-import { DS, MAN, TRO, bacPhao, doHop, truotHop } from './luattro.js';
+import { DS, MAN, TIM_GIU, TRO, bacPhao, doHop, truotHop } from './luattro.js';
 import { cells } from './dat.js';
 import * as K from './cap.js';
 import * as B from './chuongbon.js';
@@ -17,7 +17,7 @@ import { kiemGiua, tangGiua } from './chuyengiua.js';
 import { kiemThan, tangThan } from './than.js';
 const nguyen = (v) => Math.floor(Number(v) || 0), PHUT = 60_000, NGAY = 86_400_000;
 /** Ván thắng nhanh nhất có thể của từng trò, và số ván được tính mỗi ngày (giống src/hpvn/serverRules.ts). */
-const VAN_NHANH = { sudoku: 5e3, blocks: 5e3, block_blast: 5e3, pvz: 1e4, screw_jam: 4e3, spot_diff: 3e3, magic_coloring: 5e3, hogwarts_conquest: 5e3 }, VAN_NGAY = 200;
+const VAN_NHANH = { sudoku: 5e3, blocks: 5e3, block_blast: 5e3, pvz: 1e4, screw_jam: 4e3, spot_diff: 3e3, magic_coloring: 5e3, hogwarts_conquest: 5e3, goods_sort: 4e3 }, VAN_NGAY = 200;
 const DON = [...R.EXTRA, ...R.NHO, ...R.LON_DON], XU_DON = Math.max(...DON.map((o) => o.xu)), CONG = { aolen: 4, sam: 2 }, tong = (o) => Object.entries(o).reduce((n, [k, v]) => n + (k === 'phan' ? 0 : nguyen(v) * (CONG[k] ?? 1)), 0), HANG_DON = Math.min(...DON.map((o) => tong(o.need))); // CONG: món tốn nhiều công, một cái bằng mấy món thường
 const hang = (s) => tong(s.bag), viec = (s, k) => nguyen(s.dem?.[k]);
 
@@ -48,6 +48,7 @@ export function dungKhuon(s) {
   for (const [k, b] of Object.entries(s.nang ?? {})) if (!R.NANG[k] || !(b >= 0 && b <= R.NANG[k].gia.length)) l.push('bac-la');
   for (const [id, r] of Object.entries(s.tro?.rec ?? {})) if (!DS.includes(id) || !(r.xong >= 0 && r.xong <= MAN)) l.push('man-la');
   for (const r of Object.values(s.tro?.rec ?? {})) if (r.sao !== undefined && !(typeof r.sao === 'string' && r.sao.length <= r.xong && /^[1-3]*$/.test(r.sao))) l.push('sao-la');
+  if (!((s.giup?.tim ?? 0) >= 0 && (s.giup?.tim ?? 0) <= TIM_GIU)) l.push('giup');
   for (const [k, d] of Object.entries(s.can ?? {})) if (!R.CAN[k] || !Number.isInteger(d) || d < 0 || d > R.CAN_MAX) l.push('can-la');
   for (const o of ['oven', 'vac', 'que']) { const m = s[o]; if (!m) continue; const L = [m.kind, ...(m.cho ?? []).map((q) => q?.[0]), m.ready, ...(m.xong ?? [])].filter((k) => k != null); if (L.length > R.choLo(s, o) || L.some((k) => (R.RECIPES[k]?.o ?? 'oven') !== o || !R.RECIPES[k]) || ![m.p, ...(m.cho ?? []).map((q) => q?.[1])].every((p) => p >= 0 && p <= 1)) l.push('lo'); }
   if (s.tuyet && !(s.tuyet.cao >= 0 && s.tuyet.cao <= R.NAN && (s.tuyet.cho?.length ?? 0) <= R.DONG_TUYET)) l.push('tuyet'); if (nguyen(s.hoi?.moc) > R.SAP.length || (nguyen(s.hoi?.moc) && nguyen(s.hoi?.sap) < R.SAP[nguyen(s.hoi.moc) - 1][0])) l.push('sap');

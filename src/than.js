@@ -1,6 +1,7 @@
 // Giao đẹp: kèm vào đơn một món người nhờ thích thì được tim của người đó. Không thêm Sickle. Đủ tim thì nghe một chuyện riêng và được một món bày sân.
 // s.than = { ron: [số tim, ngày nhận quà gần nhất] }. Mỗi người mỗi ngày nhận quà một lần.
 import { CHUONG2, coMon, stock } from './rules.js';
+import { QUA_NGAY, TIM_GIU, dung } from './luattro.js';
 
 export const MOC_TIM = [3, 8, 15];
 const nguyen = (v) => Math.floor(Number(v) || 0), TIM_MAX = MOC_TIM.at(-1), nayThan = (s) => s.that?.ngay ?? s.day;
@@ -73,11 +74,13 @@ export function kemDep(s, o) {
 }
 /** Đơn cả mâm khó hơn nên được hai tim. */
 export const timDon = (o) => (o.them ? 2 : 1);
+/** Số tim sẽ được, kể cả hộp bánh Fleur gói (quà trò Xếp Kệ). */
+export const timGui = (s, o) => timDon(o) + (s.giup?.tim > 0 ? 1 : 0);
 export const duDep = (s, o) => { const d = kemDep(s, o); return !!d && s.bag[d[0]] >= d[1]; };
 /** Gửi món kèm. o, d: đơn vừa giao và món kèm tính TRƯỚC khi giao. moc: chuyện vừa mở (0, 1, 2), null là chưa tới. */
 export function guiDep(s, o, d) {
-  const w = o.who ?? 'molly', cu = bacThan(s, w); if (!d || !(s.bag[d[0]] >= d[1])) return null; s.bag[d[0]] -= d[1];
-  s.than = { ...s.than, [w]: [Math.min(TIM_MAX, timCua(s, w) + timDon(o)), nayThan(s)] }; const moi = bacThan(s, w); if (moi === cu) return { w, tim: timCua(s, w), moc: null };
+  const w = o.who ?? 'molly', cu = bacThan(s, w); if (!d || !(s.bag[d[0]] >= d[1])) return null; s.bag[d[0]] -= d[1]; const tim = timGui(s, o); dung(s, 'tim');
+  s.than = { ...s.than, [w]: [Math.min(TIM_MAX, timCua(s, w) + tim), nayThan(s)] }; const moi = bacThan(s, w); if (moi === cu) return { w, tim: timCua(s, w), moc: null };
   const qua = CHUYEN_THAN[w][moi - 1][3]; s.co[qua[0]] = stock(s, qua[0]) + qua[1]; return { w, tim: timCua(s, w), moc: moi - 1, qua };
 }
 /** Món k đã được tặng mấy cái nhờ thân thiết. */
@@ -86,5 +89,6 @@ export const tangThan = (s, k) => AI_THAN.reduce((n, w) => n + CHUYEN_THAN[w].sl
 export function kiemThan(cu, s, don, ngay) {
   if (s.than === undefined) return cu.than ? ['di-lui'] : []; if (!s.than || typeof s.than !== 'object' || !thanMo(s)) return ['than'];
   for (const [w, T] of Object.entries(s.than)) if (!CHUYEN_THAN[w] || !Array.isArray(T) || T.length !== 2 || !T.every(Number.isInteger) || T[0] < 0 || T[0] > TIM_MAX || T[1] < 0 || T[1] > nayThan(s)) return ['than'];
-  let them = 0; for (const w of AI_THAN) { const a = timCua(cu, w), b = timCua(s, w); if (b < a) return ['di-lui']; if (b - a > 2 * ngay) return ['than']; them += b - a; } return them > 2 * Math.max(0, don) ? ['than'] : [];
+  let them = 0; for (const w of AI_THAN) { const a = timCua(cu, w), b = timCua(s, w); if (b < a) return ['di-lui']; if (b - a > 3 * ngay) return ['than']; them += b - a; }
+  const d = Math.max(0, don); return them > 2 * d + Math.min(d, TIM_GIU + (QUA_NGAY + 1) * Math.max(0, ngay)) ? ['than'] : []; // mỗi đơn thêm được một tim nếu có hộp bánh; mỗi ngày nhận tối đa bốn hộp, giữ sẵn tối đa ba
 }

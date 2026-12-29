@@ -1,12 +1,12 @@
 // Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, mốc vụ mùa của nông trại, bảng tổng. Hàm thuần, khớp với src/hpvn/houseCup.ts đang chạy trên HPVN.
-import { DS } from './luattro.js';
+import { DSC } from './luattro.js';
 
 /** Khóa nhà là tên máy chủ dùng, đừng đổi. ngoc: màu ngọc trong đồng hồ cát. */
 export const NHA = {
   Gryffindor: { vi: 'Gryffindor', mau: '#b3261e', ngoc: '#ff3b2f', ten: 'hồng ngọc' }, Hufflepuff: { vi: 'Hufflepuff', mau: '#c98a12', ngoc: '#ffc21f', ten: 'hoàng ngọc' },
   Ravenclaw: { vi: 'Ravenclaw', mau: '#2a5db0', ngoc: '#3f8bff', ten: 'lam ngọc' }, Slytherin: { vi: 'Slytherin', mau: '#1f7a4d', ngoc: '#1fce74', ten: 'ngọc lục bảo' },
 };
-export const NHA4 = Object.keys(NHA), MON = ['farm', ...DS], DU = 5; // DU: số màn mới tối thiểu trong tuần để môn đó có điểm
+export const NHA4 = Object.keys(NHA), MON = ['farm', ...DSC], DU = 5; // DU: số màn mới tối thiểu trong tuần để môn đó có điểm
 const GIO = 3_600_000, NGAY = 24 * GIO, VN = 7 * GIO, nguyen = (v) => Math.max(0, Math.floor(Number(v) || 0));
 const DAI = [[15, 20, 80], [40, 25, 110], [80, 30, 145], [Infinity, 35, 185]], dai = (n) => DAI.find(([m]) => n <= m);
 /** Điểm một màn mới (hay một mốc vụ mùa mới) mang về cho Nhà: màn càng cao điểm càng nhiều. */
@@ -44,12 +44,12 @@ export function traoCup(s, nhat, ms) {
 }
 const duMon = (c) => MON.filter((id) => (c.mon[id]?.man ?? 0) >= DU);
 export const phanCua = (s, id, ms) => soCup(s, ms).mon[id] ?? rong();
-/** Ghi một ván thắng vào tuần này. man: số màn vừa qua; moi: lần đầu qua màn đó. Giờ nghỉ chốt điểm thì không ghi. */
+/** Ghi một ván thắng vào tuần này. man: số màn vừa qua; moi: lần đầu qua màn đó. Giờ nghỉ chốt điểm thì không ghi, trò ngoài Cúp Nhà cũng không. */
 export function ghiCup(s, id, man, moi, ms) {
-  if (chuKy(ms).pha !== 'thi') return 0; const c = soCup(s, ms), m = (c.mon[id] ??= rong()); m.van += 1; if (!moi) return 0; const d = diemMan(man); m.man += 1; m.diem += d; return d;
+  if (chuKy(ms).pha !== 'thi' || !MON.includes(id)) return 0; const c = soCup(s, ms), m = (c.mon[id] ??= rong()); m.van += 1; if (!moi) return 0; const d = diemMan(man); m.man += 1; m.diem += d; return d;
 }
 /** Môn chơi nhiều ván nhất tuần này, để biết đủ điều kiện nhận thưởng chưa. Nông trại không tính. */
-export function vanNhieu(s, ms) { const c = soCup(s, ms); let id = null, van = 0; for (const k of DS) if ((c.mon[k]?.van ?? 0) > van) { van = c.mon[k].van; id = k; } return { id, van }; }
+export function vanNhieu(s, ms) { const c = soCup(s, ms); let id = null, van = 0; for (const k of DSC) if ((c.mon[k]?.van ?? 0) > van) { van = c.mon[k].van; id = k; } return { id, van }; }
 
 /* ---- mốc vụ mùa: việc nhà nông đổi thành điểm. Cộng từ các ô đếm trong s.dem nên máy chủ tính lại được y hệt. ---- */
 export const VIEC = { lua: 2, dau: 5, bi: 12, sua: 6, banh: 6, banhbi: 14, don: 28, lun: 2, man: 7, ken: 4, nhay: 9, trung: 2, tao: 1, banhtao: 14, keo: 14, nuoc: 14, sup: 15, dautay: 4, sam: 16, len: 7, aolen: 18 }, TRAN_NGAY = 480;
@@ -67,7 +67,7 @@ export function choMayChu(s, ms) {
   const xong = (id) => nguyen(s.tro?.rec?.[id]?.xong), c = soCup(s, ms), f = c.mon.farm ?? rong(), v = soVu(s);
   return {
     puzzleArcade: { sudokuCleared: xong('sudoku'), blockCleared: xong('blocks') },
-    bonusArcade: Object.fromEntries(DS.filter((k) => k !== 'sudoku' && k !== 'blocks').map((k) => { const r = s.tro?.rec?.[k]; return [k, { unlockedStage: xong(k) + 1, clearedStages: xong(k), highestVerifiedStage: xong(k), bestScore: nguyen(r?.diem), bestCombo: nguyen(r?.chuoi), winsCount: nguyen(r?.van) }]; })),
+    bonusArcade: Object.fromEntries(DSC.filter((k) => k !== 'sudoku' && k !== 'blocks').map((k) => { const r = s.tro?.rec?.[k]; return [k, { unlockedStage: xong(k) + 1, clearedStages: xong(k), highestVerifiedStage: xong(k), bestScore: nguyen(r?.diem), bestCombo: nguyen(r?.chuoi), winsCount: nguyen(r?.van) }]; })),
     farmScore: { weeklyWeekKey: c.khoa, clearedMilestones: v.moc, weeklyMilestonesCleared: f.man, weeklyWeightedScore: f.diem, totalSeasonXp: v.tong },
   };
 }

@@ -132,7 +132,7 @@
     sao: ['Không gắn nhầm', 'Gắn liền ×10'], id: 'magic_coloring', help: [['Gắn kính.', 'Chọn màu ở dưới rồi chạm những mảnh cùng số.'], ['Quét.', 'Giữ ngón tay và kéo qua các mảnh cùng số để gắn liền.'], ['Phóng to.', 'Chụm hai ngón hoặc lăn chuột. Tìm mảnh sót đưa bạn tới mảnh nhỏ nhất.'], ['Nắng lan.', 'Có màn chỉ gắn được mảnh nằm cạnh ô đã sáng.'], ['Kính mờ.', 'Có màn không ửng màu gợi ý, bạn tự đọc số.'], ['Nắng tắt, kính rạn.', 'Xong trước khi hết giờ, và đừng gắn nhầm quá số lần ghi ở góc trên.']],
     loadStage: moMan, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: () => {}, setReducedMotion: () => {}, applyBoost: () => { s.gio &&= s.gio + 20; for (const i of moDuoc(s.chon).slice(0, 4)) gan(i, s.tim[i][0], s.tim[i][1]); },
   });
-  co(); window.kinhMau = { get s() { return s; }, gan, moDuoc, conMau, kit }; kit.start();
+  co(); window.kinhMau = { get s() { return s; }, gan, moDuoc, conMau, kit, cho: (x, y) => { const b = cv.getBoundingClientRect(), o = goc(); return [b.left + o.x + (s.guong ? W - x : x) * o.k, b.top + o.y + y * o.k]; } }; kit.start();
 })();
 </script>
 </body>
