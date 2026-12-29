@@ -1,18 +1,18 @@
 // Máy cao tay: chơi có chiến thuật chứ không chỉ bấm nhanh. dokho.mjs dùng để biết trò có thưởng cho người biết tính hay không.
-import { dau } from './dauvuon.mjs';
+import { dau, buaMay } from './dauvuon.mjs';
 import '../tro/muc.js'; import '../tro/vuon-luat.js'; const { Tran, man, choMan, HANG } = globalThis.VuonLuat;
 
 /** Màn có lùn khổng lồ: thêm bướm, để dành nắng và vạc cho khổng lồ, súng đứng lùi về sau. Con số dò được bằng cách cho máy chơi thử bảy mươi thói quen khác nhau. */
 const CHONG_TO = { nb: 12, d: 11, b0: 5.2, ng: 172, vac: 1070, xa: 2.2, giu: 17, san: 7, day: [6, 5, 4], the: ['buom', 'xuctu', 'vac', 'bay', 'gai', 'soi', 'duoc'] };
 /** Xem trước quân của màn rồi mới chọn cách bày, như người chơi giỏi. */
-export const vuonGioi = (m, hat, nghi = 0.7) => (man(m, hat).dot.flat().some((q) => q.k === 'to') ? dau(m, hat, 0.7 / nghi, 0, CHONG_TO) : vuonKhon(m, hat, nghi));
+export const vuonGioi = (m, hat, nghi = 0.7, bua = true) => (man(m, hat).dot.flat().some((q) => q.k === 'to') ? dau(m, hat, 0.7 / nghi, 0, CHONG_TO, bua) : vuonKhon(m, hat, nghi, bua));
 
 /** Vườn Thủ: gai sát đất đặt ngay trước bẫy dây leo để kẻ dừng lại cắn bẫy đứng trên gai; nắng trước, súng sau; vạc để dành cho cụm đông. */
-export function vuonKhon(m, hat, nghi = 0.7) {
+export function vuonKhon(m, hat, nghi = 0.7, bua = true) {
   const cfg = man(m, hat), co = choMan(m), uu = (cfg.dot.flat().some((q) => q.k === 'to') ? ['buom', 'xuctu', 'vac', 'soi', 'bay', ...(co.includes('duoc') ? ['duoc'] : []), 'gai', 'lua'] : ['buom', 'xuctu', 'bay', 'gai', 'vac', 'soi', 'sam', 'lua', 'duoc', 'bi']).filter((k) => co.includes(k)).slice(0, 6), T = new Tran(cfg, uu), lan = [...cfg.lan]; let k = 0;
   const BAY = 3, GAI = 2; // hàng của bẫy và của gai
   while (!T.xong && T.t < 420) {
-    T.buoc(1 / 30); T.su.length = 0; if ((k -= 1 / 30) > 0) continue; k = nghi;
+    T.buoc(1 / 30); T.su.length = 0; if ((k -= 1 / 30) > 0) continue; k = nghi; if (bua && buaMay(T, cfg, 1)) continue;
     const o = (c, h) => T.cay(c, h), dem = (q) => T.o.flat().reduce((n, p) => n + (p?.k === q ? p.sao : 0), 0), dat = (q, c, h) => T.duoc(q) && T.kieu(q, c, h) && T.trong(q, c, h);
     const L = lan.map((c) => { const e = T.lun.filter((x) => x.c === c), mau = e.reduce((n, x) => n + x.mau, 0); let bh = [BAY, BAY + 1, BAY - 1].find((h) => o(c, h)?.k === 'bay') ?? [BAY, BAY + 1, BAY - 1].find((h) => !T.o[c][h] && !T.o[c][h - 1]?.da) ?? BAY; const gh = bh - 1, g = o(c, gh)?.k === 'gai' ? o(c, gh).sao : 0, ban = T.o[c].reduce((n, p) => n + (['xuctu', 'soi', 'lua'].includes(p?.k) ? p.sao * (p.k === 'soi' ? 1.2 : 1) : 0), 0); return { c, e, mau, bh, gh, g, bay: o(c, bh)?.k === 'bay' ? o(c, bh) : null, ban, gan: Math.max(-1, ...e.map((x) => x.y)) }; });
     /* lùn khổng lồ giẫm nát gai và bẫy: để dành vạc, dồn súng và hoa sói vào làn đó */

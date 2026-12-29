@@ -33,4 +33,27 @@ const dat = (u, s) => kho.D.set(u, { ...(kho.D.get(u) ?? {}), save: goi(s), nhan
   const b = trai(); kho.D.set('thu', { save: goi(b), nhan: gio }); HO.thu = { ten: 'Thu', nha: 'Ravenclaw', ban: [], moCua: false }; await M.xuLy('thu', 'x', { op: 'load' }); await M.chuyenSickle('thu', 700); gio += 30_000; r = await M.xuLy('thu', 'x', { op: 'save', save: goi(b) }); dung(r.result.inbox.length === 1, 'thư tới lúc đang lưu'); R.nhanThu(b, r.result.inbox); gio += 30_000; await M.xuLy('thu', 'x', { op: 'save', save: goi(b, b.thu) }); dung(!kho.D.get('thu').nghi, 'nhận Sickle lúc đang tự lưu mà bị báo oan', kho.D.get('thu').nghi);
   const g = JSON.parse(goi(b, b.thu)); g.level = 120; g.galleons = 9e9; g.puzzleArcade = { sudokuStage: 151, sudokuCleared: 150 }; gio += 30_000; await M.xuLy('thu', 'x', { op: 'save', save: JSON.stringify(g), ve: { pvz: 999 } }); const o = luu('thu'); dung(o.level < 40 && o.galleons === b.xu && !(o.puzzleArcade.sudokuCleared > 0), 'sửa ô ngoài bản lưu', [o.level, o.galleons, o.puzzleArcade]);
   for (let i = 0; i < 80; i++) await M.guiTin('thu', { tieuDe: 'a', loi: 'b' }); await M.chuyenSickle('thu', 5); for (let i = 0; i < 80; i++) await M.guiTin('thu', { tieuDe: 'a', loi: 'b' }); const L = kho.D.get('thu').thu; dung(L.length === GIOI.thu && L.some((x) => x.kind === 'sickles' && x.sickle === 5), 'đầy hộp thư làm mất thư tiền', L.length); }
+{ // vật phẩm độc quyền (minphale): chỉ gắn cố định cho pangting, tối đa 1 cái, tự sửa bản lưu bị bắt mon-rieng, bạn ghé thăm thấy bình thường
+  const gianS = trai(); dat('gianm', gianS); HO.gianm = { ten: 'Gian', nha: 'Slytherin', ban: [], moCua: false }; await M.xuLy('gianm', 'g1', { op: 'load' });
+  const g1 = structuredClone(gianS); g1.co.minphale = 1; gio += 60_000; await M.xuLy('gianm', 'g1', { op: 'save', save: goi(g1) }); dung(kho.D.get('gianm').nghi?.loi.includes('mon-rieng'), 'tự chèn minphale vào khay không bị bắt', kho.D.get('gianm').nghi);
+  const g2 = structuredClone(gianS); g2.do.push({ k: 'minphale', i: -11, j: 7, r: 0 }); gio += 60_000; await M.xuLy('gianm', 'g1', { op: 'save', save: goi(g2) }); dung(kho.D.get('gianm').nghi?.loi.includes('mon-rieng'), 'tự đẩy minphale ra sân không bị bắt', kho.D.get('gianm').nghi);
+  dung((await M.tangMon('vip', 'minphale')).code === 'FORBIDDEN', 'trao được minphale cho người khác ngoài pangting');
+  dung(R.capDocQuyen(structuredClone(gianS), 'other').length === 0, 'capDocQuyen cấp nhầm cho tài khoản khác');
+  dung(R.nhanMon(structuredClone(gianS), [{ seq: 1, kind: 'mon', mon: 'minphale' }], 'other').length === 0, 'nhanMon cấp nhầm cho tài khoản khác');
+  const vip = trai(); dat('pangting', vip); HO.pangting = { ten: 'pangting', nha: 'Gryffindor', ban: ['an'], moCua: true };
+  for (let i = 0; i < 80; i++) await M.guiTin('pangting', { tieuDe: 't', loi: 'n' });
+  const t1 = await M.tangMon('pangting', 'minphale'); dung(t1?.ok === true, 'trao minphale cho pangting lần đầu', t1);
+  for (let i = 0; i < 80; i++) await M.guiTin('pangting', { tieuDe: 't', loi: 'n' });
+  const t2 = await M.tangMon('pangting', 'minphale'); dung(t2?.daCo === true, 'trao minphale lần hai bị nhân đôi', t2);
+  dung((await M.tangMon('pangting', 'den')).code === 'BAD_REQUEST', 'trao được món thường qua tangMon');
+  let r = await M.xuLy('pangting', 'v1', { op: 'load' }); const thuMon = r.result.inbox.filter((x) => x.kind === 'mon' && x.mon === 'minphale'); dung(thuMon.length === 1, 'đầy hộp thư làm mất thư vật phẩm độc quyền', thuMon);
+  const v = luu('pangting').trai; const daCap = R.capDocQuyen(v, 'pangting'); const daNhan = R.nhanMon(v, r.result.inbox, 'pangting'); R.nhanThu(v, r.result.inbox);
+  dung(daCap.join() === 'minphale' && daNhan.length === 0 && v.co.minphale === 1, 'capDocQuyen cấp đúng 1 minphale cho pangting', [daCap, daNhan, v.co]);
+  dung(R.capDocQuyen(v, 'Pangting').length === 0 && v.co.minphale === 1, 'capDocQuyen cấp trùng không phân biệt hoa thường');
+  let o = null; for (let j = 13; j >= -20 && !o; j--) for (let i = -21; i <= 20 && !o; i++) if (R.canPut(v, 'minphale', { i, j, r: 0 })) o = { i, j, r: 0 };
+  dung(!!o && !!R.buyItem(v, 'minphale', o) && v.co.minphale === 0 && v.do.filter((q) => q.k === 'minphale' && q.cu === 1).length === 1, 'đặt minphale từ khay', o);
+  gio += 60_000; r = await M.xuLy('pangting', 'v1', { op: 'save', save: goi(v, v.thu) }); dung(r.result && !kho.D.get('pangting').nghi, 'pangting đặt minphale bị báo gian lận', kho.D.get('pangting').nghi);
+  const vis = await M.xuLy('an', 'n', { op: 'visit', hostUid: 'pangting' }); dung(vis.result?.trai?.do?.some((q) => q.k === 'minphale'), 'khách ghé thăm không thấy minphale', vis);
+  const v2 = structuredClone(v); v2.co.minphale = 1; gio += 60_000; await M.xuLy('pangting', 'v1', { op: 'save', save: goi(v2, v2.thu) }); dung(kho.D.get('pangting').nghi?.loi.includes('mon-rieng'), 'sửa bản lưu thêm cái thứ hai không bị bắt', kho.D.get('pangting').nghi);
+}
 console.log(sai ? `${sai} chỗ sai trên ${dem}` : `đúng cả ${dem}`); process.exit(sai ? 1 : 0);

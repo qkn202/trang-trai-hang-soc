@@ -21,7 +21,7 @@ export function cachCo(s, k) {
   if (it.ky === 'giong') return `Lai được ${moc(MOC_GIONG)} giống lạ`;
   if (it.ky === 'anh') return `Chụp đủ ${moc(MOC_ANH)} thứ cho album`;
   if (it.ky === 'cuoi') return `Xong chặng "${CUOI.find((c) => c.qua === k).ten}"`;
-  return { truyen: 'Giao đủ hàng cho tiệc sinh nhật trong truyện', can: 'Cân một món được huy hiệu vàng', sao: 'Gom sao ở các trò chơi', floo: 'Có khi trại nối được với bạn bè' }[it.ky] ?? '';
+  return { truyen: 'Giao đủ hàng cho tiệc sinh nhật trong truyện', can: 'Cân một món được huy hiệu vàng', sao: 'Gom sao ở các trò chơi', floo: 'Có khi trại nối được với bạn bè', rieng: 'Vật phẩm độc quyền do HPVN trao tặng' }[it.ky] ?? '';
 }
 
 export class CuaHang {
@@ -67,8 +67,9 @@ export class CuaHang {
   }
   gianSuu() {
     const s = this.S, het = SUU.flatMap((q) => q[1]), co = (k) => R.soMon(s, k) > 0; if (co('bien')) het.push('bien');
+    const rieng = Object.keys(R.ITEMS).filter((k) => R.ITEMS[k].ky === 'rieng' && co(k));
     const hang = (k) => { const n = R.stock(s, k), c = co(k); return `<div class="row suu ${c ? 'du' : 'khoa'}" data-mon="${k}">${this.hinh(k)}<span><b>${R.ITEMS[k].vi}</b><small>${c ? (R.ITEMS[k].giup ?? 'Món kỷ niệm của trại') : cachCo(s, k)}</small></span>${n ? `<button class="go" data-lay="${k}">Đặt</button>` : c ? '<em>Đã bày</em>' : ''}</div>`; };
-    return `<p class="phu">Những món này cái đầu tiên không bán, phải làm mới có. Bạn có ${het.filter(co).length} trên ${het.length}.</p>${SUU.map(([ten, L]) => `<h3 class="tieu">${ten}</h3>${L.map(hang).join('')}`).join('')}${co('bien') ? `<h3 class="tieu">Từ trại cũ</h3>${hang('bien')}` : ''}`;
+    return `<p class="phu">Những món này cái đầu tiên không bán, phải làm mới có. Bạn có ${het.filter(co).length} trên ${het.length}.</p>${SUU.map(([ten, L]) => `<h3 class="tieu">${ten}</h3>${L.map(hang).join('')}`).join('')}${rieng.length ? `<h3 class="tieu">Độc quyền</h3>${rieng.map(hang).join('')}` : ''}${co('bien') ? `<h3 class="tieu">Từ trại cũ</h3>${hang('bien')}` : ''}`;
   }
   /** Mở cửa hàng ở gian đang xem dở, hoặc ở gian được chỉ. */
   mo(gian = this.gian) {

@@ -1,6 +1,6 @@
-// node matchuot.mjs [trò,...] : chín trò có chịu được lúc Safari làm mất tín hiệu chuột không (khung.js phải phát bù), và lúc đủ tín hiệu hay chạm bằng ngón tay thì không được phát thừa.
+// node matchuot.mjs [trò,...] : các trò có chịu được lúc Safari làm mất tín hiệu chuột không (khung.js phải phát bù), và lúc đủ tín hiệu hay chạm bằng ngón tay thì không được phát thừa.
 import { DIA, moTrinhDuyet, song } from './trinhduyet.mjs';
-const b = await moTrinhDuyet(), hong = [], DS = process.argv[2]?.split(',') ?? ['chiem-thanh', 'go-an', 'kham-ngoc', 'kinh-mau', 'sinh-vat', 'so-hoc', 'soi-tranh', 'vuon-thu', 'xep-ke'];
+const b = await moTrinhDuyet(), hong = [], DS = process.argv[2]?.split(',') ?? ['chiem-thanh', 'go-an', 'kham-ngoc', 'kinh-mau', 'sinh-vat', 'so-hoc', 'soi-tranh', 'vuon-thu', 'xep-ke', 'do-min', 'ban-ca'];
 await song(DS.flatMap((t) => [[t, 'mat'], [t, 'du'], [t, 'tay']]), 4, async ([t, kieu]) => {
   const tay = kieu === 'tay', c = await b.newContext({ viewport: tay ? { width: 390, height: 844 } : { width: 1000, height: 760 }, hasTouch: tay }), p = await c.newPage(), loi = []; p.on('pageerror', (e) => loi.push(String(e).slice(0, 200)));
   /* Giống WebKit: mất pointerup thì pointerdown kế tiếp cũng mất. Bộ chặn đăng ký trước khung.js nên khung không thấy tín hiệu đó. */

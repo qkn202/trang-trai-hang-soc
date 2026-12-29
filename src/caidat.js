@@ -1,5 +1,5 @@
-// Bảng Cài đặt: âm lượng, cỡ chữ, chuyển động, độ nét, rung, báo lỗi. Giữ trên máy này, không nằm trong bản lưu của trại.
-const KHOA = 'hang-soc-cai-dat', GOC = { chu: 0, dong: 'tuy', hinh: 'tuy', rung: true, bao: true, meo: '' }; // meo: các mẹo đã nhắc trên máy này
+// Bảng Cài đặt: âm lượng, cỡ chữ, chuyển động, độ nét, thẻ giờ trên trại, rung, báo lỗi. Giữ trên máy này, không nằm trong bản lưu của trại.
+const KHOA = 'hang-soc-cai-dat', GOC = { chu: 0, dong: 'tuy', hinh: 'tuy', rung: true, bao: true, gio: true, meo: '' }; // meo: các mẹo đã nhắc trên máy này
 export const CD = { ...GOC }; try { const o = JSON.parse(localStorage.getItem(KHOA) ?? '{}'); for (const k in GOC) if (typeof o[k] === typeof GOC[k]) CD[k] = o[k]; } catch { /* trang riêng tư chặn bộ nhớ */ }
 const ghi = () => { try { localStorage.setItem(KHOA, JSON.stringify(CD)); } catch { /* không lưu được thì thôi */ } }, may = matchMedia('(prefers-reduced-motion:reduce)');
 /** Có nên giảm chuyển động không: theo máy, hoặc theo lựa chọn của người chơi. */
@@ -20,7 +20,7 @@ export function moCaiDat(g) {
     <h3 class="tieu">Cỡ chữ</h3>${chon('chu', [[0, 'Vừa'], [1, 'Lớn'], [2, 'Rất lớn']])}
     <h3 class="tieu">Chuyển động</h3>${chon('dong', [['tuy', 'Theo máy'], ['du', 'Đầy đủ'], ['it', 'Giảm bớt']])}<p class="phu">Giảm bớt thì máy quay đứng yên, bong bóng không nảy.</p>
     <h3 class="tieu">Độ nét</h3>${chon('hinh', [['tuy', 'Tự chỉnh'], ['net', 'Nét nhất'], ['nhe', 'Nhẹ máy']])}<p class="phu">Máy nóng hoặc hao pin thì chọn Nhẹ máy.</p>
-    ${bat('rung', 'Rung khi gặt', 'Chỉ có trên điện thoại hỗ trợ')}${bat('bao', 'Báo lỗi cho người làm game', g.mang ? 'Gửi tên lỗi và loại máy, không gửi tên bạn hay trại của bạn' : 'Bản thử không gửi đi đâu, chỉ ghi trên máy này')}
+    ${bat('gio', 'Hiện giờ còn lại trên trại', 'Thẻ giờ nhỏ ở luống, chuồng và lò. Tắt đi thì vẫn xem được ở nút đồng hồ cát')}${bat('rung', 'Rung khi gặt', 'Chỉ có trên điện thoại hỗ trợ')}${bat('bao', 'Báo lỗi cho người làm game', g.mang ? 'Gửi tên lỗi và loại máy, không gửi tên bạn hay trại của bạn' : 'Bản thử không gửi đi đâu, chỉ ghi trên máy này')}
     ${matchMedia('(pointer:fine)').matches ? `<h3 class="tieu">Phím tắt</h3><dl class="phimCd">${PHIM.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : '<h3 class="tieu">Nhìn quanh trại</h3><p class="phu">Một ngón kéo để đi, hai ngón chụm để phóng, vặn hai ngón để xoay.</p>'}
     ${loi.length ? `<h3 class="tieu">Lỗi gần đây trên máy này</h3><ul class="loiCd">${loi.slice(-5).map((e) => `<li>${e.t.replace(/[<>&]/g, '')}${e.n > 1 ? `, ${e.n} lần` : ''}</li>`).join('')}</ul>` : ''}`, (b) => {
     b.querySelectorAll('[data-am]').forEach((e) => { e.oninput = () => { g.snd.start(); g.snd.datTo(e.dataset.am, +e.value / 100); e.nextElementSibling.value = e.value; g.khi('am'); }; e.onchange = () => { if (e.dataset.am === 'tieng') g.snd.pop(); }; });

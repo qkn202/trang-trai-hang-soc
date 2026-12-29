@@ -7,7 +7,7 @@
  *   - đồng hồ ván: đo thời gian chơi thật, dừng khi tạm dừng hoặc ẩn trang;
  *   - bảng kết quả, bảng hướng dẫn, thông báo ngắn.
  *
- * Khi nhúng, thanh trên cùng (chuyển màn, chơi lại, hướng dẫn, âm thanh) do trang trại vẽ một lần cho cả chín trò.
+ * Khi nhúng, thanh trên cùng (chuyển màn, chơi lại, hướng dẫn, âm thanh) do trang trại vẽ một lần cho mọi trò.
  * Mở thẳng tệp để thử thì khung tự vẽ một thanh nhỏ thay thế.
  *
  * Bản này đã tách khỏi game cũ: đường độ khó dốc hơn từ đầu, và số riêng của từng màn nằm ở muc.js (thu/soanman.mjs soạn bằng máy chơi thử).
@@ -16,7 +16,7 @@
   'use strict';
 
   /*
-   * Bù tín hiệu chuột bị mất, dùng chung cho cả chín trò.
+   * Bù tín hiệu chuột bị mất, dùng chung cho mọi trò.
    * Safari trên máy Mac: bấm nhanh lúc máy bận thì có lúc pointerup hoặc pointerdown bị đổi thành pointermove,
    * làm món đang kéo kẹt lại hoặc cú bấm không ăn. mousedown và mouseup vẫn tới đủ, nên thấy chúng tới mà thiếu bạn đi cùng thì phát bù.
    * Chỉ bù cho chuột: màn cảm ứng cũng phát mousedown, mouseup sau khi đã nhấc ngón tay, không được tính là mất.
@@ -312,6 +312,7 @@
       if (kit.stage === MAX_STAGE) finished = true;
       const dat = (result.sao || []).map(Boolean);
       sao = 1 + dat.filter(Boolean).length;
+      if (soThi()) deThi[soThi() - 1].sao = Math.max(deThi[soThi() - 1].sao, sao);
       saoCu = kit.saoMan ? Number(kit.saoMan[kit.stage - 1]) || 0 : 0;
       mucSao = [[true, 'Qua màn'], ...nhanSao().map((ten, i) => [Boolean(dat[i]), ten])];
       const newStage = kit.stage >= kit.unlocked && kit.stage < MAX_STAGE;
@@ -477,6 +478,17 @@
       }
     }
 
+    // ---- Đề thi tuần: trang trại gửi mười màn thi kèm số sao đã có; thắng xong thì đi tiếp màn thi còn thiếu ------------------------
+    let deThi = null; // [{ man, sao }]
+    const soThi = () => (deThi ? deThi.findIndex((q) => q.man === kit.stage) + 1 : 0);
+    /** Màn thi nên chơi kế tiếp: màn chưa thắng trước, rồi tới màn chưa đủ ba sao. */
+    function thiKe() {
+      if (!deThi) return null;
+      const i = soThi() - 1;
+      const vong = deThi.map((q, k) => deThi[(i + 1 + k) % deThi.length]).filter((q) => q.man !== kit.stage);
+      return vong.find((q) => !q.sao) || vong.find((q) => q.sao < 3) || null;
+    }
+
     let nguoi = null; // người giữ trò: { ten, mat, thua: [câu an ủi] }, do trại gửi
     let nguoiEl = null;
     function openCard(won, result) {
@@ -491,8 +503,9 @@
         card.style.setProperty('--cuoi', cuoiMs + 'ms');
         card.style.setProperty('--qua', quaMs + 'ms');
       }
+      const cauThi = soThi();
       const last = won && kit.stage >= MAX_STAGE;
-      const title = el('h2', 'hsk-title', last ? 'Trọn ' + MAX_STAGE + ' màn!' : won ? 'Xong màn ' + kit.stage : result.title || 'Chưa qua màn ' + kit.stage);
+      const title = el('h2', 'hsk-title', cauThi ? (won ? 'Xong màn thi ' + cauThi : result.title || 'Chưa qua màn thi ' + cauThi) : last ? 'Trọn ' + MAX_STAGE + ' màn!' : won ? 'Xong màn ' + kit.stage : result.title || 'Chưa qua màn ' + kit.stage);
       title.id = 'hskCardTitle';
       nguoiEl = null;
       if (won && nguoi && nguoi.anh) {
@@ -538,7 +551,12 @@
       if (stats.childElementCount) card.append(stats);
 
       const actions = el('div', 'hsk-actions');
-      if (won && kit.stage < MAX_STAGE) {
+      const ke = thiKe();
+      if (won && cauThi) {
+        const thieu = sao < 3 && mucSao.length > 1;
+        if (ke) actions.append(button((ke.sao ? 'Thi lại màn thi ' : 'Màn thi ') + (deThi.indexOf(ke) + 1), () => go(ke.man), true));
+        if (thieu || !ke) actions.append(button(thieu ? 'Chơi lại lấy đủ sao' : 'Chơi lại', restart, !ke && thieu));
+      } else if (won && kit.stage < MAX_STAGE) {
         actions.append(button('Màn ' + (kit.stage + 1), () => go(kit.stage + 1), true));
         actions.append(button(sao < 3 && mucSao.length > 1 ? 'Chơi lại lấy đủ sao' : 'Chơi lại', restart));
       } else if (won) {
@@ -575,7 +593,10 @@
       // Phím Esc: thắng thì sang màn kế, thua thì chơi lại, để bàn không bị bỏ trống.
       card.addEventListener('cancel', (ev) => {
         ev.preventDefault();
-        if (won && kit.stage < MAX_STAGE) go(kit.stage + 1);
+        if (won && cauThi) {
+          if (ke) go(ke.man);
+          else veTrai();
+        } else if (won && kit.stage < MAX_STAGE) go(kit.stage + 1);
         else restart();
       });
       card.addEventListener('keydown', (ev) => {
@@ -700,6 +721,7 @@
         case 'init':
           applyRecord(data.record || data.state);
           if (data.nguoi) nguoi = data.nguoi;
+          if (Array.isArray(data.deThi) && data.deThi.length) deThi = data.deThi.map((q) => ({ man: clampStage(q.man), sao: Math.max(0, Math.min(3, Math.floor(Number(q.sao)) || 0)) }));
           if (data.vanDo && typeof data.vanDo === 'object') vanDo = data.vanDo;
           if (Array.isArray(data.truot)) truot = [clampStage(data.truot[0]), Math.max(0, Math.min(99, Math.floor(Number(data.truot[1])) || 0))];
           if (typeof data.dayKey === 'string') dayKey = data.dayKey.slice(0, 16);

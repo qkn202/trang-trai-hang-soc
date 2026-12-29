@@ -8,7 +8,7 @@ import { groundY, pathDist, SPOT, streamZ } from './world.js';
 /** Chỗ ngồi quanh lửa: hai bên và phía sau, chừa phía trước cho thấy ngọn lửa. */
 const GHE = [[-1.78, 0.5], [-1.62, -0.62], [-0.64, -1.36], [0.7, -1.38], [1.66, -0.66], [1.86, 0.5]], O = 0.73;
 /** Món đứng cao, nằm trước bếp thì che mất lửa. */
-const CAO = new Set(['cay', 'ga', 'kho', 'lo', 'gieng', 'bunhin', 'bunhin2', 'chuong', 'chuongcuu', 'coixay', 'nhakinh', 'sanbong', 'conghoa', 'leutrai', 'cotco', 'daiphun', 'kinhthienvan', 'phuonghoang', 'cupvang', 'giachoi', 'tuhat', 'den', 'dongho', 'dongho10', 'leucuoi']);
+const CAO = new Set(['cay', 'ga', 'kho', 'lo', 'gieng', 'bunhin', 'bunhin2', 'chuong', 'chuongcuu', 'coixay', 'nhakinh', 'sanbong', 'conghoa', 'leutrai', 'cotco', 'daiphun', 'kinhthienvan', 'phuonghoang', 'cupvang', 'giachoi', 'tuhat', 'den', 'dongho', 'dongho10', 'leucuoi', 'minphale']);
 const VERT = 'uniform vec2 uCo; varying vec2 vUv; void main() { vUv = uv; vec3 o = (modelMatrix * vec4(0., 0., 0., 1.)).xyz; vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); gl_Position = projectionMatrix * viewMatrix * vec4(o + R * position.x * uCo.x + Up * position.y * uCo.y, 1.); }';
 const LUA_FRAG = `
   uniform float uT, uK; varying vec2 vUv;

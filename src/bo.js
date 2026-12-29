@@ -3,9 +3,9 @@ import { bacLon } from './rules.js';
 import { moRong } from './cap.js';
 
 export const BO = {
-  kyniem: ['coden', 'quanco', 'tunho', 'bunhin2', 'kinhlup', 'dongho', 'otrung', 'odenmau', 'cupnha', 'bien'], suasang: ['kebanh', 'bomnuoc', 'khomco', 'uphan', 'tuhat', 'chuongcu'], hoimua: ['conghoa', 'duhe', 'thapbi', 'caythong', 'phaohoa'], chuongba: ['vac', 'banhkem', 'dentroi'], hoican: ['bigiai'], bepmolly: ['kegiavi'],
+  kyniem: ['coden', 'quanco', 'tunho', 'bunhin2', 'kinhlup', 'dongho', 'otrung', 'odenmau', 'cupnha', 'bien'], suasang: ['kebanh', 'bomnuoc', 'khomco', 'uphan', 'tuhat', 'chuongcu'], hoimua: ['conghoa', 'duhe', 'thapbi', 'caythong', 'phaohoa'], chuongba: ['vac', 'banhkem', 'dentroi'], hoican: ['bigiai'], bepmolly: ['kegiavi'], bansuoi: ['bando', 'beca'],
   trangtri: ['raotrang', 'dagach', 'thungthu', 'chongchong', 'boncham', 'tuonglun', 'giachoi', 'banan', 'xichdu', 'leutrai'], floo: ['lofloo'], giong: ['kehat', 'bunhinhoa'], khudat: ['que', 'chuongcuu'], cuoi: ['leucuoi', 'sannhay', 'banhcuoi', 'dongho10'], anh: ['giaanh', 'mayanh'], moccap: ['cotco', 'vong', 'daiphun', 'kinhthienvan', 'phuonghoang', 'cupvang'],
-  lon1: ['coixay', 'guong'], lon2: ['nhakinh', 'sanbong'], luatrai: ['luatrai'], xom1: ['choitra', 'thapcu', 'nhacay'], xom2: ['nhahagrid', 'tiemweasley'],
+  lon1: ['coixay', 'guong'], lon2: ['nhakinh', 'sanbong'], luatrai: ['luatrai'], xom1: ['choitra', 'thapcu', 'nhacay'], xom2: ['nhahagrid', 'tiemweasley'], minphale: ['minphale'],
 };
 const CUA = Object.fromEntries(Object.entries(BO).flatMap(([bo, L]) => L.map((k) => [k, bo])));
 /** Bộ chứa món k; món dựng sẵn cùng nhà và vườn thì không có. */

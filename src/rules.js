@@ -3,7 +3,7 @@ import { landOk, moO, nuocO, cells, center, span, khuCua, GUONG, I0, I1, J0, J1 
 
 import { dungAo } from './ao.js';
 import { dsGiong, giongGan, tangPhan } from './laigiong.js';
-import { dung } from './luattro.js';
+import { dung, moHet } from './luattro.js';
 
 export const DAY = 60;
 export const SEASON_DAYS = 4;
@@ -75,7 +75,14 @@ export const NHIP = {
   nhanh: { cay: { lua: 1.5 * DAY, dau: 1.1 * DAY, bi: 2 * DAY, man: 1.7 * DAY, ken: 1.2 * DAY, nhay: 1.8 * DAY, dautay: 1.3 * DAY, sam: 2.2 * DAY }, kho: DAY / 0.9, khoHa: DAY / 1.15, bo: 0.45 * DAY, ga: 0.5 * DAY, cuu: 0.5 * DAY, tao: 0.2 * DAY, lo: { banh: 14, banhbi: 20, banhtao: 18, keo: 14, nuoc: 18, sup: 22, aolen: 26 } },
   that: { cay: { lua: 5 * PHUT, dau: 40 * PHUT, bi: 4 * GIO, man: 90 * PHUT, ken: 15 * PHUT, nhay: 150 * PHUT, dautay: 30 * PHUT, sam: 6 * GIO }, kho: GIO, khoHa: 47 * PHUT, uong: 0.85, bo: 30 * PHUT, ga: GIO / 2, cuu: 30 * PHUT, tao: GIO / 2, lo: { banh: 5 * PHUT, banhbi: 15 * PHUT, banhtao: 12 * PHUT, keo: 8 * PHUT, nuoc: 12 * PHUT, sup: 20 * PHUT, aolen: 30 * PHUT } },
 };
-export const nhip = (s) => (s.that ? NHIP.that : NHIP.nhanh);
+/** Trại mới: khi chưa mở đủ mọi trò thì mọi việc chờ chỉ mất chừng này phần thời gian (chủ game quyết 2026-12-29). Thợ xây và ngày, mùa không đổi. */
+export const CHO_MOI = 0.5;
+const rut = (v) => (typeof v === 'number' ? v * CHO_MOI : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rut(x)]))), nuaNhip = (N) => { const { cay, bo, ga, cuu, tao, lo } = N; return { ...N, ...rut({ cay, bo, ga, cuu, tao, lo }) }; };
+let nua = null; // tính một lần khi cần
+/** Đang ở nhịp trại mới (chờ còn một nửa) không. */
+export const choNhanh = (s) => !moHet(s);
+export const nhipKhi = (that, nhanh) => { const N = that ? NHIP.that : NHIP.nhanh; if (!nhanh) return N; nua ??= new Map([[NHIP.that, nuaNhip(NHIP.that)], [NHIP.nhanh, nuaNhip(NHIP.nhanh)]]); return nua.get(N); };
+export const nhip = (s) => nhipKhi(!!s.that, choNhanh(s));
 
 export const SOIL_NAMES = ['bạc màu', 'hơi nghèo', 'tốt', 'màu mỡ'];
 export const MILL_COST = 360; // sửa xe bay của bác Arthur
@@ -202,6 +209,7 @@ export const ITEMS = {
   hoa: { vi: 'Bụi hoa', w: 1, d: 1, gia: 32 },
   bon: { vi: 'Bồn hoa', w: 1, d: 1, gia: 40 },
   ghe: { vi: 'Ghế gỗ', w: 2, d: 1, gia: 60, xoay: true },
+  minphale: { vi: 'Tượng mìn pha lê', w: 4, d: 4, gia: 0, xoay: true, ky: 'rieng', nhu: 'den', giup: 'Vật phẩm độc quyền — sáng rực như đèn bão, luống ở gần không dính sương giá' },
   bi: { vi: 'Bí khắc đèn', w: 2, d: 1, gia: 50, xoay: true },
   xebi: { vi: 'Xe bí', w: 3, d: 2, gia: 160 },
   goc: { vi: 'Gốc chẻ củi', w: 2, d: 2, gia: 40, xoay: true },
@@ -213,6 +221,8 @@ export const ITEMS = {
   dongho: { vi: 'Đồng hồ mặt trời', w: 1, d: 1, gia: 0, ky: 'sudoku', nhu: 'gieng', giup: 'Nhắc đúng giờ tưới: luống ở gần lâu khô gấp đôi' },
   otrung: { vi: 'Ổ trứng rồng', w: 2, d: 2, gia: 0, xoay: true, ky: 'blocks', nhu: 'tong', giup: 'Ấm đất: đậu, bí, mận, hoa ở gần được thêm 1' },
   kegiavi: { vi: 'Kệ gia vị', w: 2, d: 1, gia: 0, xoay: true, ky: 'goods_sort' },
+  bando: { vi: 'Bản Đồ Đạo Tặc', w: 2, d: 1, gia: 0, xoay: true, ky: 'minesweeper' },
+  beca: { vi: 'Bồn cá Plimpy', w: 2, d: 2, gia: 0, xoay: true, ky: 'fish_shooter' },
   odenmau: { vi: 'Lồng đèn kính màu', w: 1, d: 1, gia: 0, xoay: true, ky: 'magic_coloring', nhu: 'den', giup: 'Sáng như đèn bão: luống ở gần không dính sương giá' },
   bien: { vi: 'Biển trại cũ', w: 3, d: 1, gia: 0, xoay: true, ky: 'cu' },
   kebanh: { vi: 'Kệ bánh', w: 3, d: 1, gia: 0, xoay: true, ky: 'nang' },
@@ -606,6 +616,20 @@ export function dungCup(s) {
 export function nhanThu(s, L) {
   let n = 0; for (const e of (Array.isArray(L) ? L : []).filter((q) => Number.isSafeInteger(q?.seq) && q.seq > (s.thu ?? 0)).sort((a, b) => a.seq - b.seq)) { if (['sickles', 'cup', 'stand-sale'].includes(e.kind) && Number.isSafeInteger(e.sickle) && e.sickle > 0) { s.xu += e.sickle; n += e.sickle; } s.thu = e.seq; }
   return n;
+}
+/** Vật phẩm độc quyền gắn cố định theo mã tài khoản HPVN (1 thành viên duy nhất). */
+export const DOC_QUYEN = { minphale: 'pangting' };
+export const laChuDocQuyen = (k, uid) => !!DOC_QUYEN[k] && typeof uid === 'string' && uid.trim().toLowerCase() === DOC_QUYEN[k].toLowerCase();
+/** Cấp tự động vật phẩm độc quyền đúng chủ sở hữu khi chưa có (tối đa 1 cái). */
+export function capDocQuyen(s, uid) {
+  const daCap = [];
+  for (const k of Object.keys(DOC_QUYEN)) if (laChuDocQuyen(k, uid) && soMon(s, k) === 0) { s.co[k] = 1; daCap.push(k); }
+  return daCap;
+}
+/** Nhận vật phẩm độc quyền (ky === 'rieng', tối đa 1 cái) do máy chủ trao qua hộp thư. Gọi trước nhanThu để không lỡ thư. */
+export function nhanMon(s, L, uid = null) {
+  const daNhan = []; for (const e of (Array.isArray(L) ? L : []).filter((q) => Number.isSafeInteger(q?.seq) && q.seq > (s.thu ?? 0)).sort((a, b) => a.seq - b.seq)) { if (e.kind === 'mon' && ITEMS[e.mon]?.ky === 'rieng' && (!DOC_QUYEN[e.mon] || uid === null || laChuDocQuyen(e.mon, uid)) && soMon(s, e.mon) === 0) { s.co[e.mon] = 1; daNhan.push(e.mon); } }
+  return daNhan;
 }
 /** Dựng biển trại cũ cạnh cổng nếu còn chỗ; hết chỗ thì để trong khay Xây. */
 export function dungBien(s) {

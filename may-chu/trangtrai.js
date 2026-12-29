@@ -1,5 +1,5 @@
 // Phần máy chủ của trang trại mới, viết sẵn để HPVN gắn vào Cloud Function. Không tự nối mạng, không tự giữ gì: kho dữ liệu và giờ đưa từ ngoài vào.
-// Chỉ gồm việc mới hoặc đổi so với game cũ: load, save, restore, archive, friends, visit, help, metrics. Ví Gringotts, Cúp Nhà, vé ván chơi giữ nguyên bản đang chạy.
+// Chỉ gồm việc mới hoặc đổi so với game cũ: load, save, restore, archive, friends, visit, help, metrics. Ví Gringotts và vé ván chơi giữ nguyên bản đang chạy; Cúp Nhà đổi luật, xem cupnha.js.
 import * as R from '../src/rules.js';
 import * as T from '../src/luattro.js';
 import * as BB from '../src/banbe.js';
@@ -26,8 +26,9 @@ export function locTomTat(x) {
  */
 export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async () => null, ghiSo = async () => {}, bao = async () => {}, gio = Date.now }) {
   const chuaDoc = (h, s = doc1(h.save)) => (h.thu ?? []).filter((t) => t.seq > (s?.hpvnInboxSeq ?? 0)), traiCua = (h) => { const o = doc1(h?.save); return o?.game === 'hang-soc-2' ? R.moTrai(structuredClone(o.trai)) : null; };
-  /** Bỏ thư vào hộp. Đầy hộp thì bỏ thư đã đọc trước, rồi tới thư cũ không kèm tiền; thư Sickle chưa nhận không bao giờ bị bỏ. */
-  const boThu = (h, t) => { h.seq = (h.seq ?? 0) + 1; h.thu = [...(h.thu ?? []), { ...t, seq: h.seq }]; const doc = doc1(h.save)?.hpvnInboxSeq ?? 0; for (const bo of [(x) => x.seq <= doc, (x) => x.kind !== 'sickles']) while (h.thu.length > GIOI.thu) { const i = h.thu.findIndex(bo); if (i < 0) break; h.thu.splice(i, 1); } };
+  /** Bỏ thư vào hộp. Đầy hộp thì bỏ thư đã đọc trước, rồi tới thư cũ không kèm tiền hay vật phẩm; thư Sickle/độc quyền chưa nhận không bao giờ bị bỏ. */
+  const boThu = (h, t) => { h.seq = (h.seq ?? 0) + 1; h.thu = [...(h.thu ?? []), { ...t, seq: h.seq }]; const doc = doc1(h.save)?.hpvnInboxSeq ?? 0; for (const bo of [(x) => x.seq <= doc, (x) => x.kind !== 'sickles' && x.kind !== 'mon']) while (h.thu.length > GIOI.thu) { const i = h.thu.findIndex(bo); if (i < 0) break; h.thu.splice(i, 1); } };
+  const riengCua = (uid, h) => [...new Set([...(Array.isArray(h?.rieng) ? h.rieng : []).filter((k) => !R.DOC_QUYEN[k] || R.laChuDocQuyen(k, uid)), ...Object.keys(R.DOC_QUYEN).filter((k) => R.laChuDocQuyen(k, uid))])];
   /** Trại máy chủ đang giữ, với số Sickle sau khi quầy Gringotts đã trừ ở ô galleons. */
   const dangGiu = (o) => ({ ...o.trai, xu: Math.max(0, Math.min(o.trai.xu ?? 0, Number.isFinite(o.galleons) ? Math.floor(o.galleons) : Infinity)) });
   /** Gói lại bản sẽ cất: mọi ô ngoài `trai` đều tính lại từ `trai`, để cấp, điểm Cúp và số Sickle ở ngoài không giả được. */
@@ -43,7 +44,7 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
     save: async (uid, nonce, d) => { const ve = await van(uid); return kho.giaoDich([uid], async (M) => {
       const h = M.get(uid); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); if (typeof d.save !== 'string' || new TextEncoder().encode(d.save).length > GIOI.to) return loi('Quá lớn', 'TOO_LARGE');
       const moi = doc1(d.save), cu = doc1(h.save), t = gio(); if (moi?.game !== 'hang-soc-2' || !R.moTrai(structuredClone(moi.trai))) return loi('Bản lưu hỏng', 'BAD_SAVE'); if (cu && !cu.game && !h.kho) return loi('Chưa cất trại cũ', 'NEED_ARCHIVE');
-      const nhanTien = tuThu(h, cu?.game ? cu.trai.thu ?? 0 : 0, moi.trai.thu ?? 0), k = cu?.game ? kiem(dangGiu(cu), moi.trai, h.nhan ?? 0, t, ve, nhanTien) : h.mong ? kiemDoi(h.mong, moi.trai, h.moLuc, t) : kiem(R.newGame(0), moi.trai, h.nhan ?? 0, t, ve, nhanTien); const la = !cu && !h.mong ? k.loi.filter((x) => !/^(di-lui|gio)/.test(x)) : k.loi;
+      const nhanTien = tuThu(h, cu?.game ? cu.trai.thu ?? 0 : 0, moi.trai.thu ?? 0), rieng = riengCua(uid, h), k = cu?.game ? kiem(dangGiu(cu), moi.trai, h.nhan ?? 0, t, ve, nhanTien, rieng) : h.mong ? kiemDoi(h.mong, moi.trai, h.moLuc, t, rieng) : kiem(R.newGame(0), moi.trai, h.nhan ?? 0, t, ve, nhanTien, rieng); const la = !cu && !h.mong ? k.loi.filter((x) => !/^(di-lui|gio)/.test(x)) : k.loi;
       if (la.length) { h.nghi = { luc: t, loi: [...new Set([...(h.nghi?.loi ?? []), ...la])].slice(0, 20) }; await bao(uid, la); } // vẫn cất trại, chỉ khoá đổi tiền
       if (h.save) { const L = h.cu ?? [], c = { savedAt: cu?.lastSavedAt ?? h.nhan ?? t, level: cu?.level ?? 1, save: h.save }; const g = L.find((x) => x.loai === 'gio'), n = L.find((x) => x.loai === 'ngay'); h.cu = [!g || t - g.savedAt > GIO ? { ...c, loai: 'gio' } : g, !n || t - n.savedAt > 24 * GIO ? { ...c, loai: 'ngay' } : n]; }
       h.save = goiLai(moi, t); h.nhan = t; h.lan = (h.lan ?? 0) + 1; return { serverNow: t, inbox: chuaDoc(h, moi) };
@@ -71,6 +72,16 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
     guiTin: (uid, { tieuDe, loi: chuThu, den, mo }) => kho.giaoDich([uid], async (M) => { boThu(M.get(uid), { kind: 'tin', luc: gio(), tieuDe: chu(tieuDe, 60), loi: String(chuThu ?? '').slice(0, 600), ...(den ? { den } : {}), ...(mo ? { mo } : {}) }); }),
     /** Quầy Gringotts gọi khi chuyển Sickle vào trại, để kiem() biết số tiền này là thật. */
     chuyenSickle: (uid, n) => kho.giaoDich([uid], async (M) => { const h = M.get(uid); boThu(h, { kind: 'sickles', sickle: n, galleons: n, at: gio() }); }),
+    /** Trao vật phẩm độc quyền (ky === 'rieng', tối đa 1 cái; riêng minphale chỉ trao cho đúng 1 thành viên duy nhất) qua hộp thư máy chủ. */
+    tangMon: (uid, k) => kho.giaoDich([uid], async (M) => {
+      if (R.ITEMS[k]?.ky !== 'rieng') return loi('Không phải vật phẩm độc quyền', 'BAD_REQUEST');
+      if (R.DOC_QUYEN[k] && !R.laChuDocQuyen(k, uid)) return loi('Vật phẩm này chỉ dành riêng cho tài khoản được chỉ định', 'FORBIDDEN');
+      const h = M.get(uid);
+      if ((h.rieng ?? []).includes(k)) return { daCo: true };
+      h.rieng = [...(h.rieng ?? []), k];
+      boThu(h, { kind: 'mon', mon: k, at: gio() });
+      return { ok: true };
+    }),
     /** Quầy Gringotts gọi khi đổi Sickle ra Galleon: trừ ở bản đang giữ và ghi lại để bản dự phòng cũng bị trừ. Trại đang bị nghi thì không đổi được. */
     rutSickle: (uid, n) => kho.giaoDich([uid], async (M) => { const h = M.get(uid), o = doc1(h.save); if (!o?.game || !Number.isSafeInteger(n) || n <= 0) return loi('Không đổi được', 'BAD_REQUEST'); if (h.nghi) return loi('Trại đang được kiểm tra', 'LOCKED'); if (o.level < 10) return loi('Trại chưa đủ cấp', 'LEVEL'); const con = dangGiu(o).xu; if (con < n) return loi('Chưa đủ Sickle', 'NOT_ENOUGH'); o.galleons = con - n; h.save = JSON.stringify(o); h.rut = [...(h.rut ?? []), { luc: gio(), n }].filter((x) => gio() - x.luc < 72 * GIO); return { con: con - n }; }),
   };

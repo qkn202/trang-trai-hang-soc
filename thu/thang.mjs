@@ -6,7 +6,7 @@ await song(ds.flatMap((id) => [[id, 390, 844, 'dt'], [id, 1280, 720, 'pc']]), 4,
   const T = TRO[id], { page: p, loi, dong } = await moGame(b, { w, h, q: '?canh=0' }); p.setDefaultTimeout(9000);
   await p.addInitScript(() => { let v; Object.defineProperty(window, 'HSKit', { configurable: true, get: () => v, set: (x) => { const tao = x.create; v = { ...x, create: (g) => (window.__kit = tao(g)) }; } }); });
   try {
-    await p.evaluate(({ id }) => { const s = trai.S; s.gap = true; s.mo = true; for (const q in s.kim) s.kim[q] = 0; s.cuoi = { b: 1, tu: 1, gop: {} }; trai.applyStage?.(false); trai.tro.moi(id); }, { id }); await p.click('#sheet .go');
+    await p.evaluate(({ id }) => { const s = trai.S; s.gap = true; s.mo = true; for (const q in s.kim) s.kim[q] = 0; s.cuoi = { b: 1, tu: 1, gop: {} }; s.story = 16; trai.applyStage?.(false); trai.tro.moi(id); }, { id }); await p.click('#sheet .go');
     await p.waitForSelector('#tro.xong'); await p.waitForTimeout(1200); const f = p.frames().find((x) => x.url().includes(`tro/${T.tep}`));
     await f.evaluate(() => __kit.win({ score: 1240, combo: 7, sao: [1, 0], stats: [['Điểm', '1.240'], ['Thời gian', '1:24'], ['Chuỗi', '×7']] }));
     for (const t of [350, 700, 1500]) { await p.waitForTimeout(t); await p.screenshot({ path: `${RA}thang-${T.tep}-${k}-${t}.png` }); } console.log(id, k, loi.length ? loi.join(' | ').slice(0, 300) : 'sạch lỗi');

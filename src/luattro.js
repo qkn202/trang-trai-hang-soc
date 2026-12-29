@@ -1,5 +1,5 @@
-// Luật nối chín trò với trại: ai giữ trò nào, khi nào mở, thắng thì được gì. Hàm thuần, không đụng màn hình.
-import { CHUONG2 } from './rules.js'; // chỉ đọc lúc đang chạy, vì rules.js cũng gọi sang đây
+// Luật nối mười một trò với trại: ai giữ trò nào, khi nào mở, thắng thì được gì. Hàm thuần, không đụng màn hình.
+import { CHUONG2, STORY } from './rules.js'; // chỉ đọc lúc đang chạy, vì rules.js cũng gọi sang đây
 
 export const MAN = 150, QUA_NGAY = 3, MOC = [3, 10, 25, 50, 100, 150];
 /** Khóa là tên môn trên máy chủ Cúp Nhà, đừng đổi. ai: kim đồng hồ. cho: chỗ bấm trong trại. qua: quà giúp việc. ky: món kỷ niệm ở màn 10. mo: điều kiện mở riêng, trò không có thì mở khi người giữ trò về nhà. cup: false là trò không thuộc Cúp Nhà. */
@@ -13,6 +13,9 @@ export const TRO = {
   blocks: { ten: 'Sinh Vật', tep: 'sinh-vat', ai: 'charlie', cho: 'chuong', viec: 'Tìm đôi cho đàn sinh vật', qua: ['phan', 'Charlie gửi 2 bao phân bón'], sao: ['Không nhờ mách đôi', 'Nối liền tay'], ky: ['otrung', 'Ổ trứng rồng'] },
   magic_coloring: { ten: 'Kính Màu', tep: 'kinh-mau', ai: 'bill', cho: 'cua', viec: 'Ghép lại ô kính cổ', qua: ['lon', 'Kính gom nắng: cây đang trồng lớn thêm một phần mười'], sao: ['Không gắn nhầm', 'Gắn liền ×10'], ky: ['odenmau', 'Lồng đèn kính màu'] },
   goods_sort: { ten: 'Xếp Kệ', tep: 'xep-ke', ai: 'fleur', cho: 'bep', viec: 'Dọn tủ bếp cùng Fleur', qua: ['tim', 'Hộp bánh Fleur gói: lần Giao đẹp kế tiếp thêm 1 tim'], sao: ['Không nhờ Fleur', 'Còn dư lượt nhấc'], ky: ['kegiavi', 'Kệ gia vị'], cup: false, /* Fleur không có kim trên đồng hồ: cùng điều kiện với coFleur ở chuongbon.js */ mo: (s) => (s.cuoi?.b ?? 0) >= 1, cho_: 'Mở khi Fleur tới ở' },
+  /* Harry và Luna là khách, không có kim: trò của hai bạn mở theo truyện. Dò Mìn sau bữa tối đủ chín người, Bắn Cá sau khi giao xong đơn mận bay của Luna. */
+  minesweeper: { ten: 'Dò Mìn', tep: 'do-min', ai: 'harry', cho: 'hien', viec: 'Tìm bom phân Fred và George giấu', qua: ['hat', 'Harry nhặt giúp 2 rổ nông sản đúng mùa'], sao: ['Không nhờ Harry', 'Không trúng quả bom nào'], ky: ['bando', 'Bản Đồ Đạo Tặc'], cup: false, mo: (s) => s.story >= CHUONG2, cho_: 'Mở sau bữa tối đủ chín người' },
+  fish_shooter: { ten: 'Bắn Cá', tep: 'ban-ca', ai: 'luna', cho: 'suoi', viec: 'Đưa bạn nhỏ Hồ Đen về nhà', qua: ['tuoi', 'Luna gọi nước suối lên: mọi luống đủ nước'], sao: ['Không gọi sương giá', 'Còn dư 10 giây'], ky: ['beca', 'Bồn cá Plimpy'], cup: false, mo: (s) => s.story > STORY.findIndex((o) => o.id === 'man'), cho_: 'Mở khi giao mận cho Luna' },
 };
 /** DS: mọi trò. DSC: tám trò có môn trên máy chủ Cúp Nhà. */
 export const DS = Object.keys(TRO), DSC = DS.filter((id) => TRO[id].cup !== false);
@@ -29,13 +32,15 @@ export const MOCSAO = [25, 90, 240, 500, 1000, 2000];
 export const bacPhao = (s) => { const n = tongSao(s); return MOCSAO.filter((m) => n >= m).length; };
 export const recCua = (s, id) => soTro(s).rec[id] ?? rong();
 /** Người giữ trò đang ở nhà thì chơi được; trò đã qua màn ở game cũ thì luôn mở. */
-/** Ván dở của trò dài: { man, d, ms }. d là chuỗi do trò tự gói, ở đây chỉ kiểm khuôn. */
-export const doHop = (r, v) => !!v && Number.isInteger(v.man) && v.man >= 1 && v.man <= Math.min(MAN, r.xong + 1) && typeof v.d === 'string' && v.d.length <= 2400 && /^[\w.,:-]*$/.test(v.d) && Number.isFinite(v.ms) && v.ms >= 0;
-export function giuVan(s, id, v) { const r = (soTro(s).rec[id] ??= rong()); if (!v?.d) { delete r.do; return true; } if (!doHop(r, v)) return false; r.do = { man: v.man, d: v.d, ms: Math.round(v.ms) }; return true; }
+/** Ván dở của trò dài: { man, d, ms, thi }. d là chuỗi do trò tự gói, ở đây chỉ kiểm khuôn. thi: tuần của đề, khi là ván dở của Đề thi tuần. */
+export const doHop = (r, v) => !!v && Number.isInteger(v.man) && v.man >= 1 && v.man <= Math.min(MAN, r.xong + 1) && typeof v.d === 'string' && v.d.length <= 2400 && /^[\w.,:-]*$/.test(v.d) && Number.isFinite(v.ms) && v.ms >= 0 && (v.thi === undefined || /^\d{4}-W\d\d$/.test(v.thi));
+export function giuVan(s, id, v) { const r = (soTro(s).rec[id] ??= rong()); if (!v?.d) { delete r.do; return true; } if (!doHop(r, v)) return false; r.do = { man: v.man, d: v.d, ms: Math.round(v.ms), ...(v.thi && { thi: v.thi }) }; return true; }
 /** Thua một ván: ghi số ván thua liền ở màn đó để ván sau nhẹ đi. Bỏ ván dở. */
 export function thua(s, id, man) { const r = (soTro(s).rec[id] ??= rong()); delete r.do; if (!(man >= 1 && man <= Math.min(MAN, r.xong + 1))) return; r.truot = [man, Math.min(99, (r.truot?.[0] === man ? r.truot[1] : 0) + 1)]; }
 export const truotHop = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 1 && n <= 150);
 export const moDuoc = (s, id) => (TRO[id].mo ? TRO[id].mo(s) : s.kim[TRO[id].ai] === 0) || recCua(s, id).xong > 0;
+/** Đã mở đủ mọi trò chưa. Chỉ đọc, vì luật giờ của trại gọi hàm này ở mọi khung hình. */
+export const moHet = (s) => DS.every((id) => (TRO[id].mo ? TRO[id].mo(s) : s.kim?.[TRO[id].ai] === 0) || (s.tro?.rec?.[id]?.xong ?? 0) > 0);
 export const dangMo = (s) => DS.filter((id) => moDuoc(s, id));
 /** Trò được mời hôm nay: xoay vòng theo ngày, thắng trò này thì quà nhân đôi. */
 export function loiMoi(s) { const ds = dangMo(s); return ds.length ? ds[ngayCua(s) % ds.length] : null; }

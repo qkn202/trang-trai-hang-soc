@@ -88,6 +88,27 @@ export class DatMoi {
     this.dungXay(s, giau); this.treoCo(s);
     /* chong chóng của khay Xây */
     this.chong = s.do.filter((o, i) => o.k === 'chongchong' && giau?.do !== i).map((o) => [...center(ITEMS.chongchong, o), o.r ?? 0]); if (this.co('chongchongc') && !this.chongIm) { const [[geo, m]] = vuon.parts.chongchongc; this.chongIm = new THREE.InstancedMesh(geo, m, 24); this.chongIm.castShadow = true; this.chongIm.frustumCulled = false; this.g.scene.add(gan(this.chongIm)); } if (this.chongIm) this.chongIm.count = Math.min(24, this.chong.length);
+    /* tượng mìn pha lê: vỏ lấp lánh cầu vồng + sao 4 cánh bay quanh */
+    this.minPhaLe = s.do.filter((o, i) => o.k === 'minphale' && giau?.do !== i).map((o) => [...center(ITEMS.minphale, o), o.r ?? 0]);
+    if (this.minPhaLe.length && !this.minShell) this.dungMinFx();
+    if (this.minShell) {
+      const n = Math.min(8, this.minPhaLe.length);
+      this.minShell.count = n;
+      this.minShell.visible = n > 0;
+      this.minHalo.count = n;
+      this.minHalo.visible = n > 0;
+      for (let i = 0; i < n; i++) {
+        const [x, z] = this.minPhaLe[i];
+        M.compose(P.set(x, groundY(x, z) + 2.76, z), Q.identity(), S.setScalar(1.0));
+        this.minShell.setMatrixAt(i, M);
+        M.compose(P.set(x, groundY(x, z) + 2.76, z), Q.identity(), S.setScalar(5.0));
+        this.minHalo.setMatrixAt(i, M);
+      }
+      this.minShell.instanceMatrix.needsUpdate = true;
+      this.minHalo.instanceMatrix.needsUpdate = true;
+      this.minStars.count = n * 16;
+      this.minStars.visible = n > 0;
+    }
     this.datXe(s);
   }
 
@@ -128,6 +149,102 @@ export class DatMoi {
     const at = co ? (t.k === 'guong' ? [GUONG.x, streamZ(GUONG.x)] : this.lon[t.k]) : null; G.visible = !!at; this.xayO = at; if (at) { G.position.set(at[0], t.k === 'guong' ? 0 : groundY(...at), at[1]); G.rotation.y = t.k === 'guong' && this.nhomGuong ? this.nhomGuong.rotation.y : 0; } this.bua.count = at ? 3 : 0;
   }
 
+  /** Dựng hiệu ứng pha lê cầu vồng lấp lánh (vỏ lăng kính + sao 4 cánh) cho tượng mìn pha lê. */
+  dungMinFx() {
+    const shellGeo = new THREE.IcosahedronGeometry(1.095, 2);
+    const shellMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+      uniforms: { uTime: { value: 0 }, uNight: { value: 0 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vV; void main() { vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vP = position; vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: `
+        uniform float uTime, uNight; varying vec3 vN, vP, vV;
+        vec3 pal(float t) { return 0.55 + 0.45 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+        void main() {
+          float fres = pow(1.0 - max(0.0, dot(normalize(vN), normalize(vV))), 2.2);
+          float band = sin((vP.x * 2.1 + vP.y * 1.7 + vP.z * 1.3) - uTime * 2.4) * 0.5 + 0.5;
+          float glint = pow(max(0.0, sin(vP.x * 8.0 + uTime * 3.1) * sin(vP.y * 7.0 - uTime * 2.5) * cos(vP.z * 9.0 + uTime * 2.9)), 6.0);
+          vec3 col = pal(vP.y * 0.45 + vP.x * 0.35 + uTime * 0.16);
+          float str = (0.14 + 0.52 * uNight) * (fres * 1.55 + band * 0.42) + glint * (0.48 + 0.75 * uNight);
+          gl_FragColor = vec4(col * str + vec3(1.0, 0.96, 0.86) * (glint * (0.35 + 0.45 * uNight) + fres * 0.28 * uNight), 1.0);
+        }`,
+    });
+    this.minShell = new THREE.InstancedMesh(shellGeo, shellMat, 8);
+    this.minShell.frustumCulled = false;
+    this.minShell.renderOrder = 4;
+    this.minShell.count = 0;
+    this.g.scene.add(this.minShell);
+
+    const haloGeo = new THREE.PlaneGeometry(1, 1);
+    const haloMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uNight: { value: 0 } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv - 0.5;
+          vec4 c = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
+          float s = length(instanceMatrix[0].xyz);
+          gl_Position = projectionMatrix * (c + vec4(position.xy * s, -0.5, 0.));
+        }`,
+      fragmentShader: `
+        varying vec2 vUv; uniform float uTime, uNight;
+        vec3 pal(float t) { return 0.62 + 0.38 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+        void main() {
+          if (uNight < 0.01) discard;
+          float r = length(vUv) * 2.0;
+          if (r > 1.0) discard;
+          float ring = smoothstep(0.18, 0.44, r);
+          float glow = (exp(-r * r * 3.2) * 0.42 + exp(-r * r * 1.25) * 0.24) * ring;
+          vec3 rainbow = pal(atan(vUv.y, vUv.x) * 0.15915 + uTime * 0.06);
+          vec3 col = mix(vec3(1.0, 0.90, 0.68), rainbow, smoothstep(0.18, 0.68, r) * 0.68);
+          gl_FragColor = vec4(col * glow * uNight * (1.0 - r * r), 1.0);
+        }`,
+    });
+    this.minHalo = new THREE.InstancedMesh(haloGeo, haloMat, 8);
+    this.minHalo.frustumCulled = false;
+    this.minHalo.renderOrder = 3;
+    this.minHalo.count = 0;
+    this.g.scene.add(this.minHalo);
+
+    const starGeo = new THREE.PlaneGeometry(1, 1);
+    const phases = new Float32Array(128);
+    for (let i = 0; i < 128; i++) phases[i] = i * 1.73 + Math.sin(i * 3.1) * 0.6;
+    starGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+    const starMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uNight: { value: 0 } },
+      vertexShader: `
+        attribute float aPhase; uniform float uTime, uNight; varying vec2 vUv; varying float vTw; varying float vHue;
+        void main() {
+          vUv = uv - 0.5;
+          float tw = 0.5 + 0.5 * sin(uTime * 3.6 + aPhase * 2.7);
+          vTw = pow(tw, 1.6);
+          vHue = fract(aPhase * 0.19 + uTime * 0.05);
+          vec4 c = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
+          float s = length(instanceMatrix[0].xyz) * (0.55 + 0.72 * vTw) * (1.0 + 0.22 * uNight);
+          gl_Position = projectionMatrix * (c + vec4(position.xy * s, 0.4, 0.));
+        }`,
+      fragmentShader: `
+        varying vec2 vUv; varying float vTw; varying float vHue; uniform float uNight;
+        vec3 pal(float t) { return 0.62 + 0.38 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+        void main() {
+          vec2 p = abs(vUv) * 2.0;
+          float crossStar = max(exp(-p.x * 11.0) * (1.0 - smoothstep(0.0, 1.0, p.y)), exp(-p.y * 11.0) * (1.0 - smoothstep(0.0, 1.0, p.x)));
+          float core = exp(-length(p) * 3.6);
+          float a = clamp(crossStar * 1.15 + core * 0.9, 0.0, 1.0);
+          if (a < 0.02) discard;
+          vec3 tint = mix(vec3(1.0, 0.92, 0.52), pal(vHue), 0.38);
+          vec3 col = mix(tint, vec3(1.0, 0.99, 0.92), core * 0.75);
+          gl_FragColor = vec4(col * a * (0.78 + 1.05 * uNight) * (0.35 + 0.95 * vTw), 1.0);
+        }`,
+    });
+    this.minStars = new THREE.InstancedMesh(starGeo, starMat, 128);
+    this.minStars.frustumCulled = false;
+    this.minStars.renderOrder = 5;
+    this.minStars.count = 0;
+    this.g.scene.add(this.minStars);
+  }
+
   /** Xe hàng đỗ ở chỗ trống gần sân trước nhà nhất, tránh mọi món đang có. */
   datXe(s) {
     if (!coXe(s) || !this.co('xehang')) { if (this.xe) this.xe.visible = false; this.xeO = null; this.g.vuon.nav.chanThem('xe', []); return; } if (!this.xe) { this.xe = this.phan('xehang'); this.g.scene.add(this.xe); }
@@ -149,6 +266,27 @@ export class DatMoi {
       for (let i = 0; i < 3; i++) { const k = now * 2.6 + i * 2.1, go = Math.max(0, Math.sin(k)), [gx, gz] = GIAN[t.k][i % GIAN[t.k].length], bx = x + gx + (i - 1) * 0.62, bz = z + gz + 0.1 + (i % 2) * 0.24, by = y + 0.75 + (i % 2) * 0.55 + Math.sin(now * 1.3 + i) * 0.08; M.compose(P.set(bx, by, bz), Q.setFromEuler(E.set(0.2 + go * 1.15, 0.4 * (i - 1), 0)), S.setScalar(1.05)); this.bua.setMatrixAt(i, M); if (Math.sin(k) < 0 && Math.sin(k - dt * 2.6) >= 0) bits.burst(bx, by + 0.05, bz + 0.32, 4, ['#ffe27a', '#d9b98a', '#fff1d6'], { up: 1.6, out: 1.1, size: 0.035, life: 0.5, g: 4 }); } this.bua.instanceMatrix.needsUpdate = true;
     }
     if (this.xe?.visible && Math.random() < dt * 1.2) { const [x, z] = this.xeO; bits.add(x + (Math.random() - 0.5) * 2.2, 1 + Math.random(), z + 0.8, 0, 0.3, 0, 0.03, 0.03, 0.03, ['#ffd35a', '#c58be6', '#7fe0d6'][Math.floor(Math.random() * 3)], 1.2, -0.15); }
+    if (this.minShell?.visible && this.minPhaLe?.length) {
+      this.minShell.material.uniforms.uTime.value = now;
+      this.minShell.material.uniforms.uNight.value = night;
+      this.minHalo.material.uniforms.uTime.value = now;
+      this.minHalo.material.uniforms.uNight.value = night;
+      this.minStars.material.uniforms.uTime.value = now;
+      this.minStars.material.uniforms.uNight.value = night;
+      const n = Math.min(8, this.minPhaLe.length);
+      for (let i = 0; i < n; i++) {
+        const [bx, bz] = this.minPhaLe[i], by = groundY(bx, bz);
+        for (let j = 0; j < 16; j++) {
+          const ang = (j / 16) * 6.28318 + now * (0.28 + (j % 3) * 0.09) + i * 0.7;
+          const rad = 1.25 + (j % 4) * 0.24 + Math.sin(now * 1.4 + j) * 0.08;
+          const sy = by + 1.85 + ((j * 0.43 + 0.2) % 2.65) + Math.sin(now * 1.9 + j * 1.3) * 0.14;
+          const sc = j % 3 === 0 ? 0.56 : 0.36;
+          M.compose(P.set(bx + Math.cos(ang) * rad, sy, bz + Math.sin(ang) * rad), Q.identity(), S.setScalar(sc));
+          this.minStars.setMatrixAt(i * 16 + j, M);
+        }
+      }
+      this.minStars.instanceMatrix.needsUpdate = true;
+    }
   }
 
   /** Cừu lững thững trong bãi, thỉnh thoảng cúi gặm cỏ. Lông dày hay vừa xén tuỳ trạng thái. */

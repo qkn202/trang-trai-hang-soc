@@ -6,21 +6,21 @@ import { taiHinh } from './taihinh.js';
 const picture = (url, srgb = false) => taiHinh(url, { srgb, muot: 8 });
 
 /** mau: màu sơn. noi: độ gồ ghề. mat: R bóng khe kẽ, G chỗ phát sáng ban đêm, B chỗ tuyết bám được. */
-const LUOI = { nha: () => import('../assets/nha/luoi.js'), vuon: () => import('../assets/vuon/luoi.js'), kyniem: () => import('../assets/kyniem/luoi.js'), suasang: () => import('../assets/suasang/luoi.js'), hoimua: () => import('../assets/hoimua/luoi.js'), chuongba: () => import('../assets/chuongba/luoi.js'), hoican: () => import('../assets/hoican/luoi.js'), bepmolly: () => import('../assets/bepmolly/luoi.js'), cuoi: () => import('../assets/cuoi/luoi.js'), anh: () => import('../assets/anh/luoi.js'), floo: () => import('../assets/floo/luoi.js'),
+const LUOI = { nha: () => import('../assets/nha/luoi.js'), vuon: () => import('../assets/vuon/luoi.js'), kyniem: () => import('../assets/kyniem/luoi.js'), suasang: () => import('../assets/suasang/luoi.js'), hoimua: () => import('../assets/hoimua/luoi.js'), chuongba: () => import('../assets/chuongba/luoi.js'), hoican: () => import('../assets/hoican/luoi.js'), bepmolly: () => import('../assets/bepmolly/luoi.js'), bansuoi: () => import('../assets/bansuoi/luoi.js'), cuoi: () => import('../assets/cuoi/luoi.js'), anh: () => import('../assets/anh/luoi.js'), floo: () => import('../assets/floo/luoi.js'),
   giong: () => import('../assets/giong/luoi.js'), moccap: () => import('../assets/moccap/luoi.js'), luatrai: () => import('../assets/luatrai/luoi.js'), khudat: () => import('../assets/khudat/luoi.js'), trangtri: () => import('../assets/trangtri/luoi.js'), lon1: () => import('../assets/lon1/luoi.js'), lon2: () => import('../assets/lon2/luoi.js'),
-  mairom: () => import('../assets/mairom/luoi.js'), maivay: () => import('../assets/maivay/luoi.js'), maico: () => import('../assets/maico/luoi.js'), xom1: () => import('../assets/xom1/luoi.js'), xom2: () => import('../assets/xom2/luoi.js') };
+  mairom: () => import('../assets/mairom/luoi.js'), maivay: () => import('../assets/maivay/luoi.js'), maico: () => import('../assets/maico/luoi.js'), xom1: () => import('../assets/xom1/luoi.js'), xom2: () => import('../assets/xom2/luoi.js'), minphale: () => import('../assets/minphale/luoi.js') };
 /** Bản khác của cùng một vật liệu, dùng chung mọi thông số với bản gốc nên không tốn gì khi chưa dùng. xuyen: thủng lỗ li ti theo uMo để nhìn qua. mau: đổi màu từng vùng theo uVung. */
 export function bienThe(goc, xuyen, mau) { const k = (xuyen ? 1 : 0) + (mau ? 2 : 0); return k ? ((goc.bt ??= [])[k] ??= bakedMat(null, goc, k)) : goc; }
 export function bakedMat(anh, goc, k = 0) {
   const { mau, noi, mat, pbr } = anh ?? { mau: goc.map, noi: goc.normalMap };
   const m = new THREE.MeshStandardMaterial({ map: mau, normalMap: noi, normalScale: new THREE.Vector2(1.22, 1.22), roughness: 1.0, metalness: 1.0, envMapIntensity: 1.0 });
   if (k) m.defines = { ...(k & 1 ? { XUYEN: 1 } : {}), ...(k & 2 ? { VUNG: 1 } : {}) };
-  m.u = goc?.u ?? { uMo: { value: 1 }, uVung: { value: [] }, uSnow: U.uSnow, uNight: U.uNight, uBrush: U.uBrush, uMask: { value: mat }, uPbr: { value: pbr ?? pbrMac() }, uMul: { value: new THREE.Color(1, 1, 1) }, uGray: { value: 0 }, uGlow: { value: 1 } };
+  m.u = goc?.u ?? { uMo: { value: 1 }, uVung: { value: [] }, uSnow: U.uSnow, uNight: U.uNight, uBrush: U.uBrush, uMask: { value: mat }, uPbr: { value: pbr ?? pbrMac() }, uMul: { value: new THREE.Color(1, 1, 1) }, uGray: { value: 0 }, uGlow: { value: 1 }, uPhaLe: { value: 0 } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef VUNG\nattribute vec4 aVung; varying float vVg;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwq = instanceMatrix * wq;\n#endif\nvW = (modelMatrix * wq).xyz;\n#ifdef VUNG\nvVg = aVung.x;\n#endif');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uMask, uPbr, uBrush; uniform vec3 uMul; uniform float uSnow, uNight, uGray, uGlow, uMo; varying vec3 vW;\n#ifdef VUNG\nuniform vec4 uVung[5]; varying float vVg;\n#endif\nfloat ca(vec2 a) { a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); }')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uMask, uPbr, uBrush; uniform vec3 uMul; uniform float uSnow, uNight, uGray, uGlow, uMo, uPhaLe; varying vec3 vW;\n#ifdef VUNG\nuniform vec4 uVung[5]; varying float vVg;\n#endif\nfloat ca(vec2 a) { a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         #ifdef XUYEN
         if (ca(gl_FragCoord.xy*.5)*.25 + ca(gl_FragCoord.xy) >= uMo) discard;
@@ -45,7 +45,7 @@ export function bakedMat(anh, goc, k = 0) {
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         iblIrradiance *= 0.06;
         radiance *= mix(0.20, 1.35, pbrVal.b) * (1. - snCover * 0.85);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat am = smoothstep(-.04, .1, own.b - own.r); /* kính cửa sổ ban ngày xanh, tối lên đèn vàng */\ntotalEmissiveRadiance += mix(own*vec3(1.5,1.05,.55), mix(own*.5, vec3(1.5,.84,.3)*(.22 + dot(own, vec3(.45))), uNight), am)*mask.g*uGlow*(.16+uNight*1.5);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat am = smoothstep(-.04, .1, own.b - own.r); /* kính cửa sổ ban ngày xanh, tối lên đèn vàng */\ntotalEmissiveRadiance += mix(own*vec3(1.5,1.05,.55), mix(own*.5, vec3(1.5,.84,.3)*(.22 + dot(own, vec3(.45))), uNight), am)*mask.g*uGlow*(.16+uNight*1.5);\nif (uPhaLe > .5) { float isCrystal = smoothstep(.65, .92, pbrVal.b) * (1. - smoothstep(.35, .6, pbrVal.g)) * (1. - mask.g); totalEmissiveRadiance += own * isCrystal * uNight * 1.35; totalEmissiveRadiance += own * vec3(1.6, 1.15, .55) * mask.g * uNight * 1.1; }')
       .replace('#include <opaque_fragment>', `
         /* khe kẽ chỉ chặn ánh sáng trời, chỗ nắng rọi vẫn sáng */
         outgoingLight -= reflectedLight.indirectDiffuse * (1. - mask.r) * .42 * (1. - snCover * .8);
@@ -169,7 +169,7 @@ export async function loadBaked(ten, noiSau = null) {
   const dir = `assets/${ten}`, [{ default: j }, mau, noi, mat] = await Promise.all([LUOI[ten](), picture(`${dir}/mau.webp`, true), noiSau ? phang(`${dir}/noi.webp`, noiSau) : picture(`${dir}/noi.webp`), picture(`${dir}/mat.webp`)]);
   const pbr = pbrSau(`${dir}/pbr.webp`, noiSau);
   const zip = Uint8Array.from(atob(j.b64), (c) => c.charCodeAt(0)), buf = await inflate(zip), out = {};
-  for (const [k, h] of Object.entries(j.nhom)) { const m = new THREE.Mesh(unpack(buf, h, j.uv), bakedMat({ mau, noi, mat, pbr })); m.castShadow = m.receiveShadow = true; out[k] = gan(m); }
+  for (const [k, h] of Object.entries(j.nhom)) { const matBaked = bakedMat({ mau, noi, mat, pbr }); if (ten === 'minphale') matBaked.u.uPhaLe.value = 1; const m = new THREE.Mesh(unpack(buf, h, j.uv), matBaked); m.castShadow = m.receiveShadow = true; out[k] = gan(m); }
   return Object.assign(out, { anh: { mau, noi, mat, pbr } }, j.sang && { sang: j.sang });
 }
 async function inflate(zip) {

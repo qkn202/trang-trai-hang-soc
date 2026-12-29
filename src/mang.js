@@ -57,7 +57,7 @@ export async function moMang() {
   { const n = nhap(); if (n && trai && !moiDon) { const s = donCuoi(giuCap(R.moTrai(n.trai))); if (s && n.luc > (cu.lastSavedAt ?? 0) && (cu.phien === n.phien || (cu.lastSavedAt ?? 0) === n.nen) && (n.thu ?? 0) >= (trai.thu ?? 0) && cu.galleons === cu.trai?.xu) { trai = s; layNhap = true; } else xoaNhap(); } }
   const nen = cu.lastSavedAt ?? 0;
   const M = {
-    trai, gio, moiDon, layNhap, tt: 'tot', nghe: () => {},
+    uid: B.identity.uid, trai, gio, moiDon, layNhap, tt: 'tot', nghe: () => {},
     /** Gọi sau mỗi việc người chơi làm; cầu nối gom lại, tối đa một lần gửi mỗi 5 giây. */
     ghi: (s) => {
       if (M.tt === 'thay') return; B.queueFarmSave(M.goi(s)); choTu ||= performance.now(); if (M.tt === 'mat' || navigator.onLine === false || performance.now() - choTu > 8000) try { localStorage.setItem(khoaNhap, JSON.stringify({ phien, nen, luc: gio(), thu: s.thu ?? 0, trai: s })); } catch { /* hết chỗ thì thôi */ }

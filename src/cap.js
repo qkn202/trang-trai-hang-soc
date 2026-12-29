@@ -129,7 +129,7 @@ export function muaXe(s, k) { if (!coXe(s) || !hangXe(tuanTrai(s)).includes(k) |
 
 /* ---- đặt làm thêm ---- */
 /** Món kỷ niệm đã có một cái thì nhờ bác Arthur làm thêm được, giá vừa tay giữa đồ lặt vặt và xe hàng. s.them đếm số cái đã đặt. */
-export const THEM = { odenmau: 300, coden: 350, bunhin2: 400, thungthu: 450, kinhlup: 500, kegiavi: 550, tunho: 600, chongchong: 650, quanco: 700, dongho: 750, conghoa: 850, duhe: 900, otrung: 950, thapbi: 1000, caythong: 1100, boncham: 1200 };
+export const THEM = { odenmau: 300, coden: 350, bunhin2: 400, thungthu: 450, kinhlup: 500, kegiavi: 550, bando: 550, tunho: 600, chongchong: 650, quanco: 700, dongho: 750, conghoa: 850, duhe: 900, beca: 900, otrung: 950, thapbi: 1000, caythong: 1100, boncham: 1200 };
 export const themDuoc = (s, k) => !!THEM[k] && (stock(s, k) > 0 || s.do.some((o) => o.k === k));
 export const datThem = (s, k) => { if (!themDuoc(s, k) || s.xu < THEM[k]) return false; s.xu -= THEM[k]; s.them = { ...s.them, [k]: nguyen(s.them?.[k]) + 1 }; s.co[k] = stock(s, k) + 1; return true; };
 

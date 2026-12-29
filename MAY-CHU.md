@@ -1,10 +1,10 @@
 # Việc của máy chủ HPVN khi thay sang Hang Sóc mới
 
-Luật đã viết sẵn thành hàm thuần để chép vào Cloud Function: `src/kiem.js` (chống gian lận), `src/doitrai.js` (dọn trại cũ), `src/cup.js` (Cúp Nhà). Trang thử `thu/hpvn.html` chạy đúng mã `may-chu/trangtrai.js` (ví và Cúp là giả); thử bằng `node thu/mang.mjs` và `node thu/kiem.mjs`.
+Luật đã viết sẵn thành hàm thuần để chép vào Cloud Function: `src/kiem.js` (chống gian lận), `src/doitrai.js` (dọn trại cũ), `src/cup.js` và `may-chu/cupnha.js` (Cúp Nhà luật mới, mô tả ở `CUP-NHA.md`). Trang thử `thu/hpvn.html` chạy đúng mã `may-chu/trangtrai.js` (ví và Cúp là giả); thử bằng `node thu/mang.mjs` và `node thu/kiem.mjs`.
 
 ## Mã viết sẵn
 
-`may-chu/trangtrai.js` gom cả tám thao tác mới hoặc đổi: `load`, `save`, `restore`, `archive`, `friends`, `visit`, `help`, `metrics`. Ví Gringotts, Cúp Nhà và vé ván chơi giữ nguyên bản đang chạy.
+`may-chu/trangtrai.js` gom cả tám thao tác mới hoặc đổi: `load`, `save`, `restore`, `archive`, `friends`, `visit`, `help`, `metrics`. Ví Gringotts và vé ván chơi giữ nguyên bản đang chạy. Cúp Nhà đổi luật và có thêm Đề thi tuần: xem `CUP-NHA.md`.
 
 ```js
 import { taoTrangTrai } from './may-chu/trangtrai.js';
@@ -15,11 +15,11 @@ const r = await TT.xuLy(uid, thanYeuCau); // uid lấy từ phiên đăng nhập
 
 - `nguoi(uid)` trả `{ ten, nha, ban, moCua }` từ hồ sơ thành viên. HPVN phải tự viết hàm này.
 - `TT.guiTin(uid, { tieuDe, loi, den, mo })` gửi một thư báo cho một người; `TT.chuyenSickle(uid, số)` và `TT.rutSickle(uid, số)` là hai chỗ quầy Gringotts gọi vào khi gửi Sickle vào trại và khi đổi Sickle ra Galleon.
-- Thử bằng `node thu/maychu.mjs` (41 phép, kho nằm trong bộ nhớ). **Chưa chạy trên Firestore thật**: HPVN cần thử trên dự án thử trước khi mở cho người chơi.
+- Thử bằng `node thu/maychu.mjs` (52 phép, kho nằm trong bộ nhớ). **Chưa chạy trên Firestore thật**: HPVN cần thử trên dự án thử trước khi mở cho người chơi.
 
 Năm điều phải giữ, kể cả khi HPVN tự viết lại phần này:
 
-1. Mọi ô ngoài `trai` (`level`, `galleons`, `puzzleArcade`, `bonusArcade`, `farmScore`) do máy chủ tính lại từ `trai` bằng `capLuu` và `choMayChu`, không dùng số game gửi lên.
+1. Mọi ô ngoài `trai` (`level`, `galleons`, `puzzleArcade`, `bonusArcade`, `farmScore`, `cupTuan`) do máy chủ tính lại từ `trai` bằng `capLuu` và `choMayChu`, không dùng số game gửi lên.
 2. Trước khi gọi `kiem()`, số Sickle của bản đang giữ là số nhỏ hơn giữa `trai.xu` và `galleons`. Không làm vậy thì đổi Sickle xong, gửi lại bản cũ là có lại tiền.
 3. Mở lại bản dự phòng thì trừ mọi lần đổi Sickle xảy ra sau bản đó; không đủ thì từ chối (mã `SPENT`).
 4. Sickle vừa nhận tính theo thư mà bản mới vừa đọc (`hpvnInboxSeq` tăng qua số thư đó), không tính theo lần chuyển. Hộp thư đầy thì không bao giờ bỏ thư Sickle chưa nhận.
@@ -60,7 +60,8 @@ Chuỗi JSON dưới 1.000.000 byte (trại thật khoảng 4 tới 12 KB).
 | `level` | Trong chương một: số việc đã xong cộng một. Từ hết chương một: số lớn nhất giữa số đó, cấp trại (`capTrai`) và cấp mang từ bản cũ, tối đa 120. Quầy Gringotts vẫn mở ở cấp 10 |
 | `galleons` | Số Sickle. Giữ tên cũ để quầy Gringotts hiện nay đọc và trừ được ngay |
 | `hpvnInboxSeq`, `lastSavedAt` | Như bản cũ |
-| `puzzleArcade`, `bonusArcade`, `farmScore` | Số màn và mốc vụ mùa, đúng tên ô bản cũ, để máy chủ Cúp Nhà đọc được ngay |
+| `puzzleArcade`, `bonusArcade`, `farmScore` | Số màn và mốc vụ mùa, đúng tên ô bản cũ, để máy chủ đọc được ngay |
+| `cupTuan` | Số màn, điểm và phần góp Cúp Nhà của tuần này theo luật mới. Xem `CUP-NHA.md` |
 | `trai` | Trại đầy đủ |
 
 ## Thao tác mới: `archive`
@@ -98,8 +99,10 @@ Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên b
 | Ô | Nghĩa | Mã khi sai |
 |---|---|---|
 | `rec[trò].sao` | Chuỗi số 1 tới 3, mỗi chữ là sao của một màn | `sao-la` |
-| `rec[trò].do` | Ván dở `{ man, d, ms }`: `man` không vượt màn kế tiếp, `d` dài tối đa 2.400 ký tự gồm chữ, số và `. , : -`, `ms` không âm. Chỉ để chơi tiếp, máy chủ không tính thưởng từ đây | `do-la` |
-| `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia nhưng không có môn ở Cúp Nhà: `choMayChu` và `ghiCup` bỏ qua, máy chủ không phải thêm gì | `man-la`, `sao-la` |
+| `rec[trò].do` | Ván dở `{ man, d, ms, thi }`: `man` không vượt màn kế tiếp, `d` dài tối đa 2.400 ký tự gồm chữ, số và `. , : -`, `ms` không âm, `thi` là mã tuần khi đó là ván của Đề thi tuần. Chỉ để chơi tiếp, máy chủ không tính thưởng từ đây | `do-la` |
+| `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia nhưng không có môn ở Cúp Nhà: có Đề thi tuần mà không có điểm, máy chủ không phải thêm gì | `man-la`, `sao-la` |
+| `rec.minesweeper`, `rec.fish_shooter` | Trò thứ mười và mười một, Dò Mìn và Bắn Cá. Cùng khuôn với `goods_sort`: không có môn ở Cúp Nhà, không cho Sickle. Số màn hai trò này ở game cũ (tên cũ trên máy chủ là `caro` và `chess`) không chuyển sang, vì game cũ đã đặt lại về 0 | `man-la`, `sao-la` |
+| `cup.mon[trò]` | Sổ tuần `{ dau, moi, thi, van }`: màn mới được tính, sao từng màn thi, số ván thắng. Không cho Sickle | `cup`, `cup-moi`, `cup-thi` |
 | `giup.tim` | Hộp bánh Fleur gói, 0 tới 3. Mỗi hộp cho lần Giao đẹp kế tiếp thêm 1 tim, không cho Sickle | `giup`; `than` khi tim tăng quá mức cho phép |
 | `can[cây]` | Kỷ lục hội cân, số nguyên 0 tới 2.200 cho sáu giống trong `CAN`. Không sinh Sickle. Món `bigiai` chỉ hợp lệ khi có ít nhất một kỷ lục từ 1.850 | `can-la`, `mon-can` |
 | `phaohoa` | Hộp pháo hoa Weasley, có khi đủ sao | `mon-sao` |
@@ -224,7 +227,7 @@ Người chơi máy chạy 90 ngày giờ thật (`node thu/daihan.mjs 90`; `AI=
 - **Cú mệt** (`CU_MET`, `phanDon`): ba đơn đầu ngày trả gấp đôi, từ đơn thứ 21 trong ngày trả 60%, từ đơn thứ 37 trả 32% (trước 26/12/2026 là 25 và 41, 35%; phần nền của mỗi đơn cũng hạ từ 45 xuống 38 vì ngày nay có thêm đơn lớn và đơn nhỏ). Đây là chỗ giảm thu nhập của người cày và của máy. `kiem()` tính trần tiền theo đúng các nấc này.
 - **Tu bổ** (`changThu`, `s.lon[món].tu`): món lớn xong ba chặng thì tu bổ được mãi, mỗi lần đắt hơn lần trước, nên Sickle luôn có chỗ tiêu. Tu bổ chỉ thêm dây cờ để nhìn và kinh nghiệm cấp trại.
 - Tỷ giá hiện nay là 1.000.000 Sickle đổi 100.000 Galleon. Nếu không tiêu gì, người chơi đều cần khoảng 105 ngày cho một gói, người mở game 10 tiếng khoảng 60 ngày (trước đây khoảng 27 ngày). Giữ nguyên gói 1.000.000.
-- Thắng chín trò không cho Sickle, chỉ cho quà giúp việc trong trại.
+- Thắng mười một trò không cho Sickle, chỉ cho quà giúp việc trong trại.
 - Chỗ tiêu Sickle: sáu việc sửa sang tổng cộng 120.700, bốn khu đất 206.000, bốn món lớn 1.110.000, tu bổ từ 135.000 một lần và tăng mãi, xe hàng mỗi tuần ba món (1.500 tới 9.000 một món), luống đất đắt dần, đồ trang trí.
 - Thần lùn trả công 15 con mỗi ngày; ba đơn đầu ngày trả gấp đôi, để người chơi ít không thua xa.
 

@@ -3,7 +3,7 @@
 # vang: vàng/đồng thau đánh bóng 24k. nuoc: mặt nước, tia nước, kính cong phản chiếu.
 import bpy
 
-TEN = ['go', 'son', 'ngoi', 'vua', 'da', 'vai', 'gach', 'banh', 'sat', 'den', 'phong', 'bang', 'bao', 'caro', 'ho', 'men', 'ton', 'rom', 'la', 'tartan', 'dasach', 'hoa', 'len', 'vang', 'nuoc', 'longcuu']
+TEN = ['go', 'son', 'ngoi', 'vua', 'da', 'vai', 'gach', 'banh', 'sat', 'den', 'phong', 'bang', 'bao', 'caro', 'ho', 'men', 'ton', 'rom', 'la', 'tartan', 'dasach', 'hoa', 'len', 'vang', 'nuoc', 'longcuu', 'phale']
 
 # (roughness, metalness, sheen) mặc định cho từng chất liệu — sẽ biến thiên nhẹ theo vân/gồ ghề để không bị nhựa đồng đều
 PBR = {
@@ -33,6 +33,7 @@ PBR = {
     'len':    (0.82, 0.00, 0.12),
     'phong':  (0.42, 0.02, 0.50),
     'longcuu': (0.90, 0.00, 0.10),
+    'phale':   (0.06, 0.14, 1.00),
 }
 
 
@@ -155,12 +156,18 @@ def make(ten, chu=None):
         col = g.mix(g.map(lon, 0.5, 1.0), c, g.gain(base, 1.055))
         h = g.add(0.5, g.mul(g.sub(lon, 0.5), 0.48)); k = 0.36; dist = 0.012; snow = 0.0
         pbr_var = g.mul(g.sub(lon, 0.5), -0.04)
+    elif ten == 'phale':
+        # Pha lê cầu vồng đa diện: giữ nguyên sắc rực rỡ, ánh Fresnel trắng-vàng sắc nét, không ám vàng ban đêm (glow=0)
+        L = g.new('ShaderNodeVectorMath', 'Value', {0: geo.outputs['Normal'], 1: (-0.28, -0.52, 0.81)}, operation='DOT_PRODUCT')
+        c = g.mix(g.mul(g.map(L, 0.42, 0.92), 0.18), base, g.gain(base, 1.38))
+        col = g.mix(g.mul(g.map(L, 0.90, 0.995), 0.28), c, (1.0, 0.99, 0.94))
+        h = 0.5; k = 0.18; dist = 0.005; glow = 0.0; snow = 0.0; pbr_var = 0.0
 
     ao = lambda d: g.new('ShaderNodeAmbientOcclusion', 'AO', {'Distance': d}, samples=12)
     a0, a1, a2 = ao(0.035), ao(0.16), ao(0.9)
     bev = g.new('ShaderNodeBevel', 0, {'Radius': 0.022}, samples=6); cosb = g.new('ShaderNodeVectorMath', 'Value', {0: bev, 1: geo.outputs['Normal']}, operation='DOT_PRODUCT')
     edge = g.mul(g.map(cosb, 0.80, 0.985, 1.0, 0.0), g.map(a1, 0.48, 0.85))
-    if ten not in ('den', 'phong'):
+    if ten not in ('den', 'phong', 'phale'):
         col = g.mix(g.mul(edge, {'la': 0.22, 'men': 0.24, 'vang': 0.48, 'nuoc': 0.28, 'bao': 0.22, 'rom': 0.26, 'hoa': 0.32, 'len': 0.14, 'longcuu': 0.10}.get(ten, 0.62)), col, g.mix(0.32, g.gain(col, 1.75), (1.0, 0.85, 0.58)))
         col = g.gain(col, g.mul(g.map(nzz, -0.5, 0.9, 0.84, 1.12), g.sub(0.88, g.mul(g.map(nx, 0.2, 0.9), 0.10))))
         low = g.map(wz, 0.0, 0.35, 1.0, 0.0); col = dam(g.mul(low, 0.10 if ten == 'longcuu' else 0.26), col, (0.90, 0.82, 0.66) if ten == 'longcuu' else (0.66, 0.56, 0.54))
@@ -169,6 +176,8 @@ def make(ten, chu=None):
         ink = g.map(a0, 0.28, 0.62, 1.0, 0.0)
         ink_w = {'vang': 0.18, 'nuoc': 0.08, 'men': 0.28, 'hoa': 0.28, 'len': 0.28, 'longcuu': 0.10, 'la': 0.38, 'rom': 0.38, 'sat': 0.40}.get(ten, 0.56)
         col = dam(g.mul(ink, ink_w), col, (0.88, 0.78, 0.58) if ten == 'longcuu' else (0.78, 0.60, 0.44) if ten in ('vang', 'len') else (0.64, 0.42, 0.36) if ten in ('hoa', 'men', 'nuoc') else (0.28, 0.16, 0.12))
+    elif ten == 'phale':
+        col = g.mix(g.mul(edge, 0.42), col, (1.0, 0.98, 0.92))
     col = g.mix(1.0, col, g.mix(g.map(a2, 0.05, 0.8), (0.90, 0.83, 0.68) if ten == 'longcuu' else (0.72, 0.60, 0.60), (1.0, 1.0, 1.0)), 'MULTIPLY')
     bump = g.new('ShaderNodeBump', 0, {'Strength': min(1.0, 0.65 * k), 'Distance': dist, 'Height': h, 'Normal': bev})
     hold = g.mul(g.mul(g.map(a1, 0.3, 0.8), g.map(g.add(nzz, g.mul(g.sub(h, 0.5), 0.35)), 0.25, 0.62)), snow)

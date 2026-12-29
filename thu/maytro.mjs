@@ -1,4 +1,4 @@
-// Mở chín trò mà không cần trình duyệt, rồi cho máy chơi như người: tay thường thì nhìn sót, tay giỏi thì ít sót. dokho.mjs và soanman.mjs dùng chung.
+// Mở các trò mà không cần trình duyệt, rồi cho máy chơi như người: tay thường thì nhìn sót, tay giỏi thì ít sót. dokho.mjs và soanman.mjs dùng chung.
 import { readFileSync } from 'node:fs';
 const DAY = new URL('../tro/', import.meta.url), doc = (f) => readFileSync(new URL(f, DAY), 'utf8');
 /** Vật giả thay cho trang web: gọi gì cũng trả về chính nó. */
@@ -111,4 +111,47 @@ export function xepKe() {
       const k = X.dat(s, ...b); di++; t += 1 + T.nghi * (0.4 + 1.2 * r()); if (k.bo >= 0) { thay = {}; t += 0.5; }
     } return { thang: !s.con, vi: s.con ? 'luot' : '', di, t, khay };
   }; f.X = X; f.ban = ban; return f;
+}
+
+/* ---- Dò Mìn: suy ra được thì mở, tay thường hay bỏ sót nước phải so hai số hoặc xét cả cụm, lâu lâu đọc nhầm. Kẹt thì nhờ Harry, hết lượt nhờ thì chọn ô trông an toàn nhất ---- */
+export const TAY_BOM = { thuong: { sot: [0, 0.36, 0.7], nham: 0.02, lech: 0.12, nghi: [1.1, 3.2, 6] }, gioi: { sot: [0, 0.04, 0.2], nham: 0.0025, lech: 0.02, nghi: [0.7, 1.8, 4] } };
+export function doMin() {
+  const o = {}; new Function('window', doc('do-min-luat.js'))(o); const D = o.DoMin;
+  /** soBom bỏ trống là lấy theo luật. ban: dùng lại một bàn đã rải để đỡ mất giờ, { s, dau }. */
+  const f = (m, tay, r, soBom = null, ban = null, gi = D.giup(m)) => {
+    const T = TAY_BOM[tay], B = ban ?? f.ban(m, soBom ?? 0, r), s = { ...B.s, mo: B.s.mo.slice(), co: B.s.co.slice(), go: B.s.go.slice(), khien: gi[0] }; let goi = gi[1], t = 2, di = 1; D.loang(s, B.dau); const biet = s.go.slice();
+    const mo = (i) => { di++; const k = D.moO(s, i, Kit.mulberry32); if (k?.khien >= 0) biet[k.khien] = 1; return !k?.no; };
+    for (let v = 0; v < 500 && D.con(s); v++) {
+      let k = D.suy(s, biet); if (k && r() < T.sot[k.bac - 1]) k = null; t += k ? T.nghi[k.bac - 1] * (0.5 + r()) : 4;
+      if (!k && goi > 0) { goi--; const g = D.mach(s); if (g) { D.moO(s, g.an, Kit.mulberry32); continue; } }
+      if (k) {
+        for (const j of k.bom) { biet[j] = 1; t += 0.7; }
+        for (const j of k.an) { if (s.mo[j]) continue; if (r() < T.nham) { const q = s.ke[j].filter((z) => !s.mo[z] && !biet[z]); if (q.length && !mo(chon(q, r))) return { thang: false, t, di }; t += 1; } if (!s.mo[j]) { t += 0.5; if (!mo(j)) return { thang: false, t, di }; } } continue;
+      }
+      /* không thấy nước chắc: ước chừng theo mấy con số sát bên, như mắt người, rồi liều ô trông nhẹ nhất */
+      const p = {}; for (const [L, c] of D.luat(s, biet)) for (const j of L) p[j] = Math.max(p[j] ?? 0, c / L.length); const L = Object.keys(p).map((j) => [+j, p[j] + (r() - 0.5) * T.lech * 2]).sort((a, b) => a[1] - b[1]), i = L[0]?.[0] ?? s.tuong.findIndex((_, q) => !s.tuong[q] && !s.mo[q] && !biet[q]); if (i < 0) break; if (!mo(i)) return { thang: false, t, di };
+    } return { thang: !D.con(s), t, di, khien: s.khien };
+  };
+  f.D = D; f.ban = (m, b, r) => { const s = D.moi(m, b, Math.floor(r() * 1e6)), trong_ = s.tuong.map((_, i) => i).filter((i) => !s.tuong[i]), rong = Math.max(...trong_.map((i) => s.ke[i].length)), dau = chon(trong_.filter((i) => s.ke[i].length === rong), r); D.rai(s, dau, Kit.mulberry32); return { s, dau }; }; return f;
+}
+
+/* ---- Bắn Cá: chọn con đang cần, chạm để khóa, bắn tới khi nó vào lưới rồi mới đổi. Tay thường chậm hơn, hay chạm hụt và ít khi chờ gom đàn. Trả về số giây để xong việc của màn ----
+   nghi: giây để tìm và chạm con kế. hut: tỉ lệ chạm trượt ra chỗ trống. gom: chuộng chỗ đông cá tới đâu. bo: tỉ lệ quên đổi cỡ lưới. chon: tỉ lệ nhắm đúng loài đang cần. bong: tỉ lệ để ý bong bóng phép. suong: đông mấy con thì gọi sương giá. lo: để ý loài nào còn thiếu nhiều tới đâu. */
+export const TAY_CA = { thuong: { nghi: 0.62, hut: 0.13, gom: 0.15, bo: 0.5, chon: 0.8, bong: 0.4, suong: 14, lo: 0.4 }, gioi: { nghi: 0.34, hut: 0.03, gom: 0.5, bo: 0.06, chon: 0.98, bong: 0.75, suong: 10, lo: 1.8 } };
+export function banCa() {
+  const o = {}; new Function('window', doc('ban-ca-luat.js'))(o); const B = o.BanCa;
+  /** giay bỏ trống là lấy theo muc.js. */
+  const f = (m, tay, r, giay = null, ti = r() < 0.5 ? 0.66 : 1.7) => {
+    const T = TAY_CA[tay] ?? null, s = B.moi(m, giay ?? Kit.muc('ban-ca', m, 90), Math.floor(r() * 1e6), ti), v = { x: s.w / 2, y: 80, ban: false, khoa: null }, dt = 1 / 40, trong = (c) => c.x > 12 && c.x < s.w - 12 && c.y > 8, W = T ?? { nghi: 0.02, hut: 0, gom: 0, chon: 1, lo: 0 }; let cho = 0.7, trat = 0;
+    while (!s.xong) {
+      const c = v.khoa; if (c && (c.het || !trong(c))) { v.khoa = null; cho = W.nghi * (0.6 + 0.8 * r()); } if (trat > 0) trat -= dt;
+      if (!v.khoa && trat <= 0 && (cho -= dt) <= 0) {
+        const L = s.ca.filter((c) => trong(c) && !(s.muc.some((k) => Math.hypot(k.x - c.x, k.y - c.y) < k.r) && r() < 0.7)), can = L.filter((c) => B.con(s, c.k) > 0), D = can.length && r() < W.chon ? can : T ? L : []; let hay = -1e9; const dong = (c) => s.ca.filter((z) => Math.hypot(z.x - c.x, z.y - c.y) < 88).length;
+        const bong = T && s.bong[0] && r() < (s.vo < s.p.phep ? 0.8 : T.bong) ? s.bong[0] : null; if (bong) v.khoa = bong; else for (const c of D) { const q = (T ? r() * 1.4 : r()) - (c.mau / c.day) * 0.5 + (dong(c) - 1) * W.gom + (B.con(s, c.k) / (s.p.can.find(([k]) => k === c.k)?.[1] ?? 1)) * W.lo; if (q > hay) { hay = q; v.khoa = c; } }
+        if (T && v.khoa?.k && B.CA[v.khoa.k]) { const n = dong(v.khoa); if (r() >= T.bo) s.luoi = n >= 4 ? 2 : n >= 2 ? 1 : 0; if (s.goi > 0 && L.length >= T.suong && r() < 0.5) B.suongGia(s); }
+        if (v.khoa && r() < W.hut) { v.x = v.khoa.x + (r() - 0.5) * 120; v.y = v.khoa.y + (r() - 0.5) * 120; v.khoa = null; trat = 0.3; } else if (!v.khoa) cho = 0.15;
+      }
+      v.ban = !!v.khoa || trat > 0; v.cham = !T; B.buoc(s, dt, v); s.tin.length = 0;
+    } return { thang: s.xong === 'thang', t: s.t, du: s.gio, dai: s.dai, gom: s.gom, ti: s.trung / Math.max(1, s.ban), goi: s.dungGoi, s };
+  }; f.B = B; return f;
 }

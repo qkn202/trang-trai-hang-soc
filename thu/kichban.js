@@ -1,4 +1,4 @@
-// Kịch bản chơi chín trò bằng chuột thật, dùng chung cho thu/matchuot.mjs (Chrome) và thu/webkit/chuot.swift (Safari).
+// Kịch bản chơi các trò bằng chuột thật, dùng chung cho thu/matchuot.mjs (Chrome) và thu/webkit/chuot.swift (Safari).
 // Kịch bản: mo() chuẩn bị, viec(i) trả các điểm phải bấm hoặc kéo qua, dem() là thứ phải đổi sau mỗi lượt.
 (() => {
   const giua = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -13,5 +13,8 @@
     'vuon-thu': { mo: () => { document.querySelector('#vao')?.click(); return vuonThu.chay; }, viec: (i) => { const { T, cfg } = vuonThu; T.nang = 5000; for (const k in T.hoi ?? {}) T.hoi[k] = 0; const b = [...document.querySelectorAll('#day .the[data-k]')]; for (const e of b) for (const c of [1, 2, 3, 4, 0]) for (const h of cfg.lan) if (!T.cay(c, h) && T.duoc(e.dataset.k)) return [giua(e), vuonThu.cho(c, h)]; return null; }, dem: () => vuonThu.T.o.flat().filter(Boolean).length },
   };
   K['xep-ke'] = { mo: () => !!window.xepKe?.s, viec: () => { const g = (i, j) => { const r = document.querySelector(`.o[data-o="${i}.${j}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.6]; }; const d = xepKe.X.nghi(xepKe.s); return d && [g(d[0], d[1]), g(d[2], d[3])]; }, dem: () => xepKe.s.luot };
+  K['do-min'] = { mo: () => !!window.doMin?.s, viec: () => { const { s, D } = doMin, o = (i) => giua(document.querySelector(`.o[data-i="${i}"]`)); if (s.xong) return null; if (!s.bom) return [o(s.tuong.findIndex((v, i) => !v && s.ke[i].length > 7))]; const biet = s.go.map((v) => (v ? 1 : 0)); for (let n = 0; n < 40; n++) { const q = D.suy(s, biet); if (q?.an.length) return [o(q.an[0])]; if (!q?.bom.length) return null; for (const j of q.bom) biet[j] = 1; } return null; }, dem: () => doMin.D.con(doMin.s) };
+  /* mỗi lượt chạm đúng một phát: bắn quá hai phát nghĩa là súng bị kẹt vì mất tín hiệu nhả tay */
+  let banTruoc = -1; K['ban-ca'] = { mo: () => !!window.banCa?.s, viec: () => { const { s, cho_ } = banCa; if (banTruoc >= 0 && s.ban > banTruoc + 2) return null; banTruoc = s.ban; return [cho_(s.w / 2, s.h * 0.4)]; }, dem: () => banCa.s.ban };
   window.__thu = K[location.pathname.split('/').pop().replace('.html', '')];
 })();

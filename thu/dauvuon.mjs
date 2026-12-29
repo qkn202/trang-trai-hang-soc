@@ -4,11 +4,20 @@ export function chonThe(cfg) { const co = choMan(cfg.m), uu = ['buom', 'xuctu', 
 /** Người chơi trung bình: mỗi 0,7 giây làm nhiều nhất một việc, không nhìn trước đợt quân. */
 /** P: thói quen của người chơi: nb trần số bướm, d bướm theo màn, ng máu mỗi súng thì mới thêm súng, vac cụm đáng nổ, giu nắng để dành vạc khi có khổng lồ, uu thứ tự thẻ. */
 export const THUONG = { nb: 10, d: 8, b0: 5, ng: 120, vac: 900, xa: 0.4, giu: 0, dat: 0, san: 5, day: [5, 4, 6] };
-export function dau(m, hat, gioi = 1, suc = 0, P = THUONG) {
+/** Dùng bùa như người chơi. gioi 0: tay thường, búa hồi xong tám giây mới nhớ ra, Tinh Hoa để dành tới lúc sắp thủng, chọn thẻ theo ý thích. gioi 1: biết chọn thẻ, đập đúng lúc, dời súng từ làn vắng sang làn nguy. Trả true nếu vừa làm một việc. */
+export function buaMay(T, cfg, gioi) {
+  if (!cfg.bua) return false; if (T.moi) { const uu = ['bunhin', 'lua', 'tinh', 'nang', 'sam', 'gai', 'bang', 'tay', 'hoi', 'lai', 'thanh']; T.chonThe(gioi ? T.moi.slice().sort((a, b) => uu.indexOf(a) - uu.indexOf(b))[0] : T.moi[0]); return true; }
+  const L = T.lun.filter((e) => !e.ha && e.y > 0.2); if (!L.length) return false; const R = T.tamBua(), n = T.dauBua();
+  if (T.hoiBua.bua > 0) T.ranh = T.t; if (T.hoiBua.bua <= 0 && (gioi || T.t - (T.ranh ?? 0) > 8)) { const b = L.map((e) => ({ e, s: L.filter((x) => Math.hypot(x.x - Math.round(e.x), (x.y - e.y) * 0.95) <= R).reduce((s, x) => s + Math.min(x.mau, n), 0) })).sort((a, b) => b.s - a.s)[0]; if (b.s >= (b.e.y > 5 ? 40 : gioi ? 100 : 150) && T.dap(Math.round(b.e.x), Math.min(7, Math.max(0, Math.floor(b.e.y))))) return true; }
+  if (T.tinh > 0) { const nguy = L.slice().sort((a, b) => b.y - a.y)[0]; if (nguy.y > (gioi ? 3 : 4.2) || (gioi && T.tinh >= 3)) { const c = Math.round(nguy.x), p = T.o[c].filter((q) => q && !q.da && q.h > nguy.y - 0.5).sort((a, b) => (['xuctu', 'soi', 'lua', 'bay'].includes(b.k) ? b.sao : 0) - (['xuctu', 'soi', 'lua', 'bay'].includes(a.k) ? a.sao : 0))[0]; if (p && p.k !== 'buom' && p.k !== 'vac' && T.nap(p.c, p.h)) return true; } }
+  if (gioi && T.hoiBua.gang <= 0) { const suc = (c) => L.filter((e) => Math.round(e.x) === c).reduce((s, e) => s + e.mau, 0), ban = (c) => T.o[c].reduce((s, p) => s + (['xuctu', 'soi', 'lua'].includes(p?.k) ? p.sao : 0), 0), lan = cfg.lan.map((c) => ({ c, v: suc(c) / (ban(c) + 0.5) })).sort((a, b) => b.v - a.v), x = lan[0], y = lan.filter((q) => !suc(q.c) && ban(q.c) > 1).at(-1); if (x.v > 350 && y) { const p = T.o[y.c].filter((q) => ['xuctu', 'soi', 'lua'].includes(q?.k)).sort((a, b) => b.sao - a.sao)[0], h = [6, 5, 4].find((h) => T.kieuNhac(p.c, p.h, x.c, h)); if (h !== undefined && T.nhac(p.c, p.h, x.c, h)) return true; } }
+  return false;
+}
+export function dau(m, hat, gioi = 1, suc = 0, P = THUONG, bua = true) {
   if (suc) { (globalThis.MUC ??= {})['vuon-thu'] ??= []; globalThis.MUC['vuon-thu'][m - 1] = suc; }
   const cfg = man(m, hat), T = new Tran(cfg, P.the?.filter((k) => choMan(m).includes(k)).slice(0, 6) ?? chonThe(cfg)), nghi = 0.7 / gioi; let k = 0; const lan = [...cfg.lan];
   while (!T.xong && T.t < 420) {
-    T.buoc(1 / 30); T.su.length = 0; if ((k -= 1 / 30) > 0) continue; k = nghi; const hang = (c) => Array.from({ length: HANG }, (_, h) => T.o[c][h]), dem = (q) => T.o.flat().filter((p) => p?.k === q).length, sosao = (q) => T.o.flat().reduce((n, p) => n + (p?.k === q ? p.sao : 0), 0);
+    T.buoc(1 / 30); T.su.length = 0; if ((k -= 1 / 30) > 0) continue; k = nghi; if (bua && buaMay(T, cfg, P === THUONG ? 0 : 1)) continue; const hang = (c) => Array.from({ length: HANG }, (_, h) => T.o[c][h]), dem = (q) => T.o.flat().filter((p) => p?.k === q).length, sosao = (q) => T.o.flat().reduce((n, p) => n + (p?.k === q ? p.sao : 0), 0);
     const nguy = lan.map((c) => { const e = T.lun.filter((x) => x.c === c && !x.ngam), hoa = hang(c).reduce((n, p) => n + (['xuctu', 'soi', 'lua'].includes(p?.k) ? p.sao * (p.he ? 1.4 : 1) : 0), 0); return { c, hoa, e, mau: e.reduce((n, x) => n + x.mau, 0), gan: Math.max(-1, ...e.map((x) => x.y)) }; });
     const dat = (q, c, hs) => { for (const h of hs) if (T.trong(q, c, h)) return true; return false; };
     const dong = nguy.flatMap((n) => n.e).find((x) => T.lun.filter((y) => Math.hypot(y.x - x.x, y.y - x.y) < 1.5).reduce((s, y) => s + Math.min(y.mau, 1250), 0) > P.vac && x.y > P.xa); if (dong && T.duoc('vac') && dat('vac', dong.c, [Math.min(7, Math.floor(dong.y + 0.7)), Math.floor(dong.y), Math.min(7, Math.floor(dong.y) + 2)])) continue;

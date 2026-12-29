@@ -28,7 +28,7 @@ def thu_tu(K, ix):
 
 
 # món không xoay được trong game: chỉ giữ cạnh có thể thành viền trong góc quay của máy
-XOAY_DUOC = {'xe', 'rao', 'song', 'den', 'ghe', 'da', 'bi', 'tong', 'bon', 'goc', 'cay', 'coixayc', 'guongb', 'cuu', 'cuu0', 'quek', 'raotrang', 'dagach', 'thungthu', 'chongchongc', 'tuonglun', 'giachoi', 'banan', 'xichdu', 'leutrai', 'cotco', 'vong', 'daiphun', 'kinhthienvan', 'phuonghoang', 'cupvang', 'luatrai', 'choitra', 'thapcu', 'nhacay', 'nhahagrid', 'tiemweasley'}
+XOAY_DUOC = {'xe', 'rao', 'song', 'den', 'ghe', 'da', 'bi', 'tong', 'bon', 'goc', 'cay', 'coixayc', 'guongb', 'cuu', 'cuu0', 'quek', 'raotrang', 'dagach', 'thungthu', 'chongchongc', 'tuonglun', 'giachoi', 'banan', 'xichdu', 'leutrai', 'cotco', 'vong', 'daiphun', 'kinhthienvan', 'phuonghoang', 'cupvang', 'luatrai', 'choitra', 'thapcu', 'nhacay', 'nhahagrid', 'tiemweasley', 'minphale'}
 CO_DINH = {'nha', 'vuon', 'lon1', 'lon2', 'khudat', 'trangtri', 'mairom', 'maivay', 'maico', 'xom1', 'xom2'}
 DOI_MAU = {'nha': {'than', 'mai', 'tang', 'mo', 'kho'}, **{t: {'than', 'mai'} for t in ('mairom', 'maivay', 'maico')}, 'xom1': {'choitra', 'thapcu', 'nhacay'}, 'xom2': {'nhahagrid', 'tiemweasley'}}.get(TEN, set())  # khối ghi thêm vùng đổi màu của từng đỉnh: 1 mái, 2 tường, 3 khung gỗ, 4 cửa
 
