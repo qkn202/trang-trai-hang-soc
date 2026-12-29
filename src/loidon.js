@@ -59,6 +59,11 @@ const LOI = [
   /* Hermione: nhân sâm */ ['Phòng y tế nhờ tớ gom nhân sâm. Tớ mang ba lớp bịt tai, mà vẫn nghe Ron than.', 'Bài thực hành thay chậu chỉ có một cách qua: tay phải nhanh hơn tiếng khóc.', 'Tớ định viết xem nhân sâm khóc theo giọng nào. Hình như là giọng Son thứ.'],
   /* Charlie: nhân sâm */ ['Rồng mẹ nghe nhân sâm khóc là tưởng con mình, chạy về ngay. Khỏi phải đi tìm.', 'Thuốc bỏng của trại rồng cần nhân sâm. Tuần này thuốc hết sớm, đừng hỏi vì sao.', 'Có cậu mới vào nghề bị dọa hóa đá. Pha nhân sâm uống là lại chạy được, còn chạy nhanh hơn.'],
   /* Bill: nhân sâm, súp */ ['Cái tủ anh mở hôm qua nguyền cho anh nói toàn vần. Cứu anh với, anh nói vần cả ngày rồi.', 'Ông bạn cùng tổ ngủ ba hôm chưa dậy. Súp cho lúc dậy, nhân sâm để cho dậy.', 'Bùa cổ nào cũng có thuốc giải, mà thuốc nào cũng đắng. Nên anh mới xin thêm súp.'],
+  /* Fleur: sữa, trứng */ ['Gabrielle viết thư xin công thức bánh kem. Chị phải nướng thử lại, tại chị toàn làm theo cảm giác.', 'Ron hỏi sao bánh kem của chị cao thế. Chị bảo phải đánh trứng thật lâu, và đừng nếm giữa chừng.', 'Bác Molly thích bánh kem mà không chịu nói. Chị để ý thấy đĩa của bác lúc nào cũng sạch nhất.'],
+  /* Fleur: hoa kèn, táo */ ['Nhà sắp có khách. Chị muốn khách thấy hoa trước rồi mới thấy mấy cái ghế mẻ.', 'Hoa kèn đặt cạnh táo thì thổi nhỏ lại, vừa đủ nghe lúc ăn tối.', 'Percy đo bàn để đặt lọ hoa đúng chính giữa. Phần đo có người lo rồi, chị chỉ còn thiếu hoa.'],
+  /* Fleur: súp, bánh mì */ ['Bill gỡ lời nguyền cả ngày, về tới cửa chỉ hỏi tối nay có súp không.', 'Món súp này chị học của bác Molly. Chị bớt hành đi, bác thấy nhưng bác không nói.', 'Cả nhà ai cũng ăn nhanh quá. Súp phải thật nóng thì mới giữ được họ ngồi lại lâu hơn.'],
+  /* Fleur: dâu, sữa */ ['Chị định mời hai bác bánh dâu. Dâu xếp thành vòng tròn thì ai cũng được miếng có dâu.', 'Ginny bảo dâu thì ăn luôn cho nhanh. Chị cá là em ấy đổi ý sau một miếng bánh.', 'Trời hôm nay giống hệt mùa hè quê chị. Có dâu với kem nữa là đủ bộ.'],
+  /* Fleur: len */ ['Chị đan xong một cái khăn rồi. Bill khen đẹp, mà anh ấy đang đội nó lên đầu.', 'Mùa đông nước Anh lạnh thấu xương. Chị muốn có áo len thêu chữ cái như mọi người trong nhà.', 'Que đan của bác Molly tự chạy, que của chị thì đứng im. Chị đan tay vậy, chậm mà chắc.'],
 ];
 /** Lời khác cho đơn nhỏ, xếp đúng thứ tự của NHO. */
 const LOI_NHO = [
@@ -89,6 +94,7 @@ export const soLoi = (say) => 1 + (BANG.get(say)?.length ?? 0);
 export const loiDon = (o) => (o?.id ? o.say : (BANG.get(o?.say)?.[(o?.l ?? 0) - 1] ?? o?.say ?? '') + (o?.them ? ` ${LOI_MAM[o.who ?? 'molly'] ?? LOI_MAM.molly}` : ''));
 /** Câu nối của đơn cả mâm: người nhờ xin thêm món cuối. */
 export const LOI_MAM = {
+  fleur: 'Em thêm giúp chị món cuối nhé, nhà đông người ăn.',
   molly: 'Nhà đang đông, cháu thêm giúp bác món cuối nhé.', arthur: 'À, bác ghi thêm một món ở mặt sau tờ giấy.', ron: 'Với lại thêm món cuối nữa. Tớ ngại nên nói nhỏ thôi.', ginny: 'Tiện thì thêm món cuối cho cả đội nhé.',
   hagrid: 'Đông miệng ăn lắm, cháu thêm hộ bác món cuối.', hermione: 'Tớ tính dư một món, cậu xem ở cuối danh sách.', harry: 'Cả nhà cùng ăn nên tớ xin thêm món cuối.', luna: 'Món cuối là cho vị khách tớ chưa nhìn thấy.',
   fred: 'Món cuối là bí mật làm ăn.', george: 'Món cuối là Fred viết thêm đấy, không phải tớ.', percy: 'Phụ lục có thêm một món, mong bạn xem kỹ.', charlie: 'Thêm món cuối nữa nhé, đàn rồng đông hơn anh đếm.', bill: 'Anh mời thêm khách nên có thêm món cuối.',

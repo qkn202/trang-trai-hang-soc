@@ -2,7 +2,7 @@
 import { CHUONG2, STORY } from './rules.js'; // chỉ đọc lúc đang chạy, vì rules.js cũng gọi sang đây
 
 export const MAN = 150, QUA_NGAY = 3, MOC = [3, 10, 25, 50, 100, 150];
-/** Khóa là tên môn trên máy chủ Cúp Nhà, đừng đổi. ai: kim đồng hồ. cho: chỗ bấm trong trại. qua: quà giúp việc. ky: món kỷ niệm ở màn 10. mo: điều kiện mở riêng, trò không có thì mở khi người giữ trò về nhà. cup: false là trò không thuộc Cúp Nhà. */
+/** Khóa là tên môn trên máy chủ Cúp Nhà, đừng đổi. ai: kim đồng hồ. cho: chỗ bấm trong trại. qua: quà giúp việc. ky: món kỷ niệm ở màn 10. mo: điều kiện mở riêng, trò không có thì mở khi người giữ trò về nhà. cho_: lời báo khi chưa mở. */
 export const TRO = {
   screw_jam: { ten: 'Gỡ Ấn', tep: 'go-an', ai: 'arthur', cho: 'xe', viec: 'Tháo giúp mấy món đồ Muggle', qua: ['lo', 'Mẻ bánh kế tiếp chín nửa sẵn'], sao: ['Không nhờ giúp', 'Khay luôn còn 2 lỗ trống'], ky: ['coden', 'Cột đèn Muggle'] },
   hogwarts_conquest: { ten: 'Chiếm Thành', tep: 'chiem-thanh', ai: 'ron', cho: 'ban', viec: 'Một ván cờ phù thủy với Ron', qua: ['den', 'Ron đốt lửa canh đêm: đêm sương giá kế tiếp không héo cây'], sao: ['Xong trước giờ hẹn', 'Không dùng phép'], ky: ['quanco', 'Quân mã đá'] },
@@ -12,13 +12,13 @@ export const TRO = {
   sudoku: { ten: 'Số Học', tep: 'so-hoc', ai: 'percy', cho: 'hop', viec: 'Đối sổ sách với Percy', qua: ['tuoi', 'Percy lập lịch tưới: mọi luống đủ nước'], sao: ['Không hỏi Percy', 'Đúng ngay lần soát đầu'], ky: ['dongho', 'Đồng hồ mặt trời'] },
   blocks: { ten: 'Sinh Vật', tep: 'sinh-vat', ai: 'charlie', cho: 'chuong', viec: 'Tìm đôi cho đàn sinh vật', qua: ['phan', 'Charlie gửi 2 bao phân bón'], sao: ['Không nhờ mách đôi', 'Nối liền tay'], ky: ['otrung', 'Ổ trứng rồng'] },
   magic_coloring: { ten: 'Kính Màu', tep: 'kinh-mau', ai: 'bill', cho: 'cua', viec: 'Ghép lại ô kính cổ', qua: ['lon', 'Kính gom nắng: cây đang trồng lớn thêm một phần mười'], sao: ['Không gắn nhầm', 'Gắn liền ×10'], ky: ['odenmau', 'Lồng đèn kính màu'] },
-  goods_sort: { ten: 'Xếp Kệ', tep: 'xep-ke', ai: 'fleur', cho: 'bep', viec: 'Dọn tủ bếp cùng Fleur', qua: ['tim', 'Hộp bánh Fleur gói: lần Giao đẹp kế tiếp thêm 1 tim'], sao: ['Không nhờ Fleur', 'Còn dư lượt nhấc'], ky: ['kegiavi', 'Kệ gia vị'], cup: false, /* Fleur không có kim trên đồng hồ: cùng điều kiện với coFleur ở chuongbon.js */ mo: (s) => (s.cuoi?.b ?? 0) >= 1, cho_: 'Mở khi Fleur tới ở' },
+  goods_sort: { ten: 'Xếp Kệ', tep: 'xep-ke', ai: 'fleur', cho: 'bep', viec: 'Dọn tủ bếp cùng Fleur', qua: ['tim', 'Hộp bánh Fleur gói: lần Giao đẹp kế tiếp thêm 1 tim'], sao: ['Không nhờ Fleur', 'Còn dư lượt nhấc'], ky: ['kegiavi', 'Kệ gia vị'], /* Fleur không có kim trên đồng hồ: cùng điều kiện với coFleur ở chuongbon.js */ mo: (s) => (s.cuoi?.b ?? 0) >= 1, cho_: 'Mở khi Fleur tới ở' },
   /* Harry và Luna là khách, không có kim: trò của hai bạn mở theo truyện. Dò Mìn sau bữa tối đủ chín người, Bắn Cá sau khi giao xong đơn mận bay của Luna. */
-  minesweeper: { ten: 'Dò Mìn', tep: 'do-min', ai: 'harry', cho: 'hien', viec: 'Tìm bom phân Fred và George giấu', qua: ['hat', 'Harry nhặt giúp 2 rổ nông sản đúng mùa'], sao: ['Không nhờ Harry', 'Không trúng quả bom nào'], ky: ['bando', 'Bản Đồ Đạo Tặc'], cup: false, mo: (s) => s.story >= CHUONG2, cho_: 'Mở sau bữa tối đủ chín người' },
-  fish_shooter: { ten: 'Bắn Cá', tep: 'ban-ca', ai: 'luna', cho: 'suoi', viec: 'Đưa bạn nhỏ Hồ Đen về nhà', qua: ['tuoi', 'Luna gọi nước suối lên: mọi luống đủ nước'], sao: ['Không gọi sương giá', 'Còn dư 10 giây'], ky: ['beca', 'Bồn cá Plimpy'], cup: false, mo: (s) => s.story > STORY.findIndex((o) => o.id === 'man'), cho_: 'Mở khi giao mận cho Luna' },
+  minesweeper: { ten: 'Dò Mìn', tep: 'do-min', ai: 'harry', cho: 'hien', viec: 'Tìm bom phân Fred và George giấu', qua: ['hat', 'Harry nhặt giúp 2 rổ nông sản đúng mùa'], sao: ['Không nhờ Harry', 'Không trúng quả bom nào'], ky: ['bando', 'Bản Đồ Đạo Tặc'], mo: (s) => s.story >= CHUONG2, cho_: 'Mở sau bữa tối đủ chín người' },
+  fish_shooter: { ten: 'Bắn Cá', tep: 'ban-ca', ai: 'luna', cho: 'suoi', viec: 'Đưa bạn nhỏ Hồ Đen về nhà', qua: ['tuoi', 'Luna gọi nước suối lên: mọi luống đủ nước'], sao: ['Không gọi sương giá', 'Còn dư 10 giây'], ky: ['beca', 'Bồn cá Plimpy'], mo: (s) => s.story > STORY.findIndex((o) => o.id === 'man'), cho_: 'Mở khi giao mận cho Luna' },
 };
-/** DS: mọi trò. DSC: tám trò có môn trên máy chủ Cúp Nhà. */
-export const DS = Object.keys(TRO), DSC = DS.filter((id) => TRO[id].cup !== false);
+/** Mọi trò. Trò nào cũng là một môn của Cúp Nhà; trò mới thì thêm vào cuối, vì thứ tự này dùng khi hai môn bằng điểm. */
+export const DS = Object.keys(TRO);
 const ngayCua = (s) => (s.that ? s.that.ngay : s.day), rong = () => ({ xong: 0, diem: 0, chuoi: 1 });
 export function soTro(s) { s.tro ??= { rec: {}, ngay: 0, qua: 0, moi: false, ky: [] }; s.giup ??= { lo: 0, den: 0, vu: 0, nhai: 0, tim: 0 }; return s.tro; }
 /** Món kỷ niệm đã được tặng mà không thấy trong kho lẫn trên đất thì trả lại; trại cũ qua màn 10 rồi cũng có quà. */

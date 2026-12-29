@@ -1,11 +1,12 @@
-// Chuyện nhà mỗi ngày: 69 mẩu đối thoại ngắn, mỗi ngày nghe được một mẩu. Vài mẩu nối nhau thành chuyện dài kỳ.
+// Chuyện nhà mỗi ngày: 81 mẩu đối thoại ngắn, mỗi ngày nghe được một mẩu. Vài mẩu nối nhau thành chuyện dài kỳ.
 // o: chỗ hai người đứng (ruong, bo, song, nha, lo). qua: món nhỏ được cho. sau: phải nghe mẩu kia trước. khi: chỉ kể khi trại đã có thứ đó, và được kể trước các mẩu khác.
 import { O_NHA, CHUONG1, bacLon, coKhu } from './rules.js';
 import { CAP_XE, capMo } from './cap.js';
 import { soAnh } from './albumanh.js';
+import { moDuoc } from './luattro.js';
 const khu = (k) => (s) => coKhu(s, k), lon = (k, b = 1) => (s) => bacLon(s, k) >= b;
-/* them: đã nghe hết 28 mẩu đầu. cuoi(n): đã xong n chặng đám cưới. lai(n): có n giống lạ. bay(k): đang bày món k. */
-const them = (s) => CHUYEN.every((c) => c.khi || s.vat?.nghe.includes(c.id)), cuoi = (n) => (s) => (s.cuoi?.b ?? 0) >= n, lai = (n) => (s) => (s.lai?.co?.length ?? 0) >= n, bay = (k) => (s) => s.do.some((o) => o.k === k);
+/* tro(id): trò đó đã mở. them: đã nghe hết 28 mẩu đầu. cuoi(n): đã xong n chặng đám cưới. lai(n): có n giống lạ. bay(k): đang bày món k. */
+const them = (s) => CHUYEN.every((c) => c.khi || s.vat?.nghe.includes(c.id)), cuoi = (n) => (s) => (s.cuoi?.b ?? 0) >= n, lai = (n) => (s) => (s.lai?.co?.length ?? 0) >= n, bay = (k) => (s) => s.do.some((o) => o.k === k), tro = (id) => (s) => moDuoc(s, id);
 export const CHUYEN = [
   { id: 'vit1', ten: 'Con vịt cao su', o: 'nha', qua: { phan: 1 }, loi: [['arthur', 'Molly này, con vịt cao su không kêu "cạp". Nó kêu "chít".'], ['molly', 'Anh bóp nó từ sáng tới giờ rồi đấy, Arthur.'], ['arthur', 'Anh đang ghi chép! Tới trang bốn rồi.']] },
   { id: 'gat', ten: 'Bài học đầu tiên', o: 'ruong', qua: { lua: 3 }, loi: [['ginny', 'Harry, cậu gặt lúa hay chải tóc cho lúa vậy?'], ['harry', 'Dì Petunia chỉ bắt tớ nhổ cỏ thôi. Tớ đang học.'], ['ginny', 'Đưa tay đây. Nắm chặt vào, nó không cắn.']] },
@@ -78,6 +79,19 @@ export const CHUYEN = [
   { id: 'sao80', khi: bay('kinhthienvan'), ten: 'Ngôi sao sáng nhất', o: 'song', qua: { sua: 2 }, loi: [['hermione', 'Ngôi sao kia trùng tên với cha đỡ đầu của cậu.'], ['harry', 'Tớ biết. Tối nào tớ cũng chào một tiếng.'], ['hermione', 'Tối nay tớ chào cùng nhé.']] },
   { id: 'phuong100', khi: bay('phuonghoang'), ten: 'Con chim gật đầu', o: 'nha', qua: { phan: 4 }, loi: [['hagrid', 'Sáng nay nó gật đầu chào bác. Thật đấy.'], ['charlie', 'Chim đá hay chim thật vậy bác?'], ['hagrid', 'Bác không hỏi. Hỏi vậy mất lòng nó.']] },
   { id: 'cup120', khi: bay('cupvang'), ten: 'Bụi trên chiếc cúp', o: 'nha', qua: { banhtao: 1 }, loi: [['molly', 'Chiếc cúp này là của cả nhà. Em lau ba lần rồi.'], ['arthur', 'Bốn. Lần thứ tư em vừa lau vừa khóc.'], ['molly', 'Bụi thôi mà, Arthur.']] },
+  /* mười hai mẩu của Harry, Luna và Fleur: ba người mang trò mới vào Cúp Nhà. Xếp xen kẽ để mỗi ngày nghe một người */
+  { id: 'bom1', khi: tro('minesweeper'), ten: 'Đơn xin thêm môn thi', o: 'nha', qua: { phan: 2 }, loi: [['harry', 'Anh Percy, em muốn ghi Dò Mìn vào bảng Cúp Nhà.'], ['percy', 'Nộp đơn ba bản. Bản nào cũng phải sạch phân.'], ['harry', 'Dạ, vậy anh chờ em đi tắm đã.'], ['percy', 'Tôi ký rồi đây. Từ nay thắng màn mới là có điểm.']] },
+  { id: 'muc1', khi: tro('fish_shooter'), ten: 'Đơn xin của đàn cá', o: 'song', qua: { man: 1 }, loi: [['luna', 'Anh Percy, đàn cá muốn thi Cúp Nhà.'], ['percy', 'Cá thì thuộc nhà nào?'], ['luna', 'Các bạn ấy xin vào cả bốn, cho khỏi ai buồn.'], ['percy', 'Thôi được. Tôi ghi Bắn Cá vào bảng, có tính điểm.']] },
+  { id: 'ke1', khi: tro('goods_sort'), ten: 'Môn thi trong bếp', o: 'lo', qua: { banh: 1 }, loi: [['fleur', 'Percy, trường cũ của chị không có Cúp Nhà. Chị góp một môn nhé?'], ['percy', 'Chị cứ nói. Tôi cầm sẵn bút rồi.'], ['fleur', 'Xếp Kệ. Thắng thì có điểm, thua thì rửa bát.'], ['percy', 'Tôi ghi vào bảng rồi. Cả phần rửa bát.']] },
+  { id: 'bom2', khi: tro('minesweeper'), sau: 'bom1', ten: 'Quả bom thứ hai mươi', o: 'ruong', qua: { dau: 2 }, loi: [['fred', 'Bọn anh giấu hai mươi quả bom phân. Nhớ được mười chín.'], ['harry', 'Còn quả cuối thì sao?'], ['fred', 'Vì thế mới cần em với tấm bản đồ.']] },
+  { id: 'muc2', khi: tro('fish_shooter'), sau: 'muc1', ten: 'Đôi giày trên cây', o: 'ruong', qua: { dau: 2 }, loi: [['ginny', 'Luna, sao giày cậu treo trên cây thế?'], ['luna', 'Ở trường hay có người giấu giày tớ. Tớ giấu trước cho quen.'], ['ginny', 'Để cạnh giày tớ này. Ai đụng vào thì biết tay.']] },
+  { id: 'ke2', khi: tro('goods_sort'), sau: 'ke1', ten: 'Hũ muối biết đi', o: 'nha', qua: { lua: 3 }, loi: [['molly', 'Fleur, hũ muối của bác đi đâu rồi cháu?'], ['fleur', 'Dạ, cháu để ở ngăn hai, cạnh hũ đường ạ.'], ['molly', 'Ba mươi năm nay nó ở ngăn ba.'], ['fleur', 'Vậy cháu trả về ngăn ba. Cháu cũng toàn mở nhầm ngăn ấy.']] },
+  { id: 'bom3', khi: tro('minesweeper'), sau: 'bom2', ten: 'Đội của bố', o: 'song', qua: { sua: 1 }, loi: [['hermione', 'Nét vẽ này là của bố cậu, đúng không Harry?'], ['harry', 'Ừ. Bố vẽ đường, tớ dò bom. Như chơi chung một đội.'], ['hermione', 'Vậy mình ghi cả tên bố cậu vào đội nhé.']] },
+  { id: 'muc3', khi: tro('fish_shooter'), sau: 'muc2', ten: 'Bài hát của mẹ', o: 'song', qua: { ken: 1 }, loi: [['luna', 'Mẹ tớ hay hát cho đàn cá nghe. Tớ quên mất đoạn cuối.'], ['harry', 'Thế đàn cá có nhớ không?'], ['luna', 'Nhớ. Tối nào các bạn cũng hát lại, mà hát nhỏ lắm.'], ['harry', 'Vậy tối nay mình ra ngồi nghe nhé.']] },
+  { id: 'ke3', khi: tro('goods_sort'), sau: 'ke2', ten: 'Cái cốc mẻ', o: 'song', qua: { sua: 1 }, loi: [['fleur', 'Em kể với Gabrielle là cốc ở đây cái nào cũng mẻ.'], ['bill', 'Con bé nói sao?'], ['fleur', 'Nó xin một cái. Phải mẻ thật, không được giả.'], ['bill', 'Để anh nhờ Ron. Ron làm mẻ khéo nhất nhà.']] },
+  { id: 'bom4', khi: tro('minesweeper'), sau: 'bom3', ten: 'Tìm ra rồi', o: 'nha', qua: { banhbi: 1 }, loi: [['percy', 'Harry, quả bom thứ hai mươi vẫn chưa ai thấy à?'], ['harry', 'Em tìm ra rồi. Anh khoan đứng dậy đã.'], ['percy', 'Tôi đang ngồi lên nó, phải không?'], ['harry', 'Dạ. Anh ngồi yên, em đếm tới ba.']] },
+  { id: 'muc4', khi: tro('fish_shooter'), sau: 'muc3', ten: 'Trọng tài tám tay', o: 'nha', qua: { sua: 1 }, loi: [['percy', 'Có lá thư ướt sũng xin làm trọng tài Cúp Nhà.'], ['luna', 'Bạn mực khổng lồ đấy ạ. Bạn ấy công bằng lắm.'], ['percy', 'Trọng tài phải giơ được cờ của bốn nhà cùng lúc.'], ['luna', 'Bạn ấy còn dư bốn tay để vẫy chào.']] },
+  { id: 'ke4', khi: tro('goods_sort'), sau: 'ke3', ten: 'Ngăn trên cùng', o: 'lo', qua: { banhtao: 1 }, loi: [['molly', 'Ngăn trên cùng bác dọn trống rồi. Của cháu đấy.'], ['fleur', 'Ngăn đó là của bác mà, bác Molly.'], ['molly', 'Ừ. Nên bác mới phải chọn người để dùng chung.']] },
 ];
 const KIM = ['fred', 'george', 'percy', 'charlie', 'bill'], coMat = (s, t) => (KIM.includes(t) ? s.kim[t] === O_NHA : true), ngay = (s) => (s.that ? s.that.ngay : s.day);
 export const nguoiKe = (c) => [...new Set(c.loi.map((l) => l[0]))];

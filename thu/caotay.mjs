@@ -13,8 +13,8 @@ export function vuonKhon(m, hat, nghi = 0.7, bua = true) {
   const BAY = 3, GAI = 2; // hàng của bẫy và của gai
   while (!T.xong && T.t < 420) {
     T.buoc(1 / 30); T.su.length = 0; if ((k -= 1 / 30) > 0) continue; k = nghi; if (bua && buaMay(T, cfg, 1)) continue;
-    const o = (c, h) => T.cay(c, h), dem = (q) => T.o.flat().reduce((n, p) => n + (p?.k === q ? p.sao : 0), 0), dat = (q, c, h) => T.duoc(q) && T.kieu(q, c, h) && T.trong(q, c, h);
-    const L = lan.map((c) => { const e = T.lun.filter((x) => x.c === c), mau = e.reduce((n, x) => n + x.mau, 0); let bh = [BAY, BAY + 1, BAY - 1].find((h) => o(c, h)?.k === 'bay') ?? [BAY, BAY + 1, BAY - 1].find((h) => !T.o[c][h] && !T.o[c][h - 1]?.da) ?? BAY; const gh = bh - 1, g = o(c, gh)?.k === 'gai' ? o(c, gh).sao : 0, ban = T.o[c].reduce((n, p) => n + (['xuctu', 'soi', 'lua'].includes(p?.k) ? p.sao * (p.k === 'soi' ? 1.2 : 1) : 0), 0); return { c, e, mau, bh, gh, g, bay: o(c, bh)?.k === 'bay' ? o(c, bh) : null, ban, gan: Math.max(-1, ...e.map((x) => x.y)) }; });
+    const o = (c, h) => T.cay(c, h), dem = (q) => T.o.flat().reduce((n, p) => n + (p?.k === q ? p.sao : 0), 0), dat = (q, c, h) => T.duoc(q) && T.kieu(q, c, h) && (q !== 'vac' || T.kieu(q, c, h) === 'moi') && T.trong(q, c, h);
+    const L = lan.map((c) => { const e = T.lun.filter((x) => x.c === c), mau = e.reduce((n, x) => n + x.mau, 0); let bh = [BAY, BAY + 1, BAY - 1].find((h) => o(c, h)?.k === 'bay') ?? [BAY, BAY + 1, BAY - 1].find((h) => !T.o[c][h] && !T.o[c][h - 1]?.da) ?? BAY; const gh = bh - 1, g = T.gai(c, gh)?.sao ?? 0, ban = T.o[c].reduce((n, p) => n + (['xuctu', 'soi', 'lua'].includes(p?.k) ? p.sao * (p.k === 'soi' ? 1.2 : 1) : 0), 0); return { c, e, mau, bh, gh, g, bay: o(c, bh)?.k === 'bay' ? o(c, bh) : null, ban, gan: Math.max(-1, ...e.map((x) => x.y)) }; });
     /* lùn khổng lồ giẫm nát gai và bẫy: để dành vạc, dồn súng và hoa sói vào làn đó */
     const kl = L.map((n) => ({ n, x: n.e.filter((q) => q.k === 'to').sort((a, b) => b.y - a.y)[0] })).filter((q) => q.x).sort((a, b) => b.x.y - a.x.y);
     /* nhìn trước đợt sau: làn nào có khổng lồ thì dựng sẵn súng ba bậc, gốc đuốc phía trước và hoa sói làm chậm */
@@ -31,7 +31,9 @@ export function vuonKhon(m, hat, nghi = 0.7, bua = true) {
       if (co.includes('gai')) { if (n.g < (n.mau > 900 ? 3 : n.mau > 350 ? 2 : 1) && dat('gai', n.c, n.gh)) { lam = true; break; } }
       if (n.ban < (co.includes('gai') ? (n.mau > 500 ? 2 : 1) : 1 + n.mau / 260) && ['xuctu', 'soi'].some((q) => [5, 4, 6].some((h) => dat(q, n.c, h)))) { lam = true; break; }
     } if (lam) continue;
-    const kho = ds.some((n) => n.mau / (1 + n.g * 3 + n.ban) > 200); if (!kho && dem('buom') < 11 && T.duoc('buom')) { const x = lan.flatMap((c) => [7, 6].map((h) => [c, h])).find(([c, h]) => !T.o[c][h]) ?? lan.map((c) => [c, 7]).find(([c, h]) => (o(c, h)?.k === 'buom') && o(c, h).sao < 3); if (x && dat('buom', ...x)) continue; }
+    const kho = ds.some((n) => n.mau / (1 + n.g * 3 + n.ban) > 200); if (!kho && dem('buom') < 11 && T.duoc('buom')) { const x = lan.flatMap((c) => [7, 6].map((h) => [c, h])).find(([c, h]) => T.kieu('buom', c, h) === 'moi') ?? lan.map((c) => [c, 7]).find(([c, h]) => (o(c, h)?.k === 'buom') && o(c, h).sao < 3); if (x && dat('buom', ...x)) continue; }
+    /* dư nắng thì lai: xúc tu lửa thả thêm bướm thành phượng hoàng, thêm vạc nữa thành bậc cao nhất; không có lửa thì pháo */
+    if (T.nang > 330) { const S = T.o.flat().filter((p) => p?.k === 'xuctu'), lai = (q, f) => T.duoc(q) && S.filter(f).sort((a, b) => b.sao - a.sao).some((p) => T.seRa(q, p.c, p.h) && T.trong(q, p.c, p.h)); if (lai('vac', (p) => p.he === 'phuong') || lai('buom', (p) => p.he === 'lua' && p.sao > 1) || lai('lua', (p) => !p.he && p.sao > 1) || (!kl.length && !toi.length && lai('vac', (p) => !p.he && p.sao > 1))) continue; }
     if (T.nang > 210) { const n = L.slice().sort((a, b) => a.g * 3 + a.ban + (a.bay ? 1 : 0) - b.g * 3 - b.ban - (b.bay ? 1 : 0))[0]; if (!n.bay && dat('bay', n.c, n.bh)) continue; if (co.includes('gai') && n.g < 3 && dat('gai', n.c, n.gh)) continue; if (['xuctu', 'soi', 'lua', 'sam'].some((q) => [5, 4, 6].some((h) => dat(q, n.c, h)))) continue; }
   } return { thang: T.xong === 1, bu: T.bu.filter(Boolean).length, t: Math.round(T.t) };
 }

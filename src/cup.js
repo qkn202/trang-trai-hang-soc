@@ -1,13 +1,13 @@
 // Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, Đề thi tuần, mốc vụ mùa của nông trại, bảng tổng. Hàm thuần.
 // Lịch, liên minh và bậc điểm khớp với src/hpvn/houseCup.ts đang chạy trên HPVN; hạn mức tuần và Đề thi là luật mới, máy chủ phải sửa theo CUP-NHA.md.
-import { DSC, MAN, TRO } from './luattro.js';
+import { DS, MAN, TRO } from './luattro.js';
 
 /** Khóa nhà là tên máy chủ dùng, đừng đổi. ngoc: màu ngọc trong đồng hồ cát. */
 export const NHA = {
   Gryffindor: { vi: 'Gryffindor', mau: '#b3261e', ngoc: '#ff3b2f', ten: 'hồng ngọc' }, Hufflepuff: { vi: 'Hufflepuff', mau: '#c98a12', ngoc: '#ffc21f', ten: 'hoàng ngọc' },
   Ravenclaw: { vi: 'Ravenclaw', mau: '#2a5db0', ngoc: '#3f8bff', ten: 'lam ngọc' }, Slytherin: { vi: 'Slytherin', mau: '#1f7a4d', ngoc: '#1fce74', ten: 'ngọc lục bảo' },
 };
-export const NHA4 = Object.keys(NHA), MON = ['farm', ...DSC], DU = 5; // DU: qua chừng này màn trong tuần thì môn đó tính vào quà góp sức và chuỗi tuần
+export const NHA4 = Object.keys(NHA), MON = ['farm', ...DS], DU = 5; // DU: qua chừng này màn trong tuần thì môn đó tính vào quà góp sức và chuỗi tuần
 /** Hạn mức tuần: mỗi trò tính HAN màn, mỗi người tính TOP trò cao điểm nhất cộng với nông trại, góp cho Nhà nhiều nhất TRAN điểm. Chơi thêm vẫn được màn và sao, chỉ không thêm điểm. */
 export const HAN = 10, TOP = 4, TRAN = 1000;
 /** Điểm một màn thi theo số sao của ván hay nhất: chưa thắng, một sao, hai sao, ba sao. */
@@ -64,20 +64,20 @@ export function phanCua(s, id, ms) { const m = soCup(s, ms).mon[id] ?? rong(); r
 /** Đề thi của người này tuần này: chỉ có khi đã qua đủ 150 màn. Đã dùng mấy suất cho màn mới trong tuần thì đề ngắn đi chừng ấy. sao: 0 là chưa thắng. */
 export function deCua(s, id, ms) { const c = soCup(s, ms), m = c.mon[id] ?? rong(); return daQua(s, id) < MAN || !TRO[id] ? [] : deThi(c.khoa, id).slice(0, HAN - m.moi).map((man, i) => ({ man, sao: +(m.thi?.[i] ?? 0) })); }
 /** Phần góp cho Nhà: TOP trò cao điểm nhất cộng nông trại, không quá TRAN. mon: { trò: điểm } của các môn được cộng; vượt trần thì các môn cùng bớt theo tỉ lệ, số nguyên, cộng lại vẫn đúng bằng tong. */
-export function gopTu(L) { const chon = L.filter(([id, d]) => d > 0 && DSC.includes(id)).sort((a, b) => b[1] - a[1] || DSC.indexOf(a[0]) - DSC.indexOf(b[0])).slice(0, TOP), farm = L.find(([id, d]) => id === 'farm' && d > 0), ds = farm ? [farm, ...chon] : chon, het = ds.reduce((n, [, d]) => n + d, 0), tong = Math.min(TRAN, het); let c = 0, ra = 0; const mon = Object.fromEntries(ds.map(([id, d]) => { c += d; const p = Math.floor((c * tong) / (het || 1)) - ra; ra += p; return [id, p]; })); return { mon, tong }; }
+export function gopTu(L) { const chon = L.filter(([id, d]) => d > 0 && DS.includes(id)).sort((a, b) => b[1] - a[1] || DS.indexOf(a[0]) - DS.indexOf(b[0])).slice(0, TOP), farm = L.find(([id, d]) => id === 'farm' && d > 0), ds = farm ? [farm, ...chon] : chon, het = ds.reduce((n, [, d]) => n + d, 0), tong = Math.min(TRAN, het); let c = 0, ra = 0; const mon = Object.fromEntries(ds.map(([id, d]) => { c += d; const p = Math.floor((c * tong) / (het || 1)) - ra; ra += p; return [id, p]; })); return { mon, tong }; }
 export const gopNha = (s, ms) => gopTu(MON.map((id) => [id, phanCua(s, id, ms).diem]));
 /**
  * Ghi một ván thắng vào tuần này, trả về số điểm vừa thêm. man: số màn vừa qua; moi: lần đầu qua màn đó.
- * thi: { khoa, sao } khi là ván của Đề thi tuần khoa; thi lại thì giữ lần nhiều sao hơn. Giờ nghỉ chốt điểm thì không ghi. Trò ngoài Cúp Nhà có đề thi nhưng không có điểm.
+ * thi: { khoa, sao } khi là ván của Đề thi tuần khoa; thi lại thì giữ lần nhiều sao hơn. Giờ nghỉ chốt điểm thì không ghi.
  */
 export function ghiCup(s, id, man, moi, ms, thi = null) {
-  const tinh = MON.includes(id); if (chuKy(ms).pha !== 'thi' || !(tinh || (thi && TRO[id]))) return 0;
-  const c = soCup(s, ms), m = (c.mon[id] ??= rong()); if (tinh) m.van += 1;
+  if (chuKy(ms).pha !== 'thi' || !MON.includes(id)) return 0;
+  const c = soCup(s, ms), m = (c.mon[id] ??= rong()); m.van += 1;
   if (thi) {
     const de = thi.khoa === c.khoa ? deCua(s, id, ms) : [], i = de.findIndex((q) => q.man === man); if (i < 0) return 0;
-    const sao = Math.max(de[i].sao, Math.min(3, Math.max(1, nguyen(thi.sao)))); m.thi = de.map((q, k) => (k === i ? sao : q.sao)).join(''); return tinh ? DIEM_THI[sao] - DIEM_THI[de[i].sao] : 0;
+    const sao = Math.max(de[i].sao, Math.min(3, Math.max(1, nguyen(thi.sao)))); m.thi = de.map((q, k) => (k === i ? sao : q.sao)).join(''); return DIEM_THI[sao] - DIEM_THI[de[i].sao];
   }
-  if (!moi || !tinh || m.moi >= HAN) return 0; if (!m.moi) m.dau = man; m.moi += 1; return diemMan(man);
+  if (!moi || m.moi >= HAN) return 0; if (!m.moi) m.dau = man; m.moi += 1; return diemMan(man);
 }
 /** Số màn thi vừa thắng thêm hay thắng lại tốt hơn giữa hai bản lưu, để máy chủ tính vào hạn mức ván. */
 export const tangThi = (truoc, sau, id) => { const a = truoc.cup?.khoa === sau.cup?.khoa ? docMon(truoc, id).thi : '', b = docMon(sau, id).thi; let n = 0; for (let i = 0; i < b.length; i++) if (b[i] > (a[i] ?? '0')) n += 1; return n; };
@@ -93,7 +93,7 @@ export function kiemCup(truoc, sau, nowMs) {
   } return [...l];
 }
 /** Môn chơi nhiều ván nhất tuần này, để biết đủ điều kiện nhận thưởng chưa. Nông trại không tính. */
-export function vanNhieu(s, ms) { const c = soCup(s, ms); let id = null, van = 0; for (const k of DSC) if ((c.mon[k]?.van ?? 0) > van) { van = c.mon[k].van; id = k; } return { id, van }; }
+export function vanNhieu(s, ms) { const c = soCup(s, ms); let id = null, van = 0; for (const k of DS) if ((c.mon[k]?.van ?? 0) > van) { van = c.mon[k].van; id = k; } return { id, van }; }
 
 /* ---- mốc vụ mùa: việc nhà nông đổi thành điểm. Cộng từ các ô đếm trong s.dem nên máy chủ tính lại được y hệt. ---- */
 export const VIEC = { lua: 2, dau: 5, bi: 12, sua: 6, banh: 6, banhbi: 14, don: 28, lun: 2, man: 7, ken: 4, nhay: 9, trung: 2, tao: 1, banhtao: 14, keo: 14, nuoc: 14, sup: 15, dautay: 4, sam: 16, len: 7, aolen: 18 }, TRAN_NGAY = 480;
@@ -106,12 +106,14 @@ export function tinhVu(s, ms) {
   while (v.xp >= canMoc(v.moc + 1)) { v.xp -= canMoc(v.moc + 1); v.moc += 1; n += 1; ghiCup(s, 'farm', v.moc, true, ms); } return n;
 }
 
+/* Sáu trò có ô này ở game cũ. Ba trò mới chỉ nằm trong trai và cupTuan, để không ghi ô lạ vào chỗ máy chủ cũ đang đọc. */
+const CU = ['screw_jam', 'hogwarts_conquest', 'block_blast', 'pvz', 'spot_diff', 'magic_coloring'];
 /** Ô số màn đặt đúng tên game cũ, để máy chủ Cúp Nhà đang chạy đọc được ngay. Nằm cạnh trại trong bản lưu. */
 export function choMayChu(s, ms) {
   const xong = (id) => nguyen(s.tro?.rec?.[id]?.xong), c = soCup(s, ms), f = phanCua(s, 'farm', ms), v = soVu(s);
   return {
     puzzleArcade: { sudokuCleared: xong('sudoku'), blockCleared: xong('blocks') },
-    bonusArcade: Object.fromEntries(DSC.filter((k) => k !== 'sudoku' && k !== 'blocks').map((k) => { const r = s.tro?.rec?.[k]; return [k, { unlockedStage: xong(k) + 1, clearedStages: xong(k), highestVerifiedStage: xong(k), bestScore: nguyen(r?.diem), bestCombo: nguyen(r?.chuoi), winsCount: nguyen(r?.van) }]; })),
+    bonusArcade: Object.fromEntries(CU.map((k) => { const r = s.tro?.rec?.[k]; return [k, { unlockedStage: xong(k) + 1, clearedStages: xong(k), highestVerifiedStage: xong(k), bestScore: nguyen(r?.diem), bestCombo: nguyen(r?.chuoi), winsCount: nguyen(r?.van) }]; })),
     farmScore: { weeklyWeekKey: c.khoa, clearedMilestones: v.moc, weeklyMilestonesCleared: f.man, weeklyWeightedScore: f.diem, totalSeasonXp: v.tong },
     /* Luật mới: số màn, điểm và phần được cộng cho Nhà của tuần này. Máy chủ gọi lại chính hàm này trên bản lưu đã kiểm, không tin số game gửi. */
     cupTuan: { khoa: c.khoa, mon: Object.fromEntries(MON.map((id) => [id, phanCua(s, id, ms)]).filter(([, m]) => m.van || m.man).map(([id, m]) => [id, { man: m.man, diem: m.diem, van: m.van }])), gop: gopNha(s, ms) },

@@ -100,8 +100,8 @@ Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên b
 |---|---|---|
 | `rec[trò].sao` | Chuỗi số 1 tới 3, mỗi chữ là sao của một màn | `sao-la` |
 | `rec[trò].do` | Ván dở `{ man, d, ms, thi }`: `man` không vượt màn kế tiếp, `d` dài tối đa 2.400 ký tự gồm chữ, số và `. , : -`, `ms` không âm, `thi` là mã tuần khi đó là ván của Đề thi tuần. Chỉ để chơi tiếp, máy chủ không tính thưởng từ đây | `do-la` |
-| `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia nhưng không có môn ở Cúp Nhà: có Đề thi tuần mà không có điểm, máy chủ không phải thêm gì | `man-la`, `sao-la` |
-| `rec.minesweeper`, `rec.fish_shooter` | Trò thứ mười và mười một, Dò Mìn và Bắn Cá. Cùng khuôn với `goods_sort`: không có môn ở Cúp Nhà, không cho Sickle. Số màn hai trò này ở game cũ (tên cũ trên máy chủ là `caro` và `chess`) không chuyển sang, vì game cũ đã đặt lại về 0 | `man-la`, `sao-la` |
+| `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia và là một môn của Cúp Nhà, máy chủ phải thêm môn theo `CUP-NHA.md` | `man-la`, `sao-la` |
+| `rec.minesweeper`, `rec.fish_shooter` | Trò thứ mười và mười một, Dò Mìn và Bắn Cá. Cùng khuôn với `goods_sort`: là môn của Cúp Nhà, không cho Sickle. Số màn của ba trò mới chỉ nằm trong `trai` và `cupTuan`, không ghi vào ô `bonusArcade`. Số màn hai trò này ở game cũ (tên cũ trên máy chủ là `caro` và `chess`) không chuyển sang, vì game cũ đã đặt lại về 0 | `man-la`, `sao-la` |
 | `cup.mon[trò]` | Sổ tuần `{ dau, moi, thi, van }`: màn mới được tính, sao từng màn thi, số ván thắng. Không cho Sickle | `cup`, `cup-moi`, `cup-thi` |
 | `giup.tim` | Hộp bánh Fleur gói, 0 tới 3. Mỗi hộp cho lần Giao đẹp kế tiếp thêm 1 tim, không cho Sickle | `giup`; `than` khi tim tăng quá mức cho phép |
 | `can[cây]` | Kỷ lục hội cân, số nguyên 0 tới 2.200 cho sáu giống trong `CAN`. Không sinh Sickle. Món `bigiai` chỉ hợp lệ khi có ít nhất một kỷ lục từ 1.850 | `can-la`, `mon-can` |

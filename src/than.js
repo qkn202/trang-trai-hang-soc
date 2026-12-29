@@ -11,12 +11,14 @@ export const THICH = {
   ginny: [['dautay', 3], ['tao', 3], ['bi', 1], ['dau', 2]], hagrid: [['nhay', 2], ['dautay', 3], ['sua', 1], ['bi', 1]], hermione: [['len', 2], ['tao', 3], ['banh', 1], ['sua', 1]],
   harry: [['keo', 1], ['tao', 3], ['banh', 1], ['dau', 2]], luna: [['man', 2], ['ken', 3], ['bi', 1], ['sua', 1]], fred: [['keo', 1], ['trung', 4], ['dau', 2], ['banh', 1]],
   george: [['man', 2], ['trung', 4], ['banh', 1], ['dau', 2]], percy: [['len', 2], ['tao', 3], ['sua', 1], ['banh', 1]], charlie: [['sup', 1], ['trung', 4], ['bi', 1], ['sua', 1]], bill: [['banhtao', 1], ['ken', 3], ['sua', 1], ['bi', 1]],
+  fleur: [['dautay', 3], ['ken', 3], ['sua', 1], ['bi', 1]],
 };
 export const LOI_THICH = {
   molly: 'Cháu nhớ cả món bác thích à? Lại đây bác ôm cái nào.', arthur: 'Lại còn kèm thêm! Bác phải ghi vào sổ chuyện vui.', ron: 'Có cả phần thêm? Phần này tớ sẽ ăn thật chậm. Chắc vậy.',
   ginny: 'Ơ, đúng món tớ thích! Ai mách cậu thế?', hagrid: 'Gói đẹp thế này bác không nỡ mở. Thôi, bác mở.', hermione: 'Cậu gói cẩn thận quá, để ý từng chút một luôn.',
   harry: 'Cho tớ thật à? Cả phần này nữa? Cảm ơn cậu nhiều.', luna: 'Cậu gói cả niềm vui vào đây. Tớ nghe nó kêu sột soạt.', fred: 'Có quà kèm! George, nhìn mà học cách chăm khách đi.',
   george: 'Kèm quà luôn? Fred mà biết thì nó ghen mất.', percy: 'Phần này không có trong đơn. Tôi rất cảm động.', charlie: 'Em chu đáo quá. Bé rồng được nửa, anh giấu nửa.', bill: 'Anh mở gói ra mà cứ ngỡ mẹ gói. Cảm ơn em.',
+  fleur: 'Em nhớ cả món chị thích sao? Ngồi xuống đây, chị pha trà.',
 };
 /** Ba chuyện của mỗi người, mở lần lượt ở 3, 8 và 15 tim: [tên, câu một, câu hai, [món tặng, số]]. */
 export const CHUYEN_THAN = {
@@ -59,8 +61,13 @@ export const CHUYEN_THAN = {
   bill: [['Trốn cái kéo', 'Lần nào anh về mẹ cũng đòi cắt tóc. Anh trốn ra đây với em đấy.', 'Em thấy mẹ cầm kéo thì huýt sáo hai tiếng nhé.', ['bon', 3]],
     ['Cánh cửa mộ', 'Có cánh cửa mộ cả đoàn thử ba ngày không mở được. Hóa ra phải gõ rồi nói xin phép.', 'Câu đó mẹ dạy anh từ hồi bốn tuổi.', ['cay', 1]],
     ['Chỗ không đánh dấu', 'Anh đi nhiều nơi, chỗ nào cũng đánh dấu lên bản đồ.', 'Chỉ chỗ này là anh để trống. Đường về nhà thì cần gì bản đồ.', ['thungthu', 1]]],
+  fleur: [['Cái bánh bị nghiêng', 'Hôm đầu tới đây, chị nướng cái bánh bị nghiêng một bên. Chị định giấu đi.', 'Bác Arthur bảo bánh nghiêng thì hợp với nhà này. Từ đó chị không giấu cái nào nữa.', ['hoa', 4]],
+    ['Tên em trong thư', 'Tuần nào chị cũng viết thư cho em gái. Dạo này thư nào cũng có tên em.', 'Gabrielle tưởng em là tên một loại bánh. Chị chưa kịp đính chính.', ['ghe', 2]],
+    ['Giọng của chị', 'Hồi trước có người cười giọng chị nói. Thế là chị tập nói ít đi.', 'Ở đây chị nói sai thì cả nhà nói sai theo cho vui. Giờ chị nói suốt ngày.', ['xichdu', 1]]],
 };
 export const AI_THAN = Object.keys(CHUYEN_THAN), SO_CHUYEN_THAN = AI_THAN.length * MOC_TIM.length;
+/** Những người đang có mặt để kết thân: Fleur chỉ có sau chặng đầu của đám cưới. */
+export const aiThan = (s) => AI_THAN.filter((w) => w !== 'fleur' || (s.cuoi?.b ?? 0) >= 1), soChuyenThan = (s) => aiThan(s).length * MOC_TIM.length;
 export const thanMo = (s) => s.story >= CHUONG2;
 export const timCua = (s, w) => Math.max(0, nguyen(s.than?.[w]?.[0]));
 export const bacThan = (s, w) => MOC_TIM.filter((m) => timCua(s, w) >= m).length;

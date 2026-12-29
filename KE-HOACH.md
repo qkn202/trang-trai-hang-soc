@@ -322,7 +322,7 @@ Xếp ba món giống nhau vào một ngăn thì được cất. Tính theo lư�
 
 - **Người giữ trò**: chủ game đổi từ bác Molly sang Fleur cùng ngày, biết trước là người mới phải chơi tới phần đám cưới mới thấy. Trò mở khi Fleur tới ở (`mo` của `goods_sort` trong `src/luattro.js`). Chạm Fleur ra lời mời, chạm bác Molly vẫn là tờ đơn.
 - **Quà**: không cho Sickle. Hộp bánh thêm 1 tim cho lần Giao đẹp kế tiếp, giữ nhiều nhất ba hộp. Vẫn chung ba phần quà mỗi ngày với các trò khác. Màn 10 được Kệ gia vị (`kegiavi`).
-- **Cúp Nhà**: trò này không tính, vì máy chủ chỉ có môn cho tám trò cũ. Muốn tính thì máy chủ phải thêm môn trước.
+- **Cúp Nhà**: tính điểm từ 2026-12-29 (xem mục Ba môn mới của Cúp Nhà). Lúc đầu không tính vì máy chủ chỉ có môn cho tám trò cũ.
 - **Độ khó** (máy tay thường, thắng ngay ván đầu): màn 10 khoảng 78%, màn 50 57%, màn 100 56%, màn 150 53%. Các màn cuối dễ hơn đường chung (48% và 36%) vì tủ khó hơn nữa thì hay kẹt cứng, không công bằng. Chưa đo trên người thật.
 - **Đồ kèm theo**: thêm khay thì chỗ thừa cạnh khay được lấp bằng ngăn kéo hẹp; danh sách trò xếp ba cột trên máy tính, thẻ lẻ cuối nằm ngang trên điện thoại.
 - **Mất tín hiệu chuột trên Safari** (máy Mac, bấm nhanh lúc máy bận): `pointerup`, rồi cả `pointerdown` kế tiếp, bị đổi thành `pointermove`; `mousedown` và `mouseup` vẫn tới đủ. Trước khi sửa, năm trong tám trò cũ bị hụt lượt: Chiếm Thành, Gỡ Ấn, Khảm Ngọc, Soi Tranh, Vườn Thủ. `buChuot()` trong `tro/khung.js` phát bù cho cả chín trò. Kiểm bằng `thu/matchuot.mjs` (Chrome) và `thu/webkit/chuot.sh` (nhân Safari). Trại chính (`src/main.js`) cũng nghe `pointerup` nhưng chưa kiểm.
@@ -337,7 +337,7 @@ Giữ tranh và ý chính của game cũ, viết lại trên khung chung `tro/kh
 - **Khác bản cũ, Dò Mìn**: không bàn nào phải đoán (bản cũ có). Đã giải 1.800 bàn trên cả 150 màn, không bàn nào cần đoán. Mỗi bàn sinh trong máy dưới 0,15 giây. Ở màn khó, mỗi lần sinh hỏng quá nhiều thì bớt một quả bom, nhiều nhất ba quả.
 - **Khác bản cũ, Bắn Cá**: bỏ số đạn, mốc điểm và đồ mua bằng Sickle. Mỗi màn có danh sách cá phải đưa về trong giờ cho trước, đồng hồ chờ phát bắn đầu. Cá bơi nhanh, cá bơi đàn, cá to nhiều sức thì mỗi loại hợp một cỡ lưới khác nhau.
 - **Quà**: không cho Sickle, vẫn chung ba phần quà mỗi ngày. Harry nhặt 2 rổ nông sản đúng mùa, Luna tưới mọi luống. Màn 10 được Bản Đồ Đạo Tặc và Bồn cá Plimpy (`blender/bansuoi.py`, bộ `assets/bansuoi`).
-- **Cúp Nhà**: hai trò này không tính, cùng lý do với Xếp Kệ. Số màn ở game cũ không chuyển sang vì game cũ đã đặt lại về 0.
+- **Cúp Nhà**: tính điểm từ 2026-12-29, cùng lúc với Xếp Kệ. Số màn ở game cũ không chuyển sang vì game cũ đã đặt lại về 0.
 - **Độ khó** (máy tay thường, thắng ngay ván đầu): Dò Mìn từ 100% ở màn đầu xuống khoảng 54 tới 73% ở các màn cuối, Bắn Cá từ 97 tới 100% xuống khoảng 63 tới 82%. Dễ hơn đường chung, cố ý, vì chưa đo trên người thật.
 - **Lỗi bắt được khi thử**: chạm nhanh hơn một khung hình thì Bắn Cá nuốt mất phát bắn; bấm liên hồi thì lưới to bắn nhanh hơn mức nạp. Đã sửa cả hai (biến `phat` trong `tro/ban-ca.html`).
 - **Bài kiểm mới**: `thu/domin.mjs`, `thu/banca.mjs`. `tro`, `thang`, `vando`, `sao`, `kyniem`, `chamnguoi`, `matchuot`, `dokho` và bài Safari đã có thêm hai trò.
@@ -360,6 +360,16 @@ Giữ tranh và ý chính của game cũ, viết lại trên khung chung `tro/kh
   - Chưa làm: Nồi Súp của Molly (bản gốc trả bằng nông sản trong trại).
   - Đo bằng máy chơi, thắng ngay ván đầu, trung bình 17 màn: tay thường có dùng bùa 83%, quên bùa 50%, trước khi có bùa 59%. Tính gộp thì bám đường độ khó định trước.
   - Đã kiểm: 22 bài luật, `bua trang` trên bốn cỡ màn hình, `giaivuon`, `vando`, `matchuot`, `tro`, `thang`, `vong3 dt`, bài đóng gói đều đạt (hai bài `tro` và `thang` phải chạy riêng vì máy bận).
+- **Vườn Thủ sâu như bản gốc** (2026-12-29, chủ game duyệt "Làm cả ba bước", không vẽ thêm hình): 24 cây lai và Sổ lai tạo, ba lớp một ô, chiêu riêng cho từng loại lùn, lùn ném đá (từ màn 33), bốn kiểu vua đổi chiêu khi còn nửa máu, lạch nước, băng giá, hoàng hôn, bia đá, thẻ bùa thứ mười hai (Sốc Nhiệt), nút tạm dừng, số lượng từng loại lùn ở bảng chuẩn bị. Vua lùn từ 15 lên 27 màn. Hai lỗi nhỏ đã sửa: lời Fred che chữ "Thần lùn tới!", phần Cách chơi nói sai số lần mời thẻ.
+  - Hình cây lai lấy từ bản gốc, đổi tông bằng `ve/hinhlai.py`. Lạch nước, bia đá, hòn đá, tuyết vẽ bằng mã.
+  - Trận đang chơi dở của bản trước vẫn mở được; gai trong trận cũ tự về lớp gai.
+  - Sổ lai tạo chỉ nhớ trên máy người chơi, đổi máy thì đếm lại từ 0. Công thức thì lúc nào cũng xem được.
+  - Khác bản gốc: bản gốc có 66 lùn ở màn 45, bản này chừng 27, vì vườn năm làn trên điện thoại không đủ chỗ. Nồi Súp Molly vẫn chưa làm.
+  - Cân lại 150 màn bằng 400 ván mỗi màn rồi khớp đường cong (`thu/soanman.mjs`). Máy chơi tay thường thắng 100% ở 15 màn đầu, 72% ở màn 46 tới 60, 43% ở 15 màn cuối. Màn 87 còn hơi dễ (78%, đáng ra 58%). Chưa đo trên người thật.
+- **Ba môn mới của Cúp Nhà** (2026-12-29, chủ game bảo "tạo thêm story của các nhân vật có game ko tính vào điểm cúp, biến thành tính điểm cup"): bảng ở đồng hồ cát trước đó chỉ có tám trò, nay đủ mười một.
+  - Xếp Kệ, Dò Mìn, Bắn Cá theo đúng luật của tám trò kia. Mức tối đa mỗi người không đổi (bốn trò, 1.000 điểm).
+  - Chuyện mới: 12 mẩu chuyện nhà cho Harry, Luna, Fleur; năm đơn cú và ba chuyện thân thiết cho Fleur, người duy nhất trước đó chưa có. Không vẽ thêm hình. Đơn của Fleur trả theo cùng bảng giá nên Sickle mỗi ngày không đổi.
+  - Máy chủ HPVN chưa có ba môn này. Việc phải làm ghi ở `CUP-NHA.md`; chưa làm thì điểm ba trò chưa lên bảng thật.
 - **Dân cày và Cúp Nhà** (2026-12-29, chủ game nhờ chạy giả lập): 40 người chơi giả định, 480 tuần, luật mới. Rải đều thì bỏ ba dân cày đi chỉ đổi phe thắng ở 13% số tuần. Dồn cả ba về một phe thì phe đó thắng 82%, với 114 người là 67%. Người chăm 10 giờ mỗi tuần kéo mạnh ngang người cày 20 giờ (81%). Chủ game chọn đặt trần 1.000 điểm mỗi người mỗi tuần (`TRAN` trong `src/cup.js`): hai số trên còn 0% và 66% (114 người: 60%). Vượt trần thì các môn cùng bớt theo tỉ lệ. Bảng Cúp, bảng mời, thẻ thắng và lời báo vụ mùa đều nói rõ khi đã đủ. `CUP-NHA.md` đã sửa theo.
 - **Lỗi bắt được khi kiểm**: tranh cá về trước tranh nền thì Bắn Cá báo lỗi liên tục. Đã sửa, thử bằng `thu/chamtranh.mjs`.
 - **Đã kiểm** (2026-12-29): 20 bài luật đạt cả. Trình duyệt 87 trên 95 trong một lượt chạy chung lúc máy nặng tải và có công cụ khác sửa tệp giữa chừng; tám bài hỏng (`choi` ba kiểu, `tro`, `mang`, `vando`, `banca`, `chamnguoi`) chạy lại riêng đều đạt, trong đó `tro` lộ ra lời báo đổi nhịp che mất lời mời của George (đã rút ngắn), `mang dem` và `banca` là bài thử viết chưa chặt. Nhân Safari chơi được mười một trò. Bản gói 4G giả lập máy yếu 3,3 giây (mức là 3,9).

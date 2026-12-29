@@ -432,6 +432,12 @@ export const EXTRA = [
   { who: 'hermione', need: { sam: 2 }, say: 'Thuốc giải hóa đá cần 2 củ nhân sâm trưởng thành. Cậu nhớ đeo bịt tai, đừng tin Ron khi cậu ấy bảo không sao.' },
   { who: 'charlie', need: { sam: 3 }, say: 'Rồng con mất ngủ, mà nghe nhân sâm khóc thì nó lại ngủ khì. Gửi anh 3 củ, bịt mồm chúng lại hộ anh.' },
   { who: 'bill', need: { sam: 1, sup: 1 }, say: 'Đồng nghiệp anh nhìn nhầm thứ không nên nhìn. 1 củ nhân sâm với 1 bát súp nóng là đứng dậy được thôi.' },
+  /* Fleur nhờ, chỉ tới khi chị đã sang ở (cùng điều kiện với coFleur ở chuongbon.js) */
+  { who: 'fleur', need: { sua: 2, trung: 3 }, say: 'Chị đánh kem làm bánh cho cả nhà mà trứng với sữa hết veo. Em gửi chị 2 bình sữa với 3 quả trứng nhé.' },
+  { who: 'fleur', need: { ken: 3, tao: 2 }, say: 'Bàn ăn thiếu hoa thì súp cũng buồn. Cho chị 3 bó hoa kèn với 2 quả táo đỏ, chị bày giữa bàn.' },
+  { who: 'fleur', need: { sup: 1, banh: 1 }, say: 'Bill đi làm xa, về tới nhà là lạnh cóng. Cho chị 1 bát súp với 1 ổ bánh để hâm sẵn trên bếp.' },
+  { who: 'fleur', need: { dautay: 3, sua: 1 }, say: 'Ở quê chị, mùa hè là mùa bánh dâu. Em mang 3 rổ dâu với 1 bình sữa tới, chị làm cho em xem.' },
+  { who: 'fleur', need: { len: 3 }, say: 'Bác Molly đang dạy chị đan. Cho chị 3 cuộn len, cuộn đầu tiên chắc chắn sẽ rối.' },
 ];
 for (const e of EXTRA) e.xu = giaDon(e.need);
 /** Đơn nhỏ: vài món lúc nào cũng có, giao ngay được. Mỗi ngày nhiều nhất ba đơn, để ai cày cả ngày cũng không thu thêm nhờ chúng. */
@@ -815,7 +821,7 @@ export function dungVac(s) { if (s.do.some((o) => o.k === 'vac')) return false; 
 export const ready = (s) => (s.order.viec ? s.viec >= s.order.viec[1] : has(s, s.order.need));
 /** Đơn cú hằng ngày: mỗi người nhà một giọng, không lặp lại người vừa nhờ. */
 /** Đơn chỉ hỏi món đã mở; ai không còn cây táo nào thì không bị hỏi món có táo. */
-const lamDuoc = (s) => (e) => Object.keys(e.need).every((k) => coMon(s, k) && (!['tao', 'banhtao', 'nuoc'].includes(k) || s.do.some((o) => o.k === 'cay')));
+const lamDuoc = (s) => (e) => (e.who !== 'fleur' || (s.cuoi?.b ?? 0) >= 1) && Object.keys(e.need).every((k) => coMon(s, k) && (!['tao', 'banhtao', 'nuoc'].includes(k) || s.do.some((o) => o.k === 'cay')));
 /** Mỗi đơn có bốn lời (loidon.js). Số thứ tự lời đi theo số đơn đã giao, nên lần sau gặp lại món này thì nghe câu khác. */
 const coLoi = (s, e) => { if (!e) return e; const l = ((s.dem?.don ?? 0) * 3 + EXTRA.indexOf(e) + (s.cho?.length ?? 0)) % 4; return l ? { ...e, l } : { ...e }; };
 /** Thêm một món nhiều công vào đơn. han: đơn khác đang xin trứng hay táo rồi, nên đơn này không xin nữa. */

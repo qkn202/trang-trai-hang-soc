@@ -12,6 +12,7 @@ Tài liệu này dành cho người giữ máy chủ HPVN. Phần trong game đ�
 
 | Việc | Luật đang chạy | Luật mới |
 |---|---|---|
+| Số môn | 8 trò và nông trại | 11 trò và nông trại, xem mục Ba môn mới |
 | Điểm một màn mới | 20, 25, 30, 35 theo bậc màn | Giữ nguyên |
 | Số màn được tính mỗi tuần | Không giới hạn | 10 màn mỗi trò, 10 mốc vụ mùa ở nông trại |
 | Người đã xong 150 màn | Không có điểm | Đề thi tuần: 10 màn, thắng được 20 điểm, đủ ba sao được 35 |
@@ -24,9 +25,22 @@ Tài liệu này dành cho người giữ máy chủ HPVN. Phần trong game đ�
 
 Bốn trò và nông trại cộng lại có thể tới 1.750 điểm, nhưng mỗi người chỉ góp cho Nhà nhiều nhất 1.000 điểm một tuần. Trong bài chạy thử, người chơi đều 4 giờ một tuần đã góp gần đủ mức này. Chơi quá hạn mức vẫn được ghi màn, sao và tên trên bảng từng trò, chỉ không thêm điểm cho Nhà. Luật mới không cho thêm Sickle hay Galleon ở bất cứ chỗ nào.
 
+### Ba môn mới
+
+| Tên môn trên máy chủ | Trò | Người giữ |
+|---|---|---|
+| `goods_sort` | Xếp Kệ | Fleur |
+| `minesweeper` | Dò Mìn | Harry |
+| `fish_shooter` | Bắn Cá | Luna |
+
+- Ba môn này theo đúng luật của tám trò cũ: 10 màn mỗi tuần, có Đề thi tuần, tính vào bốn trò cao nhất.
+- Mức tối đa mỗi người vẫn là bốn trò và 1.000 điểm, nên có thêm môn thì người chơi có thêm lựa chọn chứ không có thêm điểm.
+- Máy chủ phải nhận ba tên môn này ở thao tác `cup` và `board`. Khi chưa thêm, game vẫn chạy: bảng của ba trò báo chưa lấy được, điểm của ba trò chưa vào tổng của Nhà trên máy chủ.
+- `HouseCupDisciplineId` trong `src/hpvn/houseCup.ts` của game đang chạy chưa có ba tên này, và chưa bị sửa.
+
 ### Đề thi tuần
 
-- Có ở cả 11 trò, dành cho người đã qua đủ 150 màn của trò đó. Xếp Kệ, Dò Mìn và Bắn Cá có đề nhưng không có điểm Cúp Nhà, vì ba trò này không phải môn thi.
+- Có ở cả 11 trò, dành cho người đã qua đủ 150 màn của trò đó.
 - Mười màn lấy trong khoảng 101 tới 150, mỗi quãng năm màn lấy một. Hàm `deThi(mã tuần, trò)` tính ra đề, nên ai cũng cùng một đề và máy chủ không phải phát đề.
 - Bàn chơi của đề cũng giống nhau cho mọi người và giữ nguyên cả tuần, với các trò xếp bàn theo số ngẫu nhiên có gốc.
 - Thi lại được. Lần nhiều sao hơn được giữ: từ 20 lên 35 thì chỉ cộng thêm 15.
@@ -56,7 +70,7 @@ Mã viết sẵn nằm ở `may-chu/cupnha.js` và `src/cup.js`, đều là hàm
 1. **Tính lại ô `cupTuan` ở mỗi lần lưu.** `choMayChu(trai, giờ máy chủ)` trả về ô này cùng các ô cũ. `goiLai()` trong `may-chu/trangtrai.js` đã gọi sẵn. Không dùng ô `cupTuan` do game gửi lên.
 2. **Cộng điểm cho Nhà.** Sau khi lưu, gọi `soGop(bản vừa cất, { uid, ten, nha, nghi }, sổ trước)` và giữ sổ này trong hồ sơ người chơi. `chenhLech(sổ trước, sổ mới)` cho biết phải cộng bao nhiêu vào nhà nào, môn nào. Số âm là bình thường: một trò vừa bị trò khác đẩy khỏi bốn trò cao nhất, hoặc người đó đã chạm mức 1.000 nên điểm của các môn được chia lại. Tổng của một người không bao giờ giảm trong tuần.
 3. **Trả lời thao tác `cup`.** `houses` là tổng điểm cộng thẳng, `disciplines` là phần của từng môn. `tongCup(mọi sổ, mã tuần)` tính cả hai và nên chạy mỗi ngày một lần để đối soát với số cộng dồn.
-4. **Trả lời thao tác `board`.** `bangMon(mọi sổ, mã tuần, trò)` xếp theo `weeklyScore`. Ai có điểm thì có tên, không cần đủ 5 màn.
+4. **Trả lời thao tác `board`**, kể cả cho `goods_sort`, `minesweeper` và `fish_shooter`. `bangMon(mọi sổ, mã tuần, trò)` xếp theo `weeklyScore`. Ai có điểm thì có tên, không cần đủ 5 màn.
 5. **Bỏ hai phần cũ:** bảng điểm theo hạng và điều kiện 5 màn mới mỗi môn. Trong `src/hpvn/houseCup.ts` đó là các bậc `HouseCupRankPointTier`.
 6. **Xét người nhận thưởng tuần** như cũ: ít nhất 5 ván thắng ở một trò. `vanNhieuNhat(sổ)` cho số ván này, đếm cả ván chơi lại.
 7. **Trại đang bị giữ** (`nghi`) thì `soGop` trả `null`, tức là không có điểm và không có tên trong bảng.
@@ -128,5 +142,6 @@ Vì sao có mức tối đa 1.000 điểm: thử 480 tuần, 40 người chơi g
 | Như dòng trên, với 114 người chơi | 67% | 60% |
 
 - Nhà nào có nhiều người chơi đều thì vẫn có lợi: tuần nào họ cũng góp gần đủ 1.000 điểm, còn người ghé chơi góp chừng 450. Luật không xoá hẳn được phần này.
+- Chạy lại sau khi thêm ba môn (480 tuần, 40 người chơi giả định, cùng cách chia người): bỏ ba người cày đi thì vẫn 0% số tuần đổi liên minh thắng, hai liên minh lệch 8%. Cả ba người cày dồn về một liên minh thì liên minh đó thắng 67% số tuần, bản tám trò đo cùng lúc là 65%. Mức chênh này nằm trong sai số.
 - Đây là người chơi giả định, chưa phải số liệu thật. Sau bốn tuần chạy thật nên xem lại.
 - Chưa chạy trên Firestore thật.

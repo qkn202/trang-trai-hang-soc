@@ -13,7 +13,7 @@ import { ANH, SO_ANH, anhDuoc, anhNho, soAnh } from './albumanh.js';
 import { CUOI, buocCuoi, capThu, chang, choCap, conNgay, cuoiDuoc, cuoiMo, cuoiXong, daGopCuoi, duCuoi, gopCuoi, thieuCuoi, viecCuoi, xongDuoc } from './chuongbon.js';
 import { DS, MAN, MOCSAO, bacPhao, dangMo, tongSao } from './luattro.js';
 import { tinCon } from './tin.js';
-import { SO_CHUYEN_THAN, daNgheThan, thanMo } from './than.js';
+import { daNgheThan, soChuyenThan, thanMo } from './than.js';
 
 const so = (n) => Math.round(n).toLocaleString('vi-VN'), thuong = (t) => t.replace(/^./, (c) => c.toLowerCase());
 /** Huy hiệu cấp: khiên gỗ viền vàng, vòng ngoài là phần đã đi được tới cấp kế. */
@@ -75,7 +75,7 @@ export class SoTrai {
     const soHuy = Object.values(s.can ?? {}).reduce((a, d) => a + huyCua(d), 0), maxHuy = 3 * Object.keys(CAN).length, bi = s.can?.bi ? kgCua('bi', s.can.bi) : null;
     const coKinh = soMon(s, 'kinhthienvan') > 0, chom = CHOM_SAO[s.day % CHOM_SAO.length], sao = tongSao(s), bp = bacPhao(s), mocS = MOCSAO[bp];
     return `${coLai(s) ? this.hangGiong() : `<h3 class="tieu">Sổ giống lạ</h3><div class="row dt khoa">${this.hinh('bi')}<span><b>Mười sáu giống lạ</b><small>Mở khi trồng được mận bay ở chương ba</small></span><em>Chờ</em></div>`}
-      ${thanMo(s) ? `<h3 class="tieu">Thân thiết</h3><button class="row dt" data-di="than:">${this.hinh('molly')}<span><b>Đã nghe ${daNgheThan(s)} trên ${SO_CHUYEN_THAN} chuyện riêng</b><small>Giao đẹp, kèm món người nhờ thích, thì được tim</small></span><em>Mở</em></button>` : ''}
+      ${thanMo(s) ? `<h3 class="tieu">Thân thiết</h3><button class="row dt" data-di="than:">${this.hinh('molly')}<span><b>Đã nghe ${daNgheThan(s)} trên ${soChuyenThan(s)} chuyện riêng</b><small>Giao đẹp, kèm món người nhờ thích, thì được tim</small></span><em>Mở</em></button>` : ''}
       ${this.hangDat()}
       <h3 class="tieu">Bí thi cân</h3><button class="row dt ${demVang(s) ? 'du' : coCan(s) ? '' : 'khoa'}" ${coCan(s) ? 'data-di="can:"' : 'disabled'}>${this.hinh(soMon(s, 'bigiai') ? 'x-bigiai' : 'bi')}<span><b>${s.can ? `${soHuy} trên ${maxHuy} huy chương` : 'Sổ cân của bác Hagrid'}</b><small>${bi ? `Kỷ lục bí đỏ ${bi}${demVang(s) ? ', đã có Quả bí giải nhất' : ''}` : 'Gặt luống đầu sau chương một bác Hagrid sẽ cân'}</small></span><em>${coCan(s) ? 'Mở' : 'Chờ'}</em></button>
       <h3 class="tieu">Chòm sao</h3><button class="row dt ${coKinh ? '' : 'khoa'}" ${coKinh ? 'data-di="chom:"' : 'disabled'}>${this.hinh('x-kinhthienvan')}<span><b>${coKinh ? 'Tám cảnh sao trên đồi' : 'Kính thiên văn'}</b><small>${coKinh ? `Đêm nay trên trời: ${chom}` : 'Cấp 80 tặng kính thiên văn để mỗi đêm ngắm một chòm sao'}</small></span><em>${coKinh ? 'Ngắm' : 'Cấp 80'}</em></button>
