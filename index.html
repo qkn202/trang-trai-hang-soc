@@ -6,9 +6,9 @@
 <meta name="claude:search" content="Bản mẫu 15 phút của Trang Trại Hang Sóc, game nông trại ở nhà Weasley, chơi trên điện thoại hoặc máy tính. Chương một: đưa bác Arthur, Ron và Ginny về nhà theo chiếc đồng hồ chín kim. Quét ngón tay để gặt, tưới, gieo; nướng bánh bí, vắt sữa bò, vẽ nét đũa để gọi mưa, tự do dời và xây trại trên lưới ô. Nhân vật vẽ tay nhiều dáng trong cảnh 3D dựng bằng Blender, đủ bốn mùa, mưa, tuyết, ngày và đêm.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f3bd4e%27/%3E%3Cpath d=%27M16 27V12M16 16l-5-5M16 16l5-5M16 21l-5-5M16 21l5-5M16 11V5%27 stroke=%27%237c2f14%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style-76af106c.css">
+<link rel="stylesheet" href="style-8efa0b30.css">
 <link rel="preload" as="fetch" href="assets/nha/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/nha/mat.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mat.webp" crossorigin>
-<link rel="modulepreload" href="src/k-6WJKZH4A.js"><link rel="modulepreload" href="src/k-WEXBDHXR.js"><link rel="modulepreload" href="src/k-UNDVSTIW.js"><link rel="modulepreload" href="src/k-WC4LRJ2W.js"><link rel="modulepreload" href="src/k-T2LZWZ3W.js"><link rel="modulepreload" href="src/k-CLISEVVJ.js"></head>
+<link rel="modulepreload" href="src/k-K43LLO3S.js"><link rel="modulepreload" href="src/k-62XBUJTI.js"><link rel="modulepreload" href="src/k-FESZBBXK.js"><link rel="modulepreload" href="src/k-WC4LRJ2W.js"><link rel="modulepreload" href="src/k-T2LZWZ3W.js"><link rel="modulepreload" href="src/k-CLISEVVJ.js"></head>
 <body>
 <canvas id="view" aria-label="Trang trại Hang Sóc"></canvas>
 <div id="boot"><img src="assets/molly-nau.webp" crossorigin alt="" width="190" height="260"><h1>Hang Sóc</h1><p>Đang dựng cảnh</p><i></i></div>
@@ -23,6 +23,7 @@
 <button id="caiDat" class="round" aria-label="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m10.200 2-.5 2.600c-.6.2-1.200.5-1.700.9L5.500 4.600 3.700 7.700l2 1.700a7.600 7.600 0 0 0 0 2l-2 1.700 1.800 3.100 2.500-.9c.5.4 1.100.7 1.700.9l.5 2.600h3.600l.5-2.600c.6-.2 1.200-.5 1.700-.9l2.500.9 1.800-3.100-2-1.700a7.600 7.600 0 0 0 0-2l2-1.700-1.800-3.100-2.500.9c-.5-.4-1.100-.7-1.700-.9L13.800 2Zm1.800 5.400a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" transform="translate(0 1.600)"/></svg></button>
 </header>
 <button id="order"><img alt="" id="face"><span class="talk"><b id="who">Bác Molly cần</b><span id="needs"></span></span><span id="give">Xem</span></button>
+<div id="demGio" aria-hidden="true"></div>
 <div id="pins"></div>
 <div id="hint" role="status"></div>
 <footer>
@@ -36,6 +37,7 @@
 </nav>
 <nav id="cotPhai" aria-label="Phép và nghỉ ngơi">
 <button id="trai" hidden><i></i><span>Sổ trại</span></button>
+<button id="dangCho" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#8a5a2c" d="M5 2h14v3H5zM5 19h14v3H5z"/><path fill="#fff8e6" stroke="#5b3a1c" stroke-width="1.500" d="M7 5h10c0 4-3.200 5-3.200 7s3.200 3 3.200 7H7c0-4 3.200-5 3.200-7S7 9 7 5Z"/><path fill="#e0a02e" d="M9 8h6c-.6 1.700-2.300 2.500-2.500 3.600h-1C11.300 10.500 9.600 9.700 9 8Zm-.6 10c.6-2.200 2.400-2.600 3.600-3.400 1.200.8 3 1.200 3.600 3.400Z"/></svg><span></span></button>
 <button id="dua" hidden><i></i><span>Gọi mưa</span></button>
 <button id="sleep" aria-label="Ngủ tới sáng mai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6Z"/></svg><span>Ngủ</span></button>
 </nav>
@@ -52,6 +54,6 @@
 <div id="tro" role="dialog" aria-label="Trò chơi" hidden></div>
 <div id="chan" role="alertdialog" aria-modal="true" aria-labelledby="chanTen" hidden><section><h2 id="chanTen"></h2><p></p><div></div></section></div>
 <dialog id="sheet"><div id="sheetBody"></div></dialog>
-<script type="module" src="src/main-PHDIJ7FO.js"></script>
+<script type="module" src="src/main-2MLPOIOZ.js"></script>
 </body>
 </html>
