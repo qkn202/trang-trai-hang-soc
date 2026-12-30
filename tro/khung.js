@@ -164,11 +164,11 @@
 
   // Bảng siết duy nhất cho chặng Cao Thủ: mỗi trò đổi độ siết k = n / (n + 120) thành con số của riêng mình.
   const SIET = {
-    'chiem-thanh': (v, k) => +(v * (1 + 0.2 * k)).toFixed(3),
+    'chiem-thanh': (v, k) => +(v * (1 + 0.14 * Math.pow(k, 0.35) + 0.08 * k)).toFixed(3),
     'vuon-thu': (v, k) => +(v * (1.05 + 0.32 * Math.pow(k, 0.72))).toFixed(3),
     'kham-ngoc': (v, k) => (v > 0 ? Math.max(12, Math.round(v * (1.1 - 0.33 * k))) : 0),
     'sinh-vat': (v, k) => Math.max(20, Math.round(v * (0.85 - 0.25 * Math.pow(k, 0.65)))),
-    'sinh-vat-huyt': (v, k) => Math.max(1, Math.round(v * (1 - 0.4 * k))),
+    'sinh-vat-huyt': (v, k) => Math.max(1, Math.round(v * (1 - 0.75 * Math.pow(k, 0.5)))),
     'xep-ke': (v, k, n) => Math.max(2, Math.min(v, Math.floor(2 + Math.max(0, v - 2) * Math.min(1, 1.08 * Math.pow(Math.max(0, 1 - k / 0.72), 1.65)) + (((n * 7) % 10) + 0.5) / 10))),
     'ban-ca': (v, k) => Math.max(25, Math.round(v * (0.95 - 0.36 * k))),
     'do-min': (v, k, n, s) => Math.min(Math.floor((s % 10 === 5 ? 136 : 140) * 0.29), Math.round(v * (1.02 + 0.1 * k))),
