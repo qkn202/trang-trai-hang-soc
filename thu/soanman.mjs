@@ -291,7 +291,7 @@ const VA = {
     danh: (m, [q, v], n, l) => [tile(n, (i) => f(m, 0, 0.32, VAN(m, i + l, 0), v, false, q).thang), tile(n, (i) => f(m, 0, 0.17, VAN(m, i + l, 1), v, true, q).thang)] }; },
 };
 const vaMan = (tro, may, m) => {
-  const goc = tro === 'sinh-vat' ? [MUC['sinh-vat'][m - 1], MUC['sinh-vat-huyt'][m - 1]] : MUC[tro][m - 1], so = tro === 'sinh-vat' ? 120 : 300, cu = may.danh(m, goc, so, 0); if (pham(m, cu) < 0.06) return null;
+  const goc = tro === 'sinh-vat' ? [MUC['sinh-vat'][m - 1], MUC['sinh-vat-huyt'][m - 1]] : MUC[tro][m - 1], so = tro === 'sinh-vat' || tro === 'chiem-thanh' ? 120 : 300, cu = may.danh(m, goc, so, 0); if (pham(m, cu) < 0.06) return null;
   const tho = may.ung(m, goc).map((x) => [x, chamVa(m, may.danh(m, x, 20, 1000))]).sort((a, b) => a[1] - b[1]).slice(0, 14).map(([x]) => [x, chamVa(m, may.danh(m, x, 50, 2000))]).sort((a, b) => a[1] - b[1]).slice(0, 4), moc = may.danh(m, goc, so, 3000);
   const [x, k] = tho.map(([v]) => [v, may.danh(m, v, so, 3000)]).sort((a, b) => chamVa(m, a[1]) - chamVa(m, b[1]))[0]; may.xong?.(); return chamVa(m, k) < chamVa(m, moc) - 0.05 ? [x, moc, k] : null;
 };
