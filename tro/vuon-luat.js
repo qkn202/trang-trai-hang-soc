@@ -112,7 +112,7 @@
     const troi = m < 8 ? 'nang' : (sau ? ['nang', 'mua', 'da', 'suong', 'hoang', 'dem', 'bang', 'hoang', 'dem', 'bang'] : ['nang', 'mua', 'da', 'suong', 'nang', 'dem', 'da', 'mua', 'dem', 'suong'])[(m * 3 + Math.floor(m / 10)) % 10], lan = m === 1 ? [1, 2, 3] : [0, 1, 2, 3, 4];
     /* càng về sau đội lùn càng đông và càng nhiều loại */
     const muc = (m - 1) / 149, dong = 1 + 0.65 * Math.max(0, Math.min(1, (m - 12) / 45)), tong = m === 1 ? 5 : m === 2 ? 8 : (9 + 2.7 * Math.pow(m - 2, 0.62) + (m % 10 === 9 ? 3 : 0) - (vua ? 4 : 0) - (troi === 'dem' ? 3 : 0)) * dong, n = m === 1 ? 2 : m < 10 ? 3 : m < 60 ? 4 : 5;
-    const suc = (globalThis.MUC?.['vuon-thu']?.[m - 1] ?? 1) * (1 - 0.1 * giup), khoe = (1 + muc * 0.74) * suc, dot = [], co = Object.keys(LUN).filter((k) => k !== 'vua' && LUN[k].tu <= m);
+    const suc = (globalThis.HSKit?.muc ? globalThis.HSKit.muc('vuon-thu', m, 1) : globalThis.MUC?.['vuon-thu']?.[m - 1] ?? 1) * (1 - 0.1 * giup), khoe = (1 + muc * 0.74) * suc, dot = [], co = Object.keys(LUN).filter((k) => k !== 'vua' && LUN[k].tu <= m);
     const chieu = Object.fromEntries(Object.keys(LUN).map((k) => [k, !!LUN[k].chieu && m >= LUN[k].chieu.tu]));
     /* mỗi màn nghiêng về một loại quân để người chơi phải đổi cách bày */
     const chinh = m < 5 ? null : co[1 + (m % (co.length - 1))]; let truoc = -1;

@@ -374,6 +374,31 @@ Giữ tranh và ý chính của game cũ, viết lại trên khung chung `tro/kh
 - **Lỗi bắt được khi kiểm**: tranh cá về trước tranh nền thì Bắn Cá báo lỗi liên tục. Đã sửa, thử bằng `thu/chamtranh.mjs`.
 - **Đã kiểm** (2026-12-29): 20 bài luật đạt cả. Trình duyệt 87 trên 95 trong một lượt chạy chung lúc máy nặng tải và có công cụ khác sửa tệp giữa chừng; tám bài hỏng (`choi` ba kiểu, `tro`, `mang`, `vando`, `banca`, `chamnguoi`) chạy lại riêng đều đạt, trong đó `tro` lộ ra lời báo đổi nhịp che mất lời mời của George (đã rút ngắn), `mang dem` và `banca` là bài thử viết chưa chặt. Nhân Safari chơi được mười một trò. Bản gói 4G giả lập máy yếu 3,3 giây (mức là 3,9).
 
+## Chín lỗi từ lượt chơi như người mới (chủ game giao 2026-12-30: "Sửa cả chín lỗi", chưa đưa lên GitHub)
+
+- [x] Ô giờ dưới 10 giây không rớt chữ: đổi tên lớp trùng với kiểu của sạp làng (`src/demgio.js`).
+- [x] Quà bớt phân, thêm món bày sân: `QUA_GIO`, `SAP`, quà cấp, chuyện nhà, album, bạn bè, ba việc, Sinh Vật.
+- [x] Chương hai mở dần theo `MO_DAN`, mỗi lần mở có một câu báo; lò Floo dựng ngay lúc báo (`thu/lanchoi.mjs`).
+- [x] Ba việc ở nhịp nhanh giữ trọn một mùa.
+- [x] Mùa chỉ gieo được một giống thì không trừ vì trồng lặp (`motGiong`, `lapGiong`).
+- [x] Bấm bong bóng đơn thì cuộn tới đúng dòng đó và sáng lên; nút đóng của mọi bảng luôn ở góc.
+- [x] Không ai đứng lại trước lò, vạc, ghế đan, chuồng gà, chuồng bò; chạm chỗ làm việc thì ưu tiên chỗ đó, muốn mời chơi thì chạm vào mặt người.
+- [x] "Làm luôn" ở việc ném thần lùn gọi thần lùn lên ngay trước mắt.
+- [x] Sinh Vật cùng kiểu mười trò kia: Charlie dẫn lời, nền chuồng gỗ, nút giấy, không emoji; vẫn dịu mắt.
+
+## Thăm trại qua máy chủ HPVN, dấu khách, nhóm giúp làng (chủ game giao 2026-12-30: "làm lại phần thăm trại, có thể đi thăm trại nhau thông qua máy chủ hpvn, ngoài ra làm thêm mục 2 và 3")
+
+Mục 2 là "Bạn thật", mục 3 là "Việc chung" trong bảng gợi ý chơi cùng nhau. Mục 1 (thách đấu bằng đường dẫn) và mục 4 (gặp trực tiếp) không được chọn.
+
+- **Thăm trại**: kết bạn bằng mã trại sáu ký tự, hoặc với người vừa ghé, người cùng nhóm; mở cửa trại cho người cùng nhà là tuỳ chọn, mặc định đóng. Đang ở trại bạn thì sang thẳng trại kế tiếp. Trước đây danh sách bạn chỉ lấy từ HPVN, mà HPVN chưa có danh bạ, nên không ai thăm được ai.
+- **Dấu khách**: bình tưới có cờ màu nhà ở góc luống, thiệp trên bệ lò sưởi, giữ hai ngày. Cảm ơn một chạm, hoặc cảm ơn cả loạt.
+- **Nhóm giúp làng**: hai tới sáu trại, mỗi tuần một đơn. Tối thiểu là hai chứ không phải bốn, để lập nhóm xong là chơi được. Giả lập 4.000 nhóm có số người và mức chăm khác nhau: nhóm nào cũng có thể xong, sau khi bỏ trần góp mỗi người trong hai ngày cuối (trước đó 262 nhóm bị kẹt).
+- **Không đổi**: Sickle mỗi ngày y như trước (`thunhap 6`: máy cày 21.326 trước và sau). Không tặng, không bán hàng cho nhau, không gõ chữ tự do.
+- **Lỗi bắt được lúc thử hai người**: ô `id` của lần góp bị cầu nối ghi đè nên máy chủ không nhận hàng (đổi thành `ma`); mở thẳng thẻ Kết bạn lúc danh sách chưa tải thì game báo lỗi; máy chủ chưa hỗ trợ Cúp Nhà thì game hỏi lại mỗi giây (nay 20 giây một lần).
+- **Lò sưởi có người có, người không** (chủ game báo 2026-12-30, bảo sửa cả hai, chưa đưa lên mạng): lò từng đòi thêm điều kiện ngầm là đã bấm huy hiệu nhận quà cấp ít nhất một lần, và sân kín thì lặng lẽ vào khay Xây. Nay qua Bill là tự dựng, sân kín thì báo và có nút Đặt trong Sổ trại. Bản công khai 8b50cb8 vẫn còn lỗi này.
+- **Còn chờ HPVN**: gắn `may-chu/trangtrai.js`, khai `friends` và `village`; mô tả ở `MAY-CHU.md`. Chưa chạy trên Firestore thật.
+- **Đã kiểm** (2026-12-30): 24 bài luật đạt cả. Bài trình duyệt chạy lúc máy rất bận và có công cụ khác sửa tệp cùng thư mục, nên hơn mười bài quá giờ hoặc bị nạp trang giữa chừng; chạy riêng thì đều đạt. Bài mới: `nhom` (85 phép), `lofloo`, `mang hainguoi`. Bản đóng gói sạch (4G giả lập máy yếu 3,5 giây, mức là 3,9). Cổng dự án đạt chín trên mười; Vitest 1.010 trên 1.011, bài còn lại của Hogwarts Rogue cũ quá 5 giây khi máy bận, chạy riêng thì đạt. `thu/trinhduyet.mjs` nay chặn tín hiệu nạp lại của Vite, nên sửa tệp trong lúc thử không còn làm hỏng bài. Nhân Safari mở bảng, vào nhóm và góp hàng được (bản thử không máy chủ).
+
 ## Điểm tự chấm lần cuối, 2026-12-25
 Thước: 10 là game nông trại hàng đầu. Bảng cũ (toàn 9,1 tới 9,3) quá cao, đã bỏ. Trung bình 11 mặt: **8,1** (trước đợt 4 là 5,8). Riêng chín mặt nằm trong tầm mã và hình: 8,6. **Chưa đạt mốc 9** chủ game đặt ra.
 

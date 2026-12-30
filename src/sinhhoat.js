@@ -32,7 +32,7 @@ const HIEN = [[-3.37, 3.12], [-2.3, 3.06], [-1.23, 3.0], [-0.16, 2.98], [0.91, 2
 export class SinhHoat {
   /** g: { folk, cow, hens, bits, field, nav, S(): trại, noi(ten, loi): hiện một câu trên đầu }. */
   constructor(g) {
-    this.g = g; this.t = 4; this.noiT = 14; this.dap = null; this.cap = null; this.capT = 0; this.tron = []; this.hop = []; this.tan = [];
+    this.g = g; this.t = 4; this.noiT = 14; this.dap = null; this.cap = null; this.capT = 0; this.tron = []; this.hop = []; this.tan = []; this.che = [];
     for (const p of g.folk.all) p.sh = { k: 'nha', t: ngau(1, 10) };
     g.nav.vuong = (x, z, le = 0) => this.vuongVat(x, z, le);
   }
@@ -58,6 +58,9 @@ export class SinhHoat {
       else if (k === 'xebi') { const b = 0.75 + a, cb = Math.cos(b), sb = Math.sin(b); hop.push([cx - 0.3 - 0.295 * cb, cz + 0.12 + 0.295 * sb, 1.01, 0.52, cb, sb]); }
     }
     for (const [i, j] of nav.rieng?.xe ?? []) hop.push([(i + 0.5) * C, Z0 + (j + 0.5) * C, C / 2, C / 2, 1, 0]);
+    /* khoảng đất ngay trước lò, vạc, ghế đan, chuồng gà và hàng rào chuồng bò (nhìn từ máy quay) để trống, kẻo người đứng đó che mất chỗ người chơi cần bấm */
+    this.che = [[SPOT.oven, 0.9, 1.9], [SPOT.ga, 0.95, 1.7], ...(S.do.some((o) => o.k === 'vac') ? [[SPOT.vac, 0.75, 1.6]] : []), ...(SPOT.que && S.do.some((o) => o.k === 'que') ? [[SPOT.que, 0.75, 1.6]] : [])].map(([p, rong, sau]) => [p.x, p.z, rong, sau]);
+    hop.push([(PEN.x0 + PEN.x1) / 2, PEN.z1 + 0.35, (PEN.x1 - PEN.x0) / 2 - 0.5, 0.35, 1, 0]);
     this.tron = tron; this.hop = hop; this.tan = tan;
   }
   /** Điểm (x, z) có phạm vùng trống 0,55 quanh đồ vật hay 0,9 phía sau thân cây so với máy quay không. */
@@ -67,6 +70,7 @@ export class SinhHoat {
     for (let i = 0; i < this.hop.length; i++) { const [cx, cz, hw, hd, ca, sa] = this.hop[i], dx = x - cx, dz = z - cz, u = Math.abs(dx * ca - dz * sa) - hw, v = Math.abs(dx * sa + dz * ca) - hd; if (Math.hypot(u > 0 ? u : 0, v > 0 ? v : 0) < R0) return true; }
     const fx = -Math.sin(HUONG.v), fz = -Math.cos(HUONG.v), rt = 0.9 + le, nguong = le ? -0.1 : 0;
     for (let i = 0; i < this.tan.length; i++) { const [tx, tz] = this.tan[i], dx = x - tx, dz = z - tz; if (Math.hypot(dx, dz) < rt && dx * fx + dz * fz > nguong) return true; }
+    for (const [cx, cz, rong, sau] of this.che) { const dx = x - cx, dz = z - cz, truoc = -(dx * fx + dz * fz); if (truoc > 0 && truoc < sau + le && Math.abs(dx * fz - dz * fx) < rong + le) return true; }
     return false;
   }
   /** Hai người a, b có đang là cặp đối đáp không. */

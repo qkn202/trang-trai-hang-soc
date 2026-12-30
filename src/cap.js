@@ -136,8 +136,8 @@ export const datThem = (s, k) => { if (!themDuoc(s, k) || s.xu < THEM[k]) return
 /* ---- quà lên cấp ---- */
 /** phan, lua...: hàng. mon: món trang trí. mua: từ nay mua được trong khay Xây. Khu đất và món lớn mở theo cấp ghi ở trên. */
 const QUA = {
-  2: { phan: 2 }, 3: { mon: { raotrang: 4 }, mua: 'raotrang' }, 6: { mon: { thungthu: 1 } }, 7: { mon: { dagach: 8 }, mua: 'dagach' }, 11: { mon: { chongchong: 1 } }, 12: { lua: 6, dau: 4 }, 13: { mon: { boncham: 1 } },
-  15: { mon: { tuonglun: 1 } }, 17: { mon: { giachoi: 1 } }, 19: { mon: { raotrang: 6 } }, 22: { mon: { banan: 1 } }, 23: { mon: { dagach: 12 } }, 24: { mon: { xichdu: 1 } }, 27: { mon: { tuonglun: 1 } }, 29: { phan: 1, mon: { bon: 2 } }, 30: { mon: { leutrai: 1 } },
+  2: { mon: { hoa: 3 } }, 3: { mon: { raotrang: 4 }, mua: 'raotrang' }, 6: { mon: { thungthu: 1 } }, 7: { mon: { dagach: 8 }, mua: 'dagach' }, 11: { mon: { chongchong: 1 } }, 12: { lua: 6, dau: 4 }, 13: { mon: { boncham: 1 } },
+  15: { mon: { tuonglun: 1 } }, 17: { mon: { giachoi: 1 } }, 19: { mon: { raotrang: 6 } }, 22: { mon: { banan: 1 } }, 23: { mon: { dagach: 12 } }, 24: { mon: { xichdu: 1 } }, 27: { mon: { tuonglun: 1 } }, 29: { mon: { bon: 3 } }, 30: { mon: { leutrai: 1 } },
   40: { mon: { cotco: 1 } }, 50: { mon: { vong: 1 } }, 60: { mon: { daiphun: 1 } }, 80: { mon: { kinhthienvan: 1 } }, 100: { mon: { phuonghoang: 1 } }, 120: { mon: { cupvang: 1 } },
 };
 /** Quà chỉ có ở mốc cấp, mỗi trại một cái, không mua được ở đâu khác. */
@@ -146,9 +146,9 @@ export const QUA_MOC = [[40, 'cotco'], [50, 'vong'], [60, 'daiphun'], [80, 'kinh
 export const mocKe = (cap) => QUA_MOC.find(([n]) => n > cap) ?? null;
 const TRANG_CAP = [{ hoa: 3 }, { bon: 2 }, { den: 1 }, { bi: 1 }, { ghe: 1 }];
 export function quaCap(n) {
-  const m = mauTheoCap(n); if (m) return { phan: 1, mau: m };
-  const q = QUA[n]; if (q) return q; if (n <= 30) return { phan: 3 }; // cấp mở khu đất, món lớn
-  return n % 5 === 0 ? { mon: { [DS_XE[(n / 5) % DS_XE.length]]: 1 } } : n % 5 === 2 ? { mon: { raotrang: 4, dagach: 4 } } : n <= 60 ? { phan: 1, mon: TRANG_CAP[n % 5] } : { phan: 4 + Math.min(4, Math.floor(n / 25)) };
+  const m = mauTheoCap(n); if (m) return { mau: m };
+  const q = QUA[n]; if (q) return q; if (n <= 30) return { mon: TRANG_CAP[n % 5] }; // cấp mở khu đất, món lớn
+  return n % 5 === 0 ? { mon: { [DS_XE[(n / 5) % DS_XE.length]]: 1 } } : n % 5 === 2 ? { mon: { raotrang: 4, dagach: 4 } } : { mon: TRANG_CAP[n % 5] };
 }
 /** Điều mới mở ra ở cấp n, để viết lên thiệp. */
 export const moCap = (n) => [...Object.values(DAT_MO).filter((d) => d.cap === n).map((d) => `Mở được khu đất ${d.vi}`), ...Object.values(LON).filter((d) => d.cap === n).map((d) => `Gọi được thợ xây ${d.vi}`), ...(n === CAP_XE ? ['Xe hàng Hẻm Xéo ghé trại cuối tuần'] : []), ...(QUA[n]?.mua ? [`Mua được ${tenNho(QUA[n].mua)} trong khay Xây`] : []), ...NHA_MUA.filter((k) => ITEMS[k].cap === n).map((k) => `Cửa hàng bán ${tenNho(k)}`)];

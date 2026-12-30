@@ -8,212 +8,43 @@
 <link rel="stylesheet" href="chu.css" />
 <link rel="stylesheet" href="khung.css" />
 <style>
+  /* Cùng một bộ với mười trò kia: nền tranh chuồng gỗ, khung lời dẫn của Charlie, bàn khung gỗ, nút giấy. Giữ dịu mắt: tranh phủ một lớp rơm nhạt, khay và ô gần tông nhau, không có gì nhấp nháy (thu/matdiu.mjs canh). */
+  :root { --giay: #fff6de; --muc: #3a2214; --nhat: #7a5a3e; --son: #b8402c; --vang: #e8a92f; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
-  body {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 6px 8px 8px;
-    height: 100dvh;
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
-    font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', system-ui, sans-serif;
-    color: #3a2214;
-    background: #a9b795;
-  }
-  body:not(.is-embed) { padding-top: 50px; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-
-  #paHudBar {
-    justify-self: center;
-    width: 100%;
-    max-width: 920px;
-    min-height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 5px 10px;
-    border: 1.5px solid #b59a68;
-    border-radius: 10px;
-    background: #f0e4c6;
-    box-shadow: 0 2px 0 #b59a68;
-  }
-  .hs-lv-tag {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    border: 1px solid #c4a871;
-    background: #e3d2a6;
-    color: #3a2214;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  .pa-hud-stats {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .pa-hud-stats::-webkit-scrollbar { display: none; }
-  .pa-stat {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #5a4024;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  .pa-stat strong {
-    font-size: 13px;
-    font-weight: 800;
-    color: #3a2214;
-  }
-  .pa-stat-lbl { color: #6f5330; font-weight: 600; }
-  .pa-err-inline { color: #a63a22 !important; }
-
-  /* Lời báo hiện đúng chỗ thanh thông tin phía trên, không đè lên thẻ. Giờ còn lại vẫn thấy ở thanh giờ ngay trên bàn. */
-  .hsk-toast {
-    inset: auto;
-    left: var(--o-x, 8px);
-    top: var(--o-y, 6px);
-    inline-size: var(--o-w, calc(100% - 16px));
-    max-inline-size: none;
-    block-size: var(--o-h, 38px);
-    margin: 0;
-    padding: 0 10px;
-    display: grid;
-    place-items: center;
-    border: 1.5px solid #b98a34 !important;
-    border-radius: 10px !important;
-    background: #f7dc96 !important;
-    color: #3a2214 !important;
-    font-size: 13px;
-    line-height: 1.2;
-    box-shadow: none !important;
-  }
-
-  #paStage {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #a9b795;
-  }
-  #paBoardCanvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-    cursor: pointer;
-  }
-
-  #paControls {
-    justify-self: center;
-    width: 100%;
-    max-width: 480px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .pa-tool-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 6px 12px;
-    border: 1.5px solid #b07d43;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #f4e9cc 0%, #e6d2a4 100%);
-    color: #3a2214;
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1.2;
-    box-shadow: 0 3px 0 #8f6230, 0 4px 8px rgba(58, 44, 20, 0.18);
-    touch-action: manipulation;
-  }
-  .pa-tool-btn.gold {
-    border-color: #c98a00;
-    background: linear-gradient(180deg, #f6dc98 0%, #e5b650 100%);
-    box-shadow: 0 3px 0 #a36a00, 0 4px 8px rgba(58, 44, 20, 0.18);
-  }
-  .pa-tool-btn:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 #8f6230;
-  }
-  .pa-tool-btn:disabled {
-    opacity: 0.55;
-    cursor: default;
-    background: linear-gradient(180deg, #cbb38a 0%, #b09569 100%);
-    border-color: #7c6040;
-    box-shadow: 0 2px 0 #5e472b;
-  }
-  .pa-cost-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: rgba(58, 34, 20, 0.16);
-    color: #3a2214;
-    font-size: 12px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  button:focus-visible {
-    outline: 3px solid #a63a22;
-    outline-offset: 2px;
-  }
-
-  @media (max-width: 440px) {
-    body { gap: 5px; padding: 5px 6px 6px; }
-    #paHudBar { padding: 4px 8px; gap: 6px; }
-    .hs-lv-tag { font-size: 11px; padding: 2px 7px; }
-    .pa-hud-stats { gap: 7px; }
-    .pa-stat-lbl { display: none; }
-    .pa-tool-btn { min-height: 42px; font-size: 13px; }
-  }
-  @media (max-height: 440px) and (orientation: landscape) {
-    body { gap: 4px; padding: 4px 6px; }
-    #paHudBar { min-height: 32px; padding: 3px 8px; }
-    .pa-tool-btn { min-height: 36px; font-size: 13px; }
-  }
+  body { display: grid; justify-items: center; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 8px; height: 100dvh; overflow: hidden; font: 600 15px/1.35 'Be Vietnam Pro', sans-serif; color: var(--muc); background: linear-gradient(rgba(214, 190, 146, .5), rgba(196, 168, 120, .5)), #a8865a url(hinh/sinh-vat-nen.webp) center / cover; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body:not(.is-embed) { padding-top: 56px; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; }
+  #loi { width: 100%; max-width: 560px; height: 82px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--giay); box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(40, 18, 4, .3); }
+  #loi.nhac { background: #fff0c0; }
+  #loi > img { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #a9d8c8; }
+  #giua { flex: 1; min-width: 0; } #cau { margin: 0; font-size: 14.5px; line-height: 1.28; text-wrap: pretty; }
+  #thanh { height: 6px; margin-top: 6px; border-radius: 3px; background: #ead7ac; overflow: hidden; } #thanh i { display: block; height: 100%; border-radius: 3px; background: #7d9a55; transform-origin: left; } #thanh.nua i { background: #cf9a3c; } #thanh.gap i { background: #bf5a3c; }
+  #so { flex: none; text-align: right; font-variant-numeric: tabular-nums; } #so b { display: block; font-size: 16px; white-space: nowrap; } #so small { display: flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--nhat); font-size: 13px; line-height: 1.35; white-space: nowrap; }
+  #so .gap { color: #a63a22; font-weight: 800; } #kieu svg { width: 15px; height: 15px; } svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* Lời báo của khung chung hiện đúng chỗ khung lời dẫn, không đè lên thẻ. */
+  .hsk-toast { inset: auto; left: var(--o-x, 8px); top: var(--o-y, 8px); inline-size: var(--o-w, calc(100% - 16px)); max-inline-size: none; block-size: var(--o-h, 82px); margin: 0; padding: 0 14px; display: grid; place-items: center; border: 0 !important; border-radius: 16px !important; background: #fff0c0 !important; color: var(--muc) !important; font-size: 14px; line-height: 1.3; box-shadow: none !important; }
+  #paStage { position: relative; min-width: 0; min-height: 0; width: 100%; height: 100%; overflow: hidden; }
+  #paBoardCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  #paControls { width: 100%; max-width: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 4px; }
+  #paControls button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 4px 8px; white-space: nowrap; border-radius: 13px; background: linear-gradient(var(--giay), #f0d6a2); box-shadow: 0 4px 0 #a8743c, 0 7px 12px rgba(40, 18, 4, .28); font-size: 15px; font-weight: 700; }
+  #paControls svg { flex: none; width: 20px; height: 20px; }
+  #paControls b { min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--son); color: #fff6de; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #paControls button:disabled { background: #c9a273; color: #6d4b2c; box-shadow: 0 4px 0 #855a2e; cursor: default; } #paControls button:disabled b { background: #8a6440; }
+  button:active:not(:disabled) { translate: 0 2px; } button:focus-visible { outline: 3px solid var(--vang); outline-offset: 1px; }
+  @media (max-width: 360px) { #loi { padding: 6px 9px; gap: 7px; } #loi > img { width: 40px; height: 40px; border-radius: 11px; } #cau { font-size: 13px; line-height: 1.24; } #so b { font-size: 14px; } #so small { font-size: 12px; } #paControls button { min-height: 48px; font-size: 14px; padding: 4px; } #paControls svg { width: 18px; height: 18px; } }
+  /* Màn nằm ngang: lời dẫn và nút sang một bên, bàn được trọn chiều cao. */
+  @media (orientation: landscape) { body { grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / 336px minmax(0, 1fr); column-gap: 14px; } #loi { grid-area: 2 / 1; height: auto; min-height: 96px; } #paControls { grid-area: 3 / 1; } #paStage { grid-area: 1 / 2 / 5 / 3; } }
+  @media (orientation: landscape) and (max-height: 520px) { body { grid-template-columns: 212px minmax(0, 1fr); column-gap: 10px; } #loi { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; min-height: 150px; align-content: center; } #loi > img { width: 40px; height: 40px; } #giua { flex: 1 1 130px; } #cau { font-size: 13.5px; } #so { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; } #so b { font-size: 14px; } #paControls { grid-template-columns: 1fr; } #paControls button { min-height: 44px; font-size: 14px; } }
 </style>
 </head>
 <body>
-<header id="paHudBar" role="status" aria-live="polite">
-  <span id="paOnetShiftTag" class="hs-lv-tag" data-shift-raw="⏹️ Đứng Yên">⏹️ Đứng Yên</span>
-  <div class="pa-hud-stats">
-    <span class="pa-stat" title="Thời gian còn lại">⏱ <span class="pa-stat-lbl">Giờ</span> <strong id="paOnetTimer">20:00</strong></span>
-    <span class="pa-stat" title="Lượt đổi bàn còn lại">❤️ <span class="pa-stat-lbl">Đổi</span> <strong id="paOnetLives">6</strong></span>
-    <span class="pa-stat" title="Cặp đã nối">🧩 <span class="pa-stat-lbl">Cặp</span> <strong id="paOnetProgress">0/12</strong></span>
-  </div>
-</header>
-<div id="paStage">
-  <canvas id="paBoardCanvas" aria-label="Bàn chơi Sinh Vật Huyền Bí"></canvas>
+<div id="loi" role="status"><img src="../assets/mat-charlie.webp" alt="" onerror="this.remove()"><div id="giua"><p id="cau"></p><div id="thanh" aria-hidden="true"><i></i></div></div><div id="so"><b id="con"></b><small id="gio" title="Giờ còn lại"></small><small id="kieu" title="Nối xong một đôi thì đàn dồn theo hướng này"></small></div></div>
+<div id="paStage"><canvas id="paBoardCanvas" aria-label="Bàn chơi Sinh Vật Huyền Bí"></canvas></div>
+<div id="paControls">
+  <button id="btnPaOnetHint" type="button" title="Phím H"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Nhờ Charlie <b></b></button>
+  <button id="btnPaOnetShuffle" type="button" title="Phím S"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Đổi chỗ <b></b></button>
 </div>
-<footer id="paControls">
-  <button id="btnPaOnetHint" type="button" class="pa-tool-btn gold" title="Dò Cặp (H)">🔍 Dò <span class="pa-cost-pill">2</span></button>
-  <button id="btnPaOnetShuffle" type="button" class="pa-tool-btn" title="Đổi Vị Trí Bàn Cờ (S)">🔀 Đổi <span class="pa-cost-pill">❤️6</span></button>
-</footer>
 <script src="tieng.js"></script>
 <script src="muc.js"></script>
 <script src="khung.js"></script>
@@ -224,10 +55,6 @@
   const $ = (sel) => document.querySelector(sel);
   const canvas = $('#paBoardCanvas');
   const stageEl = $('#paStage');
-  const shiftTagEl = $('#paOnetShiftTag');
-  const timerEl = $('#paOnetTimer');
-  const livesEl = $('#paOnetLives');
-  const progressEl = $('#paOnetProgress');
   const hintBtn = $('#btnPaOnetHint');
   const shuffleBtn = $('#btnPaOnetShuffle');
   const isDom = typeof HTMLElement !== 'undefined' && canvas instanceof HTMLElement;
@@ -269,8 +96,8 @@
     };
   }
 
-  const ONET_STAGE_TIME_LIMIT_SEC = 20 * 60;
-  const ONET_MATCH_BONUS_SEC = 20;
+  const ONET_STAGE_TIME_LIMIT_SEC = 180;
+  const ONET_MATCH_BONUS_SEC = 3;
   const ONET_MAX_TIME_SEC = 7200;
 
   const CLASSIC_IVORY_TOP = '#f1e8d0';
@@ -339,29 +166,19 @@
   const SPECIES_BY_ID = Object.create(null);
   for (const sp of CREATURE_ONET_SPECIES) SPECIES_BY_ID[sp.id] = sp;
 
-  const CLASSIC_SHIFT_CYCLE = [
-    { mode: 'none', badgeVi: '⏹️ Đứng Yên' },
-    { mode: 'down', badgeVi: '⬇️ Rơi Xuống' },
-    { mode: 'up', badgeVi: '⬆️ Dồn Lên' },
-    { mode: 'left', badgeVi: '⬅️ Dồn Trái' },
-    { mode: 'right', badgeVi: '➡️ Dồn Phải' },
-    { mode: 'center_h', badgeVi: '➡️⬅️ Gom Tâm Ngang' },
-    { mode: 'split_h', badgeVi: '⬅️➡️ Tách Hai Biên' },
-    { mode: 'center_v', badgeVi: '⬇️⬆️ Gom Tâm Dọc' },
-    { mode: 'split_v', badgeVi: '⬆️⬇️ Tách Đỉnh Đáy' },
-  ];
-
-  const ONET_SHIFT_BADGE_BY_MODE = {
-    none: '⏹️ Đứng Yên',
-    down: '⬇️ Rơi Xuống',
-    up: '⬆️ Dồn Lên',
-    left: '⬅️ Dồn Trái',
-    right: '➡️ Dồn Phải',
-    center_h: '➡️⬅️ Gom Tâm Ngang',
-    split_h: '⬅️➡️ Tách Hai Biên',
-    center_v: '⬇️⬆️ Gom Tâm Dọc',
-    split_v: '⬆️⬇️ Tách Đỉnh Đáy',
+  /** Kiểu dồn sau mỗi lần nối: [tên ngắn, hình mũi tên, Charlie nói]. Thứ tự là vòng chín kiểu theo màn, không đổi. */
+  const KIEU_DON = {
+    none: ['Đứng yên', 'M7 7h10v10H7z', 'Đàn hôm nay ngoan, nối xong vẫn đứng yên một chỗ.'],
+    down: ['Dồn xuống', 'M12 4v16M6 14l6 6 6-6', 'Nối xong một đôi, cả đàn dồn xuống dưới.'],
+    up: ['Dồn lên', 'M12 20V4M6 10l6-6 6 6', 'Nối xong một đôi, cả đàn dồn lên trên.'],
+    left: ['Dồn trái', 'M20 12H4M10 6l-6 6 6 6', 'Nối xong một đôi, cả đàn dồn sang trái.'],
+    right: ['Dồn phải', 'M4 12h16M14 6l6 6-6 6', 'Nối xong một đôi, cả đàn dồn sang phải.'],
+    center_h: ['Gom vào giữa', 'M2 12h7M6 8l4 4-4 4M22 12h-7M18 8l-4 4 4 4', 'Nối xong một đôi, hai bên gom vào giữa.'],
+    split_h: ['Dạt hai bên', 'M10 12H2M6 8l-4 4 4 4M14 12h8M18 8l4 4-4 4', 'Nối xong một đôi, cả đàn dạt ra hai bên.'],
+    center_v: ['Gom vào giữa', 'M12 2v7M8 6l4 4 4-4M12 22v-7M8 18l4-4 4 4', 'Nối xong một đôi, trên dưới gom vào giữa.'],
+    split_v: ['Dạt trên dưới', 'M12 10V2M8 6l4-4 4 4M12 14v8M8 18l4 4 4-4', 'Nối xong một đôi, đàn dạt lên trên và xuống dưới.'],
   };
+  const CLASSIC_SHIFT_CYCLE = Object.keys(KIEU_DON);
 
   const ONET_SHIFT_TRANSPOSE_MAP = {
     none: 'none',
@@ -375,13 +192,8 @@
     split_v: 'split_h',
   };
 
-  function getVisualOnetShiftSpec(mode, transposed) {
-    const visualMode = transposed ? ONET_SHIFT_TRANSPOSE_MAP[mode] : mode;
-    return {
-      mode: visualMode,
-      badgeVi: ONET_SHIFT_BADGE_BY_MODE[visualMode] || ONET_SHIFT_BADGE_BY_MODE.none,
-    };
-  }
+  /** Bàn xoay dọc trên điện thoại thì hướng dồn người chơi thấy cũng xoay theo. */
+  const kieuThay = (eng, transposed) => (transposed ? ONET_SHIFT_TRANSPOSE_MAP[eng.shiftMode] : eng.shiftMode);
 
   const ONET_PROGRESSION_TIERS = [
     { minLevel: 1, maxLevel: 3, rows: 4, cols: 6, speciesCount: 6, maxLives: 6 },
@@ -419,9 +231,9 @@
       totalTiles,
       totalPairs: Math.floor(totalTiles / 2),
       speciesCount: Math.min(CREATURE_ONET_SPECIES.length, tier.speciesCount),
-      timeLimitSec: ONET_STAGE_TIME_LIMIT_SEC,
+      timeLimitSec: HSKit.muc('sinh-vat', stage, Math.max(120, Math.round(Math.floor(totalTiles / 2) * 5))),
       matchBonusSec: ONET_MATCH_BONUS_SEC,
-      maxLives: tier.maxLives,
+      maxLives: HSKit.muc('sinh-vat-huyt', stage, tier.maxLives),
     };
   }
 
@@ -442,9 +254,7 @@
       this.matchBonusSec = cfg.matchBonusSec;
       this.timeRemainingSec = cfg.timeLimitSec;
 
-      const shiftSpec = CLASSIC_SHIFT_CYCLE[(this.stage - 1) % CLASSIC_SHIFT_CYCLE.length];
-      this.shiftMode = shiftSpec.mode;
-      this.shiftBadgeVi = shiftSpec.badgeVi;
+      this.shiftMode = CLASSIC_SHIFT_CYCLE[(this.stage - 1) % CLASSIC_SHIFT_CYCLE.length];
 
       this.grid = [];
       this.selected = null;
@@ -480,7 +290,7 @@
       return (
         this.status === 'playing' &&
         this.timeRemainingSec > 0 &&
-        this.timeRemainingSec <= Math.min(60, Math.max(20, this.timeLimitSec * 0.12))
+        this.timeRemainingSec <= Math.min(45, Math.max(15, this.timeLimitSec * 0.15))
       );
     }
 
@@ -509,7 +319,7 @@
         this.hintPath = null;
         this.status = 'lost';
         this.lossReason = 'timeout';
-        this.lastAutoShuffleNotice = '⏰ Đã hết thời gian! Chơi lại ván mới nhé.';
+        this.lastAutoShuffleNotice = 'Hết giờ mất rồi. Cho đàn nghỉ một lát rồi ta làm lại.';
         return { wholeSecondChanged: true, timedOut: true };
       }
       return { wholeSecondChanged: nextWhole !== prevWhole, timedOut: false };
@@ -898,12 +708,12 @@
         this.lives -= 1;
         this.shuffleRemainingTilesInPlace();
         this.autoShufflesCount += 1;
-        this.lastAutoShuffleNotice = `🔀 Hết nước đi — Tự dùng 1 ❤️ đổi vị trí bàn cờ (còn ${this.lives} ❤️)!`;
+        this.lastAutoShuffleNotice = `Hết đường nối, anh xếp lại chỗ giúp. Còn ${this.lives} lượt đổi.`;
         return { autoShuffled: true, lost: false };
       }
       this.status = 'lost';
       this.lossReason = 'deadlock';
-      this.lastAutoShuffleNotice = '💔 Đã hết lượt đổi vị trí (0 ❤️) và không còn cặp nối hợp lệ!';
+      this.lastAutoShuffleNotice = 'Không còn đôi nào nối được, mà lượt đổi chỗ cũng hết.';
       return { autoShuffled: false, lost: true };
     }
 
@@ -1005,14 +815,14 @@
 
     useHint() {
       if (this.status !== 'playing') {
-        return { ok: false, msg: 'Ván chơi không ở trạng thái đang mở!' };
+        return { ok: false, msg: 'Màn này xong rồi.' };
       }
       if (this.freeHintsLeft <= 0) {
-        return { ok: false, msg: 'Đã hết lượt Dò Cặp ở màn này!' };
+        return { ok: false, msg: 'Màn này anh giúp hết lượt rồi.' };
       }
       const found = this.findAnyValidPair();
       if (!found) {
-        return { ok: false, msg: 'Không còn cặp nối trực tiếp — hãy Đổi Bàn!' };
+        return { ok: false, msg: 'Không còn đôi nào nối thẳng được. Đổi chỗ thử xem.' };
       }
       this.freeHintsLeft -= 1;
       this.usedHint = true;
@@ -1025,17 +835,17 @@
         ok: true,
         pair: this.hintPair,
         path: this.hintPath,
-        msg: `🔍 Nối được cặp ${spName}`,
+        msg: `Đôi ${spName} nối được đấy, hai ô viền đỏ.`,
       };
     }
 
     useManualShuffle(free = false) {
-      if (this.status === 'won') return { ok: false, msg: 'Màn chơi đã hoàn thành!' };
+      if (this.status === 'won') return { ok: false, msg: 'Màn này xong rồi.' };
       if (this.status === 'lost' && this.lossReason === 'timeout') {
-        return { ok: false, msg: '⏰ Đã hết thời gian — hãy chơi lại ván mới!' };
+        return { ok: false, msg: 'Hết giờ rồi, ta chơi lại từ đầu nhé.' };
       }
       if (!free) {
-        if (this.lives <= 0) return { ok: false, msg: 'Đã hết lượt đổi bàn (0 ❤️)!' };
+        if (this.lives <= 0) return { ok: false, msg: 'Hết lượt đổi chỗ rồi.' };
         this.lives -= 1;
       }
       if (this.status === 'lost') {
@@ -1045,9 +855,7 @@
       const ok = this.shuffleRemainingTilesInPlace();
       return {
         ok,
-        msg: free
-          ? `🔀 Đã đổi vị trí bàn cờ miễn phí (còn ${this.lives} ❤️)!`
-          : `🔀 Đã dùng 1 ❤️ đổi vị trí bàn cờ (còn ${this.lives} ❤️)!`,
+        msg: `Cả đàn đổi chỗ rồi. Còn ${this.lives} lượt đổi.`,
       };
     }
 
@@ -1093,12 +901,9 @@
     const dispCols = transposed ? eng.rows : eng.cols;
 
     const outerTrackMargin = Math.max(4, Math.min(10, Math.round(minDim * 0.013)));
-    const timerHeaderGap = minDim < 360 ? 3 : 4;
-    const timerBarH = minDim < 360 ? 14 : 17;
-    const timerHeaderTotal = timerBarH + timerHeaderGap;
-    const boxPad = minDim < 360 ? 1 : 2;
+    const boxPad = minDim < 360 ? 6 : 10; // chỗ cho khung gỗ
     const availW = Math.max(140, vw - (outerTrackMargin + boxPad) * 2);
-    const availH = Math.max(120, vh - (outerTrackMargin + boxPad) * 2 - timerHeaderTotal);
+    const availH = Math.max(120, vh - (outerTrackMargin + boxPad) * 2);
     const maxTileSide = isMobile ? 116 : 126;
     const rawCellW = Math.min(maxTileSide, availW / dispCols);
     const rawCellH = Math.min(maxTileSide * 1.08, availH / dispRows);
@@ -1108,20 +913,12 @@
     const boardH = dispRows * cellH;
     const frameW = boardW + outerTrackMargin * 2;
     const frameH = boardH + outerTrackMargin * 2;
-    const totalUnitH = timerHeaderTotal + frameH;
-    const unitTopY = (vh - totalUnitH) * 0.5;
     const frameX = (vw - frameW) * 0.5;
-    const frameY = unitTopY + timerHeaderTotal;
+    const frameY = (vh - frameH) * 0.5;
     const originX = frameX + outerTrackMargin;
     const originY = frameY + outerTrackMargin;
-    const timerBarW = Math.min(vw - 10, Math.max(Math.min(220, vw - 12), frameW));
-    const timerBarX = (vw - timerBarW) * 0.5;
-    const timerBarY = unitTopY;
     return {
-      timerBarX,
-      timerBarY,
-      timerBarW,
-      timerBarH,
+      goVien: boxPad - 1,
       frameX,
       frameY,
       frameW,
@@ -1349,7 +1146,8 @@
     engine.matchedPairs = engine.totalPairs - remTiles / 2;
     engine.freeHintsLeft = Math.max(0, Math.min(20, Math.floor(+p[3]) || 0));
     engine.lives = Math.max(0, Math.min(30, Math.floor(+p[4]) || 0));
-    engine.timeRemainingSec = Math.max(10, Math.min(ONET_MAX_TIME_SEC, (+p[5] || engine.timeLimitSec * 10) / 10));
+    const maxGio = Math.min(ONET_MAX_TIME_SEC, engine.timeLimitSec + engine.matchedPairs * engine.matchBonusSec);
+    engine.timeRemainingSec = Math.max(10, Math.min(maxGio, (+p[5] || engine.timeLimitSec * 10) / 10));
     engine.score = Math.max(0, Math.floor(+p[6]) || 0);
     engine.combo = Math.max(0, Math.min(200, Math.floor(+p[7]) || 0));
     engine.maxCombo = Math.max(engine.combo, Math.min(200, Math.floor(+p[8]) || 0));
@@ -1439,13 +1237,8 @@
     }
   }
 
-  // Nền dịu mắt: người chơi báo nền cũ gây nhức mắt. Nền cũ gần đen, ô gần trắng, chênh sáng khoảng 17 lần, gỡ được nửa bàn thì
-  // thành bàn cờ trắng đen chói lóa. Nay nền là một màu xanh cỏ nhạt trầm, không có tranh, ô là màu kem trầm. thu/matdiu.mjs giữ các mức này.
-  const DIU = { nen: '#a9b795', khay: '#b7c3a2', vien: '#87976f', chu: '#33402a', gap: '#a63a22' };
-  function drawUnicornSanctuaryBackdrop(ctx, w, h) {
-    ctx.fillStyle = DIU.nen;
-    ctx.fillRect(0, 0, w, h);
-  }
+  // Bàn dịu mắt: người chơi từng báo nền cũ gây nhức mắt (nền gần đen, ô gần trắng, chênh sáng khoảng 17 lần). Nay khay là màu rơm trầm, ô màu kem trầm. thu/matdiu.mjs giữ các mức này.
+  const DIU = { khay: '#d2bd90', vien: '#ae9363', go1: '#a5764a', go2: '#87593a', gap: '#a63a22' };
 
   function drawCreatureOnetCard(ctx, x, y, cellW, cellH, spDef, isSelected, isHinted, isHovered, isBlockedFlash, nowMs) {
     const seam = 0.25;
@@ -1463,7 +1256,10 @@
     ctx.save();
     // 1. Subtle 3D bottom-right bevel base (sharp 90° rectangle)
     ctx.fillStyle = isBlockedFlash ? '#a63a22' : isSelected ? '#9a6414' : isHinted ? '#a63a22' : '#b7a57d';
-    ctx.fillRect(bx, by, bw, bh);
+    const bo = Math.min(6, bw * 0.12);
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, bo);
+    ctx.fill();
 
     // 2. Top-left ivory-cream tile face
     const faceW = Math.max(4, bw - lipRight);
@@ -1486,16 +1282,9 @@
       faceGrad.addColorStop(1, spDef.bgBot);
     }
     ctx.fillStyle = faceGrad;
-    ctx.fillRect(bx, by, faceW, faceH);
-
-    // 3. Delicate 0.8px top & left white bevel highlight
     ctx.beginPath();
-    ctx.moveTo(bx + 0.6, by + faceH - 0.6);
-    ctx.lineTo(bx + 0.6, by + 0.6);
-    ctx.lineTo(bx + faceW - 0.6, by + 0.6);
-    ctx.strokeStyle = 'rgba(255, 250, 232, 0.55)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
+    ctx.roundRect(bx, by, faceW, faceH, bo);
+    ctx.fill();
 
     // 4. Thin crisp outer tile border
     ctx.lineWidth = isSelected || isHinted ? 2.4 : isHovered ? 1.4 : 0.6;
@@ -1508,7 +1297,9 @@
           : isHovered
             ? '#9a6414'
             : '#a3926c';
-    ctx.strokeRect(bx, by, bw, bh);
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, bo);
+    ctx.stroke();
 
     // 5. Crisp Hang Sóc sprite from 6x6 atlas
     if (atlasImg && atlasImg.complete && atlasImg.naturalWidth > 0) {
@@ -1534,60 +1325,24 @@
 
   function drawCreatureOnetScene(ctx, eng, now) {
     const m = computeOnetBoardMetrics(eng, virtW, virtH);
-    const visualShift = getVisualOnetShiftSpec(eng.shiftMode, m.transposed);
-    if (shiftTagEl && shiftTagEl.dataset.shiftRaw !== visualShift.badgeVi) {
-      shiftTagEl.dataset.shiftRaw = visualShift.badgeVi;
-      shiftTagEl.textContent = visualShift.badgeVi;
-    }
-
-    // 0. Sharp Rectangular Countdown Timer Bar above Board Tray
+    // 1. Khung gỗ và khay rơm
     ctx.save();
-    ctx.fillStyle = '#f0e4c6';
-    ctx.fillRect(m.timerBarX, m.timerBarY, m.timerBarW, m.timerBarH);
-    ctx.lineWidth = 0.85;
-    ctx.strokeStyle = eng.isTimeCritical ? DIU.gap : '#b59a68';
-    ctx.strokeRect(m.timerBarX + 0.5, m.timerBarY + 0.5, m.timerBarW - 1, m.timerBarH - 1);
-
-    const ratio = eng.timeProgressRatio;
-    const timeText = `⏱ ${eng.formatRemainingTime()}`;
-    const sizeText = `${eng.rows}×${eng.cols}`;
-    ctx.font = '700 11px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    const leftLabelW = Math.ceil(ctx.measureText(timeText).width) + 14;
-    const rightLabelW = Math.ceil(ctx.measureText(sizeText).width) + 12;
-
-    ctx.fillStyle = eng.isTimeCritical ? DIU.gap : '#3a2214'; // sắp hết giờ thì đổi màu, không chớp
-    ctx.textAlign = 'left';
-    ctx.fillText(timeText, m.timerBarX + 7, m.timerBarY + m.timerBarH * 0.5 + 0.5);
-
-    ctx.fillStyle = '#5a4024';
-    ctx.textAlign = 'right';
-    ctx.fillText(sizeText, m.timerBarX + m.timerBarW - 7, m.timerBarY + m.timerBarH * 0.5 + 0.5);
-
-    const trackX = m.timerBarX + leftLabelW;
-    const trackW = Math.max(48, m.timerBarW - leftLabelW - rightLabelW);
-    const trackH = 8;
-    const trackY = m.timerBarY + (m.timerBarH - trackH) * 0.5;
-    ctx.fillStyle = '#d3c094';
-    ctx.fillRect(trackX, trackY, trackW, trackH);
-    ctx.strokeStyle = 'rgba(90, 64, 36, 0.3)';
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(trackX, trackY, trackW, trackH);
-
-    if (ratio > 0.004) {
-      const fillW = Math.max(2, Math.min(trackW, trackW * ratio));
-      ctx.fillStyle = eng.isTimeCritical ? '#bf5a3c' : ratio <= 0.5 ? '#cf9a3c' : '#7d9a55';
-      ctx.fillRect(trackX, trackY, fillW, trackH);
-    }
-    ctx.restore();
-
-    // 1. Sharp Dark Recessed Board Tray
-    ctx.save();
+    const go = ctx.createLinearGradient(0, m.frameY - m.goVien, 0, m.frameY + m.frameH + m.goVien);
+    go.addColorStop(0, DIU.go1);
+    go.addColorStop(1, DIU.go2);
+    ctx.fillStyle = go;
+    ctx.beginPath();
+    ctx.roundRect(m.frameX - m.goVien, m.frameY - m.goVien, m.frameW + m.goVien * 2, m.frameH + m.goVien * 2, 13);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 220, 160, 0.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = DIU.khay;
-    ctx.fillRect(m.frameX, m.frameY, m.frameW, m.frameH);
-    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(m.frameX, m.frameY, m.frameW, m.frameH, 5);
+    ctx.fill();
     ctx.strokeStyle = DIU.vien;
-    ctx.strokeRect(m.frameX + 0.75, m.frameY + 0.75, m.frameW - 1.5, m.frameH - 1.5);
+    ctx.stroke();
     ctx.restore();
 
     // 2. Classic 3D Ivory-Cream Rectangular Tiles
@@ -1646,7 +1401,7 @@
       ctx.restore();
     }
 
-    // 4. Classic Crimson-Red Electric 3-Segment Beam + +20s Bonus Float
+    // 4. Classic Crimson-Red Electric 3-Segment Beam + +3s Bonus Float
     for (const beam of onetBeams) {
       if (beam.points.length < 2) continue;
       const t = Math.min(1, beam.age / beam.duration);
@@ -1738,49 +1493,37 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.scale(canvas.width / Math.max(1, virtW), canvas.height / Math.max(1, virtH));
-    drawUnicornSanctuaryBackdrop(ctx, virtW, virtH);
+    ctx.clearRect(0, 0, virtW, virtH);
     drawCreatureOnetScene(ctx, engine, now);
     ctx.restore();
   }
 
   function updateHud() {
     if (!isDom || !engine) return;
-    if (timerEl) {
-      timerEl.textContent = engine.formatRemainingTime();
-      timerEl.classList.toggle('pa-err-inline', engine.isTimeCritical);
-    }
-    if (livesEl) {
-      livesEl.textContent = String(engine.lives);
-      livesEl.classList.toggle('pa-err-inline', engine.lives <= 2);
-    }
-    if (progressEl) {
-      progressEl.textContent = `${engine.matchedPairs}/${engine.totalPairs}`;
-    }
-    if (hintBtn) {
-      const canHint = engine.status === 'playing' && engine.freeHintsLeft > 0;
-      hintBtn.disabled = !canHint;
-      const pill = hintBtn.querySelector('.pa-cost-pill');
-      if (pill) pill.textContent = String(engine.freeHintsLeft);
-    }
-    if (shuffleBtn) {
-      const canShuf =
-        (engine.status === 'playing' || (engine.status === 'lost' && engine.lossReason !== 'timeout')) &&
-        engine.lives > 0;
-      shuffleBtn.disabled = !canShuf;
-      const pill = shuffleBtn.querySelector('.pa-cost-pill');
-      if (pill) pill.textContent = `❤️${engine.lives}`;
-    }
-    const m = computeOnetBoardMetrics(engine, virtW, virtH);
-    const visualShift = getVisualOnetShiftSpec(engine.shiftMode, m.transposed);
-    if (shiftTagEl && shiftTagEl.dataset.shiftRaw !== visualShift.badgeVi) {
-      shiftTagEl.dataset.shiftRaw = visualShift.badgeVi;
-      shiftTagEl.textContent = visualShift.badgeVi;
-    }
+    const dat = (o, v) => { if (o.textContent !== v) o.textContent = v; };
+    dat($('#con'), `Còn ${engine.remainingPairs} đôi`);
+    dat($('#gio'), engine.formatRemainingTime());
+    $('#gio').classList.toggle('gap', engine.isTimeCritical);
+    const tl = engine.timeProgressRatio;
+    $('#thanh').className = engine.isTimeCritical ? 'gap' : tl <= 0.5 ? 'nua' : '';
+    $('#thanh i').style.transform = `scaleX(${Math.max(0.01, tl)})`;
+    hintBtn.disabled = !(engine.status === 'playing' && engine.freeHintsLeft > 0);
+    dat(hintBtn.querySelector('b'), String(engine.freeHintsLeft));
+    shuffleBtn.disabled = !((engine.status === 'playing' || (engine.status === 'lost' && engine.lossReason !== 'timeout')) && engine.lives > 0);
+    dat(shuffleBtn.querySelector('b'), String(engine.lives));
+    const k = kieuDang();
+    if ($('#kieu').dataset.k !== k) { $('#kieu').dataset.k = k; $('#kieu').innerHTML = `<svg viewBox="0 0 24 24"><path d="${KIEU_DON[k][1]}"/></svg>${KIEU_DON[k][0]}`; }
+    if (engine.isTimeCritical && !daGiuc) { daGiuc = true; noi('Sắp hết giờ rồi, nhanh tay lên nào!', true); }
   }
+  let daGiuc = false;
+  const kieuDang = () => kieuThay(engine, computeOnetBoardMetrics(engine, virtW, virtH).transposed);
+  /** Charlie nói trong khung lời dẫn. nhac: nền vàng để người chơi để ý. */
+  function noi(cau, nhac = false) { if (!isDom) return; $('#cau').textContent = cau; $('#loi').classList.toggle('nhac', nhac); }
 
   // ========================================================================
   // 6. GAME LIFECYCLE, ACTIONS & COMPATIBILITY HELPERS
   // ========================================================================
+  const CAU_DAU = 'Chạm hai con giống nhau. Đường nối rẽ nhiều nhất hai lần.';
   const daiSao = (m) => (m <= 10 ? 5 : m <= 60 ? 8 : 12);
 
   function fmtElapsed(ms) {
@@ -1838,12 +1581,19 @@
     s = buildFacade();
     kit.begin(engine.stage);
     const giup = kit.giup();
-    if (giup > 0) engine.lives += giup;
+    if (giup > 0) {
+      engine.lives += giup;
+      const themGiay = Math.round(engine.timeLimitSec * 0.15 * giup);
+      engine.timeLimitSec += themGiay;
+      engine.timeRemainingSec += themGiay;
+    }
     const saved = kit.dangDo();
-    if (saved) moGoiVan(saved);
+    const cu = !!saved && moGoiVan(saved);
     rebuildTileObjsFromGrid();
     if (isDom) {
       resizeCanvas();
+      daGiuc = false;
+      noi(cu ? 'Đàn vẫn đứng nguyên chỗ cũ. Ta dắt tiếp.' : engine.stage === 1 ? CAU_DAU : KIEU_DON[kieuDang()][2]);
       updateHud();
       drawFrame(performance.now());
     }
@@ -1887,6 +1637,7 @@
     }
     if (res.action === 'blocked') {
       onetBlockedFlash = { r, c, age: 0, duration: 0.28 };
+      noi('Đường này vướng rồi. Chỉ được rẽ hai lần thôi.', true);
       playSfx('step_wood', { volume: 0.55 });
       updateHud();
       return;
@@ -1909,7 +1660,10 @@
 
       if ((res.autoShuffled || res.lost) && engine.lastAutoShuffleNotice) {
         if (res.autoShuffled) playSfx('villager_hello_warm', { volume: 0.7 });
-        kit.toast?.(engine.lastAutoShuffleNotice, 2600);
+        noi(engine.lastAutoShuffleNotice, true);
+      } else if (!res.won) {
+        const n = engine.combo, con = engine.remainingPairs;
+        noi(con === 3 ? 'Còn ba đôi nữa là cả đàn về chuồng.' : n >= 3 ? `Liền tay ×${n}! Đàn quen hơi rồi đấy.` : KIEU_DON[kieuDang()][2]);
       }
 
       updateHud();
@@ -1917,7 +1671,7 @@
         if (isDom) onetWinRevealTimer = 0.3;
         else finishWin();
       } else if (res.lost) {
-        finishLoss(engine.lastAutoShuffleNotice || 'Đã hết lượt đổi vị trí (0 ❤️) và không còn cặp nối hợp lệ!');
+        finishLoss(engine.lastAutoShuffleNotice || 'Không còn đôi nào nối được, mà lượt đổi chỗ cũng hết.');
       } else {
         scheduleSave();
       }
@@ -1926,7 +1680,7 @@
 
   /** Đo chỗ thanh thông tin để đặt lời báo trùng khít lên đó. */
   function placeToast() {
-    const r = $('#paHudBar').getBoundingClientRect();
+    const r = $('#loi').getBoundingClientRect();
     const st = document.documentElement.style;
     st.setProperty('--o-x', `${r.left}px`);
     st.setProperty('--o-y', `${r.top}px`);
@@ -1935,7 +1689,7 @@
   }
   if (isDom && typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(placeToast);
-    ro.observe($('#paHudBar'));
+    ro.observe($('#loi'));
     ro.observe(document.body);
   }
 
@@ -1943,7 +1697,7 @@
     if (!engine || engine.status !== 'playing') return;
     const res = engine.useHint();
     playSfx(res.ok ? 'wand_spell' : 'click', { volume: 0.55 });
-    kit.toast?.(res.msg, 2100);
+    noi(res.msg, true);
     updateHud();
     if (res.ok) scheduleSave();
   }
@@ -1952,14 +1706,14 @@
     if (!engine) return;
     const res = engine.useManualShuffle(false);
     if (!res.ok) {
-      kit.toast?.(res.msg, 2100);
+      noi(res.msg, true);
       return;
     }
     onetSlideAnims.clear();
     rebuildTileObjsFromGrid();
     spawnBurst(virtW * 0.5, virtH * 0.5, '#cf8a4c', 22);
     playSfx('powerup_blast', { gain: 0.65 });
-    kit.toast?.(res.msg, 2100);
+    noi(res.msg);
     updateHud();
     scheduleSave();
   }
@@ -2067,7 +1821,7 @@
         const res = engine.tickTimer(dt);
         if (res.timedOut) {
           updateHud();
-          finishLoss(engine.lastAutoShuffleNotice || '⏰ Đã hết thời gian!');
+          finishLoss(engine.lastAutoShuffleNotice || 'Hết giờ mất rồi.');
         } else if (res.wholeSecondChanged) {
           updateHud();
         }
@@ -2111,10 +1865,10 @@
     id: 'blocks',
     sao: (m) => ['Không nhờ mách đôi', `Nối liền tay ×${daiSao(m)}`],
     help: [
-      ['Cách chơi.', 'Chạm hai ô sinh vật hoặc bảo vật giống nhau. Nối được khi đường đi tối đa 3 đoạn thẳng (≤ 2 lần rẽ 90°), kể cả vòng qua mép ngoài bàn cờ.'],
-      ['Thời gian.', 'Mỗi màn có 20 phút, mỗi cặp nối đúng được cộng thêm +20 giây.'],
-      ['9 kiểu dồn.', 'Sau mỗi lần nối, bàn cờ dồn theo hướng ghi trên thanh trên cùng (Đứng yên, Rơi xuống, Dồn lên/trái/phải, Gom tâm, Tách biên).'],
-      ['Đổi bàn & Dò cặp.', 'Hết nước đi hệ thống tự dùng 1 ❤️ để đổi vị trí bàn cờ. Bấm Dò (H) để soi 1 cặp, Đổi (S) để xếp lại.'],
+      ['Cách chơi.', 'Chạm hai ô giống nhau để nối thành đôi. Đường nối chỉ đi qua chỗ trống, rẽ nhiều nhất hai lần, và được vòng ra mép ngoài bàn.'],
+      ['Thời gian.', 'Mỗi màn có một mức giờ riêng. Nối đúng một đôi được thêm 3 giây.'],
+      ['Cả đàn dồn chỗ.', 'Nối xong một đôi thì đàn dồn theo hướng ghi cạnh đồng hồ. Mỗi màn một kiểu, có chín kiểu.'],
+      ['Nhờ Charlie và đổi chỗ.', 'Nhờ Charlie thì anh chỉ cho một đôi nối được. Đổi chỗ thì cả đàn xáo lại. Hết đường nối, Charlie tự đổi chỗ giúp và trừ một lượt.'],
     ],
     loadStage: moMan,
     goi: goiVan,
@@ -2128,7 +1882,7 @@
       rebuildTileObjsFromGrid();
       updateHud();
       scheduleSave();
-      return { ok: true, msgVi: 'Bánh Táo Bà Molly: +2 ❤️ lượt đổi, +35 giây & +1 lượt Dò!' };
+      return { ok: true, msgVi: 'Bánh táo của bà Molly: thêm 2 lượt đổi chỗ, 35 giây và một lần nhờ Charlie.' };
     },
   });
 
@@ -2138,6 +1892,9 @@
     bam,
     doi,
     kit,
+    noi,
+    /** Mọi câu Charlie có thể nói, để bài kiểm xem câu nào cũng vừa khung. */
+    get cau() { const dai = CREATURE_ONET_SPECIES.map((q) => q.nameVi).sort((a, b) => b.length - a.length)[0]; return [CAU_DAU, ...Object.values(KIEU_DON).map((k) => k[2]), 'Đàn vẫn đứng nguyên chỗ cũ. Ta dắt tiếp.', 'Đường này vướng rồi. Chỉ được rẽ hai lần thôi.', 'Còn ba đôi nữa là cả đàn về chuồng.', 'Liền tay ×12! Đàn quen hơi rồi đấy.', 'Hết đường nối, anh xếp lại chỗ giúp. Còn 5 lượt đổi.', 'Cả đàn đổi chỗ rồi. Còn 5 lượt đổi.', 'Sắp hết giờ rồi, nhanh tay lên nào!', `Đôi ${dai} nối được đấy, hai ô viền đỏ.`]; },
   };
   void rafId;
   kit.start();

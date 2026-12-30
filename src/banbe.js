@@ -1,23 +1,32 @@
 // Luật thăm trại bạn: xem được gì, giúp được gì, quà gì. Hàm thuần, máy chủ chép dùng chung.
 // Không chuyển Sickle hay hàng giữa hai người, nên lập nhiều tài khoản cũng không lợi gì.
 import { sachAo } from './ao.js';
-import { CROPS, ITEMS, canPut, denGio, hopMua, newGame, ngayThat, seasonOf, water, xongChuong, MAX_PLOTS } from './rules.js';
+import { CROPS, ITEMS, canPut, daMo, denGio, hopMua, newGame, ngayThat, nhanQua, quaPhan, seasonOf, water, xongChuong, MAX_PLOTS } from './rules.js';
 
-export const GIUP_NGAY = 3, QUA_GIUP = 2; // mỗi ngày giúp ba trại có quà, mỗi trại hai phân bón
+export const GIUP_NGAY = 3, QUA_GIUP = 2, quaGiup = (s) => quaPhan(s, QUA_GIUP, { hoa: 1 }); // mỗi ngày giúp ba trại có quà: hai phân bón, kho đủ phân rồi thì một khóm hoa
 /** Thiệp chọn sẵn, không có ô gõ chữ, để không phải duyệt lời lẽ. */
 export const THIEP = {
   chao: 'Mình ghé chơi mà bạn đi vắng. Trại đẹp quá!', bi: 'Bí nhà bạn to thật, bác Hagrid mà thấy thì mê.', cuc: 'Mình vuốt đầu bò Cúc rồi. Nó đòi thêm đậu.', lun: 'Mình thấy một thần lùn núp sau giếng đó, coi chừng!',
   hoa: 'Vườn hoa của bạn thơm tới tận lò sưởi.', choi: 'Hôm nào thi bay chổi với mình nhé!', banh: 'Ngửi thấy mùi bánh mà không dám ăn vụng.', ngu: 'Cú nhà bạn ngủ gật kìa. Để nó nghỉ một chút nhé.',
 };
 /** Mốc tình bạn: tổng số lần giúp. Quà là đồ bày trong sân. */
-export const MOC_BAN = [[1, { bag: { phan: 3 } }], [6, { mon: 'chongchong' }], [15, { bag: { phan: 8 } }], [30, { mon: 'xichdu' }], [60, { bag: { phan: 15 } }], [120, { mon: 'leutrai' }]];
+export const MOC_BAN = [[1, { co: { hoa: 3 } }], [6, { mon: 'chongchong' }], [15, { bag: { phan: 8 } }], [30, { mon: 'xichdu' }], [60, { co: { bon: 4 } }], [120, { mon: 'leutrai' }]];
+
+/** Danh bạ tối đa, và mã trại sáu ký tự để tìm nhau. Bỏ O, 0, I, 1, L cho khỏi đọc nhầm. */
+export const BAN_TOI_DA = 40, CHU_MA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const docMa = (t) => { const m = String(t ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return m.length === 6 && [...m].every((c) => CHU_MA.includes(c)) ? m : null; }, veMa = (m) => (m ? `${m.slice(0, 3)} ${m.slice(3)}` : '');
+/** Cảm ơn được trong mấy ngày sau khi khách ghé, và dấu khách nằm trong sân bao lâu. */
+export const HAN_CAM_ON = 7 * 864e5, DAU_LAU = 48 * 36e5;
 
 /** Món k đã được tặng mấy cái nhờ giúp bạn. */
-export const tangBan = (s, k) => MOC_BAN.slice(0, s.ban?.moc ?? 0).filter(([, q]) => q.mon === k).length;
-export const flooDuoc = (s) => xongChuong(s) && s.capNhan !== undefined;
+export const tangBan = (s, k) => MOC_BAN.slice(0, s.ban?.moc ?? 0).reduce((t, [, q]) => t + (q.mon === k ? 1 : 0) + (q.co?.[k] ?? 0), 0);
+/** Trại nào được phép có lò sưởi. Mốc tự dựng là MO_DAN.floo; trại cũ có lò sớm hơn mốc đó thì vẫn hợp lệ. */
+export const flooDuoc = (s) => xongChuong(s);
+/** Lò đang nằm trong khay Xây, chưa bày ra sân. */
+export const flooKhay = (s) => !!s.co?.lofloo && !s.do.some((o) => o.k === 'lofloo');
 /** Lò sưởi tự có một lần, đặt vào chỗ trống gần sân nhất. */
 export function dungFloo(s) {
-  if (!flooDuoc(s) || s.ban) return false; s.ban = { ngay: -1, giup: [], n: 0, moc: 0, ai: {}, so: [] }; s.co ??= {}; let best = null, bd = 1e9;
+  if (!flooDuoc(s) || s.do.some((o) => o.k === 'lofloo') || s.co?.lofloo) return false; s.ban ??= { ngay: -1, giup: [], n: 0, moc: 0, ai: {}, so: [] }; /* thư của khách có thể tới trước khi có lò */ s.co ??= {}; let best = null, bd = 1e9;
   const lo = s.do.find((o) => o.k === 'lo'), truocLo = (i, j) => !!lo && j >= lo.j && j < lo.j + 6 && i > lo.i - 3 && i < lo.i + 5; /* đứng trước lò bánh thì che mất lò */
   for (let j = -9; j < 13; j++) for (let i = -13; i < 11; i++) { const o = { i, j, r: 0 }, d = Math.hypot(i + 6, (j + 1) * 1.5) + (truocLo(i, j) ? 7 : 0); if (d < bd && canPut(s, 'lofloo', o)) { bd = d; best = o; } }
   if (best) s.do.push({ k: 'lofloo', ...best, cu: 1 }); else s.co.lofloo = 1; return true;
@@ -26,8 +35,8 @@ const homNay = (s) => { const n = s.that ? s.that.ngay : s.day, b = s.ban; if (b
 export const daGiup = (s, uid) => !!s.ban && homNay(s).giup.includes(uid), conGiup = (s) => (s.ban ? Math.max(0, GIUP_NGAY - homNay(s).giup.length) : 0);
 /** Ghi một lần giúp trại uid. Trả về quà vừa nhận, null khi trại này hôm nay giúp rồi. */
 export function ghiGiup(s, uid) {
-  if (!s.ban || daGiup(s, uid)) return null; const b = homNay(s), co = b.giup.length < GIUP_NGAY, r = { phan: 0, mon: null, tim: 0 }; b.giup.push(uid); b.n += 1; b.ai[uid] = (b.ai[uid] ?? 0) + 1; r.tim = timBan(s, uid); if (co) r.phan = QUA_GIUP;
-  const m = MOC_BAN[b.moc]; if (m && b.n >= m[0]) { b.moc += 1; r.phan += m[1].bag?.phan ?? 0; if (m[1].mon) { r.mon = m[1].mon; s.co ??= {}; s.co[r.mon] = (s.co[r.mon] ?? 0) + 1; } } s.bag.phan += r.phan; return r;
+  if (!s.ban || daGiup(s, uid)) return null; const b = homNay(s), co = b.giup.length < GIUP_NGAY, r = { qua: [], phan: 0, mon: null, tim: 0 }; b.giup.push(uid); b.n += 1; b.ai[uid] = (b.ai[uid] ?? 0) + 1; r.tim = timBan(s, uid); if (co) r.qua.push(nhanQua(s, quaGiup(s)));
+  const m = MOC_BAN[b.moc]; if (m && b.n >= m[0]) { b.moc += 1; if (m[1].bag || m[1].co) r.qua.push(nhanQua(s, m[1])); if (m[1].mon) { r.mon = m[1].mon; s.co ??= {}; s.co[r.mon] = (s.co[r.mon] ?? 0) + 1; } } r.phan = r.qua.reduce((t, q) => t + (q.bag?.phan ?? 0), 0); return r;
 }
 /** Tình bạn với một người, 0 tới 5 trái tim. */
 export const timBan = (s, uid) => { const n = s.ban?.ai?.[uid] ?? 0; return n >= 40 ? 5 : n >= 20 ? 4 : n >= 9 ? 3 : n >= 3 ? 2 : n ? 1 : 0; };
@@ -50,18 +59,29 @@ export function moXem(x) {
 export const canTuoi = (s) => (s.weather === 'mua' ? [] : s.plots).flatMap((p, i) => (p.crop && p.g < 1 && p.wet <= 0.35 ? [i] : []));
 
 /** Máy chủ dùng: ghi lần giúp vào hộp thư của chủ trại. luong chỉ nhận số luống, tối đa MAX_PLOTS. */
-export const thuGiup = (ten, nha, d) => ({ kind: 'giup', ten: String(ten ?? '').slice(0, 40), nha, viec: d.viec === 'tuoi' ? 'tuoi' : 'thiep', ...(d.viec === 'tuoi' ? { luong: [...new Set((Array.isArray(d.luong) ? d.luong : []).filter((i) => Number.isInteger(i) && i >= 0 && i < MAX_PLOTS))] } : { thiep: Object.hasOwn(THIEP, d.thiep) ? d.thiep : 'chao' }), luc: d.luc });
+export const thuGiup = (ten, nha, d) => ({ kind: 'giup', ...(d.uid ? { uid: d.uid } : {}), ten: String(ten ?? '').slice(0, 40), nha, viec: d.viec === 'tuoi' ? 'tuoi' : 'thiep', ...(d.viec === 'tuoi' ? { luong: [...new Set((Array.isArray(d.luong) ? d.luong : []).filter((i) => Number.isInteger(i) && i >= 0 && i < MAX_PLOTS))] } : { thiep: Object.hasOwn(THIEP, d.thiep) ? d.thiep : 'chao' }), luc: d.luc });
+/** Thư ngắn giữa hai người quen: xin kết bạn, đã nhận lời, cảm ơn. Không có chữ tự do. */
+export const thuBan = (uid, ten, nha, viec, luc) => ({ kind: 'ban', uid, ten: String(ten ?? '').slice(0, 40), nha, viec, luc });
+const VIEC_BAN = ['xin', 'nhan', 'camon'];
 /** Chủ trại nhận thư: nước được tính từ lúc bạn tưới, nên cây lớn đúng như thể mình tự tưới lúc đó. Trả về các việc để kể lại. */
 export function nhanGiup(s, L, nay) {
-  const ds = L.filter((e) => e?.kind === 'giup').sort((a, b) => (a.luc ?? 0) - (b.luc ?? 0)), ra = []; if (!ds.length) return { ra, ev: [] }; const chua = !s.ban && !flooDuoc(s); /* trại còn nhỏ, chưa có lò sưởi: vẫn được tưới giùm, chỉ chưa ghi sổ khách */ s.ban ??= { ngay: -1, giup: [], n: 0, moc: 0, ai: {}, so: [] }; const ev = [];
+  const ds = L.filter((e) => e?.kind === 'giup' || (e?.kind === 'ban' && VIEC_BAN.includes(e.viec))).sort((a, b) => (a.luc ?? 0) - (b.luc ?? 0)), ra = []; if (!ds.length) return { ra, ev: [] }; const chua = !s.ban && !daMo(s, 'floo'); /* trại còn nhỏ, chưa có lò sưởi: vẫn được tưới giùm, chỉ chưa ghi sổ khách */ s.ban ??= { ngay: -1, giup: [], n: 0, moc: 0, ai: {}, so: [] }; const ev = [];
   for (const e of ds) {
-    const o = { ten: String(e.ten ?? 'Một người bạn').slice(0, 40), nha: e.nha ?? null, viec: e.viec, luc: e.luc ?? nay };
-    if (e.viec === 'tuoi') { if (e.luc > (s.luc ?? nay) && e.luc <= nay) ev.push(...denGio(s, e.luc)); o.n = 0; for (const i of e.luong ?? []) { const p = s.plots[i]; if (p?.crop && p.g < 1 && water(s, i)) o.n += 1; } } else o.thiep = Object.hasOwn(THIEP, e.thiep) ? e.thiep : 'chao';
+    const o = { ten: String(e.ten ?? 'Một người bạn').slice(0, 40), nha: e.nha ?? null, viec: e.viec, luc: e.luc ?? nay, ...(typeof e.uid === 'string' && e.uid.length <= 128 ? { uid: e.uid } : {}) };
+    if (e.viec === 'tuoi') { if (e.luc > (s.luc ?? nay) && e.luc <= nay) ev.push(...denGio(s, e.luc)); o.n = 0; for (const i of e.luong ?? []) { const p = s.plots[i]; if (p?.crop && p.g < 1 && water(s, i)) { o.n += 1; o.o ??= i; } } } else if (e.kind === 'giup') o.thiep = Object.hasOwn(THIEP, e.thiep) ? e.thiep : 'chao';
     ra.push(o); s.ban.so.unshift(o);
   }
   if (chua) { delete s.ban; return { ra, ev }; } s.ban.so.length = Math.min(s.ban.so.length, 20); s.ban.moi = (s.ban.moi ?? 0) + ra.length; return { ra, ev };
 }
-export const loiGiup = (o) => (o.viec === 'tuoi' ? (o.n ? `tưới giúp ${o.n} luống` : 'ghé tưới, mà ruộng còn ướt') : `để lại thiệp: “${THIEP[o.thiep]}”`);
+/** Khách đã giúp mà mình chưa cảm ơn. */
+export const choCamOn = (o, nay) => !!o.uid && !o.on && (o.viec === 'tuoi' || o.viec === 'thiep') && nay - o.luc < HAN_CAM_ON;
+/** Những người chờ một lời cảm ơn, mỗi người một lần. */
+export const dsCamOn = (s, nay) => [...new Set((s.ban?.so ?? []).filter((o) => choCamOn(o, nay)).map((o) => o.uid))];
+export const daCamOn = (s, uid) => { for (const o of s.ban?.so ?? []) if (o.uid === uid && (o.viec === 'tuoi' || o.viec === 'thiep')) o.on = 1; };
+/** Dấu khách trong sân: bốn lượt tưới và ba tấm thiệp mới nhất chưa được cảm ơn. o: luống đã tưới. */
+export const dauKhach = (s, nay) => { const L = (s.ban?.so ?? []).filter((o) => !o.on && nay - o.luc < DAU_LAU), co = new Set(); return [...L.filter((o) => o.viec === 'tuoi' && o.n && s.plots[o.o] && !co.has(o.o) && co.add(o.o)).slice(0, 4), ...L.filter((o) => o.viec === 'thiep').slice(0, 3)]; };
+const LOI_BAN = { xin: 'muốn kết bạn với bạn', nhan: 'giờ có tên trong danh bạ của bạn', camon: 'cảm ơn bạn đã ghé giúp' };
+export const loiGiup = (o) => LOI_BAN[o.viec] ?? (o.viec === 'tuoi' ? (o.n ? `tưới giúp ${o.n} luống` : 'ghé tưới, mà ruộng còn ướt') : `để lại thiệp: “${THIEP[o.thiep]}”`);
 
 /* ---- trại bạn học do máy dựng, chỉ dùng ở bản thử chưa nối HPVN ---- */
 const ngauTu = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -97,5 +117,5 @@ export function traiThu(b, ngay, chu) {
 /** Bạn học thỉnh thoảng cũng sang giúp lại: mỗi ngày nhiều nhất một lần, chỉ người mình đã giúp. */
 export function banGiupLai(s, nay) {
   const n = s.that ? ngayThat(nay) : s.day, b = s.ban; if (!b || b.lai === n) return null; b.lai = n; const quen = BAN_THU.filter((x) => b.ai[x.uid]); if (!quen.length) return null; const r = ngauTu(n * 97 + b.n), x = quen[Math.floor(r() * quen.length)], kho = canTuoi(s), tuoi = kho.length && r() < 0.6;
-  return thuGiup(x.ten, x.nha, tuoi ? { viec: 'tuoi', luong: kho.slice(0, 2), luc: nay } : { viec: 'thiep', thiep: Object.keys(THIEP)[Math.floor(r() * Object.keys(THIEP).length)], luc: nay });
+  return thuGiup(x.ten, x.nha, tuoi ? { uid: x.uid, viec: 'tuoi', luong: kho.slice(0, 2), luc: nay } : { uid: x.uid, viec: 'thiep', thiep: Object.keys(THIEP)[Math.floor(r() * Object.keys(THIEP).length)], luc: nay });
 }

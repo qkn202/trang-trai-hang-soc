@@ -53,7 +53,7 @@ export class DemGio {
       let e = this.the.get(v.k); const w = (e?.w ?? 46) / 2; if (da.some(([a, b, c, d]) => Math.abs(a - x) < c + w && Math.abs(b - y) < d + 10)) continue; da.push([x, y, w + 1, 10]); co.add(v.k); /* chật thì việc xong sớm hơn được hiện, việc kia vẫn nằm trong bảng */
       if (!e) { e = document.createElement('span'); e.className = v.noi === 'luong' ? 'gioNho' : 'gioNho coHinh'; if (v.noi !== 'luong') e.innerHTML = this.g.pic(v.mon); e.append(document.createElement('b')); e.mon = v.mon; this.lop.append(e); this.the.set(v.k, e); }
       if (e.mon !== v.mon) { e.mon = v.mon; const i = e.querySelector('img'); if (i) i.outerHTML = this.g.pic(v.mon); }
-      const chu = gon(v.con); if (e.chu !== chu) { e.lastElementChild.textContent = e.chu = chu; e.classList.toggle('sap', v.con <= 10); if (e.dai !== chu.length) { e.dai = chu.length; e.w = 0; } } if (!e.w) e.w = e.offsetWidth || 46;
+      const chu = gon(v.con); if (e.chu !== chu) { e.lastElementChild.textContent = e.chu = chu; e.classList.toggle('ganXong', v.con <= 10); if (e.dai !== chu.length) { e.dai = chu.length; e.w = 0; } } if (!e.w) e.w = e.offsetWidth || 46;
       if (e.hidden) e.hidden = false; const cs = `${x.toFixed(1)}px ${y.toFixed(1)}px`; if (e.cs !== cs) e.style.translate = e.cs = cs;
     }
     for (const [k, e] of this.the) if (!co.has(k)) { if (this.L.some((v) => v.k === k)) e.hidden = true; else { e.remove(); this.the.delete(k); } }

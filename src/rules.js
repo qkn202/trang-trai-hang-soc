@@ -131,10 +131,10 @@ export const HOI = [
   { vi: 'Hội Tuyết', mon: 'caythong', gio: [
     [{ banh: 2 }, 'Người đi đốn thông đói meo. Cậu gửi 2 ổ bánh nóng nhé.'], [{ sua: 3 }, 'Ca cao cho cả làng cần 3 bình sữa. Tớ sẽ khuấy ngược chiều kim đồng hồ.'], [{}, 'Xe tuần lộc không có đường vào. Quét giúp tớ 6 đống tuyết trong sân nhé.', ['tuyet', 6]], [{ banhbi: 1, banh: 2 }, 'Tối nay treo quả châu. 1 bánh bí với 2 ổ bánh cho người giữ thang.'], [{ banhbi: 2, sua: 2 }, 'Mai mở hội! 2 bánh bí với 2 bình sữa, để phần ông già áo đỏ.']] },
 ];
-export const QUA_GIO = [{ lai: 1, alt: { phan: 2 } }, { bag: { lua: 3, phan: 2 } }, { co: { bon: 2 } }, { bag: { dau: 3 }, lai: 1, alt: { phan: 3 } }, { bag: { phan: 2 } }];
+export const QUA_GIO = [{ lai: 1, alt: { co: { hoa: 2 } } }, { bag: { lua: 3 }, co: { hoa: 2 } }, { co: { bon: 2 } }, { bag: { dau: 3 }, lai: 1, alt: { co: { hoa: 2 } } }, { co: { ghe: 1 } }];
 /** Hội đang mở, null khi chưa xong chương một. con: số giỏ còn giao được trong hôm nay. */
 export function hoiNay(s) {
-  if (s.story < CHUONG1) return null; const tuan = s.that ? Math.floor((s.that.ngay - 2) / 7) : -1 - Math.floor((s.day - 1) / SEASON_DAYS), nay = s.that ? s.that.ngay : s.day; if (s.hoi?.tuan !== tuan) s.hoi = { tuan, buoc: 0, ngay: nay, hom: 0, xong: s.hoi?.xong ?? 0 };
+  if (!daMo(s, 'hoi', s.hoi)) return null; const tuan = s.that ? Math.floor((s.that.ngay - 2) / 7) : -1 - Math.floor((s.day - 1) / SEASON_DAYS), nay = s.that ? s.that.ngay : s.day; if (s.hoi?.tuan !== tuan) s.hoi = { tuan, buoc: 0, ngay: nay, hom: 0, xong: s.hoi?.xong ?? 0 };
   if (s.hoi.ngay !== nay) { s.hoi.ngay = nay; s.hoi.hom = 0; } const h = HOI[vuCua(s)], het = s.hoi.buoc >= h.gio.length, [need, say, tay] = h.gio[Math.min(s.hoi.buoc, h.gio.length - 1)], viec = het ? null : tay ?? null;
   if (viec && s.hoi.vb !== s.hoi.buoc) { s.hoi.vb = s.hoi.buoc; s.hoi.dau = soTay(s, viec[0]); } // việc tay đếm từ lúc giỏ này tới lượt
   const g = QUA_GIO[Math.min(s.hoi.buoc, 4)], id = g.lai ? giongGan(s) : null, qua = { ...(g.bag ?? {}), ...(g.lai && !id ? g.alt : {}), ...(g.co ? { co: g.co } : {}), ...(id ? { giong: id } : {}) };
@@ -144,21 +144,21 @@ export const duGio = (s) => { const h = hoiNay(s); return !!h && h.con > 0 && ha
 /** Giao một giỏ. mon: khóa món của mùa nếu đó là giỏ cuối. */
 export function giaoGio(s) {
   if (!duGio(s)) return null; const h = hoiNay(s), { co, giong, ...bag } = h.qua; take(s, h.need); for (const [k, n] of Object.entries(bag)) s.bag[k] += n; for (const [k, n] of Object.entries(co ?? {})) s.co[k] = stock(s, k) + n; if (giong) tangPhan(s, giong);
-  s.hoi.buoc += 1; s.hoi.hom += 1; const mon = s.hoi.buoc >= h.tong ? h.mon : null; if (mon) { s.hoi.xong += 1; s.co[mon] = (s.co[mon] ?? 0) + 1; } return { qua: h.qua, mon, vi: h.vi };
+  ghiXong(s, 'hoi'); s.hoi.buoc += 1; s.hoi.hom += 1; const mon = s.hoi.buoc >= h.tong ? h.mon : null; if (mon) { s.hoi.xong += 1; s.co[mon] = (s.co[mon] ?? 0) + 1; } return { qua: h.qua, mon, vi: h.vi };
 }
 
 /**
  * Sạp làng: suốt mùa hội, nông sản dư góp bao nhiêu cũng được, mỗi món một điểm. Đủ mốc thì cả làng gửi quà, không có Sickle.
  * Qua mùa thì đếm lại từ đầu. mon: món của mùa đó [khóa, số cái].
  */
-export const SAP = [[15, { phan: 2 }], [40, { mon: 2 }], [80, { phan: 3 }], [130, { mon: 3 }], [200, { mon: 5 }]];
+export const SAP = [[15, { mon: 1 }], [40, { mon: 2 }], [80, { mon: 2 }], [130, { mon: 3 }], [200, { mon: 5 }]];
 const MON_SAP = ['hoa', 'bon', 'bi', 'den'];
 export const sapNay = (s) => { if (!hoiNay(s)) return null; const n = s.hoi.sap ?? 0, m = s.hoi.moc ?? 0; return { n, moc: m, ke: SAP[m] ?? null, mon: MON_SAP[vuCua(s)] }; };
 export const nhanSap = (s) => Object.keys(CROPS).filter((k) => coMon(s, k));
 /** Góp n món k vào sạp. Trả về số đã góp và quà vừa chạm mốc. */
 export function gopSap(s, k, n) {
   const h = sapNay(s); if (!h || !nhanSap(s).includes(k)) return null; n = Math.min(n, s.bag[k]); if (!(n > 0)) return null; s.bag[k] -= n; s.hoi.sap = h.n + n; dem(s, 'sap', n); const qua = [];
-  while (SAP[s.hoi.moc ?? 0] && s.hoi.sap >= SAP[s.hoi.moc ?? 0][0]) { const q = SAP[s.hoi.moc ?? 0][1]; s.hoi.moc = (s.hoi.moc ?? 0) + 1; if (q.phan) { s.bag.phan += q.phan; qua.push({ phan: q.phan }); } if (q.mon) { s.co[h.mon] = stock(s, h.mon) + q.mon; qua.push({ mon: [h.mon, q.mon] }); } }
+  while (SAP[s.hoi.moc ?? 0] && s.hoi.sap >= SAP[s.hoi.moc ?? 0][0]) { const q = SAP[s.hoi.moc ?? 0][1]; s.hoi.moc = (s.hoi.moc ?? 0) + 1; s.co[h.mon] = stock(s, h.mon) + q.mon; qua.push({ mon: [h.mon, q.mon] }); }
   return { n, qua };
 }
 
@@ -166,7 +166,7 @@ export function gopSap(s, k, n) {
    Mỗi sáng mùa Đông có sáu đống tuyết trong sân. Quét hết thì đủ nặn một phần người tuyết: thân, mình, rồi đầu. Hết mùa thì tan. */
 export const DONG_TUYET = 6, NAN = 3;
 export function tuyetNay(s) {
-  if (s.story < CHUONG1 || vuCua(s) !== 3) { if (s.tuyet) delete s.tuyet; return null; } const nay = s.that?.ngay ?? s.day, T = (s.tuyet ??= { ngay: 0, cho: [], quet: 0, cao: 0, khan: 0 }); if (T.ngay === nay) return T; T.ngay = nay; T.quet = 0; T.cho = [];
+  if (!daMo(s, 'hoi', s.tuyet) || vuCua(s) !== 3) { if (s.tuyet) delete s.tuyet; return null; } const nay = s.that?.ngay ?? s.day, T = (s.tuyet ??= { ngay: 0, cho: [], quet: 0, cao: 0, khan: 0 }); if (T.ngay === nay) return T; T.ngay = nay; T.quet = 0; T.cho = [];
   const m = taken(s), L = []; for (let j = -5; j < 13; j++) for (let i = -12; i < 10; i++) if (datOk(s, i, j) && !m.has(`${i},${j}`)) L.push([((Math.imul((i + 40) * 73 + (j + 40) * 1741 + nay * 7919, 0x9e3779b1) >>> 0) % 9973) + (i < -9 || i > 7 || j > 9 ? 1e4 : 0), i, j]); // ưu tiên giữa sân: sát mép dưới thì khay hạt che mất, sát hai bên thì điện thoại không thấy
   for (const [, i, j] of L.sort((a, b) => a[0] - b[0])) { if (T.cho.length >= DONG_TUYET) break; if (T.cho.every(([a, b]) => Math.hypot(a - i, b - j) > 4)) T.cho.push([i, j]); } return T;
 }
@@ -174,7 +174,7 @@ export const conTuyet = (s) => { const T = tuyetNay(s); return T ? T.cho.filter(
 /** Quét đống thứ q. Trả về null, hoặc { con, nan: phần người tuyết vừa nặn xong (1 tới 3), phan }. */
 export function quetTuyet(s, q) {
   const T = tuyetNay(s); if (!T || !T.cho[q] || T.quet & (1 << q)) return null; T.quet |= 1 << q; dem(s, 'tuyet'); const con = conTuyet(s), ra = { con, nan: 0, phan: 0 }; if (con) return ra;
-  ra.phan = 1; if (T.cao < NAN) { T.cao += 1; ra.nan = T.cao; if (T.cao === NAN) { ra.phan = 3; s.co.den = stock(s, 'den') + 1; ra.mon = 'den'; } } s.bag.phan += ra.phan; return ra;
+  ra.phan = 1; if (T.cao < NAN) { T.cao += 1; ra.nan = T.cao; if (T.cao === NAN) { s.co.den = stock(s, 'den') + 1; ra.mon = 'den'; } } s.bag.phan += ra.phan; return ra;
 }
 /** Đổi khăn cho người tuyết đã nặn xong, lần lượt bốn màu của bốn Nhà. */
 export function doiKhan(s) { if (s.tuyet?.cao !== NAN) return false; s.tuyet.khan = ((s.tuyet.khan ?? 0) + 1) % 4; return true; }
@@ -314,6 +314,18 @@ export const O_NHA = 0, DANG_VE = 1, DI_LAM = 2, DI_XA = 4, LAC = 5, QUAY = 6, D
 
 /** Chương một gồm sáu việc đầu; xong là trại vào nhịp thật và mở Cúp Nhà. */
 export const CHUONG1 = 6, CHUONG2 = 13;
+/**
+ * Chương hai mở dần: mỗi việc của cốt truyện chỉ thêm một hai thứ mới, để không dồn cả chục thứ vào vài phút đầu. Số là việc thứ mấy (s.story).
+ * luong: bác Arthur nhắc cày thêm. hoi: hội mùa, sạp làng, tuyết. can: hội cân và vun gốc. homnay: ba việc và lời nhờ sáng nay. anh: máy ảnh. floo: lò sưởi thăm bạn.
+ * Trại đã có thứ đó từ trước thì vẫn giữ.
+ */
+export const MO_DAN = { luong: 7, hoi: 8, can: 9, homnay: 10, anh: 11, floo: 12 };
+export const daMo = (s, k, co = false) => s.story >= MO_DAN[k] || (s.story >= CHUONG1 && !!co);
+/** Kho đã có chừng này bao phân thì quà phân được đổi thành món bày sân. Trả về { bag } hoặc { co }. */
+export const DU_PHAN = 6;
+export const quaPhan = (s, n, thay) => (s.bag.phan >= DU_PHAN ? { co: thay } : { bag: { phan: n } });
+export function nhanQua(s, q) { for (const [k, n] of Object.entries(q.bag ?? {})) s.bag[k] += n; for (const [k, n] of Object.entries(q.co ?? {})) { s.co ??= {}; s.co[k] = stock(s, k) + n; } return q; }
+export const tenQua = (q) => [...Object.entries(q.bag ?? {}).map(([k, n]) => `${n} ${GOODS[k]}`), ...Object.entries(q.co ?? {}).map(([k, n]) => `${n} ${tenNho(k)}`)].join(' và ');
 /**
  * Chương một: đưa Ron về. Chương hai: năm kim còn lại. need: hàng phải giao. viec: việc phải làm [loại, số lần].
  * Loại việc: mua (gọi mưa), den (đặt đèn), lun (ném thần lùn), gat (gặt luống bất kỳ), xay (bày thêm món). kho: món tặng kèm khi nhận việc.
@@ -672,10 +684,15 @@ export function yieldOf(s, p) {
   return { n: Math.max(1, n), why };
 }
 
+/** Luống p lúc này chỉ còn đúng một giống sống được (mùa đông ở nhịp nhanh chỉ có lúa mì). */
+export const motGiong = (s, p) => Object.keys(CROPS).filter((k) => coMon(s, k) && tocMua(s, p, k) > 0).length === 1;
+/** Gieo crop vào luống p có bị tính trồng lặp không. Không còn giống nào khác để đổi thì không tính. */
+export const lapGiong = (s, p, crop) => p.last === crop && !motGiong(s, p);
+
 export function sow(s, i, crop) {
   const p = s.plots[i];
   if (p.crop || !coMon(s, crop) || tocMua(s, p, crop) === 0) return false;
-  Object.assign(p, { crop, g: 0.001, hurt: false, nuoc: 0, bua: 0, hai: 0, vun: 0 });
+  Object.assign(p, { crop, g: 0.001, hurt: false, nuoc: 0, bua: 0, hai: 0, vun: 0, last: motGiong(s, p) ? null : p.last });
   return true;
 }
 
@@ -684,7 +701,7 @@ export function sow(s, i, crop) {
  * Đất khô hoặc đóng băng thì chưa vun được.
  */
 export const VUN = 0.1;
-export const canVun = (s, i) => { const p = s.plots[i]; return s.story >= CHUONG1 && !!p?.crop && p.g < 1 && p.wet > 0 && (p.vun ?? 0) < (p.g >= 0.5 ? 2 : 1) && tocMua(s, p) > 0; };
+export const canVun = (s, i) => { const p = s.plots[i]; return daMo(s, 'can', s.dem?.vun) && !!p?.crop && p.g < 1 && p.wet > 0 && (p.vun ?? 0) < (p.g >= 0.5 ? 2 : 1) && tocMua(s, p) > 0; };
 export function vunGoc(s, i) { if (!canVun(s, i)) return false; const p = s.plots[i], len = Math.min(VUN, 1 - p.g); p.vun = (p.vun ?? 0) + 1; p.g = p.g + len >= 1 - 1e-9 ? 1 : p.g + len; p.nuoc = (p.nuoc ?? 0) + len; dem(s, 'vun'); return true; }
 
 export function water(s, i) {
@@ -732,7 +749,7 @@ export function chamCay(s, p) {
 export const diemCan = (s, p) => 1000 + chamCay(s, p).reduce((a, x) => a + x[1], 0) - (p.hurt ? 200 : 0);
 /** Hai cách làm nặng thêm nhiều nhất, để nhắc lúc bấm vào cây. */
 export const nenLam = (s, p) => chamCay(s, p).filter((x) => x[2] - x[1] >= 40).sort((a, b) => b[2] - b[1] - (a[2] - a[1])).slice(0, 2).map((x) => x[3]);
-export const coCan = (s) => s.story >= CHUONG1;
+export const coCan = (s) => daMo(s, 'can', s.can);
 export const demVang = (s) => Object.values(s.can ?? {}).filter((d) => huyCua(d) === 3).length;
 function canCay(s, p, kheo = 0) {
   if (!coCan(s)) return null; const moi = !s.can, c = p.crop, cu = (s.can ??= {})[c] ?? 0, x = Math.imul((s.seed ?? 7) * 31 + s.stats.harvests * 977 + c.length, 0x9e3779b1) >>> 0;
@@ -890,21 +907,23 @@ const DE_DANH = 6;
 export function thua(s) { const giu = {}; for (const o of [s.order, ...(s.cho ?? []), s.sang?.lon]) for (const [k, n] of Object.entries(o?.need ?? {})) giu[k] = (giu[k] ?? 0) + n; const h = hoiNay(s); if (h && !h.het) for (const [k, n] of Object.entries(h.need)) giu[k] = (giu[k] ?? 0) + n; for (const k of ['lua', 'dau']) giu[k] = (giu[k] ?? 0) + DE_DANH; return Object.keys(CROPS).filter((k) => coMon(s, k)).map((k) => [k, Math.max(0, s.bag[k] - (giu[k] ?? 0))]).sort((a, b) => b[1] * GIA[b[0]] - a[1] * GIA[a[0]]); }
 /** Đơn trả bằng đồ: kho càng dư thì xin càng nhiều và trả càng nhiều, có mức trần. Kho đã nhiều phân bón thì người nhờ trả bằng món bày sân. */
 function donQua(s) {
-  const ai = [s.order, ...(s.cho ?? []), s.sang?.lon].map((o) => o?.who ?? (o ? 'molly' : null)), L = QUA_DON.filter((e) => !ai.includes(e.who) && !(e.phan && s.bag.phan >= 25)), e = (L.length ? L : QUA_DON)[Math.floor(rand(s) * (L.length || QUA_DON.length))], [k, du] = thua(s)[0];
+  const ai = [s.order, ...(s.cho ?? []), s.sang?.lon].map((o) => o?.who ?? (o ? 'molly' : null)), L = QUA_DON.filter((e) => !ai.includes(e.who) && !(e.phan && s.bag.phan >= DU_PHAN)), e = (L.length ? L : QUA_DON)[Math.floor(rand(s) * (L.length || QUA_DON.length))], [k, du] = thua(s)[0];
   const gia = Math.max(160, Math.min(480, du * GIA[k] * 0.4)), n = Math.max(3, Math.round(gia / GIA[k])); return { who: e.who, say: e.say, l: Math.floor(rand(s) * 3), xu: 0, need: { [k]: n }, tra: e.phan ? { phan: Math.max(2, Math.min(6, Math.round((n * GIA[k]) / 80))) } : { mon: [e.mon[0], Math.max(1, Math.min(6, Math.round((n * GIA[k]) / 1.6 / e.mon[1])))] } };
 }
 /** Bày lời nhờ của ngày mới. Đơn lớn quá hẹn thì bay đi, không phạt gì. */
 export function sangNay(s) {
-  if (s.story < CHUONG1) return null; const nay = ngayNay(s), g = (s.sang ??= { ngay: 0, lon: null, qua: null }); if (g.ngay === nay) return g; g.ngay = nay;
+  if (!daMo(s, 'homnay', s.sang)) return null; const nay = ngayNay(s), g = (s.sang ??= { ngay: 0, lon: null, qua: null }); if (g.ngay === nay) return g; g.ngay = nay;
   if (g.lon && nay > g.lon.den) g.lon = null; g.qua = null;
   if (!g.lon) { const co = [s.order, ...(s.cho ?? [])].map((o) => o?.who ?? 'molly'), D = LON_DON.filter(lamDuoc(s)), L = D.filter((e) => !co.includes(e.who ?? 'molly') && e.say !== g.cu); const e = (L.length ? L : D)[Math.floor(rand(s) * (L.length || D.length))]; g.lon = { ...e, den: nay + HEN_LON - 1 }; g.cu = e.say; }
   g.qua = donQua(s); return g;
 }
+/** Nhịp nhanh giữ danh sách ba việc suốt một mùa, nên việc nào làm xong thì ghi lại ngay, kẻo sang ngày mới lại thành chưa xong. */
+export function ghiXong(s, k) { const h = s.homnay; if (!s.that && h?.L?.includes(k) && !(h.ok ??= []).includes(k)) h.ok.push(k); }
 export const duSang = (s, k) => !!s.sang?.[k] && has(s, s.sang[k].need);
 /** Giao đơn lớn (lon) hoặc đơn trả bằng đồ (qua). Cả hai không được nhân đôi và cũng không chiếm chỗ của ba đơn nhân đôi trong ngày. */
 export const tienLon = (s, o) => Math.round((o.xu * (1 + 0.05 * bac(s, 'cu')) * Math.min(1, phanDon(soNgay(s).don))) / 5) * 5;
 export function giaoSang(s, k) {
-  if (!duSang(s, k)) return null; const o = s.sang[k], xu = k === 'lon' ? tienLon(s, o) : 0, tra = o.tra ?? { mon: o.tang }; take(s, o.need); s.xu += xu; dem(s, 'don'); s.sang[k] = null;
+  if (!duSang(s, k)) return null; const o = s.sang[k], xu = k === 'lon' ? tienLon(s, o) : 0, tra = o.tra ?? { mon: o.tang }; take(s, o.need); s.xu += xu; dem(s, 'don'); s.sang[k] = null; ghiXong(s, k);
   if (tra.phan) s.bag.phan += tra.phan; if (tra.mon) s.co[tra.mon[0]] = stock(s, tra.mon[0]) + tra.mon[1]; return { xu, o, tra };
 }
 

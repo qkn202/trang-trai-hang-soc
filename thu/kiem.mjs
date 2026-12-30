@@ -134,5 +134,19 @@ for (const hong of [{ level: 1, galleons: 0, buildings: [] }, { level: 'x', gall
   const kq = kiem(a, that, T0, T0 + 30_000);
   la('ươm 2 chậu của giống đã có (1 bày sân, 1 trong kho) hợp lệ và không tăng của cải', kq.ok && cuaCai(that) === cuaCai(a), JSON.stringify(kq));
 }
+
+/* 6. Việc 31: chặng Cao Thủ sau màn 150 — ct 0..99999 chỉ khi xong === 150 và thuộc CAO_THU, không lùi, tính chung hạn mức ván. */
+{
+  const a = sao(goc); T.soTro(a).rec.pvz = { xong: 150, diem: 100, chuoi: 1, sao: '2'.repeat(150) }; a.tro.rec.spot_diff = { xong: 150, diem: 100, chuoi: 1, sao: '2'.repeat(150) };
+  la('trại cũ xong 150 không có ct vẫn hợp lệ', kiem(a, sao(a), T0, T0 + 30_000).ok);
+  const b = sao(a); T.thang(b, 'pvz', 151, 500, 2, R, 3); T.thang(b, 'pvz', 152, 500, 2, R, 3); T.giuVan(b, 'pvz', { man: 153, d: '1.2', ms: 300 });
+  la('chơi 2 màn Cao Thủ hợp lệ và có vé', kiem(a, b, T0, T0 + 60_000, { pvz: 2 }).ok, JSON.stringify(kiem(a, b, T0, T0 + 60_000, { pvz: 2 })));
+  la('bắt được: vượt vé ván Cao Thủ', kiem(a, b, T0, T0 + 60_000, { pvz: 1 }).loi.includes('man-pvz'));
+  const nhay = sao(a); nhay.tro.rec.pvz.ct = 25; la('bắt được: nhảy cóc nhiều màn Cao Thủ', kiem(a, nhay, T0, T0 + 30_000).loi.includes('man-pvz'));
+  const som = sao(a); som.tro.rec.pvz.xong = 149; som.tro.rec.pvz.sao = '2'.repeat(149); som.tro.rec.pvz.ct = 1; la('bắt được: có ct khi chưa xong 150', kiem(a, som, T0, T0 + 30_000).loi.includes('ct-la'));
+  const soi = sao(a); soi.tro.rec.spot_diff.ct = 1; la('bắt được: ct ở Soi Tranh', kiem(a, soi, T0, T0 + 30_000).loi.includes('ct-la'));
+  const le = sao(a); le.tro.rec.pvz.ct = 1.5; la('bắt được: ct số lẻ', kiem(a, le, T0, T0 + 30_000).loi.includes('ct-la'));
+  const c0 = sao(a); c0.tro.rec.pvz.ct = 4; const lui = sao(c0); lui.tro.rec.pvz.ct = 3; la('bắt được: ct lùi', kiem(c0, lui, T0, T0 + 30_000).loi.includes('lui-pvz'));
+}
 console.log(sai ? `${sai} SAI, ${dung} đúng` : `Đúng cả ${dung}`); process.exit(sai ? 1 : 0);
 

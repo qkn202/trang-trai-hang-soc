@@ -78,7 +78,10 @@ export async function moMang() {
     bang: async (id) => { await B.flushFarmSave().catch(() => 0); const r = await B.request('farm', { op: 'board', game: id, period: 'weekly', weekKey: H.getActiveHouseCupWeekKey() }); return xepHang((r?.entries ?? []).filter((e) => NHA4.includes(e.house)).map((e) => ({ ten: String(e.name ?? '').slice(0, 40), nha: e.house, man: Math.floor(e.weeklyCleared ?? 0), diem: Math.floor(e.weeklyScore ?? e.primaryValue ?? 0), toi: e.userId === B.identity.uid }))); },
     metrics: B.hostSupports('metrics') ? (summary) => { void B.request('farm', { op: 'metrics', summary }).catch(() => 0); } : null,
     /** Bạn bè: chỉ có khi máy chủ khai báo `friends`. Máy chủ chỉ đưa phần trại đã lọc bằng traiXem(). */
-    ban: B.hostSupports('friends') ? { ds: () => B.request('farm', { op: 'friends' }), tham: (uid) => B.request('farm', { op: 'visit', hostUid: uid }), giup: (uid, d) => B.request('farm', { op: 'help', hostUid: uid, ...d }) } : null,
+    ban: B.hostSupports('friends') ? { ds: () => B.request('farm', { op: 'friends' }), tham: (uid) => B.request('farm', { op: 'visit', hostUid: uid }), giup: (uid, d) => B.request('farm', { op: 'help', hostUid: uid, ...d }),
+      camOn: (uids) => B.request('farm', { op: 'thank', uids }), cua: (mo) => B.request('farm', { op: 'door', open: mo }), xin: (d) => B.request('farm', { op: 'befriend', ...d }), traLoi: (uid, ok) => B.request('farm', { op: 'answer', hostUid: uid, ok }), bo: (uid) => B.request('farm', { op: 'unfriend', hostUid: uid }) } : null,
+    /** Nhóm giúp làng: chỉ có khi máy chủ khai báo `village`. Góp hàng thì lưu trại trước, vì máy chủ chỉ nhận phần hàng nằm sẵn trong bản lưu. */
+    nhom: B.hostSupports('village') ? { hoi: async (viec, d = {}) => { if (viec === 'gop') { B.queueFarmSave(M.goi(M.lay())); await B.flushFarmSave(true); } const r = await B.request('farm', { op: 'village', viec, ...d }); return { ...r, thu: () => { if (r?.inbox?.length) B.deliverInbox(r.inbox); } }; } } : null,
     ngay: () => { guiLuc = performance.now(); void B.flushFarmSave(true); }, an: () => {}, taiLai: () => B.reloadGame(),
   };
   B.setSaveStatusListener((k) => { const tt = { saved: 'tot', error: 'mat', replaced: 'thay', 'too-big': 'to' }[k]; if (tt === 'tot') { choTu = 0; xoaNhap(); } if (tt === M.tt) return; const truoc = M.tt; M.tt = tt; M.nghe(tt, truoc); });

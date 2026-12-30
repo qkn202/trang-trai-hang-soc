@@ -16,7 +16,7 @@
 <body>
 <div id="dieuKhien">
   <button data-vang="1">Đi vắng 1 giờ</button><button data-vang="8">8 giờ</button><button data-vang="72">3 ngày</button><button data-vang="168">1 tuần</button>
-  <button id="banCu">Trại bản cũ</button><button id="matMang" aria-pressed="false">Ngắt mạng</button><button id="mayHai">Mở thêm máy</button><button id="nhanh">Tới sau chương một</button><button id="xoa">Xoá trại</button><span id="tin" role="status"></span>
+  <button id="banCu">Trại bản cũ</button><button id="matMang" aria-pressed="false">Ngắt mạng</button><button id="mayHai">Mở thêm máy</button><button id="themNguoi">Thêm người chơi</button><button id="coLo">Tới lúc có lò sưởi</button><button id="nhanh">Tới sau chương một</button><button id="xoa">Xoá trại</button><span id="tin" role="status"></span>
 </div>
 <div id="may"></div>
 <script type="module">
@@ -27,48 +27,48 @@ import * as Cup from '../src/cup.js';
 import * as T from '../src/luattro.js';
 import { taoTrangTrai } from '../may-chu/trangtrai.js';
 import * as BB from '../src/banbe.js';
+/* Người thật trên trang giả: mỗi người một khung, một bản lưu, sang thăm và lập nhóm với nhau được. */
+const TOI = 'phu-thuy-thu', NGUOI = { [TOI]: { ten: 'Phù thủy thử', nha: 'Gryffindor' }, 'nguoi-hai': { ten: 'Minh Anh', nha: 'Hufflepuff' }, 'nguoi-ba': { ten: 'Quốc Bảo', nha: 'Gryffindor' } };
 const $ = (s) => document.querySelector(s), KHO = 'hpvn-gia', G = 3_600_000, q = new URLSearchParams(location.search);
 const doc = () => JSON.parse(localStorage.getItem(KHO) ?? '{"save":null,"phien":null,"lan":0}'), ghi = (o) => localStorage.setItem(KHO, JSON.stringify(o));
 const may = new Map(), nhat = []; let mat = false, so = 0;
 const tin = (t) => { $('#tin').textContent = t; };
-function mo() {
-  const nonce = crypto.randomUUID(), ten = `Máy ${++so}`, s = document.createElement('section'), f = document.createElement('iframe'), b = document.createElement('b'); b.textContent = ten;
-  const goc = q.get('goc') ?? location.origin, id = { uid: 'phu-thuy-thu', displayName: 'Phù thủy thử', house: 'gryffindor', nonce, issuedAt: Date.now() - (+q.get('cu') || 0) };
+function mo(uid = TOI) {
+  const nonce = crypto.randomUUID(), ai = NGUOI[uid], ten = uid === TOI ? `Máy ${++so}` : ai.ten, s = document.createElement('section'), f = document.createElement('iframe'), b = document.createElement('b'); b.textContent = ten;
+  const goc = q.get('goc') ?? location.origin, id = { uid, displayName: ai.ten, house: ai.nha.toLowerCase(), nonce, issuedAt: Date.now() - (+q.get('cu') || 0) };
   f.src = `${goc}${new URL('../index.html', location.href).pathname}${q.get('q') ? `?${q.get('q')}` : ''}#hpvn-ticket=${nonce}&hpvn-handoff=${encodeURIComponent(JSON.stringify(id))}`; f.title = ten; f.allow = 'autoplay';
-  s.append(b, f); $('#may').append(s); may.set(nonce, { f, ten, goc }); return nonce;
+  s.append(b, f); $('#may').append(s); may.set(nonce, { f, ten, goc, uid }); return nonce;
 }
 const dong = () => { may.clear(); $('#may').replaceChildren(); };
 /* Trại, bạn bè, thư, chống gian lận chạy đúng mã viết sẵn ở may-chu/trangtrai.js, kho là localStorage. Ví và Cúp Nhà thì trang này giả lấy. */
-const TOI = 'phu-thuy-thu', BAN = BB.BAN_THU, bao = [];
+const BAN = BB.BAN_THU, bao = [];
 /** Hồ sơ bạn học do máy dựng, mỗi ngày một ruộng mới. */
 const hoSoBan = (uid) => { const b = BAN.find((x) => x.uid === uid), n = R.ngayThat(Date.now()); return b ? { ngayGia: n, save: JSON.stringify({ game: 'hang-soc-2', v: 1, level: b.cap, trai: BB.traiThu(b, n, { day: 20, t: 0.3, weather: 'nang', next: 'nang', that: { ngay: n, lech: 0 } }) }) } : {}; };
 let hang = Promise.resolve();
-const kho = { giaoDich(ds, f) {
-  const chay = async () => {
-    const o = doc(), n = R.ngayThat(Date.now()), M = new Map([...new Set(ds)].map((u) => [u, u === TOI ? o : o.nguoi?.[u]?.ngayGia === n ? o.nguoi[u] : hoSoBan(u)])), r = await f(M);
-    if (!r?.error || r.code === 'LIMIT') { for (const [u, h] of M) if (u !== TOI) (o.nguoi ??= {})[u] = h; ghi(o); } return r;
-  }; const p = hang.then(chay, chay); hang = p.catch(() => 0); return p;
+/** Hồ sơ của một khoá trong kho: người chơi chính nằm ngay ở gốc, còn lại nằm trong ô nguoi. Bạn học máy dựng thì mỗi ngày một ruộng mới, phần bạn bè giữ nguyên. */
+const cua = (o, u) => { if (u === TOI) return o; const h = ((o.nguoi ??= {})[u] ??= {}); if (BAN.some((b) => b.uid === u) && h.ngayGia !== R.ngayThat(Date.now())) Object.assign(h, hoSoBan(u)); return h; };
+const kho = { doc: async (ds) => { const o = doc(); return new Map([...new Set(ds)].map((u) => [u, structuredClone(cua(o, u))])); }, giaoDich(ds, f) {
+  const chay = async () => { const o = doc(), M = new Map([...new Set(ds)].map((u) => [u, cua(o, u)])), r = await f(M); if (!r?.error || r.code === 'LIMIT') ghi(o); return r; }; const p = hang.then(chay, chay); hang = p.catch(() => 0); return p;
 } };
-const TT = taoTrangTrai({ kho, bao: async (_u, l) => { bao.push(l); }, goiY: async () => BAN.slice(3).map((b) => b.uid),
-  nguoi: async (u) => { if (u === TOI) return { ten: 'Phù thủy thử', nha: 'Gryffindor', ban: BAN.map((b) => b.uid), moCua: false }; const b = BAN.find((x) => x.uid === u); return b ? { ten: b.ten, nha: b.nha, ban: [TOI], moCua: true } : null; },
+const TT = taoTrangTrai({ kho, bao: async (_u, l) => { bao.push(l); }, goiY: async (u) => (u === TOI ? BAN.slice(3).map((b) => b.uid) : []),
+  nguoi: async (u) => { if (Object.hasOwn(NGUOI, u)) return { ...NGUOI[u], ban: u === TOI ? BAN.slice(0, 3).map((b) => b.uid) : [] }; const i = BAN.findIndex((x) => x.uid === u), b = BAN[i]; return b ? { ten: b.ten, nha: i === 3 ? NGUOI[TOI].nha : b.nha, moCua: true } : null; },
   ghiSo: async (x) => { const o = doc(); o.soLieu = [...(o.soLieu ?? []), x].slice(-20); ghi(o); } });
-const VIEC = new Set(['load', 'save', 'restore', 'archive', 'friends', 'visit', 'help', 'metrics']);
+const VIEC = new Set(['load', 'save', 'restore', 'archive', 'friends', 'visit', 'help', 'thank', 'door', 'befriend', 'answer', 'unfriend', 'village', 'metrics']);
 /** Máy chủ: mỗi người một bản lưu, ai tải sau thì giữ quyền ghi. */
 async function xuLy(nonce, d) {
-  if (d.action !== 'farm') return { result: {} }; if (mat) return { error: 'Không nối được máy chủ', code: 'UNAVAILABLE' };
+  const uid = may.get(nonce)?.uid ?? TOI; if (d.action !== 'farm') return { result: {} }; if (mat) return { error: 'Không nối được máy chủ', code: 'UNAVAILABLE' };
   if (VIEC.has(d.op)) {
-    bao.length = 0; const r = await TT.xuLy(TOI, nonce, d); if (r.error) return r; if (d.op === 'load') r.result.features = r.result.features.filter((f) => !(f === 'archive' && q.get('cat') === '0') && !(f === 'friends' && q.get('ban') === '0')); if (q.get('gio') === '0') delete r.result.serverNow;
-    if (d.op === 'friends') { const L = r.result.ban, la = new Set(BAN.slice(3).map((b) => b.uid)); r.result = { ban: L.filter((b) => !la.has(b.uid)), goiY: L.filter((b) => la.has(b.uid)) }; }
-    if (d.op === 'save') { const o = doc(); o.kiem = [...(o.kiem ?? []), bao.flat().join('+')].slice(-50); ghi(o); tin(`Đã lưu lần ${o.lan}, ${(d.save.length / 1024).toFixed(1)} KB, từ ${may.get(nonce)?.ten}`); } return r;
+    bao.length = 0; const r = await TT.xuLy(uid, nonce, d); if (r.error) return r; if (d.op === 'befriend' && BAN.some((b) => b.uid === d.hostUid)) await TT.xuLy(d.hostUid, '', { op: 'answer', hostUid: uid, ok: true }); /* bạn học máy dựng thì nhận lời ngay */ if (d.op === 'load') r.result.features = r.result.features.filter((f) => !(f === 'archive' && q.get('cat') === '0') && !((f === 'friends' || f === 'village') && q.get('ban') === '0')); if (q.get('gio') === '0') delete r.result.serverNow;
+    if (d.op === 'save') { const g = doc(), o = cua(g, uid); o.kiem = [...(o.kiem ?? []), bao.flat().join('+')].slice(-50); ghi(g); tin(`Đã lưu lần ${o.lan}, ${(d.save.length / 1024).toFixed(1)} KB, từ ${may.get(nonce)?.ten}`); } return r;
   }
-  const o = doc(); if (o.phien !== nonce) return { error: 'Trang trại đang mở ở nơi khác', code: 'REPLACED' }; o.vi ??= { du: 50_000, homNay: 0, bien: {} };
+  if (uid !== TOI && !['cup', 'board'].includes(d.op)) return { error: 'Chưa hỗ trợ', code: 'UNSUPPORTED' }; /* ví giả chỉ có cho người chơi chính */ const o = cua(doc(), uid), AI = NGUOI[uid]; if (o.phien !== nonce) return { error: 'Trang trại đang mở ở nơi khác', code: 'REPLACED' }; o.vi ??= { du: 50_000, homNay: 0, bien: {} };
   if (d.op === 'wallet') return { result: { enabled: true, sicklePerGalleon: 1, packs: [100, 500, 1000], balance: o.vi.du, reverseEnabled: true, reverseSicklePerGalleon: 10, reversePacks: [1_000_000], reverseMinLevel: 10, reverseDailyCapGalleons: 100_000, reverseTodayGalleons: o.vi.homNay, reverseWeeklyCapGalleons: 300_000, reverseWeekGalleons: o.vi.homNay, reverseFlagged: !!o.nghi } };
   if (d.op === 'sickles') { if (o.vi.bien[d.requestId]) return o.vi.bien[d.requestId]; if (o.vi.du < d.galleons) return { error: 'Ví không đủ Galleon' }; await TT.chuyenSickle(TOI, d.galleons); const n = doc(); n.vi ??= o.vi; n.vi.du -= d.galleons; const r = (n.vi.bien[d.requestId] = { result: { balance: n.vi.du, sickle: d.galleons, inbox: (n.thu ?? []).filter((x) => x.seq > (JSON.parse(n.save ?? '{}').hpvnInboxSeq ?? 0)) } }); ghi(n); return r; }
   if (d.op === 'galleons') { if (o.vi.bien[d.requestId]) return o.vi.bien[d.requestId]; if (o.vi.homNay + d.sickles / 10 > 100_000) return { error: 'Hết hạn mức ngày' }; const k = await TT.rutSickle(TOI, d.sickles); if (k.error) return k; const n = doc(); n.vi ??= o.vi; n.vi.du += d.sickles / 10; n.vi.homNay += d.sickles / 10; const r = (n.vi.bien[d.requestId] = { result: { balance: n.vi.du, galleons: d.sickles / 10, sicklesDeducted: d.sickles, remainingSickles: k.con } }); ghi(n); return r; }
   /* Cúp Nhà giả: bạn học do máy dựng, phần của người chơi đọc từ các ô số màn trong bản lưu, giống cách máy chủ thật đang làm. */
-  const trai = () => { const s = o.save ? JSON.parse(o.save).trai : R.newGame(7); s.nha = 'Gryffindor'; return s; };
-  if (d.op === 'cup') { const c = Cup.cupThu(trai(), Date.now()), ngay = new Date(c.tu + 7 * 36e5 - 864e5 * 0).toISOString().slice(0, 10); return { result: { weekKey: c.khoa, endsAt: c.den, mode: 'f2', house: 'Gryffindor', houses: c.tong, disciplines: c.mon, alliances: Cup.lienMinh(c.khoa).map((l, i) => ({ id: i ? 'alliance_b' : 'alliance_a', nameVi: l.ten, houses: l.nha })), allianceReward: { enabled: true, poolAmount: 200000, minGamesAnyMinigame: 5, payoutWeekdayVn: 5, payoutHourVn: 16, nextPayoutAt: c.den, memberBestPlays: c.thuong.van, memberBestDiscipline: c.thuong.id, memberQualified: c.thuong.du, lastPayout: { cycleKey: ngay, paidAt: c.tu - 36e5, allianceId: 'alliance_a', allianceNameVi: c.nhat.ten, houses: c.nhat.nha, poolAmount: 200000, qualifiedCount: 40, perMember: 5000 } }, memberTodayPoints: 0, memberDailyCap: 0, memberBank: 0, memberTier: 0, perTier: 100 } }; }
-  if (d.op === 'board') return { result: { weekKey: d.weekKey, entries: Cup.bangThu(trai(), d.game, 'Gryffindor', Date.now()).map((e) => ({ userId: e.toi ? 'phu-thuy-thu' : e.ten, name: e.toi ? 'Phù thủy thử' : e.ten, house: e.nha, weekKey: d.weekKey, weeklyCleared: e.man, weeklyScore: e.diem, primaryValue: e.man })) } };
+  const trai = () => { const s = o.save ? JSON.parse(o.save).trai : R.newGame(7); s.nha = AI.nha; return s; };
+  if (d.op === 'cup') { const c = Cup.cupThu(trai(), Date.now()), ngay = new Date(c.tu + 7 * 36e5 - 864e5 * 0).toISOString().slice(0, 10); return { result: { weekKey: c.khoa, endsAt: c.den, mode: 'f2', house: AI.nha, houses: c.tong, disciplines: c.mon, alliances: Cup.lienMinh(c.khoa).map((l, i) => ({ id: i ? 'alliance_b' : 'alliance_a', nameVi: l.ten, houses: l.nha })), allianceReward: { enabled: true, poolAmount: 200000, minGamesAnyMinigame: 5, payoutWeekdayVn: 5, payoutHourVn: 16, nextPayoutAt: c.den, memberBestPlays: c.thuong.van, memberBestDiscipline: c.thuong.id, memberQualified: c.thuong.du, lastPayout: { cycleKey: ngay, paidAt: c.tu - 36e5, allianceId: 'alliance_a', allianceNameVi: c.nhat.ten, houses: c.nhat.nha, poolAmount: 200000, qualifiedCount: 40, perMember: 5000 } }, memberTodayPoints: 0, memberDailyCap: 0, memberBank: 0, memberTier: 0, perTier: 100 } }; }
+  if (d.op === 'board') return { result: { weekKey: d.weekKey, entries: Cup.bangThu(trai(), d.game, AI.nha, Date.now()).map((e) => ({ userId: e.toi ? uid : e.ten, name: e.toi ? AI.ten : e.ten, house: e.nha, weekKey: d.weekKey, weeklyCleared: e.man, weeklyScore: e.diem, primaryValue: e.man })) } };
   return { error: 'Chưa hỗ trợ' };
 }
 addEventListener('message', async (e) => {
@@ -78,27 +78,33 @@ addEventListener('message', async (e) => {
 });
 /** Lùi bản lưu lại n giờ, như thể người chơi vừa đi vắng ngần ấy. */
 async function vang(n) {
-  dong(); await new Promise((ok) => setTimeout(ok, 60)); const o = doc(), s = o.save && JSON.parse(o.save); if (!s) { tin('Chưa có trại nào được lưu'); mo(); return; }
-  o.nhan -= n * G; s.trai.luc -= n * G; if (s.trai.tho) { s.trai.tho.tu -= n * G; s.trai.tho.den -= n * G; } s.lastSavedAt -= n * G; if (s.trai.that) s.trai.that.ngay = R.ngayThat(s.trai.luc); o.save = JSON.stringify(s); ghi(o); mo(); tin(`Vừa đi vắng ${n} giờ`);
+  const co = [...new Set([...may.values()].map((m) => m.uid))]; dong(); await new Promise((ok) => setTimeout(ok, 60)); const g = doc(); if (!g.save) { tin('Chưa có trại nào được lưu'); mo(); return; }
+  for (const u of Object.keys(NGUOI)) { const o = u === TOI ? g : g.nguoi?.[u], s = o?.save && JSON.parse(o.save); if (!s) continue; o.nhan -= n * G; s.trai.luc -= n * G; if (s.trai.tho) { s.trai.tho.tu -= n * G; s.trai.tho.den -= n * G; } s.lastSavedAt -= n * G; if (s.trai.that) s.trai.that.ngay = R.ngayThat(s.trai.luc); o.save = JSON.stringify(s); }
+  ghi(g); (co.length ? co : [TOI]).forEach((u) => mo(u)); tin(`Vừa đi vắng ${n} giờ`);
 }
 /** Trại mẫu vừa xong chương một, đã trồng đủ thứ. */
-function sauChuong() {
-  const s = R.newGame(7); s.gap = true; s.day = 14; s.stats.harvests = 21; s.mo = true; s.phep.hoc = true; while (s.story < R.CHUONG1) { const o = s.order; Object.entries(o.need ?? {}).forEach(([k, n]) => { s.bag[k] += n; }); if (o.viec) s.viec = o.viec[1]; if (!R.deliver(s)) throw new Error(`kẹt ở đơn ${s.story}`); }
+function sauChuong(hat = 7) {
+  const s = R.newGame(hat); s.gap = true; s.day = 14; s.stats.harvests = 21; s.mo = true; s.phep.hoc = true; while (s.story < R.CHUONG1) { const o = s.order; Object.entries(o.need ?? {}).forEach(([k, n]) => { s.bag[k] += n; }); if (o.viec) s.viec = o.viec[1]; if (!R.deliver(s)) throw new Error(`kẹt ở đơn ${s.story}`); }
   R.vaoNhipThat(s, Date.now()); s.plots.forEach((p, i) => Object.assign(p, { crop: ['lua', 'dau', 'bi'][i % 3], g: 0.02, wet: 1, hurt: false })); s.bag.lua += 6; s.bag.dau += 4; s.cow.food = 1; s.oven = { kind: 'banh', p: 0, ready: null }; return s;
 }
-const chep = (trai) => { const o = doc(); o.save = JSON.stringify({ game: 'hang-soc-2', v: 1, lastSavedAt: Date.now(), level: 7, trai }); ghi(o); };
+/** Trại đã xong truyện đầu, có lò sưởi Floo, kho có hàng để góp. */
+function coLo(ten = 7) { const s = sauChuong(ten); s.story = R.STORY.length; for (const k in s.kim) s.kim[k] = 0; s.stage = 5; s.order = { ...R.EXTRA[0] }; s.capNhan = 1; for (const k of ['lua', 'dau', 'sua', 'banh', 'trung', 'tao', 'bi']) s.bag[k] = 40; Object.assign(s.plots[0], { crop: 'bi', g: 0.1, wet: 0 }); Object.assign(s.plots[1], { crop: 'bi', g: 0.1, wet: 0 }); return s; }
+const chep = (trai, uid = TOI) => { const g = doc(), o = cua(g, uid); o.save = JSON.stringify({ game: 'hang-soc-2', v: 1, lastSavedAt: Date.now(), level: 7, trai }); ghi(g); };
 document.querySelectorAll('[data-vang]').forEach((b) => { b.onclick = () => vang(+b.dataset.vang); });
 const ngat = (v) => { mat = v; $('#matMang').setAttribute('aria-pressed', String(v)); $('#matMang').textContent = v ? 'Nối lại mạng' : 'Ngắt mạng'; tin(v ? 'Máy chủ không trả lời' : 'Có mạng lại'); if (!v) for (const { f } of may.values()) try { f.contentWindow.dispatchEvent(new Event('online')); } catch { /* khung khác nguồn tự thử lại */ } };
 $('#matMang').onclick = () => ngat(!mat); $('#mayHai').onclick = () => { if (may.size > 1) { const [n, m] = [...may][0]; m.f.closest('section').remove(); may.delete(n); } mo(); tin('Máy mở sau được giữ quyền lưu'); };
-$('#nhanh').onclick = () => { dong(); setTimeout(() => { chep(sauChuong()); mo(); tin('Trại mẫu vừa xong chương một, chạy giờ thật'); }, 60); }; $('#xoa').onclick = () => { dong(); setTimeout(() => { localStorage.removeItem(KHO); mo(); tin('Trại mới tinh'); }, 60); };
+$('#coLo').onclick = () => { dong(); setTimeout(() => { chep(coLo()); mo(); tin('Trại đã có lò sưởi Floo'); }, 60); };
+/** Mở thêm một người chơi khác cạnh bên. Người mới thì cho sẵn trại đã có lò sưởi. */
+const themNguoi = (uid) => { const u = uid ?? Object.keys(NGUOI).find((k) => ![...may.values()].some((m) => m.uid === k)); if (!u) return tin('Đủ ba người rồi'); if (u !== TOI && !doc().nguoi?.[u]?.save) chep(coLo(u.length + 4), u); mo(u); tin(`${NGUOI[u].ten} vừa vào. Hai người đổi mã trại cho nhau ở lò sưởi, thẻ Kết bạn`); return u; };
+$('#themNguoi').onclick = () => themNguoi(); $('#nhanh').onclick = () => { dong(); setTimeout(() => { chep(sauChuong()); mo(); tin('Trại mẫu vừa xong chương một, chạy giờ thật'); }, 60); }; $('#xoa').onclick = () => { dong(); setTimeout(() => { localStorage.removeItem(KHO); mo(); tin('Trại mới tinh'); }, 60); };
 if (q.get('bao')) setInterval(() => { const w = [...may.values()][0]?.f.contentWindow; console.warn(`trại: ngày ${w?.trai?.S?.day}, giờ thật ${!!w?.trai?.S?.that}, bảng: ${w?.document.querySelector('#sheet[open] h2')?.textContent ?? 'không'}, lưu ${doc().lan}`); }, 2000);
 /** Bản lưu đúng dạng của game đang chạy, để thử dọn sang. */
 const traiCu = () => ({ version: 9, parkName: 'Nông trại Bình Minh của Thảo', level: 87, xp: 12, galleons: 1_234_567, fameRank: 0, timeSand: 3, puzzleArcade: { sudokuStage: 61, sudokuCleared: 60, blockStage: 9 }, bonusArcade: { pvz: { unlockedStage: 151, clearedStages: 150, highestVerifiedStage: 150, bestScore: 88_000, bestCombo: 9 } }, legacyStageRecords: { pvz: 2345 }, buildings: Array.from({ length: 200 }, (_, i) => ({ itemId: i < 40 ? 'farmland_plot' : ['path_stone', 'rose_bush', 'pine_tree', 'garden_lamp', 'bakery'][i % 5], gx: i, gy: 0 })) });
 $('#banCu').onclick = () => { dong(); setTimeout(() => { ghi({ save: JSON.stringify(traiCu()), phien: null, lan: 0 }); mo(); tin('Trại của bản cũ, cấp 87'); }, 60); };
 /** Một bạn ghé trại người chơi: gửi thư giúp vào hộp thư. */
 const boThu = (t) => { const o = doc(); o.seq = (o.seq ?? 0) + 1; o.thu = [...(o.thu ?? []), { seq: o.seq, ...t }]; ghi(o); };
-const banGhe = (d, luc = Date.now()) => boThu(BB.thuGiup('Hannah', 'Hufflepuff', { ...d, luc })), thuTin = (d) => boThu({ kind: 'tin', luc: Date.now(), ...d });
-window.hpvn = { TT, thuTin, banGhe, BB, traiCu, doc, ghi, chep, mo, dong, vang, ngat, sauChuong, nhat, may, R };
+const banGhe = (d, luc = Date.now()) => boThu(BB.thuGiup('Hannah', 'Hufflepuff', { uid: 'thu-hannah', ...d, luc })), thuTin = (d) => boThu({ kind: 'tin', luc: Date.now(), ...d });
+window.hpvn = { TT, themNguoi, coLo, NGUOI, thuTin, banGhe, BB, traiCu, doc, ghi, chep, mo, dong, vang, ngat, sauChuong, nhat, may, R };
 if (q.get('bao')) { chep(sauChuong()); vang(1); } else if (q.get('mo') !== '0') mo();
 </script>
 </body>

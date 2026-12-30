@@ -40,8 +40,8 @@ export function vuonKhon(m, hat, nghi = 0.7, bua = true) {
 
 /** Chiếm Thành: chọn một tháp vừa sức rồi dồn mọi tháp vào đó; không gửi quân nhỏ giọt; để dành sao băng và phúc lạc cho lượt đánh lớn. */
 export function thanhKhon(E, Kit) {
-  return (man, bien, nghi, r) => {
-    const s = E.createGameState(man, { variant: bien, suc: Kit.muc('chiem-thanh', man, 1) }), ta = s.playerFaction, dich = s.enemyFaction; let t = nghi, muc = null;
+  return (man, bien, nghi, r, them = {}) => {
+    const s = E.createGameState(man, { variant: bien, suc: Kit.muc('chiem-thanh', man, 1), ...them }), ta = s.playerFaction, dich = s.enemyFaction; let t = nghi, muc = null;
     const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), thu = (d) => d.troops * E.ARCHETYPE_META[d.archetype].defMult * (d.shieldTimer > 0 ? 2 : 1);
     for (let n = 0; n < 6000 && s.status === 'playing'; n++) {
       if ((t -= 0.05) <= 0) { t = nghi * (0.6 + 0.8 * r()); const nha = s.towers.filter((x) => x.owner === ta), tong = nha.reduce((a, x) => a + x.troops, 0), den = (d) => s.troops.filter((u) => u.toId === d.id && u.owner === ta).length;

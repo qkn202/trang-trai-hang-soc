@@ -44,8 +44,7 @@
   function moBan(b64) { const t = atob(b64), o = new Uint8Array(w * h); let i = 0; for (let k = 0; k < t.length; k += 2) { const l = t.charCodeAt(k + 1); o.fill(t.charCodeAt(k), i, i + l); i += l; } return o; }
   /** 150 màn: năm vòng qua cả bộ. Vòng sau lật gương, chia màu khó hơn, thêm luật nắng lan. mo: kính mờ, không ửng màu gợi, phải tự đọc số.
    * nhip: phải xong trước khi nắng tắt (giây trong muc.js). nham: gắn nhầm quá chừng ấy lần thì kính rạn, 0 là không tính. */
-  const DOI_VONG = { 0: 10, 1: 6, 2: 7, 6: 1, 7: 2, 10: 0 };
-  const doan = (m) => { const v = ((m - 1) / N) | 0, j = (m - 1 + v * 11) % N; return { k: window.KINH_DS[v ? DOI_VONG[j] ?? j : j], guong: v % 2 === 1, kho: v >= 2 || (v === 1 && m % 2 === 0), lan: m > 11 && m % 4 === 0, mo: m > 7 && (m % 3 === 2 || (m > 30 && m % 2 === 0) || m > 110), nhip: m > 4, nham: m < 4 ? 0 : m <= 20 ? 8 : m <= 60 ? 6 : m <= 100 ? 5 : 4 }; };
+  const doan = (m) => ({ k: window.KINH_DS[(m - 1) % N], guong: false, kho: m > 60 || (m > 30 && m % 2 === 0), lan: m > 11 && m % 4 === 0, mo: m > 7 && (m % 3 === 2 || (m > 30 && m % 2 === 0) || m > 110), nhip: m > 4, nham: m < 4 ? 0 : m <= 20 ? 8 : m <= 60 ? 6 : m <= 100 ? 5 : 4 });
 
   async function moMan(m) {
     const luot = (ban += 1), d = doan(m), [k, ten, so] = d.k; s = null; kit.begin(m); const cu = kit.dangDo(); $('#cau').textContent = 'Đang tháo kính…'; ve();

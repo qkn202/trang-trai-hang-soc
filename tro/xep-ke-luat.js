@@ -7,10 +7,11 @@
   /** Thông số của màn: T bộ ba, N loài khác nhau, ke3 ngăn ba chỗ, le chỗ lẻ, trong_ chỗ trống hàng ngoài, và ba thứ gây khó vào lần lượt ở màn 11, 16, 26. */
   function thongSo(m) {
     if (m <= 10) { const [T, k, l] = DAU[m - 1]; return { T, N: Math.min(T, 9), ke3: k, le: l * 3, trong_: m < 4 ? 5 : 4, khoa: [], trum: 0, dinh: 0 }; }
-    const x = (m - 10) / 140, nhip = [0, -1, 0, 0, 1, -1, 0, 0, 1, 1][(m - 1) % 10], T = Math.max(9, Math.min(18, Math.round(10.5 + 6.5 * Math.pow(x, 0.75)) + nhip)), kieu = m % 5;
-    const ke3 = T <= 12 ? 8 : T <= 16 ? 9 : 10, le = kieu === 2 || kieu === 4 ? 3 : 0;
-    return { T, N: Math.min(SO_MON, Math.round(T * (0.78 + 0.2 * x))), ke3: ke3 - (le ? 1 : 0), le, trong_: m > 90 && kieu === 3 ? 3 : 4,
-      khoa: m === 11 || (m > 11 && kieu !== 3) ? (m >= 60 && kieu !== 1 ? [2 + (m % 2), 5 + (m % 3)] : [2 + (m % 3)]) : [], trum: m === 16 ? 0.4 : m > 16 && kieu !== 2 ? 0.15 + 0.3 * x : 0, dinh: m === 26 ? 1 : m > 26 && kieu !== 1 ? 1 + Math.floor(3 * x) : 0 };
+    const x = (m - 10) / 140, nhip = [0, -1, 0, 0, 1, -1, 0, 0, 1, 1][(m - 1) % 10], T = Math.max(9, Math.min(13, Math.round(10 + 2.5 * Math.pow(x, 0.75)) + (m < 101 ? nhip : 0))), kieu = m % 5;
+    const ke3 = T <= 11 ? 7 : 8, le = kieu === 2 || kieu === 4 ? 3 : 0;
+    const trong_ = m > 100 ? 3 : m > 60 && (kieu === 3 || kieu === 0) ? 3 : 4;
+    return { T, N: Math.min(SO_MON, m > 40 ? T : Math.round(T * (0.85 + 0.15 * x))), ke3: ke3 - (le ? 1 : 0), le, trong_,
+      khoa: m === 11 || (m > 11 && kieu !== 3) ? (m >= 50 && kieu !== 1 ? [2 + (m % 2), 4 + (m % 3)] : [2 + (m % 3)]) : [], trum: m === 16 ? 0.4 : m > 16 && kieu !== 2 ? 0.2 + 0.62 * x : 0, dinh: m === 26 ? 1 : m > 26 && kieu !== 1 ? 1 + Math.floor(2.4 * x) : 0 };
   }
   const tronDeu = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const bo3 = (h) => h.length === 3 && h[0] >= 0 && loai(h[0]) === loai(h[1]) && loai(h[1]) === loai(h[2]);

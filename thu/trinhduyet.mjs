@@ -3,7 +3,8 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 export const RA = process.env.RA ?? new URL('./out/', import.meta.url).pathname; mkdirSync(RA, { recursive: true });
 export const DIA = process.env.DIA ?? 'http://localhost:5173/game/trang-trai-hang-soc/index.html';
-export const moTrinhDuyet = () => chromium.launch({ channel: 'chrome', args: ['--no-first-run', '--no-default-browser-check'] });
+/** Không nối đường báo sửa tệp của Vite: có người sửa tệp trong lúc bài thử đang chạy thì trang không tự nạp lại giữa chừng. */
+export const moTrinhDuyet = async () => { const b = await chromium.launch({ channel: 'chrome', args: ['--no-first-run', '--no-default-browser-check'] }), moi = b.newContext.bind(b); b.newContext = async (o) => { const c = await moi(o); await c.routeWebSocket(/^wss?:\/\/localhost:\d+\//, () => {}); return c; }; return b; };
 /** Trả về { page, loi }: loi là danh sách lỗi gặp phải. */
 export async function moGame(b, { w = 390, h = 844, dpr = 1, cham = w < 500, q = '?dung=1', nap = null } = {}) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: cham }), page = await c.newPage(), loi = []; await page.addInitScript(() => performance.setResourceTimingBufferSize(3000)); /* mặc định chỉ ghi 250 tệp, bản chạy thử tải nhiều hơn thế */ if (nap) await page.addInitScript((t) => { if (!localStorage.getItem('hang-soc-ve-tay-v2')) localStorage.setItem('hang-soc-ve-tay-v2', t); }, nap);

@@ -1,6 +1,6 @@
 // Album ảnh: năm mươi thứ trong trại để chụp bằng máy ảnh Muggle của bác Arthur. Hàm thuần, không đụng hình.
 // Bản lưu chỉ giữ tên ảnh và số sao; tấm ảnh nằm lại trên máy của người chơi. Quà là đồ bày và phân bón, không có Sickle.
-import { CHUONG1, CROPS, coMon, dem, stock, vuCua } from './rules.js';
+import { CROPS, coMon, daMo, dem, nhanQua, quaPhan, stock, vuCua } from './rules.js';
 import { ngayTrai } from './cap.js';
 
 const nguyen = (v) => Math.max(0, Math.floor(Number(v) || 0));
@@ -16,11 +16,11 @@ export const ANH = {
   'n-cau': ['noi', 'Cầu đá qua suối', 'có người đứng gần'], 'n-coixay': ['noi', 'Cối xay gió', 'có người đứng gần'], 'n-guong': ['noi', 'Guồng nước', 'có người đứng gần'], 'n-nhakinh': ['noi', 'Nhà kính số Ba', 'có người đứng gần'], 'n-sanbong': ['noi', 'Sân Quidditch', 'có người đứng gần'], 'n-xehang': ['noi', 'Xe hàng Hẻm Xéo', 'có người đứng gần'], 'n-leucuoi': ['noi', 'Lều cưới', 'có người đứng gần'], 'n-sannhay': ['noi', 'Sàn nhảy lúc lên đèn', 'có người đứng gần'], 'n-dongho10': ['noi', 'Đồng hồ mười một kim', 'có người đứng gần'],
 };
 export const SO_ANH = Object.keys(ANH).length;
-/** Đủ chừng này thứ khác nhau thì có quà. mon: món bày trong sân, bag: hàng. */
-export const MOC_ANH = [[6, { mon: 'giaanh' }], [12, { bag: { phan: 6 } }], [18, { bag: { phan: 8 } }], [25, { mon: 'mayanh' }], [35, { bag: { phan: 12 } }], [SO_ANH, { bag: { phan: 20 }, vang: true }]];
+/** Đủ chừng này thứ khác nhau thì có quà. mon: món chỉ album mới có, co: món bày sân thường, bag: hàng. */
+export const MOC_ANH = [[6, { mon: 'giaanh' }], [12, { co: { den: 2 } }], [18, { co: { bon: 3 } }], [25, { mon: 'mayanh' }], [35, { co: { bi: 3 } }], [SO_ANH, { co: { bon: 5, ghe: 2 }, vang: true }]];
 const HANG = [[0, 'Người mới cầm máy'], [6, 'Thợ ảnh tập sự'], [15, 'Thợ ảnh của làng'], [25, 'Phóng viên trại'], [35, 'Nhiếp ảnh gia'], [SO_ANH, 'Đôi mắt của Hang Sóc']];
 
-export const anhDuoc = (s) => s.story >= CHUONG1;
+export const anhDuoc = (s) => daMo(s, 'anh', s.anh);
 export const soAnh = (s) => Object.keys(s.anh ?? {}).filter((k) => ANH[k]).length;
 export const saoAnh = (s) => Object.entries(s.anh ?? {}).reduce((n, [k, v]) => n + (ANH[k] ? Math.min(3, nguyen(v)) : 0), 0);
 export const hangAnh = (s) => HANG.filter(([n]) => soAnh(s) >= n).at(-1)[1];
@@ -32,11 +32,13 @@ export function chamAnh(id, { to, lech, dep, che }) {
 export function catAnh(s, ds) {
   if (ds.length) dem(s, 'chup');
   const truoc = soAnh(s), moi = [], hon = []; s.anh ??= {}; for (const { id, sao } of ds) { if (!ANH[id] || !(sao >= 1 && sao <= 3)) continue; const cu = nguyen(s.anh[id]); if (!cu) moi.push(id); else if (sao > cu) hon.push(id); s.anh[id] = Math.max(cu, sao); }
-  const sau = soAnh(s), qua = MOC_ANH.filter(([n]) => truoc < n && sau >= n); for (const [, q] of qua) { if (q.mon) s.co[q.mon] = stock(s, q.mon) + 1; for (const [k, n] of Object.entries(q.bag ?? {})) s.bag[k] += n; }
-  let nho = false; const n = anhNho(s); if (n && !n.xong && ds.some((d) => d.id === n.id && d.sao >= 2)) { s.anhNho = { ...s.anhNho, xong: true }; s.bag.phan += PHAN_NHO; nho = true; dem(s, 'anhnho'); } return { moi, hon, qua, nho };
+  const sau = soAnh(s), qua = MOC_ANH.filter(([n]) => truoc < n && sau >= n); for (const [, q] of qua) { if (q.mon) s.co[q.mon] = stock(s, q.mon) + 1; nhanQua(s, q); }
+  let nho = false; const n = anhNho(s); if (n && !n.xong && ds.some((d) => d.id === n.id && d.sao >= 2)) { s.anhNho = { ...s.anhNho, xong: true }; nho = nhanQua(s, quaNho(s)); dem(s, 'anhnho'); } return { moi, hon, qua, nho };
 }
 /* ---- mỗi ngày bác Arthur nhờ một tấm ---- */
-export const PHAN_NHO = 3;
+export const PHAN_NHO = 3, quaNho = (s) => quaPhan(s, PHAN_NHO, { dagach: 2 });
+/** Số món bày sân k đã được tặng nhờ các mốc của album. */
+export const tangAnh = (s, k) => MOC_ANH.reduce((t, [n, q]) => t + (soAnh(s) >= n ? q.co?.[k] ?? 0 : 0), 0);
 /** Thứ này hôm nay có chụp được không, chỉ xét những điều bản lưu biết. */
 export function coHomNay(s, id) {
   const [l, k] = id.includes('-') ? [id[0], id.slice(2)] : ['v', id], co = (m) => s.do.some((o) => o.k === m);

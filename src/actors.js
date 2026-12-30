@@ -247,7 +247,7 @@ export class Gnome {
   get running() { return this.k === 'chay' || this.k === 'len'; }
   /** Một chỗ trống ngẫu nhiên quanh (x, z). */
   cho(x, z, R) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.3, d = 1.4 + Math.random() * R, p = [clamp(x + Math.cos(a) * d, -7, 7), clamp(z + Math.sin(a) * d, -3.4, 9.6)]; if (this.nav.free(...p)) return p; } return this.nav.near(x, z); }
-  come() { [this.x, this.z] = this.cho(0, 4, 7); this.s.use('lun-chay'); this.left = 3 + Math.floor(Math.random() * 3); this.k = 'len'; this.t = 0; this.goal = null; this.s.u.uSpin.value = 0; }
+  come() { [this.x, this.z] = this.cho(0, 4, 7); this.s.use('lun-chay'); this.left = 3 + Math.floor(Math.random() * 3) + (this.nhanh ? 4 : 0); /* đang có việc ném lùn thì nó nán lại lâu hơn */ this.k = 'len'; this.t = 0; this.goal = null; this.s.u.uSpin.value = 0; }
   toss() { if (!this.running) return false; this.k = 'bay'; this.t = 0; this.s.use('lun-nem'); this.dir = this.x > 0 ? 1 : -1; return true; }
   update(dt, now, sun, poof) {
     const s = this.s; let y = groundY(this.x, this.z), hop = 0; s.visible = this.k !== 'an';

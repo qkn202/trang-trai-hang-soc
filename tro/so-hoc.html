@@ -58,7 +58,7 @@
 <script src="so-hoc-ban.js"></script>
 <script>
 (() => {
-  const $ = (s) => document.querySelector(s), ban = $('#ban'), B = window.SoHocBan, hoiMan = (m) => (m <= 40 ? 3 : 2) + kit.giup(), soatMan = (m) => (m <= 60 ? 3 : 2) + kit.giup();
+  const $ = (s) => document.querySelector(s), ban = $('#ban'), B = window.SoHocBan, hoiMan = (m) => HSKit.muc('so-hoc', m, m <= 40 ? 3 : 2) + kit.giup(), soatMan = (m) => HSKit.muc('so-hoc-soat', m, m <= 60 ? 3 : 2) + kit.giup();
   const keu = (c, o) => { window.HSFoley?.unlock?.(); window.HSFoley?.play?.(c, o); };
   const hang = (i) => (i / 9) | 0, cot = (i) => i % 9, hop = (i) => ((hang(i) / 3) | 0) * 3 + ((cot(i) / 3) | 0);
   const NHOM = Array.from({ length: 27 }, (_, k) => Array.from({ length: 81 }, (_, i) => i).filter((i) => (k < 9 ? hang(i) === k : k < 18 ? cot(i) === k - 9 : hop(i) === k - 18)));

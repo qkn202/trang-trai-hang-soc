@@ -569,6 +569,7 @@
 
   <script src="tieng.js"></script>
   <script src="muc.js"></script>
+  <script src="go-an-ct.js"></script>
   <script src="khung.js"></script>
   <script src="go-an-hinh.js"></script>
   <script>
@@ -583,7 +584,7 @@
     const ACTIVE_BOX_COUNT = 2;
     const UNDO_PER_STAGE = 3;
     // Đồ giúp bớt dần theo màn: hai lượt quét ở mười màn đầu, rồi một; lỗ thêm chỉ có tới màn 30.
-    const extraHolesOf = (stage) => (stage <= 30 ? 1 : 0);
+    const extraHolesOf = (stage) => (stage <= 20 ? 1 : 0);
     const sweepsOf = (stage) => (stage <= 10 ? 2 : 1);
     const GRAVITY_NORM = 1.65;
     const HINGE_DAMPING = 2.45;
@@ -631,8 +632,8 @@
       { upTo: 26, colors: [5, 0], boxes: [7, 0], plates: [7, 0], mix: 3, far: 8, ice: [2, 0], iceLayer: 2, locks: 1 },
       { upTo: 80, colors: [5, 1], boxes: [8, 1], plates: [8, 0], mix: 3, far: 10, ice: [2, 0], iceLayer: 2, locks: 2 },
       { upTo: 220, colors: [6, 0], boxes: [9, 1], plates: [9, 0], mix: 4, far: 14, ice: [2, 1], iceLayer: 2, locks: 2 },
-      { upTo: 480, colors: [6, 1], boxes: [10, 2], plates: [9, 1], mix: 4, far: 16, ice: [3, 0], iceLayer: 2, locks: 3 },
-      { upTo: 777, colors: [7, 0], boxes: [11, 2], plates: [10, 1], mix: 5, far: 20, ice: [3, 1], iceLayer: 3, locks: 3 },
+      { upTo: 480, colors: [6, 1], boxes: [10, 2], plates: [11, 1], mix: 5, far: 18, ice: [4, 1], iceLayer: 3, locks: 4 },
+      { upTo: 777, colors: [7, 0], boxes: [12, 2], plates: [15, 1], mix: 5, far: 20, ice: [6, 1], iceLayer: 4, locks: 6 },
     ];
 
     function getStageConfig(stageNum) {
@@ -1659,6 +1660,16 @@
       const cu = moGoi(kit.dangDo());
       state.hat = cu ? cu.hat : kit.variant(clamped) || HSKit.muc('go-an', clamped, 1);
       const gen = generateStage(clamped, state.hat);
+      if (kit.caoThu > 300) {
+        const r = mulberry32(HSKit.hashText('go-an-ct:' + kit.caoThu));
+        const perm = PIN_COLORS.map((_, i) => i);
+        for (let i = perm.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+        if (gen.boxQueue.every((c) => perm[c] === c)) { const a = gen.boxQueue[0] ?? 0, b = (a + 1) % perm.length; const t = perm[a]; perm[a] = perm[b]; perm[b] = t; }
+        const dichStyle = 1 + Math.floor(r() * (PLATE_STYLES.length - 1));
+        for (const p of gen.plates) { p.cx = 1 - p.cx; p.angle = -p.angle; p.baseAngle = -p.baseAngle; p.styleIdx = (p.styleIdx + dichStyle) % PLATE_STYLES.length; }
+        for (const s of gen.screws) { s.x = 1 - s.x; s.lx = -s.lx; s.colorIdx = perm[s.colorIdx]; }
+        gen.boxQueue = gen.boxQueue.map((c) => perm[c]);
+      }
 
       state.stage = clamped;
       state.status = 'playing';
@@ -1685,11 +1696,11 @@
       state.buffer = [];
       state.extraHoleUnlocked = false;
       state.extraHolesLeft = Math.min(1, extraHolesOf(state.stage) + kit.giup());
-      state.sweepsLeft = sweepsOf(state.stage) + kit.giup();
+      state.sweepsLeft = HSKit.muc('go-an-giup', state.stage, sweepsOf(state.stage)) + kit.giup();
       state.nhoGiup = false; // hai mục tiêu sao
       state.khayDay = 0;
       state.undoStack = [];
-      state.undosLeft = UNDO_PER_STAGE;
+      state.undosLeft = HSKit.muc('go-an-lui', state.stage, UNDO_PER_STAGE);
       state.score = 0;
       state.combo = 0;
       state.maxCombo = 1;

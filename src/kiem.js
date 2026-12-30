@@ -2,25 +2,27 @@
 // Game không nạp tệp này. Giờ (ms) luôn là giờ của MÁY CHỦ, không lấy giờ do game gửi.
 // Trại sai luật vẫn được cất, chỉ bị khóa phần đổi tiền và phần cộng Cúp Nhà, để không ai mất trại vì lỗi mạng hay lỗi game.
 import { CHAU_TOI_DA, GIONG, kiemLai, MOC_GIONG, tangGiong } from './laigiong.js';
-import { QUAY_TRANG } from './homnay.js';
+import { QUAY_TRANG, kyHom } from './homnay.js';
+import { tangMau } from './chuyenngay.js';
 import * as R from './rules.js';
 import { kiemCup, tangThi } from './cup.js';
-import { DS, MAN, TIM_GIU, TRO, bacPhao, doHop, truotHop } from './luattro.js';
+import { CAO_THU, CT_MAX, DS, MAN, TIM_GIU, TRO, bacPhao, doHop, truotHop } from './luattro.js';
 import { cells } from './dat.js';
 import * as K from './cap.js';
 import * as B from './chuongbon.js';
-import { ANH, MOC_ANH, anhDuoc, soAnh } from './albumanh.js';
+import { ANH, MOC_ANH, soAnh, tangAnh } from './albumanh.js';
 import * as BB from './banbe.js';
 import { aoHop, tienAo } from './ao.js';
 import { kiemDat } from './viecdat.js';
 import { daDoLang, kiemLang, soLang, tangLang } from './donlang.js';
+import { daGopNhom, dangRieng, kiemNhom, tangNhom } from './nhomlang.js';
 import { kiemGiua, tangGiua } from './chuyengiua.js';
 import { kiemThan, tangThan } from './than.js';
 const nguyen = (v) => Math.floor(Number(v) || 0), PHUT = 60_000, NGAY = 86_400_000;
 /** Ván thắng nhanh nhất có thể của từng trò, và số ván được tính mỗi ngày (giống src/hpvn/serverRules.ts). */
 const VAN_NHANH = { sudoku: 5e3, blocks: 5e3, block_blast: 5e3, pvz: 1e4, screw_jam: 4e3, spot_diff: 3e3, magic_coloring: 5e3, hogwarts_conquest: 5e3, goods_sort: 4e3, minesweeper: 2e3, fish_shooter: 3e3 }, VAN_NGAY = 200;
 const DON = [...R.EXTRA, ...R.NHO, ...R.LON_DON], XU_DON = Math.max(...DON.map((o) => o.xu)), CONG = { aolen: 4, sam: 2 }, tong = (o) => Object.entries(o).reduce((n, [k, v]) => n + (k === 'phan' ? 0 : nguyen(v) * (CONG[k] ?? 1)), 0), HANG_DON = Math.min(...DON.map((o) => tong(o.need))); // CONG: món tốn nhiều công, một cái bằng mấy món thường
-const hang = (s) => tong(s.bag), viec = (s, k) => nguyen(s.dem?.[k]);
+const hang = (s) => tong(s.bag) + tong(dangRieng(s)), viec = (s, k) => nguyen(s.dem?.[k]);
 
 /** Giá bán lại của các luống mua thêm, bán lần lượt từ luống đắt nhất. Luống gốc nằm trong khay vẫn tính là có, nên cất đi bày lại không sinh ra tiền. */
 function tienLuong(s) { const co = s.plots.length + nguyen(s.co?.luong); let n = 0; for (let q = 0, mua = s.plots.filter((p) => !p.cu).length; q < mua; q++) n += R.ITEMS.luong.gia + Math.max(0, co - 1 - q - 6) * 80; return n; }
@@ -35,7 +37,7 @@ function tienToiDa(n, ngay) { let t = 0, con = n; const nac = [0, R.DON_DOI, ...
 /** Số món k đang có, cả đã bày lẫn trong khay. */
 const dangCo = (s, k) => s.do.filter((o) => o.k === k).length + nguyen(s.co?.[k]);
 /** Hàng đã đổ vào các thùng góp và các chặng đã khởi công của món lớn. */
-const daDo = (s) => { let n = 0; for (const k in K.LON) { for (let i = 0; i < K.doanLon(s, k) + (s.tho?.k === k ? 1 : 0); i++) n += tong(K.changThu(k, i).need); n += tong(s.gop?.[k] ?? {}); } if (B.cuoiMo(s)) { for (let i = 0; i < B.buocCuoi(s); i++) n += tong(B.CUOI[i].need); n += tong(s.cuoi.gop ?? {}); } return n + daDoLang(s, tong); };
+const daDo = (s) => { let n = 0; for (const k in K.LON) { for (let i = 0; i < K.doanLon(s, k) + (s.tho?.k === k ? 1 : 0); i++) n += tong(K.changThu(k, i).need); n += tong(s.gop?.[k] ?? {}); } if (B.cuoiMo(s)) { for (let i = 0; i < B.buocCuoi(s); i++) n += tong(B.CUOI[i].need); n += tong(s.cuoi.gop ?? {}); } return n + daDoLang(s, tong) + tong(daGopNhom(s)); };
 
 /** Số món riêng của Hội mùa đang có, cả đã bày lẫn trong khay. */
 const monHoi = (s) => R.HOI.reduce((n, h) => n + s.do.filter((o) => o.k === h.mon).length + nguyen(s.co?.[h.mon]) - nguyen(s.them?.[h.mon]), 0);
@@ -50,13 +52,14 @@ export function dungKhuon(s) {
   if (![s.xu, ...Object.values(s.bag), ...Object.values(s.dem ?? {})].every((n) => Number.isFinite(n) && n >= 0)) l.push('so-am');
   for (const [k, b] of Object.entries(s.nang ?? {})) if (!R.NANG[k] || !(b >= 0 && b <= R.NANG[k].gia.length)) l.push('bac-la');
   for (const [id, r] of Object.entries(s.tro?.rec ?? {})) if (!DS.includes(id) || !(r.xong >= 0 && r.xong <= MAN)) l.push('man-la');
+  for (const [id, r] of Object.entries(s.tro?.rec ?? {})) if (r.ct !== undefined && (!Number.isInteger(r.ct) || r.ct < 0 || r.ct > CT_MAX || r.xong !== MAN || !CAO_THU.includes(id))) l.push('ct-la');
   for (const r of Object.values(s.tro?.rec ?? {})) if (r.sao !== undefined && !(typeof r.sao === 'string' && r.sao.length <= r.xong && /^[1-3]*$/.test(r.sao))) l.push('sao-la');
   if (!((s.giup?.tim ?? 0) >= 0 && (s.giup?.tim ?? 0) <= TIM_GIU)) l.push('giup');
   for (const [k, d] of Object.entries(s.can ?? {})) if (!R.CAN[k] || !Number.isInteger(d) || d < 0 || d > R.CAN_MAX) l.push('can-la');
   for (const o of ['oven', 'vac', 'que']) { const m = s[o]; if (!m) continue; const L = [m.kind, ...(m.cho ?? []).map((q) => q?.[0]), m.ready, ...(m.xong ?? [])].filter((k) => k != null); if (L.length > R.choLo(s, o) || L.some((k) => (R.RECIPES[k]?.o ?? 'oven') !== o || !R.RECIPES[k]) || ![m.p, ...(m.cho ?? []).map((q) => q?.[1])].every((p) => p >= 0 && p <= 1)) l.push('lo'); }
   if (s.tuyet && !(s.tuyet.cao >= 0 && s.tuyet.cao <= R.NAN && (s.tuyet.cho?.length ?? 0) <= R.DONG_TUYET)) l.push('tuyet'); if (nguyen(s.hoi?.moc) > R.SAP.length || (nguyen(s.hoi?.moc) && nguyen(s.hoi?.sap) < R.SAP[nguyen(s.hoi.moc) - 1][0])) l.push('sap');
   if ((s.co?.bigiai || s.do.some((o) => o.k === 'bigiai')) && !R.demVang(s)) l.push('mon-can');
-  for (const r of Object.values(s.tro?.rec ?? {})) if ((r.do !== undefined && !doHop(r, r.do)) || (r.truot !== undefined && !truotHop(r.truot))) l.push('do-la');
+  for (const [id, r] of Object.entries(s.tro?.rec ?? {})) if ((r.do !== undefined && !doHop(r, r.do, id)) || (r.truot !== undefined && !truotHop(r.truot, id, r))) l.push('do-la');
   if ((s.co?.phaohoa || s.do.some((o) => o.k === 'phaohoa')) && !bacPhao(s)) l.push('mon-sao');
   if (s.story < R.STORY.length && (s.co?.dentroi || s.do.some((o) => o.k === 'dentroi'))) l.push('mon-truyen');
   for (const k in { ...R.MO, ...R.MO_KHU }) if (!R.coMon(s, k) && nguyen(s.bag[k]) > 0) { l.push('chua-mo'); break; }
@@ -66,7 +69,7 @@ export function dungKhuon(s) {
   for (const k in K.LON) { if (K.LON[k].canh && dangCo(s, k) > (R.bacLon(s, k) || s.tho?.k === k ? 1 : 0)) l.push('mon-lon'); const c = K.changKe(s, k); for (const [g, v] of Object.entries(s.gop?.[k] ?? {})) if (!(nguyen(v) <= (c?.need[g] ?? 0)) || s.tho?.k === k) l.push('gop'); }
   if (s.tho && (!K.changKe(s, s.tho.k) || !(s.tho.den > s.tho.tu))) l.push('tho'); for (const k of ['chuongcuu', 'que']) if (dangCo(s, k) > (R.coKhu(s, 'doi') ? 1 : 0)) l.push('mon-lon');
   for (const [k, v] of Object.entries(s.gopXu ?? {})) if (!Number.isInteger(v) || v < 0 || !(K.LON[k] || K.DAT_MO[k]) || (v > 0 && (R.coKhu(s, k) || s.tho?.k === k || K.capMo(s) < (K.LON[k] ?? K.DAT_MO[k]).cap || v > (K.LON[k] ? K.changKe(s, k).xu : K.DAT_MO[k].xu)))) l.push('gop-xu');
-  if (nguyen(s.capNhan) > Math.max(K.capTrai(s), nguyen(s.capGiu))) l.push('cap'); for (const k in K.XE) if (dangCo(s, k) > nguyen(s.hang?.[k]) + K.daTang(k, nguyen(s.capNhan)) + BB.tangBan(s, k) + tangGiong(s, k) + nguyen(s.them?.[k]) + tangLang(s, k) + tangThan(s, k)) l.push('mon-xe'); if (Object.entries(s.them ?? {}).some(([k, v]) => !K.THEM[k] || !Number.isInteger(v) || v < 0 )) l.push('dat-them'); for (const id of DS) { const k = TRO[id].ky[0]; if (dangCo(s, k) > 1 + nguyen(s.them?.[k])) l.push('dat-them'); } for (const [, k] of K.QUA_MOC) if (dangCo(s, k) > K.daTang(k, nguyen(s.capNhan))) l.push('mon-cap'); if (Object.keys(s.hang ?? {}).some((k) => !K.XE[k])) l.push('mon-xe'); if (nguyen(s.cuu?.len) > R.LEN) l.push('len');
+  if (nguyen(s.capNhan) > Math.max(K.capTrai(s), nguyen(s.capGiu))) l.push('cap'); for (const k in K.XE) if (dangCo(s, k) > nguyen(s.hang?.[k]) + K.daTang(k, nguyen(s.capNhan)) + BB.tangBan(s, k) + tangGiong(s, k) + nguyen(s.them?.[k]) + tangLang(s, k) + tangThan(s, k) + tangNhom(s, k)) l.push('mon-xe'); if (Object.entries(s.them ?? {}).some(([k, v]) => !K.THEM[k] || !Number.isInteger(v) || v < 0 )) l.push('dat-them'); for (const id of DS) { const k = TRO[id].ky[0]; if (dangCo(s, k) > 1 + nguyen(s.them?.[k])) l.push('dat-them'); } for (const [, k] of K.QUA_MOC) if (dangCo(s, k) > K.daTang(k, nguyen(s.capNhan))) l.push('mon-cap'); if (Object.keys(s.hang ?? {}).some((k) => !K.XE[k])) l.push('mon-xe'); if (nguyen(s.cuu?.len) > R.LEN) l.push('len');
   /* nhà mua ở cửa hàng: mỗi loại một căn, đủ cấp, và không bao giờ là đồ cho không */
   for (const k of R.NHA_MUA) if (dangCo(s, k) > (Math.max(K.capTrai(s), nguyen(s.capNhan)) >= R.ITEMS[k].cap ? 1 : 0) || s.do.some((o) => o.k === k && o.cu)) l.push('mon-nha');
   for (const k of MON_RIENG) if (dangCo(s, k) > 1 || s.do.some((o) => o.k === k && !o.cu)) l.push('mon-rieng');
@@ -74,7 +77,7 @@ export function dungKhuon(s) {
   if (s.cuoi !== undefined) { const c = B.chang(s); if (!s.cuoi || !Number.isInteger(s.cuoi.b) || s.cuoi.b < 0 || s.cuoi.b > B.CUOI.length || !Number.isInteger(s.cuoi.tu) || !B.cuoiDuoc(s) || Object.entries(s.cuoi.gop ?? {}).some(([g, v]) => !(nguyen(v) <= (c?.need[g] ?? 0))) || (c?.viec && s.cuoi.dau !== undefined && !(Number.isInteger(s.cuoi.dau) && s.cuoi.dau >= 0 && s.cuoi.dau <= R.soTay(s, c.viec[0])))) l.push('cuoi'); } for (const [i, c] of B.CUOI.entries()) if (c.qua && dangCo(s, c.qua) > (B.buocCuoi(s) > i ? 1 : 0)) l.push('mon-cuoi');
   /* album ảnh: tên và số sao trong khuôn, món tặng có sau khi đủ mốc */
   if (s.ban !== undefined) { const b = s.ban, m = b && nguyen(b.moc); if (!b || !BB.flooDuoc(s) || !Array.isArray(b.giup) || !Array.isArray(b.so) || b.so.length > 20 || m > BB.MOC_BAN.length || (m && nguyen(b.n) < BB.MOC_BAN[m - 1][0]) || Object.values(b.ai ?? {}).reduce((x, y) => x + nguyen(y), 0) !== nguyen(b.n)) l.push('ban'); } if (dangCo(s, 'lofloo') > (s.ban ? 1 : 0)) l.push('mon-ban');
-  if (s.anh !== undefined && (!anhDuoc(s) || Object.entries(s.anh ?? {}).some(([k, v]) => !ANH[k] || !Number.isInteger(v) || v < 1 || v > 3))) l.push('anh'); for (const [n, q] of MOC_ANH) if (q.mon && dangCo(s, q.mon) > (soAnh(s) >= n ? 1 : 0)) l.push('mon-anh');
+  if (s.anh !== undefined && (s.story < R.CHUONG1 || Object.entries(s.anh ?? {}).some(([k, v]) => !ANH[k] || !Number.isInteger(v) || v < 1 || v > 3))) l.push('anh'); for (const [n, q] of MOC_ANH) if (q.mon && dangCo(s, q.mon) > (soAnh(s) >= n ? 1 : 0)) l.push('mon-anh');
   for (const [n, q] of MOC_GIONG) if (q.mon && R.ITEMS[q.mon]?.ky === 'giong' && dangCo(s, q.mon) > ((s.lai?.co?.length ?? 0) >= n ? q.n ?? 1 : 0)) l.push('mon-lai');
   if (Object.keys(s.co ?? {}).some((k) => k.startsWith('chau_') && !R.ITEMS[k])) l.push('mon-la');
   for (const id of Object.keys(GIONG)) { const coG = Array.isArray(s.lai?.co) && s.lai.co.includes(id), sl = dangCo(s, `chau_${id}`); if ((s.co?.[`chau_${id}`] ?? 0) < 0 || sl > (coG ? CHAU_TOI_DA : 0)) { l.push('mon-lai'); break; } }
@@ -86,9 +89,10 @@ export function dungKhuon(s) {
 /**
  * truoc, sau: hai bản trại. truocMs: lúc máy chủ nhận bản trước. nowMs: bây giờ. van: số ván thắng có vé của từng trò từ lần trước (bỏ trống nếu chưa phát vé).
  * chuyen: số Sickle máy chủ vừa gửi qua thư (đổi ở Gringotts, quà Cúp) từ lần lưu trước.
+ * nhom: { n, qua, gop, id } máy chủ biết về phần góp cùng nhóm, xem kiemNhom trong nhomlang.js.
  * Trả về { ok, loi, thuNhap, toiDa }. loi là danh sách mã ngắn, rỗng nếu hợp lệ.
  */
-export function kiem(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng = null) {
+export function kiem(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng = null, nhom = null) {
   const loi = dungKhuon(sau); if (loi.length) return { ok: false, loi, thuNhap: 0, toiDa: 0 };
   const dt = Math.max(0, nowMs - truocMs) + 2 * PHUT, giay = dt / 1000, ngay = Math.ceil(dt / NGAY) + 1, N = R.nhipKhi(!!(sau.that && truoc.that), R.choNhanh(truoc)), /* lúc trước chưa mở đủ trò thì cả quãng này được tính theo nhịp nhanh gấp đôi */ d = (k) => viec(sau, k) - viec(truoc, k), la = (dk, ma) => { if (dk) loi.push(ma); };
   la((sau.luc ?? 0) > nowMs + 5 * PHUT, 'gio-tuong-lai'); la(!!sau.that && sau.that.ngay > R.ngayThat(nowMs + 5 * PHUT), 'ngay-tuong-lai'); la(sau.story < truoc.story || Object.keys(truoc.dem ?? {}).some((k) => d(k) < 0), 'di-lui');
@@ -96,16 +100,17 @@ export function kiem(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng =
   /* Mỗi luống gặt nhanh tới đâu: đúng mùa, đủ bậc sổ hạt giống, vun gốc hai lần, có quà của trò và mưa phép thì cũng không quá hai lần rưỡi tốc độ gốc. */
   const luong = sau.plots.length; let gat = 0; for (const k in N.cay) { la(d(k) > luong * (1 + (giay * (k === 'dautay' ? 3.9 : 2.5)) / N.cay[k]), `gat-${k}`); // bụi dâu cắt rồi mọc lại từ một phần ba
     gat += Math.max(0, d(k)); }
-  la(gat > luong * (1 + (giay * 2.5) / N.cay.lua), 'gat'); la(d('sua') > 1 + (giay * 2.2) / N.bo, 'sua'); la(d('banh') + d('banhbi') + d('banhtao') > 1 + R.choLo(sau, 'oven') + (giay * 5.8) / N.lo.banh, 'banh'); la(d('keo') + d('nuoc') + d('sup') > 1 + R.choLo(sau, 'vac') + (giay * 2.2) / N.lo.keo, 'vac'); la(d('trung') > R.TRUNG * (2 + (giay * 1.1) / N.ga), 'trung'); la(d('tao') > R.TAO_CAY * (R.CAY_CHIN + 1 + (giay * 1.1) / N.tao), 'tao'); la(d('lun') > 2 + giay / 5, 'lun'); la(d('len') > R.LEN * (2 + (giay * 1.1) / N.cuu), 'len'); la(d('aolen') > 1 + R.choLo(sau, 'que') + (giay * 2.2) / N.lo.aolen, 'aolen'); la(d('tran') > 1 + ngay / 7, 'tran');
+  la(gat > luong * (1 + (giay * 2.5) / N.cay.lua), 'gat'); const tranThu = sau.that ? ngay : Math.ceil(giay / 60 + 2); /* Charlie chăm thú: mỗi ngày bớt được nhiều nhất trọn một lượt ăn */ la(d('sua') > 1 + tranThu + (giay * 2.2) / N.bo, 'sua'); la(d('banh') + d('banhbi') + d('banhtao') > 1 + R.choLo(sau, 'oven') + (giay * 5.8) / N.lo.banh, 'banh'); la(d('keo') + d('nuoc') + d('sup') > 1 + R.choLo(sau, 'vac') + (giay * 2.2) / N.lo.keo, 'vac'); la(d('trung') > R.TRUNG * (2 + tranThu + (giay * 1.1) / N.ga), 'trung'); la(d('tao') > R.TAO_CAY * (R.CAY_CHIN + 1 + (giay * 1.1) / N.tao), 'tao'); la(d('lun') > 2 + giay / 5, 'lun'); la(d('len') > R.LEN * (2 + tranThu + (giay * 1.1) / N.cuu), 'len'); la(d('aolen') > 1 + R.choLo(sau, 'que') + (giay * 2.2) / N.lo.aolen, 'aolen'); la(d('tran') > 1 + ngay / 7, 'tran');
   /* Đơn phải có hàng để giao: hàng đang có cộng hàng vừa làm ra. */
   const ngayCua = (q) => q.that?.ngay ?? q.day, cungKieu = !!truoc.that === !!sau.that, qua = cungKieu ? ngayCua(sau) - ngayCua(truoc) : ngay, tranNgay = sau.that ? ngay : Math.ceil(giay / 60 + 2);
   if (cungKieu) la(qua < 0, 'di-lui');
-  const daNhan0 = cungKieu && truoc.homnay?.ngay === ngayCua(truoc) && !!truoc.homnay?.nhan, ton0 = cungKieu && truoc.homnay && truoc.homnay.ngay < ngayCua(truoc) && !truoc.homnay.nhan ? 1 : 0, maxHom = Math.min(tranNgay, cungKieu ? Math.max(0, qua) + (daNhan0 ? 0 : 1) + ton0 : tranNgay);
+  /* ba việc: nhịp thật mỗi ngày một danh sách, nhịp nhanh mỗi mùa một danh sách */ const trongKy = (q) => !!q.homnay && q.homnay.ngay >= kyHom(q), quaKy = !cungKieu ? tranNgay : sau.that ? qua : (kyHom(sau) - kyHom(truoc)) / R.SEASON_DAYS, daNhan0 = cungKieu && trongKy(truoc) && !!truoc.homnay.nhan, ton0 = cungKieu && truoc.homnay && !trongKy(truoc) && !truoc.homnay.nhan ? 1 : 0, maxHom = Math.min(tranNgay, cungKieu ? Math.max(0, quaKy) + (daNhan0 ? 0 : 1) + ton0 : tranNgay), daNhan1 = trongKy(sau) && !!sau.homnay.nhan;
   const lam = gat * 8 + Math.max(0, d('sua')) * 3 + ['banh', 'banhbi', 'banhtao'].reduce((n, k) => n + Math.max(0, d(k)), 0) * 4 + ['keo', 'nuoc', 'sup', 'trung', 'tao', 'len'].reduce((n, k) => n + Math.max(0, d(k)), 0) + 4 * Math.max(0, d('aolen')) + 24 * ngay + 2 * Math.max(0, nguyen(sau.capNhan) - nguyen(truoc.capNhan)), do_ = daDo(sau) - daDo(truoc); const sap = Math.max(0, d('sap')); la(d('don') > (sau.story - truoc.story) + (hang(truoc) + lam - Math.max(0, do_) - sap) / HANG_DON + 1, 'don'); la(do_ + sap > hang(truoc) + lam, 'gop');
-  la(d('homnay') > maxHom || (cungKieu && qua === 0 && ((daNhan0 && !(sau.homnay?.ngay === ngayCua(sau) && sau.homnay?.nhan)) || (d('homnay') > 0 && !(sau.homnay?.ngay === ngayCua(sau) && sau.homnay?.nhan)))), 'homnay');
+  la(d('homnay') > maxHom || (cungKieu && quaKy === 0 && !daNhan1 && (daNhan0 || d('homnay') > 0)), 'homnay');
   { const u0 = truoc.hom?.ngay === ngayCua(truoc) ? nguyen(truoc.hom?.uom) : 0, u1 = sau.hom?.ngay === ngayCua(sau) ? nguyen(sau.hom?.uom) : 0; if (cungKieu && qua === 0) la(u1 < u0, 'uom');
-    const freeCo = (q, k) => q.do.filter((o) => o.k === k && o.cu).length + nguyen(q.co?.[k]), dUom = cungKieu && qua === 0 ? Math.max(0, u1 - u0) : R.UOM_NGAY * Math.min(tranNgay, cungKieu ? Math.max(0, qua) + 1 : tranNgay), hoi3 = !sau.hoi ? 0 : truoc.hoi?.tuan === sau.hoi.tuan ? (nguyen(truoc.hoi.buoc) < 3 && nguyen(sau.hoi.buoc) >= 3 ? 1 : 0) : (sau.that ? Math.ceil(ngay / 7) + 2 : tranNgay);
-    for (const [k, sl] of QUAY_TRANG) { const storyK = (k === 'den' && truoc.story <= 3 && sau.story >= 3 ? 2 : 0) + (['bon', 'ghe', 'bi'].includes(k) && truoc.story <= 11 && sau.story >= 11 ? 1 : 0), maxK = storyK + 6 * Math.max(0, d('don')) + (['hoa', 'bon', 'bi', 'den'].includes(k) && sap > 0 ? 10 * (Math.ceil(ngay / 4) + 1) : 0) + (k === 'den' && d('tuyet') > 0 ? Math.ceil(ngay / 3) + 1 : 0) + Math.max(0, K.daTang(k, nguyen(sau.capNhan)) - K.daTang(k, nguyen(truoc.capNhan))) + Math.max(0, tangGiong(sau, k) - tangGiong(truoc, k)) + Math.max(0, tangLang(sau, k) - tangLang(truoc, k)) + Math.max(0, tangGiua(sau, k) - tangGiua(truoc, k)) + Math.max(0, tangThan(sau, k) - tangThan(truoc, k)) + sl * Math.max(0, d('homnay')) + (k === 'bon' ? dUom + 2 * hoi3 : 0);
+    const freeCo = (q, k) => q.do.filter((o) => o.k === k && o.cu).length + nguyen(q.co?.[k]), dUom = cungKieu && qua === 0 ? Math.max(0, u1 - u0) : R.UOM_NGAY * Math.min(tranNgay, cungKieu ? Math.max(0, qua) + 1 : tranNgay), soHoi = sau.that ? Math.ceil(ngay / 7) + 2 : tranNgay, quaHoi = (k) => (!sau.hoi ? 0 : R.QUA_GIO.reduce((t, g, i) => t + ((g.co?.[k] ?? 0) + (g.alt?.co?.[k] ?? 0)) * (truoc.hoi?.tuan === sau.hoi.tuan ? (nguyen(truoc.hoi.buoc) <= i && nguyen(sau.hoi.buoc) > i ? 1 : 0) : soHoi), 0)), quaSap = R.SAP.reduce((t, [, q]) => t + q.mon, 0),
+      mauMoi = sau.vat?.ngay !== truoc.vat?.ngay ? (sau.that ? ngay : tranNgay) : 0;
+    for (const [k, sl] of QUAY_TRANG) { const storyK = (k === 'den' && truoc.story <= 3 && sau.story >= 3 ? 2 : 0) + (['bon', 'ghe', 'bi'].includes(k) && truoc.story <= 11 && sau.story >= 11 ? 1 : 0), maxK = storyK + 6 * Math.max(0, d('don')) + (['hoa', 'bon', 'bi', 'den'].includes(k) && sap > 0 ? quaSap * (Math.ceil(ngay / 4) + 1) : 0) + (k === 'den' && d('tuyet') > 0 ? Math.ceil(ngay / 3) + 1 : 0) + Math.max(0, K.daTang(k, nguyen(sau.capNhan)) - K.daTang(k, nguyen(truoc.capNhan))) + Math.max(0, tangGiong(sau, k) - tangGiong(truoc, k)) + Math.max(0, tangLang(sau, k) - tangLang(truoc, k)) + Math.max(0, tangNhom(sau, k) - tangNhom(truoc, k)) + Math.max(0, tangGiua(sau, k) - tangGiua(truoc, k)) + Math.max(0, tangThan(sau, k) - tangThan(truoc, k)) + sl * Math.max(0, d('homnay')) + (k === 'bon' ? dUom : 0) + quaHoi(k) + tangMau(k) * mauMoi + Math.max(0, tangAnh(sau, k) - tangAnh(truoc, k)) + (k === 'dagach' ? 2 * Math.max(0, d('anhnho')) : 0) + Math.max(0, BB.tangBan(sau, k) - BB.tangBan(truoc, k)) + (k === 'hoa' ? Math.max(0, nguyen(sau.ban?.n) - nguyen(truoc.ban?.n)) : 0);
       la(freeCo(sau, k) - freeCo(truoc, k) > maxK, k === 'bon' && (freeCo(sau, k) - freeCo(truoc, k) > maxK - dUom + R.UOM_NGAY || !d('homnay')) ? 'uom' : 'homnay'); } }
   la(d('tuyet') > R.DONG_TUYET * tranNgay, 'tuyet');
   /* Tiền: chỉ có từ đơn, thần lùn và cốt truyện. */
@@ -121,7 +126,7 @@ export function kiem(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng =
   { const a = nguyen(truoc.ban?.n), b = nguyen(sau.ban?.n); la(b < a || nguyen(sau.ban?.moc) < nguyen(truoc.ban?.moc) || (truoc.ban && !sau.ban), 'di-lui'); la(b - a > 40 * ngay + (sau.that ? 0 : 40 + giay), 'ban'); }
   const phanHoi = !sau.hoi ? 0 : truoc.hoi?.tuan === sau.hoi.tuan ? (nguyen(truoc.hoi.buoc) < 1 && nguyen(sau.hoi.buoc) >= 1 ? 1 : 0) + (nguyen(truoc.hoi.buoc) < 4 && nguyen(sau.hoi.buoc) >= 4 ? 1 : 0) : Math.min(sau.that ? ngay : 2 * tranNgay, (truoc.hoi ? (nguyen(truoc.hoi.buoc) < 1 ? 1 : 0) + (nguyen(truoc.hoi.buoc) < 4 ? 1 : 0) : 0) + (nguyen(sau.hoi.buoc) >= 1 ? 1 : 0) + (nguyen(sau.hoi.buoc) >= 4 ? 1 : 0) + 2 * Math.max(0, Math.abs(nguyen(sau.hoi.tuan) - nguyen(truoc.hoi?.tuan ?? sau.hoi.tuan)) - 1));
   for (const x of kiemLai(truoc, sau, nguyen(sau.stats?.harvests) - nguyen(truoc.stats?.harvests) + Math.max(0, d('homnay')) + phanHoi + Math.max(0, d('phusa')) + Math.max(0, d('nam')) + Math.max(0, d('khuay')) + Math.max(0, soLang(sau) - soLang(truoc)), nguyen(sau.stats?.harvests) - nguyen(truoc.stats?.harvests))) la(true, x);
-  for (const x of [...kiemDat(truoc, sau), ...kiemLang(truoc, sau), ...kiemGiua(truoc, sau), ...kiemThan(truoc, sau, d('don'), tranNgay + 1)]) la(true, x); // bãi phù sa và vòng nấm: mỗi ngày nhiều nhất một món, một bài
+  for (const x of [...kiemDat(truoc, sau), ...kiemLang(truoc, sau), ...kiemNhom(truoc, sau, nhom), ...kiemGiua(truoc, sau), ...kiemThan(truoc, sau, d('don'), tranNgay + 1)]) la(true, x); // bãi phù sa và vòng nấm: mỗi ngày nhiều nhất một món, một bài
   { const a = B.buocCuoi(truoc), b = B.buocCuoi(sau); la(b < a || (B.cuoiMo(truoc) && !B.cuoiMo(sau)), 'di-lui'); if (sau.that && b > a) { let can = 0; for (let i = a; i < b; i++) can += B.CUOI[i].nghi; const tu = B.cuoiMo(truoc) ? nguyen(truoc.cuoi.tu) : K.ngayTrai(truoc); la(K.ngayTrai(sau) - tu < can, 'cuoi'); } if (b > a) la(K.capMo(sau) < B.CUOI[b - 1].cap, 'cuoi');
     /* việc tay của từng chặng vừa qua phải có trong sổ đếm; mốc đếm của chặng đang làm không được lùi */
     for (let i = a; i < b; i++) { const v = B.CUOI[i].viec; if (v) la(R.soTay(sau, v[0]) - (i === a && Number.isInteger(truoc.cuoi?.dau) ? truoc.cuoi.dau : R.soTay(truoc, v[0])) < v[1], 'cuoi'); } if (a === b && B.CUOI[b]?.viec && Number.isInteger(truoc.cuoi?.dau)) la(sau.cuoi.dau !== truoc.cuoi.dau, 'cuoi'); if (sau.that && B.cuoiMo(sau)) la(nguyen(sau.cuoi.tu) > R.ngayThat(nowMs + 5 * PHUT) || (b === a && B.cuoiMo(truoc) && nguyen(sau.cuoi.tu) !== nguyen(truoc.cuoi.tu)), 'cuoi'); }
@@ -130,7 +135,7 @@ export function kiem(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng =
   la(monHoi(sau) - monHoi(truoc) > hoi || hoi < 0 || buoc > (sau.that ? ngay : 2 * Math.ceil(giay / 60 + 2)), 'hoi');
   { const cung = truoc.hoi?.tuan === sau.hoi?.tuan, tu = cung ? nguyen(truoc.hoi?.buoc) : 0; R.HOI[R.vuCua(sau)].gio.forEach(([, , v], i) => { if (v && i >= tu && i < nguyen(sau.hoi?.buoc)) la(R.soTay(sau, v[0]) - (cung && truoc.hoi.vb === i ? nguyen(truoc.hoi.dau) : R.soTay(truoc, v[0])) < v[1], 'hoi'); }); }
   la(d('mua') > tranNgay + 1 || d('chup') > 2 + giay, 'viec-tay');
-  for (const id of DS) { const m = nguyen(sau.tro?.rec?.[id]?.xong) - nguyen(truoc.tro?.rec?.[id]?.xong); la(m < 0, `lui-${id}`); const v = Math.max(0, m) + tangThi(truoc, sau, id); /* màn mới và màn thi đều tốn một ván thật */ la(v > Math.min(VAN_NGAY * ngay, 1 + (nowMs - truocMs + 20_000) / VAN_NHANH[id]) || (van && v > nguyen(van[id])), `man-${id}`); }
+  for (const id of DS) { const m = nguyen(sau.tro?.rec?.[id]?.xong) - nguyen(truoc.tro?.rec?.[id]?.xong), ct = nguyen(sau.tro?.rec?.[id]?.ct) - nguyen(truoc.tro?.rec?.[id]?.ct); la(m < 0 || ct < 0, `lui-${id}`); const v = Math.max(0, m) + Math.max(0, ct) + tangThi(truoc, sau, id); /* màn mới, Cao Thủ và màn thi đều tốn một ván thật */ la(v > Math.min(VAN_NGAY * ngay, 1 + (nowMs - truocMs + 20_000) / VAN_NHANH[id]) || (van && v > nguyen(van[id])), `man-${id}`); }
   for (const x of kiemCup(truoc, sau, nowMs)) la(true, x);
   for (const k of MON_RIENG) la(dangCo(sau, k) > (Array.isArray(rieng) ? (rieng.includes(k) ? 1 : 0) : dangCo(truoc, k)), 'mon-rieng');
   return { ok: !loi.length, loi, thuNhap, toiDa };

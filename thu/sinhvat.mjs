@@ -1,4 +1,4 @@
-// node sinhvat.mjs [tệp html khác để so] : lời báo của trò Sinh Vật không đè lên thẻ, và màn nào cũng có con vật.
+// node sinhvat.mjs [tệp html khác để so] : khung lời dẫn của Charlie và lời báo không đè lên thẻ, câu nào cũng vừa khung, không còn emoji, và màn nào cũng có con vật.
 import { readFileSync } from 'node:fs';
 import { DIA, RA, moTrinhDuyet, song } from './trinhduyet.mjs';
 const hong = [], b = await moTrinhDuyet();
@@ -14,7 +14,7 @@ const mo = async (w, h, man, them = '') => {
 await song([['nho', 320, 568], ['dt', 390, 844], ['ngang', 844, 390], ['pc', 1280, 760]], 2, async ([ten, w, h]) => {
   const p = await mo(w, h, 70);
   const do_ = () => p.evaluate(() => {
-    const o = (q) => document.querySelector(q).getBoundingClientRect(), t = document.querySelector('.hsk-toast'), a = o('.hsk-toast'), c = o('#paBoardCanvas');
+    const o = (q) => document.querySelector(q).getBoundingClientRect(), bao = document.querySelector('.hsk-toast'), dungBao = bao && +getComputedStyle(bao).opacity > 0.5 && bao.textContent, t = dungBao ? bao : document.querySelector('#loi'), a = t.getBoundingClientRect(), c = o('#paBoardCanvas');
     return { hien: +getComputedStyle(t).opacity, chu: t.textContent, trong: !/^rgb\(/.test(getComputedStyle(t).backgroundColor), de: Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1, tran: t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1, ngoai: a.top < 0 || a.left < 0 || a.right > innerWidth };
   });
   await p.click('#btnPaOnetHint');
@@ -22,9 +22,12 @@ await song([['nho', 320, 568], ['dt', 390, 844], ['ngang', 844, 390], ['pc', 128
   await p.screenshot({ path: `${RA}sinhvat-${ten}.png` });
   const kq = [await do_()];
   /* lời dài nhất trò có thể nói */
-  await p.evaluate(() => sinhVat.kit.toast('🔀 Hết nước đi — Tự dùng 1 ❤️ đổi vị trí bàn cờ (còn 5 ❤️)!', 2000));
+  await p.evaluate(() => sinhVat.kit.toast('Bánh táo của bà Molly: thêm 2 lượt đổi chỗ, 35 giây và một lần nhờ Charlie.', 2000));
   await p.waitForTimeout(250);
   kq.push(await do_());
+  await p.waitForTimeout(2300);
+  const chat = await p.evaluate(async () => { const ra = [], k = document.querySelector('#loi'), c = document.querySelector('#cau'), h0 = document.querySelector('#paStage').getBoundingClientRect(); for (const t of sinhVat.cau) { sinhVat.noi(t, true); await new Promise(requestAnimationFrame); const r = k.getBoundingClientRect(), q = document.querySelector('#paStage').getBoundingClientRect(), d = c.getBoundingClientRect(), so = document.querySelector('#so').getBoundingClientRect(); if (d.top < r.top + 3 || d.bottom > r.bottom - 3 || c.scrollWidth > c.clientWidth + 1 || (d.right > so.left + 1 && d.bottom > so.top + 1 && d.top < so.bottom - 1)) ra.push(`tràn: ${t}`); if (Math.abs(q.height - h0.height) > 1 || Math.abs(q.width - h0.width) > 1) ra.push(`bàn nhảy cỡ: ${t}`); } const emoji = document.body.innerText.match(/\p{Extended_Pictographic}/u); if (emoji) ra.push(`còn emoji ${emoji[0]}`); for (const b of document.querySelectorAll('#paControls button')) { const r = b.getBoundingClientRect(); if (r.height < 44 || r.bottom > innerHeight || b.scrollWidth > b.clientWidth + 1) ra.push(`nút ${b.textContent.trim()} ${Math.round(r.height)}`); } return ra; });
+  for (const x of chat) hong.push(`${ten}: ${x}`);
   for (const k of kq) if (k.hien < 0.9 || k.trong || k.de || k.tran || k.ngoai) hong.push(`${ten}: ${JSON.stringify(k)}`);
   console.log(ten, kq.map((k) => `"${k.chu}" ${k.de ? 'ĐÈ BÀN' : 'không đè'}${k.tran ? ', TRÀN CHỮ' : ''}`).join(' | '));
   await p.close();

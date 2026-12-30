@@ -36,7 +36,8 @@
   const $ = (q) => document.querySelector(q), W = 960, H = 720, CV = [...document.querySelectorAll('canvas')], G = CV.map((c) => c.getContext('2d')), it = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keu = (c, o) => { window.HSFoley?.unlock?.(); window.HSFoley?.play?.(c, o); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let s = null, luot = 0, dpr = 1, rong = 0, dung = false;
   /* thứ tự đi qua các cảnh: cảnh thoáng trước, cảnh đông người và cảnh đêm sau */
-  const DAU = ['ruongxuan', 'chuongga', 'sannha', 'aothu', 'chuongbo', 'nhadong', 'ruongha', 'vuontao', 'loxuan', 'ruongdem', 'gadong', 'cau', 'khobi', 'sanchieu', 'ao', 'hangrao', 'caudong', 'tiecdem', 'lobanh', 'ruongthu', 'xebay', 'ruongdong', 'bantiec', 'xechieu'].filter((k) => window.SOI[k]);
+  const DAU_GOC = ['ruongxuan', 'chuongga', 'sannha', 'aothu', 'chuongbo', 'nhadong', 'ruongha', 'vuontao', 'loxuan', 'ruongdem', 'gadong', 'cau', 'khobi', 'sanchieu', 'ao', 'hangrao', 'caudong', 'tiecdem', 'lobanh', 'ruongthu', 'xebay', 'ruongdong', 'bantiec', 'xechieu'];
+  const DAU = [...DAU_GOC.filter((k) => window.SOI[k]), ...Object.keys(window.SOI).filter((k) => !DAU_GOC.includes(k))];
   const KIEU = {
     thuong: 'Hai bức khác nhau mấy chỗ. Chạm vào chỗ lạ ở bức nào cũng được.', guong: 'Bức kia bị George lật như soi gương. Trái thành phải đấy!', dem: 'Tắt đèn rồi! Rê ngón tay để soi đèn bão, thấy chỗ lạ thì chạm.', chop: 'Chỉ một bức, nhưng nó chớp mắt. Mỗi lần chớp là đổi khác.', duoi: 'Tìm ra chỗ nào, George đổi ngay chỗ khác. Nhanh tay lên!',
   };

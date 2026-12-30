@@ -26,13 +26,13 @@ console.log('không bán nhà', R.removeItem(s, { do: 0 }), 'không bán luống
     const q = R.newGame(9); q.gap = true; while (q.story < story) { const o = q.order; for (const [k, n] of Object.entries(o.need ?? {})) q.bag[k] += n; if (o.viec) q.viec = o.viec[1]; R.deliver(q); }
     for (const k in q.bag) if (k === 'phan' || R.coMon(q, k)) q.bag[k] = 20; return q;
   };
-  /* A. Quà ngày: chọn 1 lần, qua ngày tự nhận phân, phấn không vượt */
+  /* A. Quà của ba việc: chọn 1 lần, hết quãng tự nhận món bày sân, phấn không vượt. Nhịp nhanh giữ danh sách trọn một mùa. */
   {
-    const a = traiSau(R.CHUONG1); homNay(a);
+    const som = traiSau(R.CHUONG1); ok('vừa vào chương hai thì chưa có ba việc', homNay(som) === null && R.sangNay(som) === null && R.hoiNay(som) === null && !R.coCan(som)); const a = traiSau(R.MO_DAN.homnay); homNay(a);
     ok('chưa mở lai giống thì bảng quà chỉ có 2 thẻ', quaNgay(a).length === 2 && quaNgay(a).every((q) => !q.giong));
     const b = traiSau(); b.lai = { phan: { 'bi-trang': 2 }, co: [], chon: {}, moc: 0 };
     const h = homNay(b); ok('chưa đủ ba việc thì chưa được chọn quà', !coQuaNgay(b) && chonQuaNgay(b, 0) === null);
-    h.L = ['lon', 'qua', 'lon']; b.sang.lon = null; b.sang.qua = null;
+    h.L = ['lon', 'qua', 'lon']; b.sang.lon = null; b.sang.qua = null; ok('đơn lớn quá hẹn bay mất thì không tính là xong', soXong(b) === 0); h.ok = ['lon', 'qua'];
     ok('đủ ba việc và đã mở lai giống thì có 3 thẻ, ưu tiên giống gần xong', coQuaNgay(b) && quaNgay(b).length === 3 && quaNgay(b)[0].giong === 'bi-trang');
     const x0 = b.xu, r1 = chonQuaNgay(b, 0);
     ok('chọn phấn giống lạ cộng đúng 1, không vượt trần, không cho Sickle', r1?.giong === 'bi-trang' && b.lai.phan['bi-trang'] === 3 && b.xu === x0);
@@ -42,23 +42,30 @@ console.log('không bán nhà', R.removeItem(s, { do: 0 }), 'không bán luống
     ok('đủ 16 giống thì không còn thẻ phấn', giongGan(du16) === null && quaNgay(du16).every((q) => !q.giong));
     /* xoay vòng 7 đồ trang trí của ngày, vào s.co không bán lại được */
     for (let d = 0; d < QUAY_TRANG.length; d++) {
-      const q = traiSau(); q.day = 10 + d; const hn = homNay(q); hn.L = ['lon', 'qua', 'lon']; q.sang.lon = null; q.sang.qua = null;
+      const q = traiSau(); q.day = 9 + 4 * d; const hn = homNay(q); hn.L = ['lon', 'qua', 'lon']; hn.ok = ['lon', 'qua'];
       const [mon, sl] = QUAY_TRANG[q.day % QUAY_TRANG.length], c0 = q.co[mon] ?? 0, xu = q.xu, ch = chonQuaNgay(q, 1);
       ok(`xoay vòng đồ ngày ${d}: ${mon}`, ch?.mon === mon && q.co[mon] === c0 + sl && q.xu === xu);
     }
-    /* qua ngày chưa chọn thì tự nhận 2 phân bò; chưa xong đủ 3 việc thì qua ngày không tự cộng */
-    const q1 = traiSau(); const h1 = homNay(q1); h1.L = ['lon', 'qua', 'lon']; q1.sang.lon = null; q1.sang.qua = null; soXong(q1);
-    const p0 = q1.bag.phan; q1.day += 1; homNay(q1);
-    ok('qua ngày mà chưa chọn thì tự nhận 2 phân bò', q1.bag.phan === p0 + 2 && (q1.dem?.homnay ?? 0) === 1);
-    const q2 = traiSau(); homNay(q2); const p2 = q2.bag.phan; q2.day += 1; homNay(q2);
+    /* hết mùa mà chưa chọn thì tự nhận món bày sân; chưa xong đủ 3 việc thì không tự cộng */
+    const q1 = traiSau(); const h1 = homNay(q1); h1.L = ['lon', 'qua', 'lon']; h1.ok = ['lon', 'qua']; soXong(q1);
+    const p0 = q1.bag.phan, [m1, n1] = QUAY_TRANG[h1.ngay % QUAY_TRANG.length], g1 = q1.co[m1] ?? 0; q1.day += 1; ok('sang ngày trong cùng một mùa thì danh sách giữ nguyên, việc xong vẫn là xong', homNay(q1) === h1 && soXong(q1) === 3); q1.day += R.SEASON_DAYS - 1; homNay(q1);
+    ok('hết mùa mà chưa chọn thì tự nhận món bày sân, không phải phân', q1.bag.phan === p0 && q1.co[m1] === g1 + n1 && (q1.dem?.homnay ?? 0) === 1);
+    const q2 = traiSau(); homNay(q2); const p2 = q2.bag.phan; q2.day += R.SEASON_DAYS; homNay(q2);
     ok('chưa đủ ba việc thì qua ngày không tự nhận', q2.bag.phan === p2 && !(q2.dem?.homnay));
+  }
+  /* A2. Quà không dồn thành phân: đếm trên chính các bảng quà */
+  {
+    const { CHUYEN } = await import('../src/chuyenngay.js'), { MOC_ANH } = await import('../src/albumanh.js'), { MOC_BAN } = await import('../src/banbe.js');
+    ok('giỏ hội, sạp làng và quà cấp không có phân', !/phan/.test(JSON.stringify([R.QUA_GIO, R.SAP])) && Array.from({ length: 118 }, (_, i) => quaCap(i + 2)).every((q) => !q.phan && (q.mau || q.mon || q.lua || q.dau || Object.keys(q).length)));
+    const n = CHUYEN.filter((c) => c.qua?.phan).length; ok('chuyện nhà: chưa tới một phần mười mẩu tặng phân', n > 0 && n < CHUYEN.length / 10, `${n}/${CHUYEN.length}`); ok('mốc album và bạn bè nhiều nhất hai mốc phân', [...MOC_ANH, ...MOC_BAN].filter(([, q]) => q.bag?.phan).length <= 2);
+    const s = traiSau(); s.bag.phan = R.DU_PHAN; homNay(s).ok = [...homNay(s).L]; ok('kho đủ phân thì ba việc không đưa thêm phân', soXong(s) === 3 && quaNgay(s).every((q) => !q.phan)); s.bag.phan = 1; ok('kho cạn phân thì vẫn chọn được phân', quaNgay(s).some((q) => q.phan));
   }
   /* B. Màu nhà theo cấp */
   {
     const ds = Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([, v]) => v[3]).map(([id, v]) => [l, id, v[3], v[1]]));
     ok('đúng 15 màu mới theo cấp (5 mái, 5 tường, 5 khung)', ds.length === 15 && ['m', 't', 'g'].every((l) => ds.filter(([x]) => x === l).length === 5));
-    ok('màu theo cấp không bán bằng Sickle và mã màu không trùng', ds.every(([l, id]) => giaAo(l, id) === 0) && ((L) => new Set(L).size === L.length)(Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([id]) => !tuNhuom(l, id)).map(([, v]) => v[1].toLowerCase()))) && ((L) => L.length === 26 && new Set(L).size === 26 && L.every((id) => giaAo('m', id) === 0 && !muaAo({ xu: 1e6 }, 'nha', 'm', id)))(Object.keys(MAU.m).filter((id) => tuNhuom('m', id))));
-    ok('cấp 4, 9, 16, 21, 25 tặng màu mới kèm 1 phân, cấp 21 tặng màu mái', [4, 9, 16, 21, 25].every((n) => quaCap(n).mau && quaCap(n).phan === 1) && capAo('m', 'lasen') === 21 && mauTheoCap(21)?.[1] === 'lasen');
+    ok('màu theo cấp không bán bằng Sickle và mã màu không trùng', ds.every(([l, id]) => giaAo(l, id) === 0) && ((L) => new Set(L).size === L.length)(Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([id]) => !tuNhuom(l, id)).map(([, v]) => v[1].toLowerCase()))) && ((L) => L.length === 30 && new Set(L).size === 30 && L.every((id) => giaAo('m', id) === 0 && !muaAo({ xu: 1e6 }, 'nha', 'm', id)))(Object.keys(MAU.m).filter((id) => tuNhuom('m', id))));
+    ok('cấp 4, 9, 16, 21, 25 tặng màu mới, không kèm phân, cấp 21 tặng màu mái', [4, 9, 16, 21, 25].every((n) => quaCap(n).mau && !quaCap(n).phan) && capAo('m', 'lasen') === 21 && mauTheoCap(21)?.[1] === 'lasen');
     const c = traiSau(); c.xu = 50_000; c.capNhan = 20;
     ok('chưa tới cấp 21 thì chưa có màu, không mua và không mặc được', !coAo(c, 'm', 'lasen') && !muaAo(c, 'nha', 'm', 'lasen') && !macAo(c, 'nha', 'm', 'lasen') && c.xu === 50_000);
     c.dem ??= {}; c.dem.don = 0; while (capTrai(c) < 21) c.dem.don += 10;
@@ -68,9 +75,9 @@ console.log('không bán nhà', R.removeItem(s, { do: 0 }), 'không bán luống
   /* C. Hội mùa 5 giỏ mới */
   {
     const { lamTay } = await import('./may.mjs'), lamHet = (s) => { const x = s.xu, h = R.hoiNay(s); if (h?.viec?.[0] === 'gat') s.dem.lua = (s.dem.lua ?? 0) + h.viec[1]; else for (let i = 0; i < 6; i++) lamTay(s); s.xu = x; }; // giỏ nhờ việc tay: làm cho đủ, không tính Sickle của thần lùn
-    const T0 = Date.UTC(2026, 11, 25, 18), a = traiSau(R.CHUONG1); R.vaoNhipThat(a, T0); for (const k in a.bag) a.bag[k] = 50; a.bag.phan = 0; const x0 = a.xu, q = [];
+    const T0 = Date.UTC(2026, 11, 25, 18), a = traiSau(R.MO_DAN.hoi); R.vaoNhipThat(a, T0); for (const k in a.bag) a.bag[k] = 50; a.bag.phan = 0; const x0 = a.xu, q = [];
     for (let i = 0; i < 5; i++) { if (i) R.denGio(a, T0 + i * 86_400_000); lamHet(a); q.push(R.giaoGio(a)); }
-    ok('hội khi chưa mở lai: giỏ 1 và 4 trả phân thay phấn, giỏ 3 trả 2 bồn hoa, không cho Sickle', q.length === 5 && q[0]?.qua.phan === 2 && q[1]?.qua.lua === 3 && q[2]?.qua.co?.bon === 2 && q[3]?.qua.dau === 3 && q[3]?.qua.phan === 3 && !!q[4]?.mon && (a.co.bon ?? 0) >= 2 && a.xu === x0);
+    ok('hội khi chưa mở lai: giỏ 1 và 4 trả khóm hoa thay phấn, giỏ 3 trả 2 bồn hoa, không giỏ nào trả phân hay Sickle', q.length === 5 && q[0]?.qua.co?.hoa === 2 && q[1]?.qua.lua === 3 && q[1]?.qua.co?.hoa === 2 && q[2]?.qua.co?.bon === 2 && q[3]?.qua.dau === 3 && q[3]?.qua.co?.hoa === 2 && q.every((g) => !g?.qua.phan) && a.bag.phan === 0 && !!q[4]?.mon && (a.co.bon ?? 0) >= 2 && a.xu === x0);
     const b = traiSau(); R.vaoNhipThat(b, T0); for (const k in b.bag) b.bag[k] = 50; b.lai = { phan: { 'lua-tim': 2 }, co: [], chon: {}, moc: 0 };
     const r1 = R.giaoGio(b); R.denGio(b, T0 + 86_400_000); lamHet(b); R.giaoGio(b); R.denGio(b, T0 + 2 * 86_400_000); lamHet(b); R.giaoGio(b); R.denGio(b, T0 + 3 * 86_400_000); lamHet(b); const r4 = R.giaoGio(b);
     ok('hội khi đã mở lai: giỏ 1 và 4 cho phấn giống lạ', r1?.qua.giong === 'lua-tim' && b.lai.phan['lua-tim'] === 3 && !!r4?.qua.giong && r4.qua.giong !== 'lua-tim' && b.lai.phan[r4.qua.giong] === 1);
