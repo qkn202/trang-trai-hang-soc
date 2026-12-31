@@ -1,0 +1,617 @@
+/* ============================================================================
+   MẠNG FLOO (HPVNN) — KHUNG HUYỀN THOẠI «PIKACHU» ("pikachu")
+   GẮN RIÊNG CHO USER ID / USERNAME: `Nguyên` (gringotts-own-floo-frames.json) — VĨNH VIỄN
+   Chủ đề: Cẩm chướng xanh XL (góc trên phải, to hơn Luna), nền đỏ lấp lánh sương sa
+   hột lựu màu tối tương phản cao, Luna chibi góc dưới trái chọt chú cua đỏ chòm sao
+   Cự Giải bò ngang 4 khớp chân/càng sống động như thật.
+
+   File cắm trực tiếp vào: client/app/styles/05-floo/20-store-appearance.css
+     (hoặc tách tệp riêng trong client/app/styles/05-floo/ và import cùng chỗ nếu
+      20-store-appearance.css chạm trần 1800 dòng)
+   Key đăng ký vào:
+     - LEGENDARY_FRAMES (client/app/components/ShoutMessageRow.ts)
+     - client/features/floo/model/itemAppearanceKeys.json (xếp theo chữ cái)
+     - functions/galleons/gringotts-own-floo-frames.json (gắn vĩnh viễn cho uid Nguyên)
+   Ảnh WebP phẳng (< 12 KB mỗi tệp):
+     - client/public/images/floo-items/pikachu/blue-carnation.webp      (8.04 KB, 166x126)
+     - client/public/images/floo-items/pikachu/luna-poking.webp         (10.35 KB, 161x176)
+     - client/public/images/floo-items/pikachu/cancer-crab-sheet4.webp  (11.32 KB, 336x74 — 4 khung 84x74)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. BIẾN MÀU & NỀN ĐỎ LẤP LÁNH SƯƠNG SA HỘT LỰU MÀU TỐI
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="pikachu"] {
+  --sf-edge-width: 1.5px;
+  --sf-edge: linear-gradient(
+    132deg,
+    #fecdd3 0%,
+    #e11d48 28%,
+    #881337 54%,
+    #7dd3fc 84%,
+    #e0f2fe 100%
+  );
+  --lg-ink: #fff5f7;
+  --lg-time: #fda4af;
+  --sf-text: var(--lg-ink);
+  --sf-author: #bae6fd;
+  --sf-meta: var(--lg-time);
+  --sf-link: #fde68a;
+  --sf-quote-bg: rgba(24, 3, 10, 0.72);
+  --sf-quote-border: rgba(253, 164, 175, 0.68);
+  --sf-quote-ink: #ffe4e6;
+  --sf-shadow:
+    0 8px 22px rgba(24, 3, 10, 0.58),
+    0 0 0 1px rgba(251, 113, 133, 0.18),
+    inset 0 1px 0 rgba(255, 228, 230, 0.2);
+  --sf-paper:
+    radial-gradient(
+      ellipse 146px 84px at 93% 12%,
+      rgba(125, 211, 252, 0.28) 0%,
+      rgba(56, 189, 248, 0.08) 58%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 98px 68px at 38px 88%,
+      rgba(224, 242, 254, 0.2) 0%,
+      rgba(186, 230, 253, 0.05) 58%,
+      transparent 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(255, 244, 232, 0.16) 0%,
+      rgba(255, 228, 230, 0.06) 22%,
+      transparent 44%
+    ),
+    radial-gradient(
+      ellipse 88% 70% at 48% 36%,
+      #4a0b1d 0%,
+      #2b0511 54%,
+      #150208 100%
+    );
+  --lg-aura: radial-gradient(
+    ellipse 94% 92% at 50% 50%,
+    rgba(244, 63, 94, 0.16),
+    transparent 76%
+  );
+  --lg-shine-grad: linear-gradient(
+    110deg,
+    transparent 20%,
+    #ffffff 48%,
+    #bae6fd 58%,
+    transparent 78%
+  );
+}
+
+/* ----------------------------------------------------------------------------
+   2. KHỐI BONG BÓNG, PADDING CỐ ĐỊNH (NHƯỜNG CHỖ CẨM CHƯỚNG XL & CUA BÒ)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="pikachu"]:not(.is-sonorus):not(.is-prisoner-censored)
+  .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+  position: relative;
+  border: 0;
+  color: var(--lg-ink);
+  background: var(--sf-paper);
+  box-shadow: var(--sf-shadow);
+  min-width: 240px;
+  min-height: 112px;
+  padding: 15px 112px 54px 72px;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-bubble > :not(.shout-lg-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-author {
+  color: var(--sf-author);
+  text-shadow: 0 1px 4px rgba(14, 2, 7, 0.94);
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-body {
+  text-shadow: 0 1px 3px rgba(14, 2, 7, 0.9);
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-shine {
+  background-image: var(--lg-shine-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-meta-time {
+  color: var(--lg-time);
+  text-shadow: 0 1px 3px rgba(14, 2, 7, 0.9);
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-bubble a {
+  color: var(--sf-link);
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-message-quote {
+  background: var(--sf-quote-bg);
+  border-left: 3px solid var(--sf-quote-border);
+  color: var(--sf-quote-ink);
+}
+
+/* ----------------------------------------------------------------------------
+   3. LỚP TRANG TRÍ HUYỀN THOẠI (DÙNG ĐÚNG DOM SẴN CÓ CỦA LEGENDARY_FRAMES)
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lg-aura);
+  opacity: 0.82;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--sf-edge-width);
+  background: var(--sf-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 4;
+}
+
+/* Góc trên bên phải: Cẩm chướng xanh XL — bự hơn rõ rệt so với Luna (116x88px vs Luna 66x72px) */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::after {
+  content: "";
+  position: absolute;
+  top: -22px;
+  right: -14px;
+  width: 116px;
+  height: 88px;
+  background: url("/images/floo-items/pikachu/blue-carnation.webp") center / contain no-repeat;
+  transform-origin: 68% 60%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="pikachu"].is-self .shout-lg-fx::after {
+  right: -12px;
+}
+
+/* Góc dưới bên trái: Luna chibi cầm que chọt hướng sang phải */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::before {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: -4px;
+  width: 66px;
+  height: 72px;
+  background: url("/images/floo-items/pikachu/luna-poking.webp") left bottom / contain no-repeat;
+  transform-origin: 28% 82%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Lớp cắt an toàn + container-type inline-size cho đường bò linh hoạt mọi độ rộng bong bóng */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-clip {
+  position: absolute;
+  inset: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  container-type: inline-size;
+  z-index: 3;
+}
+
+/* Hạt lựu đỏ ngọc lấp lánh dọc viền khung */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-b {
+  position: absolute;
+  inset: -4% -6%;
+  opacity: 0.92;
+  background:
+    radial-gradient(circle 3.2px at 10% 18%, rgba(255, 228, 230, 0.94) 0 34%, rgba(244, 63, 94, 0.66) 68%, transparent 100%),
+    radial-gradient(circle 4.4px at 28% 10%, rgba(251, 113, 133, 0.72) 0 42%, rgba(159, 18, 57, 0.45) 74%, transparent 100%),
+    radial-gradient(circle 2.0px at 49% 8%, #ffffff 0 48%, rgba(253, 164, 175, 0.62) 82%, transparent 100%),
+    radial-gradient(circle 3.6px at 66% 11%, rgba(255, 205, 214, 0.8) 0 36%, rgba(225, 29, 72, 0.56) 72%, transparent 100%),
+    radial-gradient(circle 2.4px at 80% 14%, rgba(224, 242, 254, 0.92) 0 44%, rgba(125, 211, 252, 0.55) 78%, transparent 100%),
+    radial-gradient(circle 3.8px at 9% 46%, rgba(244, 63, 94, 0.64) 0 45%, rgba(136, 19, 55, 0.36) 78%, transparent 100%),
+    radial-gradient(circle 3.4px at 92% 54%, rgba(251, 113, 133, 0.68) 0 42%, rgba(159, 18, 57, 0.4) 76%, transparent 100%),
+    radial-gradient(circle 2.0px at 89% 68%, #ffffff 0 48%, rgba(253, 164, 175, 0.54) 82%, transparent 100%),
+    radial-gradient(circle 3.6px at 36% 84%, rgba(255, 228, 230, 0.78) 0 36%, rgba(225, 29, 72, 0.48) 76%, transparent 100%),
+    radial-gradient(circle 3.0px at 62% 84%, rgba(254, 240, 138, 0.76) 0 40%, rgba(159, 18, 57, 0.44) 76%, transparent 100%);
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.26;
+  transform: translate3d(-26%, 0, 0);
+  background: linear-gradient(
+    114deg,
+    transparent 34%,
+    rgba(255, 228, 230, 0.14) 47%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(251, 113, 133, 0.14) 54%,
+    transparent 67%
+  );
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-band {
+  position: absolute;
+  inset: 0;
+  opacity: 0.84;
+  background:
+    radial-gradient(circle 1.8px at 14% 32%, #fff1f2 0 48%, transparent 100%),
+    radial-gradient(circle 3.8px at 44% 88%, rgba(251, 113, 133, 0.66) 0 38%, rgba(159, 18, 57, 0.42) 76%, transparent 100%),
+    radial-gradient(circle 2.0px at 94% 40%, rgba(186, 230, 253, 0.92) 0 44%, transparent 100%),
+    radial-gradient(circle 2.2px at 52% 82%, #fef08a 0 46%, rgba(244, 63, 94, 0.45) 82%, transparent 100%),
+    radial-gradient(circle 3.4px at 87% 74%, rgba(255, 205, 214, 0.72) 0 36%, rgba(190, 18, 60, 0.44) 76%, transparent 100%);
+}
+
+/* KHUNG CHỨA CUA CỰ GIẢI CHUYỂN ĐỘNG THẬT (52x46px viewport cắt 4 khung sprite bằng transform thuần GPU) */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-a {
+  position: absolute;
+  left: 60px;
+  bottom: 2px;
+  width: 52px;
+  height: 46px;
+  overflow: hidden;
+  transform-origin: 50% 85%;
+  transform: translate3d(180px, 0, 0);
+  transform: translate3d(calc(100cqw - 126px), 0, 0);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Dải 4 khung hình khớp chân/càng riêng (336x74px = 4 khung 84x74px) chạy bằng translate3d + steps(1) */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  height: 100%;
+  background: url("/images/floo-items/pikachu/cancer-crab-sheet4.webp") 0 0 / 100% 100% no-repeat;
+  transform: translate3d(0%, 0, 0);
+  z-index: 1;
+}
+
+/* Vầng sáng ngọc trai mảnh dưới chân cua để cua đỏ luôn sáng bật khỏi nền đỏ tối */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  background: radial-gradient(
+    ellipse 24px 9px at 50% 72%,
+    rgba(255, 247, 237, 0.38) 0%,
+    rgba(254, 215, 170, 0.16) 56%,
+    transparent 100%
+  );
+  z-index: 0;
+}
+
+/* Tia sáng lóe lên đúng đầu que Luna lúc chọt cua */
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-top {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.shout-message-row[data-store-frame="pikachu"] .shout-lg-top::before {
+  content: "";
+  position: absolute;
+  left: 53px;
+  bottom: 5px;
+  width: 26px;
+  height: 26px;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 11px 2px at 50% 50%, #ffffff 0 50%, transparent 100%),
+    radial-gradient(ellipse 2px 11px at 50% 50%, #fef08a 0 50%, transparent 100%),
+    radial-gradient(circle 11px at 50% 50%, rgba(186, 230, 253, 0.72) 0%, transparent 100%);
+  transform: scale(0.35) rotate(0deg);
+}
+
+/* ----------------------------------------------------------------------------
+   4. KEYFRAMES THUẦN GPU (CHỈ OPACITY & TRANSFORM — TÊN hpvn-lg-* — 2 FORWARDS)
+   ---------------------------------------------------------------------------- */
+
+/* Đường bò cua thật: kẹp càng thức dậy -> bò từng chặng -> khựng lại nghe ngóng -> tới Luna -> bị chọt nảy 2 lần -> lủi nhanh về góc phải */
+@keyframes hpvn-lg-pk-crab-path {
+  0%   { transform: translate3d(calc(100cqw - 126px), 0, 0) rotate(0deg) scale(1); }
+  4%   { transform: translate3d(calc(100cqw - 126px), 1px, 0) rotate(-3deg) scale(1); }
+  9%   { transform: translate3d(calc((100cqw - 126px) * 0.78), -2px, 0) rotate(4deg) scale(1); }
+  14%  { transform: translate3d(calc((100cqw - 126px) * 0.56), 0, 0) rotate(-4deg) scale(1); }
+  18%  { transform: translate3d(calc((100cqw - 126px) * 0.44), -1px, 0) rotate(2deg) scale(1); }
+  21%  { transform: translate3d(calc((100cqw - 126px) * 0.44), 1px, 0) rotate(-2deg) scale(1.02); }
+  24%  { transform: translate3d(calc((100cqw - 126px) * 0.44), 0, 0) rotate(1deg) scale(1); }
+  29%  { transform: translate3d(calc((100cqw - 126px) * 0.2), -2px, 0) rotate(-5deg) scale(1); }
+  34%  { transform: translate3d(0px, 0, 0) rotate(2deg) scale(1); }
+  37%  { transform: translate3d(14px, -9px, 0) rotate(13deg) scale(1.07); }
+  42%  { transform: translate3d(18px, 0, 0) rotate(-4deg) scale(1); }
+  46%  { transform: translate3d(14px, 1px, 0) rotate(5deg) scale(1.02); }
+  50%  { transform: translate3d(3px, -1px, 0) rotate(-3deg) scale(1); }
+  54%  { transform: translate3d(26px, -11px, 0) rotate(-14deg) scale(1.09); }
+  59%  { transform: translate3d(36px, 0, 0) rotate(5deg) scale(1); }
+  66%  { transform: translate3d(calc((100cqw - 126px) * 0.36), -2.5px, 0) rotate(-6deg) scale(1); }
+  73%  { transform: translate3d(calc((100cqw - 126px) * 0.62), 0, 0) rotate(6deg) scale(1); }
+  80%  { transform: translate3d(calc((100cqw - 126px) * 0.85), -2px, 0) rotate(-5deg) scale(1); }
+  86%  { transform: translate3d(calc(100cqw - 126px), 0, 0) rotate(2deg) scale(1); }
+  91%  { transform: translate3d(calc(100cqw - 126px), 1px, 0) rotate(-3deg) scale(1.02); }
+  96%  { transform: translate3d(calc(100cqw - 126px), 0, 0) rotate(1deg) scale(1); }
+  100% { transform: translate3d(calc(100cqw - 126px), 0, 0) rotate(0deg) scale(1); }
+}
+
+/* Chuyển 4 khung hình khớp chân/càng cua bằng translate3d + steps(1) — ZERO background-position */
+@keyframes hpvn-lg-pk-crab-frames {
+  0%   { transform: translate3d(0%, 0, 0); }
+  2%   { transform: translate3d(-50%, 0, 0); }
+  4%   { transform: translate3d(0%, 0, 0); }
+  6%   { transform: translate3d(-25%, 0, 0); }
+  8%   { transform: translate3d(0%, 0, 0); }
+  10%  { transform: translate3d(-25%, 0, 0); }
+  12%  { transform: translate3d(0%, 0, 0); }
+  14%  { transform: translate3d(-25%, 0, 0); }
+  16%  { transform: translate3d(0%, 0, 0); }
+  19%  { transform: translate3d(-50%, 0, 0); }
+  22%  { transform: translate3d(0%, 0, 0); }
+  25%  { transform: translate3d(-25%, 0, 0); }
+  27%  { transform: translate3d(0%, 0, 0); }
+  29%  { transform: translate3d(-25%, 0, 0); }
+  31%  { transform: translate3d(0%, 0, 0); }
+  33%  { transform: translate3d(-25%, 0, 0); }
+  35%  { transform: translate3d(-75%, 0, 0); }
+  41%  { transform: translate3d(0%, 0, 0); }
+  44%  { transform: translate3d(-50%, 0, 0); }
+  47%  { transform: translate3d(-25%, 0, 0); }
+  50%  { transform: translate3d(0%, 0, 0); }
+  52%  { transform: translate3d(-75%, 0, 0); }
+  58%  { transform: translate3d(-25%, 0, 0); }
+  60%  { transform: translate3d(0%, 0, 0); }
+  62%  { transform: translate3d(-25%, 0, 0); }
+  64%  { transform: translate3d(0%, 0, 0); }
+  66%  { transform: translate3d(-25%, 0, 0); }
+  68%  { transform: translate3d(0%, 0, 0); }
+  70%  { transform: translate3d(-25%, 0, 0); }
+  72%  { transform: translate3d(0%, 0, 0); }
+  74%  { transform: translate3d(-25%, 0, 0); }
+  76%  { transform: translate3d(0%, 0, 0); }
+  78%  { transform: translate3d(-25%, 0, 0); }
+  80%  { transform: translate3d(0%, 0, 0); }
+  82%  { transform: translate3d(-25%, 0, 0); }
+  84%  { transform: translate3d(0%, 0, 0); }
+  89%  { transform: translate3d(-50%, 0, 0); }
+  92%  { transform: translate3d(0%, 0, 0); }
+  95%  { transform: translate3d(-50%, 0, 0); }
+  98%  { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
+}
+
+@keyframes hpvn-lg-pk-luna {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  30%  { transform: translate3d(0, -1px, 0) rotate(-2deg); }
+  36%  { transform: translate3d(6px, 0, 0) rotate(6.5deg); }
+  44%  { transform: translate3d(1px, -1px, 0) rotate(0.5deg); }
+  53%  { transform: translate3d(7px, 0, 0) rotate(7.5deg); }
+  62%  { transform: translate3d(0, -1px, 0) rotate(-1deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-pk-spark {
+  0%   { opacity: 0; transform: scale(0.35) rotate(0deg); }
+  33%  { opacity: 0; transform: scale(0.35) rotate(0deg); }
+  36%  { opacity: 1; transform: scale(1.28) rotate(28deg); }
+  41%  { opacity: 0; transform: scale(0.55) rotate(50deg); }
+  50%  { opacity: 0; transform: scale(0.35) rotate(0deg); }
+  53%  { opacity: 1; transform: scale(1.36) rotate(-28deg); }
+  58%  { opacity: 0; transform: scale(0.5) rotate(-50deg); }
+  100% { opacity: 0; transform: scale(0.35) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-pk-carnation {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  40%  { transform: translate3d(-1px, -2px, 0) rotate(-2.5deg); }
+  75%  { transform: translate3d(1px, 1px, 0) rotate(2deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes hpvn-lg-pk-glitter {
+  0%   { opacity: 0.68; transform: translate3d(-1.5%, -1%, 0); }
+  50%  { opacity: 1;    transform: translate3d(1.5%, 1%, 0); }
+  100% { opacity: 0.9;  transform: translate3d(0%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-pk-seeds {
+  0%   { opacity: 0.94; transform: translate3d(1%, 0.6%, 0); }
+  50%  { opacity: 0.52; transform: translate3d(-1%, -0.6%, 0); }
+  100% { opacity: 0.84; transform: translate3d(0%, 0%, 0); }
+}
+
+@keyframes hpvn-lg-pk-glaze {
+  0%   { opacity: 0;    transform: translate3d(-44%, 0, 0); }
+  45%  { opacity: 0.36; }
+  85%  { opacity: 0.14; transform: translate3d(44%, 0, 0); }
+  100% { opacity: 0;    transform: translate3d(50%, 0, 0); }
+}
+
+@keyframes hpvn-lg-pk-shine {
+  0%   { opacity: 0;    transform: translate3d(0, 0, 0); }
+  40%  { opacity: 0.92; transform: translate3d(0, 0, 0); }
+  78%  { opacity: 0.18; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0;    transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-a {
+    animation: hpvn-lg-pk-crab-path 7.6s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-a::before {
+    animation: hpvn-lg-pk-crab-frames 7.6s steps(1) 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::before {
+    animation: hpvn-lg-pk-luna 7.6s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-top::before {
+    animation: hpvn-lg-pk-spark 7.6s linear 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::after {
+    animation: hpvn-lg-pk-carnation 5.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-b {
+    animation: hpvn-lg-pk-glitter 4.8s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-b::after {
+    animation: hpvn-lg-pk-glaze 5.2s ease-in-out 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-band {
+    animation: hpvn-lg-pk-seeds 4.8s ease-in-out 0.5s 2 forwards;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-shine {
+    animation: hpvn-lg-pk-shine 4.2s ease-in-out 2 forwards;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   5. RESPONSIVE MOBILE (<= 640px) — CẨM CHƯỚNG XANH VẪN BỰ HƠN LUNA RÕ RỆT
+   ---------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .shout-message-row[data-store-frame="pikachu"]:not(.is-sonorus):not(.is-prisoner-censored)
+    .shout-message-bubble:not(.is-prisoner-censored):not(:has(.shout-image-album.is-stack)) {
+    min-width: 204px;
+    min-height: 100px;
+    padding: 13px 62px 48px 54px;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-message-head {
+    padding-right: 22px;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::after {
+    top: -16px;
+    right: -10px;
+    width: 88px;
+    height: 67px;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"].is-self .shout-lg-fx::after {
+    right: -8px;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx::before {
+    bottom: -4px;
+    left: -3px;
+    width: 54px;
+    height: 59px;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-a {
+    left: 48px;
+    bottom: 2px;
+    width: 44px;
+    height: 39px;
+    transform: translate3d(120px, 0, 0);
+    transform: translate3d(calc(100cqw - 104px), 0, 0);
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-top::before {
+    left: 42px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-a {
+    animation: hpvn-lg-pk-crab-path-sm 7.6s ease-in-out 2 forwards;
+  }
+}
+
+@keyframes hpvn-lg-pk-crab-path-sm {
+  0%   { transform: translate3d(calc(100cqw - 104px), 0, 0) rotate(0deg) scale(1); }
+  4%   { transform: translate3d(calc(100cqw - 104px), 1px, 0) rotate(-3deg) scale(1); }
+  9%   { transform: translate3d(calc((100cqw - 104px) * 0.78), -2px, 0) rotate(4deg) scale(1); }
+  14%  { transform: translate3d(calc((100cqw - 104px) * 0.56), 0, 0) rotate(-4deg) scale(1); }
+  18%  { transform: translate3d(calc((100cqw - 104px) * 0.44), -1px, 0) rotate(2deg) scale(1); }
+  21%  { transform: translate3d(calc((100cqw - 104px) * 0.44), 1px, 0) rotate(-2deg) scale(1.02); }
+  24%  { transform: translate3d(calc((100cqw - 104px) * 0.44), 0, 0) rotate(1deg) scale(1); }
+  29%  { transform: translate3d(calc((100cqw - 104px) * 0.2), -2px, 0) rotate(-5deg) scale(1); }
+  34%  { transform: translate3d(0px, 0, 0) rotate(2deg) scale(1); }
+  37%  { transform: translate3d(11px, -8px, 0) rotate(13deg) scale(1.07); }
+  42%  { transform: translate3d(14px, 0, 0) rotate(-4deg) scale(1); }
+  46%  { transform: translate3d(11px, 1px, 0) rotate(5deg) scale(1.02); }
+  50%  { transform: translate3d(2px, -1px, 0) rotate(-3deg) scale(1); }
+  54%  { transform: translate3d(20px, -9px, 0) rotate(-14deg) scale(1.09); }
+  59%  { transform: translate3d(28px, 0, 0) rotate(5deg) scale(1); }
+  66%  { transform: translate3d(calc((100cqw - 104px) * 0.36), -2px, 0) rotate(-6deg) scale(1); }
+  73%  { transform: translate3d(calc((100cqw - 104px) * 0.62), 0, 0) rotate(6deg) scale(1); }
+  80%  { transform: translate3d(calc((100cqw - 104px) * 0.85), -2px, 0) rotate(-5deg) scale(1); }
+  86%  { transform: translate3d(calc(100cqw - 104px), 0, 0) rotate(2deg) scale(1); }
+  91%  { transform: translate3d(calc(100cqw - 104px), 1px, 0) rotate(-3deg) scale(1.02); }
+  96%  { transform: translate3d(calc(100cqw - 104px), 0, 0) rotate(1deg) scale(1); }
+  100% { transform: translate3d(calc(100cqw - 104px), 0, 0) rotate(0deg) scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   6. DỪNG NGOÀI MÀN HÌNH, TRẠNG THÁI ĐẶC BIỆT MẠNG FLOO & FORCED-COLORS
+   ---------------------------------------------------------------------------- */
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-fx {
+  display: none;
+}
+
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-shine,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-fx::before,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-fx::after,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-a,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-a::before,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-top::before,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-b,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-b::after,
+.shout-message-row[data-offscreen][data-store-frame="pikachu"] .shout-lg-band {
+  animation-play-state: paused;
+}
+
+.shout-message-row.is-sonorus[data-store-frame="pikachu"] .shout-lg-fx,
+.shout-message-row.is-prisoner-censored[data-store-frame="pikachu"] .shout-lg-fx,
+.shout-message-row[data-store-frame="pikachu"]
+  .shout-message-bubble.is-prisoner-censored
+  .shout-lg-fx,
+.shout-message-row[data-store-frame="pikachu"]
+  .shout-message-bubble:has(.shout-image-album.is-stack)
+  .shout-lg-fx,
+[data-hide-frames="true"] .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .shout-message-row[data-store-frame="pikachu"]
+    .shout-message-bubble:not(:has(.shout-image-album.is-stack)) {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .shout-message-row[data-store-frame="pikachu"] .shout-lg-fx {
+    display: none;
+  }
+}
