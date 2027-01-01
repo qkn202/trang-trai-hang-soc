@@ -70,7 +70,8 @@ export function gopNhom(G, uid, g, so, n, luc) {
 /** Quà uid chưa nhận ở nhóm này, đánh dấu là đã trao. */
 export function traNhom(G, uid) {
   const ra = [], trao = (q, xong) => { q.tra[uid] = 1; const [k, m] = NHOM[q.i].tang; ra.push({ viec: xong ? 'xong' : 'lo', tuan: q.tuan, i: q.i, qua: xong ? { [k]: m } : { ...QUA_LO } }); };
-  for (const q of G.kq) if (q.ai.includes(uid) && !q.tra[uid]) trao(q, q.xong); if (G.don?.xong && !G.don.tra[uid] && congCua(G.don.ai[uid]) >= GOP_IT) trao(G.don, 1); return ra;
+  for (const q of G.kq) if (q.ai.includes(uid) && !q.tra[uid]) trao(q, q.xong); if (G.don?.xong && !G.don.tra[uid] && congCua(G.don.ai[uid]) >= GOP_IT) trao(G.don, 1);
+  if (G.tet?.xong && nguyen(G.tet.ai[uid]) && !G.tet.tra[uid]) { G.tet.tra[uid] = 1; ra.push({ viec: 'tet', nam: G.tet.nam, i: 0, qua: { ...QUA_BANH } }); } return ra;
 }
 /** Chỗ trống: còn dưới sáu người, hoặc có người vắng quá lâu. */
 export const conCho = (G, n) => Object.values(G.nguoi).filter((p) => n - p.luc < VANG_NHOM).length < NGUOI_NHOM;
@@ -78,11 +79,23 @@ export const conCho = (G, n) => Object.values(G.nguoi).filter((p) => n - p.luc <
 export function vaoNhom(G, uid, the, n) {
   if (!G.nguoi[uid]) { if (!conCho(G, n)) return false; const L = Object.entries(G.nguoi).sort((a, b) => a[1].luc - b[1].luc); while (L.length >= NGUOI_NHOM) delete G.nguoi[L.shift()[0]]; } G.nguoi[uid] = the; xoayNhom(G, n); return true;
 }
-/** Phần cho người trong nhóm xem. */
-export function xemNhom(G, id, uid, n) {
-  const d = G.don, tong = congCua(d?.need) || 1; return { id, nay: n, ten: G.ten, moi: G.moi, xong: G.xong, nguoi: Object.entries(G.nguoi).map(([u, p]) => ({ uid: u, ten: p.ten, nha: p.nha, cap: p.cap, toi: u === uid, phan: d ? congCua(d.ai[u]) / tong : 0, du: !!d && congCua(d.ai[u]) >= GOP_IT, vang: n - p.luc >= 3 ? n - p.luc : 0 })), so: G.so.slice(0, 5),
+/** Phần cho người trong nhóm xem. nam: đang dịp Tết của năm nào. */
+export function xemNhom(G, id, uid, n, nam = null) {
+  const d = G.don, tong = congCua(d?.need) || 1; return { id, nay: n, ten: G.ten, moi: G.moi, xong: G.xong, nguoi: Object.entries(G.nguoi).map(([u, p]) => ({ uid: u, ten: p.ten, nha: p.nha, cap: p.cap, toi: u === uid, phan: d ? congCua(d.ai[u]) / tong : 0, du: !!d && congCua(d.ai[u]) >= GOP_IT, vang: n - p.luc >= 3 ? n - p.luc : 0 })), so: G.so.slice(0, 5), ...(nam ? { tet: (({ can, ai, xong }) => ({ nam, can, xong, gop: tongBanh({ ai }), toi: nguyen(ai[uid]), con: conBanh(G, uid, nam), ai: { ...ai } }))(noiNhom(G, nam)) } : {}),
     don: d ? { i: d.i, tuan: d.tuan, het: hetTuan(d.tuan), mo: boTran(G, n), xong: d.xong, need: d.need, gop: d.gop, du: congCua(d.ai[uid]) >= GOP_IT, toi: { ...d.ai[uid] }, con: Object.fromEntries(Object.keys(d.need).map((g) => [g, conGop(G, uid, g, n)])) } : null };
 }
+
+/* ---- nồi bánh Tết của nhóm: cả nhóm góp bánh chưng cho làng, đủ thì ai góp cũng được một cổng đèn lồng (tet.js) ---- */
+/** Mỗi người chừng ba cái; ai góp nhiều nhất cũng sáu cái, để người khác còn phần. */
+export const BANH_NGUOI = 3, BANH_TRAN = 6, QUA_BANH = { congden: 1 };
+export const tongBanh = (t) => Object.values(t?.ai ?? {}).reduce((a, b) => a + nguyen(b), 0);
+/** Nồi của năm nam; chưa có thì bắc nồi mới. nam trống là không phải dịp Tết. */
+export function noiNhom(G, nam) { if (!nam) return null; if (G.tet?.nam !== nam) G.tet = { nam, can: BANH_NGUOI * Math.max(IT_NHAT, Object.keys(G.nguoi).length), ai: {}, tra: {}, xong: 0 }; if (!tongBanh(G.tet)) G.tet.can = BANH_NGUOI * Math.max(IT_NHAT, Object.keys(G.nguoi).length); /* chưa ai góp thì đếm lại theo số người */ return G.tet; }
+/** Người uid còn góp được mấy cái. Nồi đủ rồi thì người chưa góp vẫn góp được một cái cho có phần. */
+export const conBanh = (G, uid, nam) => { const t = noiNhom(G, nam); if (!t || !G.nguoi[uid]) return 0; const da = nguyen(t.ai[uid]); return t.xong ? (da ? 0 : 1) : Math.min(BANH_TRAN - da, t.can - tongBanh(t)); };
+export function gopBanhNhom(G, uid, so, nam) { const q = Math.min(nguyen(so), Math.max(0, conBanh(G, uid, nam))); if (!q) return 0; const t = G.tet; t.ai[uid] = nguyen(t.ai[uid]) + q; if (tongBanh(t) >= t.can) t.xong = 1; return q; }
+/** Bản thử: mỗi ngày mỗi bạn học góp một cái, chừa lại hai cái cho người chơi. */
+export function mayBanh(G, may, nam, n) { const t = noiNhom(G, nam); if (!t || t.may === n) return; t.may = n; for (const u of may) if (nguyen(t.ai[u]) < BANH_NGUOI && t.can - tongBanh(t) > 2) gopBanhNhom(G, u, 1, nam); }
 
 /* ---- phần nằm trong trại của mỗi người: s.nhom = { n, qua, gop, cho } ---- */
 export const soNhom = (s) => (s.nhom ??= { n: 0, qua: {}, gop: {} });

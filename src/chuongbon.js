@@ -5,25 +5,25 @@ import { STORY, dem, soTay } from './rules.js';
 
 const nguyen = (v) => Math.max(0, Math.floor(Number(v) || 0));
 /** Xong ba chương đầu và trại lên cấp này thì lá thư đầu tiên tới. */
-export const CUOI_CAP = 14;
+export const CUOI_CAP = 12;
 /** Bản lưu cũ mở chương này ở cấp 38 mà chưa cần xong ba chương: vẫn tính là hợp lệ. */
 const CAP_CU = 38;
 /**
- * cap: trại lên cấp này mới xem được cảnh, hàng thì góp trước lúc nào cũng được; nhờ vậy cứ bốn cấp lại có một tin mới.
+ * cap: trại lên cấp này mới xem được cảnh, hàng thì góp trước lúc nào cũng được; cứ hai cấp một chặng, để người ghé ít cũng xem được đám cưới trong chừng năm tuần (chủ game quyết 2026-12-31).
  * who: ai nhờ. need: hàng góp vào, góp từng ít một được. viec: [việc tay, số lần], đếm từ lúc chặng này tới lượt (xem VIEC_TAY). nghi: ít nhất mấy ngày sau chặng trước mới xong được chặng này.
  * xong: cảnh diễn khi đủ hàng. qua: món riêng vào khay Xây. tin: dòng trong sổ sau khi xong.
  */
 export const CUOI = [
-  { id: 'thu', ten: 'Lá thư mùi hoa ly', who: 'bill', nghi: 0, cap: 14, need: { banh: 20, lua: 40 }, say: 'Anh sắp cưới vợ, em ơi! Theo lệ làng thì phải biếu mỗi nhà một ổ bánh mì với một bó lúa. Em góp giúp anh nhé.', tin: 'Cả làng đã nhận bánh báo tin.' },
-  { id: 'phong', ten: 'Căn phòng cuối hành lang', who: 'ginny', nghi: 4, cap: 18, need: { sua: 10 }, viec: ['mua', 2], say: 'Phòng chị Fleur xong rồi, mà chị bảo ở đây lặng quá, không ngủ được. Cậu gọi hai trận mưa rơi trên mái cho chị nghe nhé, sữa ấm để tớ hâm. Đừng kể với ai là ý của tớ.', tin: 'Fleur ngủ ngon lắm, dậy muộn tới tận trưa.' },
-  { id: 'sup', ten: 'Cuộc thi nấu súp', who: 'fleur', nghi: 5, cap: 22, need: { sup: 14, trung: 24 }, say: 'Bác Molly và chị thi nấu ăn. Cả làng sẽ chấm, nên cần thật nhiều súp củ nhảy với trứng. Ai thua thì rửa bát.', tin: 'Hai nồi súp đều sạch bong. Hòa.' },
-  { id: 'leu', ten: 'Cái lều có cửa sổ', who: 'charlie', nghi: 5, cap: 26, need: { man: 32, banhtao: 12 }, qua: 'leucuoi', say: 'Lều cưới dựng gần xong thì bé rồng hắt hơi một cái, giờ mái có thêm cửa sổ. Kiếm giúp anh mận bay để nhấc mái lên vá, với bánh táo cho đội vá lều.', tin: 'Lều đã vá xong, vết vá nằm phía sau.' },
-  { id: 'vay', ten: 'Gấu váy bị tha mất', who: 'hermione', nghi: 5, cap: 30, need: { ken: 40 }, viec: ['lun', 6], say: 'Thần lùn tha mất một đoạn gấu váy cưới về lót ổ! Cậu ném giúp tớ sáu con, thể nào cũng có con chịu nhả. Bùa nối vải để tớ lo, chỉ cần hoa kèn kéo thành chỉ vàng.', tin: 'Váy đẹp hơn cả lúc đầu.' },
-  { id: 'anh', ten: 'Tấm ảnh trong ngăn kéo', who: 'fleur', nghi: 5, cap: 34, need: { tao: 40 }, viec: ['chup', 3], say: 'Đừng nói với bác Molly nhé. Chị muốn đám cưới này là của cả hai đôi. Em chụp ba tấm ảnh quanh trại để chị dán cạnh tấm cũ, với hái thật nhiều táo để kết vòng.', tin: 'Bác Molly vẫn chưa biết gì.' },
-  { id: 'ghe', ten: 'Một trăm lẻ bốn khách', who: 'percy', nghi: 6, cap: 38, need: { dau: 40 }, viec: ['bay', 5], qua: 'sannhay', say: 'Khách tới sớm sẽ đứng ngơ ngác mười bảy phút trước giờ làm lễ. Bày thêm năm món trong sân cho họ ngắm, với đậu cho họ nhai. Xếp theo thứ tự chữ cái.', tin: 'Sơ đồ chỗ ngồi dài mười chín trang.' },
-  { id: 'dem', ten: 'Đêm trước ngày cưới', who: 'molly', nghi: 6, cap: 42, need: { nuoc: 12, sua: 24 }, viec: ['khuay', 1], say: 'Mai là ngày cưới rồi, đứa nào cũng thao thức. Bác pha sữa nóng với nước mận bay cho cả nhà. Cháu khuấy vạc giúp bác một lượt, tay bác cứ run.', tin: 'Đèn phòng Fleur tắt lúc nửa đêm.' },
-  { id: 'cuoi', ten: 'Ngày cưới', who: 'bill', nghi: 5, cap: 46, need: { banhbi: 22, banhtao: 14, sup: 12 }, qua: 'banhcuoi', say: 'Hôm nay đấy em ơi! Bàn tiệc còn thiếu bánh bí, bánh táo với súp nữa thôi. Đủ là nhạc nổi lên.', tin: 'Đèn trời bay kín cả thung lũng.' },
-  { id: 'kim', ten: 'Kim thứ mười', who: 'arthur', nghi: 2, cap: 50, need: { lua: 10 }, qua: 'dongho10', say: 'Cưới xong rồi mà cái đồng hồ vẫn rung, cháu ạ. Mang giúp bác bó lúa lau mặt men, bác mở nó ra xem sao.', tin: 'Đồng hồ hết rung rồi.' },
+  { id: 'thu', ten: 'Lá thư mùi hoa ly', who: 'bill', nghi: 0, cap: 12, need: { banh: 20, lua: 40 }, say: 'Anh sắp cưới vợ, em ơi! Theo lệ làng thì phải biếu mỗi nhà một ổ bánh mì với một bó lúa. Em góp giúp anh nhé.', tin: 'Cả làng đã nhận bánh báo tin.' },
+  { id: 'phong', ten: 'Căn phòng cuối hành lang', who: 'ginny', nghi: 2, cap: 14, need: { sua: 10 }, viec: ['mua', 2], say: 'Phòng chị Fleur xong rồi, mà chị bảo ở đây lặng quá, không ngủ được. Cậu gọi hai trận mưa rơi trên mái cho chị nghe nhé, sữa ấm để tớ hâm. Đừng kể với ai là ý của tớ.', tin: 'Fleur ngủ ngon lắm, dậy muộn tới tận trưa.' },
+  { id: 'sup', ten: 'Cuộc thi nấu súp', who: 'fleur', nghi: 3, cap: 16, need: { sup: 14, trung: 24 }, say: 'Bác Molly và chị thi nấu ăn. Cả làng sẽ chấm, nên cần thật nhiều súp củ nhảy với trứng. Ai thua thì rửa bát.', tin: 'Hai nồi súp đều sạch bong. Hòa.' },
+  { id: 'leu', ten: 'Cái lều có cửa sổ', who: 'charlie', nghi: 2, cap: 18, need: { man: 32, banhtao: 12 }, qua: 'leucuoi', say: 'Lều cưới dựng gần xong thì bé rồng hắt hơi một cái, giờ mái có thêm cửa sổ. Kiếm giúp anh mận bay để nhấc mái lên vá, với bánh táo cho đội vá lều.', tin: 'Lều đã vá xong, vết vá nằm phía sau.' },
+  { id: 'vay', ten: 'Gấu váy bị tha mất', who: 'hermione', nghi: 3, cap: 20, need: { ken: 40 }, viec: ['lun', 6], say: 'Thần lùn tha mất một đoạn gấu váy cưới về lót ổ! Cậu ném giúp tớ sáu con, thể nào cũng có con chịu nhả. Bùa nối vải để tớ lo, chỉ cần hoa kèn kéo thành chỉ vàng.', tin: 'Váy đẹp hơn cả lúc đầu.' },
+  { id: 'anh', ten: 'Tấm ảnh trong ngăn kéo', who: 'fleur', nghi: 2, cap: 22, need: { tao: 40 }, viec: ['chup', 3], say: 'Đừng nói với bác Molly nhé. Chị muốn đám cưới này là của cả hai đôi. Em chụp ba tấm ảnh quanh trại để chị dán cạnh tấm cũ, với hái thật nhiều táo để kết vòng.', tin: 'Bác Molly vẫn chưa biết gì.' },
+  { id: 'ghe', ten: 'Một trăm lẻ bốn khách', who: 'percy', nghi: 3, cap: 24, need: { dau: 40 }, viec: ['bay', 5], qua: 'sannhay', say: 'Khách tới sớm sẽ đứng ngơ ngác mười bảy phút trước giờ làm lễ. Bày thêm năm món trong sân cho họ ngắm, với đậu cho họ nhai. Xếp theo thứ tự chữ cái.', tin: 'Sơ đồ chỗ ngồi dài mười chín trang.' },
+  { id: 'dem', ten: 'Đêm trước ngày cưới', who: 'molly', nghi: 3, cap: 26, need: { nuoc: 12, sua: 24 }, viec: ['khuay', 1], say: 'Mai là ngày cưới rồi, đứa nào cũng thao thức. Bác pha sữa nóng với nước mận bay cho cả nhà. Cháu khuấy vạc giúp bác một lượt, tay bác cứ run.', tin: 'Đèn phòng Fleur tắt lúc nửa đêm.' },
+  { id: 'cuoi', ten: 'Ngày cưới', who: 'bill', nghi: 3, cap: 28, need: { banhbi: 22, banhtao: 14, sup: 12 }, qua: 'banhcuoi', say: 'Hôm nay đấy em ơi! Bàn tiệc còn thiếu bánh bí, bánh táo với súp nữa thôi. Đủ là nhạc nổi lên.', tin: 'Đèn trời bay kín cả thung lũng.' },
+  { id: 'kim', ten: 'Kim thứ mười', who: 'arthur', nghi: 1, cap: 30, need: { lua: 10 }, qua: 'dongho10', say: 'Cưới xong rồi mà cái đồng hồ vẫn rung, cháu ạ. Mang giúp bác bó lúa lau mặt men, bác mở nó ra xem sao.', tin: 'Đồng hồ hết rung rồi.' },
 ];
 export const MON_CUOI = CUOI.map((c) => c.qua).filter(Boolean);
 export const buocCuoi = (s) => Math.min(CUOI.length, nguyen(s.cuoi?.b));

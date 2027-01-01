@@ -24,19 +24,26 @@ export function cham(p) {
   return Math.max(0, Math.min(1, 1.08 - best * 2.6));
 }
 
+/** Chấm nét p theo mẫu M bất kỳ, vẽ xuôi hay ngược đều được, nghiêng tới 20 độ. Dùng cho hai nét câu đối ngày Tết. */
+export function chamNet(p, M) {
+  if (p.length < 8 || dai(p) < 90) return 0; let best = 9; const A = [chuan(M), chuan([...M].reverse())];
+  for (let g = -20; g <= 20; g += 5) { const q = chuan(p, (g * Math.PI) / 180); for (const m of A) { let d = 0; for (let i = 0; i < N; i++) d += Math.hypot(q[i][0] - m[i][0], q[i][1] - m[i][1]); best = Math.min(best, d / N + Math.abs(g) * 0.0006); } } return Math.max(0, Math.min(1, 1.08 - best * 2.6));
+}
+
 export class Dua {
   constructor(root) { this.root = root; this.c = root.querySelector('canvas'); this.g = this.c.getContext('2d'); this.on = false; this.bui = []; this.p = []; this.vet = []; const xy = (e) => [e.clientX, e.clientY];
     this.c.addEventListener('pointerdown', (e) => { if (!this.on || this.xong) return; try { this.c.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ } this.p = [xy(e)]; this.ve = e.pointerId; this.tay?.(); });
     this.c.addEventListener('pointermove', (e) => { if (this.ve !== e.pointerId) return; const L = e.getCoalescedEvents?.(); for (const q of L?.length ? L : [e]) { const a = xy(q), b = this.p.at(-1); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 3) { this.p.push(a); this.rac(a, 2); } } });
-    const nha = (e) => { if (this.ve !== e.pointerId) return; this.ve = null; const d = cham(this.p); this.vet = this.p; this.p = []; if (d >= 0.62) { this.xong = 0.0001; this.dep = d; for (let i = 0; i < this.vet.length; i += 2) this.rac(this.vet[i], 3); } else { this.sai = 1; this.hut?.(d); } }; this.c.addEventListener('pointerup', nha); this.c.addEventListener('pointercancel', nha); }
+    const nha = (e) => { if (this.ve !== e.pointerId) return; this.ve = null; const d = this.net ? chamNet(this.p, this.net) : cham(this.p); this.vet = this.p; this.p = []; if (d >= 0.62) { this.xong = 0.0001; this.dep = d; for (let i = 0; i < this.vet.length; i += 2) this.rac(this.vet[i], 3); } else { this.sai = 1; this.hut?.(d); } }; this.c.addEventListener('pointerup', nha); this.c.addEventListener('pointercancel', nha); }
   rac(a, n) { for (let i = 0; i < n; i++) this.bui.push({ x: a[0], y: a[1], vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.7) * 90, t: 0, d: 0.5 + Math.random() * 0.6, s: 1.5 + Math.random() * 3 }); }
-  open({ xong, hut, tay }) { this.root.hidden = false; this.on = true; this.xong = 0; this.sai = 0; this.t = 0; this.p = []; this.vet = []; this.bui = []; this.cb = xong; this.hut = hut; this.tay = tay; const k = Math.min(devicePixelRatio || 1, 2); this.k = k; this.c.width = innerWidth * k; this.c.height = innerHeight * k; }
+  /** net: mẫu khác với bùa mưa, toạ độ 0 tới 1. */
+  open({ xong, hut, tay, net = null }) { this.net = net; this.root.hidden = false; this.on = true; this.xong = 0; this.sai = 0; this.t = 0; this.p = []; this.vet = []; this.bui = []; this.cb = xong; this.hut = hut; this.tay = tay; const k = Math.min(devicePixelRatio || 1, 2); this.k = k; this.c.width = innerWidth * k; this.c.height = innerHeight * k; }
   close() { this.on = false; this.root.hidden = true; }
   mau(q) { const s = Math.min(innerWidth * 0.62, innerHeight * 0.4), [x, y] = q; return [innerWidth / 2 + (x - 0.5) * s * 1.25, innerHeight * 0.47 + (y - 0.5) * s * 1.25]; }
   update(dt) {
     if (!this.on) return; const g = this.g, k = this.k; this.t += dt; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.lineCap = g.lineJoin = 'round';
     const line = (P, w, c, blur) => { if (P.length < 2) return; g.beginPath(); P.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.lineWidth = w; g.strokeStyle = c; g.shadowColor = blur ? '#ffb52e' : 'transparent'; g.shadowBlur = blur; g.stroke(); g.shadowBlur = 0; };
-    if (!this.xong) { const M = MAU.map((q) => this.mau(q)); g.setLineDash([2, 13]); line(M, 5, 'rgba(255,244,214,.8)', 0); g.setLineDash([]);
+    if (!this.xong) { const M = (this.net ?? MAU).map((q) => this.mau(q)); g.setLineDash([2, 13]); line(M, 5, 'rgba(255,244,214,.8)', 0); g.setLineDash([]);
       if (!this.p.length) { const n = M.length - 1, f = ((this.t * 0.42) % 1.25) * n, i = Math.min(n - 1, Math.floor(f)), u = Math.min(1, f - i), a = M[i], b = M[i + 1]; if (f < n) { const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u; line(M.slice(Math.max(0, i - 9), i + 1).concat([[x, y]]), 7, 'rgba(255,205,92,.75)', 14); this.sao(x, y, 13); if (Math.random() < 0.4) this.rac([x, y], 1); } } }
     line(this.p, 13, 'rgba(255,190,70,.5)', 22); line(this.p, 5, '#fff6d8', 0); if (this.p.length) this.sao(...this.p.at(-1), 17);
     if (this.sai > 0) { this.sai -= dt * 1.6; line(this.vet, 6, `rgba(190,200,215,${Math.max(0, this.sai) * 0.8})`, 0); }

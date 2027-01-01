@@ -402,11 +402,11 @@ if (PHAN === 'luat') {
 
     /* 6. Quá hạn mức ván (vé ván, tốc độ VAN_NHANH, hạn mức ngày VAN_NGAY, cộng chung với đề thi) */
     const ve = sao(a); L.thang(ve, 'pvz', 151, 500, 1, R, 3); L.thang(ve, 'pvz', 152, 500, 1, R, 3);
-    dung(kiem(a, ve, T0, T0 + 60_000, { pvz: 1 }).loi.includes('man-pvz'), 'bắt gian lận: vượt vé ván Cao Thủ');
+    dung(kiem(a, ve, T0, T0 + 60_000, { pvz: 1 }).loi.includes('ve-pvz'), 'bắt gian lận: vượt vé ván Cao Thủ');
     const gopThi = sao(a); const de = C.deCua(gopThi, 'pvz', T0);
     const kThi = L.thang(gopThi, 'pvz', de[0].man, 500, 1, R, 3); C.ghiCup(gopThi, 'pvz', de[0].man, kThi.moi, T0, { khoa: C.chuKy(T0).khoa, sao: kThi.sao });
     L.thang(gopThi, 'pvz', 151, 500, 1, R, 3);
-    dung(kiem(a, gopThi, T0, T0 + 60_000, { pvz: 1 }).loi.includes('man-pvz') && kiem(a, gopThi, T0, T0 + 60_000, { pvz: 2 }).ok, 'vé ván cộng chung màn thi và Cao Thủ');
+    dung(kiem(a, gopThi, T0, T0 + 60_000, { pvz: 1 }).loi.includes('ve-pvz') && kiem(a, gopThi, T0, T0 + 60_000, { pvz: 2 }).ok, 'vé ván cộng chung màn thi và Cao Thủ');
     const nhanh = sao(a); nhanh.tro.rec.sudoku.ct = 8;
     dung(kiem(a, nhanh, T0, T0 + 5_000).loi.includes('man-sudoku'), 'bắt gian lận: quá tốc độ VAN_NHANH');
     const quaNgay = sao(a); quaNgay.tro.rec.sudoku.ct = 605;

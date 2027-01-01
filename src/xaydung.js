@@ -51,17 +51,18 @@ export class Xay {
   /** Khung nút của món đang cầm. */
   veTay() {
     const S = this.S, c = this.cam; this.tay.hidden = !c; if (!c) return; const it = R.ITEMS[c.k], own = c.ref && R.boxOf(S, c.ref), keep = it.nha || (c.k === 'luong' && own?.crop);
-    this.tay.innerHTML = `<p>${this.dangRai ? this.tinRai || 'Kéo một đường trên cỏ, nhấc tay là dừng' : c.ok ? this.g.nhacNho?.(c) ?? (it.mot && !c.ref && !R.stock(S, c.k) ? `Bấm Đặt mới trả ${so(R.priceOf(S, c.k))} Sickle` : it.giup ?? it.dan ?? it.vi) : c.loi ?? 'Chỗ này vướng rồi'}</p>${it.xoay && !this.dangRai ? '<button data-v="xoay">Xoay</button>' : ''}${!c.ref && RAI.has(c.k) ? `<button data-v="rai" aria-pressed="${!!this.raiTay}">${this.raiTay ? 'Đặt từng món' : 'Rải theo tay'}</button>` : ''}${c.ref && S.stage >= 1 && (c.k === 'hangsoc' || PHAN[c.k]) ? '<button data-v="son">Đổi màu</button>' : ''}${c.nhin ? '<button data-v="nhin">Nhìn xuyên</button>' : ''}<button data-v="${c.ref ? (keep ? 'huy' : 'bo') : 'huy'}">${!c.ref ? 'Thôi' : keep ? 'Trả lại' : own.cu ? 'Cất đi' : `Bán +${so(R.priceOf(S, c.k, 1))}`}</button><button data-v="dat" class="go" ${c.ok ? '' : 'disabled'}>Đặt</button>`;
+    this.tay.innerHTML = `<p>${this.dangRai ? this.tinRai || 'Kéo một đường trên cỏ, nhấc tay là dừng' : c.het ? c.het : c.ok ? this.g.nhacNho?.(c) ?? (it.mot && !c.ref && !R.stock(S, c.k) ? `Bấm Đặt mới trả ${so(R.priceOf(S, c.k))} Sickle` : it.giup ?? it.dan ?? it.vi) : c.loi ?? 'Chỗ này vướng rồi'}</p>${it.xoay && !this.dangRai ? '<button data-v="xoay">Xoay</button>' : ''}${!c.ref && RAI.has(c.k) ? `<button data-v="rai" aria-pressed="${!!this.raiTay}">${this.raiTay ? 'Đặt từng món' : 'Rải theo tay'}</button>` : ''}${c.ref && S.stage >= 1 && (c.k === 'hangsoc' || PHAN[c.k]) ? '<button data-v="son">Đổi màu</button>' : ''}${c.nhin ? '<button data-v="nhin">Nhìn xuyên</button>' : ''}${!c.ok && !c.het && !this.dangRai ? '<button data-v="gan">Chỗ trống gần nhất</button>' : ''}<button data-v="${c.ref ? (keep ? 'huy' : 'bo') : 'huy'}">${!c.ref ? 'Thôi' : keep ? 'Trả lại' : own.cu ? 'Cất đi' : `Bán +${so(R.priceOf(S, c.k, 1))}`}</button><button data-v="dat" class="go" ${c.ok ? '' : 'disabled'}>Đặt</button>`;
   }
   /** Cầm một món mới, bóng mờ hiện ở ô trống gần giữa màn hình nhất. */
   lay(k, at) {
     const S = this.S, n = R.stock(S, k), gia = R.priceOf(S, k); if (!n && S.xu < gia) { this.noi(`Cần ${so(gia)} Sickle để dựng ${R.tenNho(k)}.`); this.g.snd.no(); return; } if (k === 'luong' && S.plots.length >= R.maxLuong(S)) { this.noi(`Trại đã đủ ${R.maxLuong(S)} luống.${R.maxLuong(S) < R.MAX_PLOTS ? ` Mở thêm khu đất thì có thêm ${R.LUONG_KHU} luống.` : ''}`); this.g.snd.no(); return; }
     if (this.cho(k, () => this.lay(k, at))) return; this.huy(true); const it = R.ITEMS[k], [x, z] = at ? center(it, at) : this.g.mid(); let o = null; if (at && R.canPut(S, k, at)) o = at; else for (let q = 0, best = 99, s0 = snap(it, 0, x, z); q < 900; q++) { const i = s0.i - 15 + (q % 30), j = s0.j - 15 + Math.floor(q / 30), d = Math.hypot(i - s0.i, j - s0.j); if (d < best && R.canPut(S, k, { i, j, r: 0 })) { best = d; o = { i, j, r: 0 }; } }
-    this.nam(k, null, o ?? snap(it, 0, x, z)); this.g.snd.pop(); if (!o) this.noi(`Chưa thấy chỗ trống ${it.w} x ${it.d} ô ở gần đây. Kéo sang chỗ khác hoặc dời bớt đồ nhé.`); else if (!at) this.g.denGan?.(this.cam.x, this.cam.z);
+    o ??= R.choGan(S, k, [snap(it, 0, x, z).i, snap(it, 0, x, z).j]); // quanh đây kín thì tìm khắp trại
+    this.nam(k, null, o ?? snap(it, 0, x, z)); this.g.snd.pop(); if (!o) { this.cam.het = `Hết chỗ trống ${it.w} x ${it.d} ô rồi, cất bớt đồ${(S.khu?.length ?? 0) < 4 ? ' hoặc mở thêm đất' : ''} nhé`; this.veTay(); } else if (!at) this.g.denGan?.(this.cam.x, this.cam.z);
   }
   /** Mô hình của món chưa tải xong thì đợi rồi mới cầm lên. */
   cho(k, lam) { const n = (this.lan = (this.lan ?? 0) + 1); if (this.g.co(k)) return false; this.noi(`Đang lấy ${R.tenNho(k)} ra…`); this.g.tai(k).then(() => { if (!this.on || n !== this.lan) return; if (this.g.co(k)) { this.noi(); lam(); } else this.noi('Mạng chậm quá, chưa lấy được. Bấm lại giúp nhé.'); }); return true; }
-  nam(k, ref, o) { this.g.vuon.v = Math.abs(o.i * 7 + o.j * 3); this.cam = { k, ref, o: { i: o.i, j: o.j, r: o.r ?? 0 }, g: this.g.vuon.ghost(k, this.g.field) }; this.cu = ref && { ...this.cam.o }; if (k === 'hangsoc') { this.xuyen = false; this.cam.nhin = this.g.khuatNha(); } this.xem(true); }
+  nam(k, ref, o) { document.body.classList.add('dangdat'); /* đang cầm món: khay ẩn, chỉ còn một hàng nút sát đáy */ this.g.vuon.v = Math.abs(o.i * 7 + o.j * 3); this.cam = { k, ref, o: { i: o.i, j: o.j, r: o.r ?? 0 }, g: this.g.vuon.ghost(k, this.g.field) }; this.cu = ref && { ...this.cam.o }; if (k === 'hangsoc') { this.xuyen = false; this.cam.nhin = this.g.khuatNha(); } this.xem(true); }
   /** Món dưới ngón tay: thử vài độ cao vì nhà và cây đứng cao hơn mặt đất. */
   tim(px, py) { const m = R.taken(this.S), nha = this.g.trungNha?.(px, py); if (nha) return { do: this.S.do.findIndex((o) => o.k === nha) }; for (const y of [0.1, 0.7, 1.4, 2.1]) { const [x, z] = this.g.ground(px, py, y), ref = m.get(`${Math.floor(x / C)},${Math.floor((z - Z0) / C)}`); if (ref && (y < 1 || ['cay', 'kho', 'ga', 'lo', 'gieng', 'bunhin', 'den', 'coden', 'quanco', 'bunhin2', 'kinhlup', 'odenmau', 'cupnha', 'coixay', 'nhakinh', 'sanbong', 'xichdu', 'leutrai', 'chongchong', 'thungthu', 'giachoi', 'minphale'].includes(R.kindOf(this.S, ref)))) return ref; } return null; }
   /** Trả về true nếu cú chạm thuộc về món đang cầm hoặc vừa nhấc lên. */
@@ -74,9 +75,11 @@ export class Xay {
   /** Đang bật rải theo tay và đang cầm một món rải được. */
   get dangRai() { return !!this.raiTay && !!this.cam && !this.cam.ref && RAI.has(this.cam.k) && !this.ao.on; }
   rai() { this.raiTay = !this.raiTay; this.tinRai = ''; this.g.snd.tick(); this.veTay(); }
+  /** Ô đặt được mà món vẫn không dựng được thì nói lý do. */
+  khongMua(k) { const S = this.S, it = R.ITEMS[k], gia = R.priceOf(S, k); return S.xu < gia ? `Cần ${so(gia)} Sickle để dựng ${R.tenNho(k)}.` : k === 'luong' ? `Trại đã đủ ${R.maxLuong(S)} luống.` : it.mot && R.soMon(S, k) ? `Trại đã có ${R.tenNho(k)} rồi.` : it.cap ? `Lên cấp ${it.cap} mới dựng được ${R.tenNho(k)}.` : `Chưa dựng được ${R.tenNho(k)}.`; }
   /** Rải một ô. Chỗ vướng thì bỏ qua, hết tiền thì thôi. */
   raiO(i, j, r) {
-    const c = this.cam, v = this.vet, S = this.S, o = { i, j, r }; if (v.het || !R.canPut(S, c.k, o)) return false; const x0 = S.xu; if (!R.stock(S, c.k) && S.xu < R.priceOf(S, c.k)) { v.het = 'xu'; return false; } if (!R.buyItem(S, c.k, o)) { v.het = 'day'; return false; }
+    const c = this.cam, v = this.vet, S = this.S, o = { i, j, r }; if (v.het || !R.canPut(S, c.k, o)) return false; const x0 = S.xu; if (!R.stock(S, c.k) && S.xu < R.priceOf(S, c.k)) { v.het = 'xu'; return false; } if (!R.stock(S, c.k) && v.xu + R.priceOf(S, c.k) >= (this.g.hoiTu ?? Infinity)) { v.het = 'nguong'; return false; } /* một đường kéo không tiêu tới mức phải hỏi lại, vì không hỏi được giữa lúc kéo */ if (!R.buyItem(S, c.k, o)) { v.het = this.khongMua(c.k); return false; }
     v.n++; v.xu += x0 - S.xu; c.o = o; const [x, z] = center(R.ITEMS[c.k], o); c.x = x; c.z = z; this.g.xong(c.k, x, z, null, x0 - S.xu); return true;
   }
   /** Ngón tay đi qua ô nào thì rải ô đó, kéo nhanh cũng không sót. Hàng rào tự quay theo hướng kéo. */
@@ -84,17 +87,19 @@ export class Xay {
     const v = this.vet, it = R.ITEMS[this.cam.k], [x, z] = this.g.ground(px, py, 0.1), q = snap({ w: 1, d: 1 }, 0, x, z); let [i, j] = v.o; for (let n = 0; n < 60 && (i !== q.i || j !== q.j); n++) { const a = q.i - i, b = q.j - j, ngang = Math.abs(a) >= Math.abs(b); if (ngang) i += Math.sign(a); else j += Math.sign(b); if (it.w === 1) { this.raiO(i, j, this.cam.o.r); continue; } const s = Math.sign(ngang ? a : b); this.raiO(ngang ? (s > 0 ? i - 1 : i) : i, ngang ? j : s > 0 ? j - 1 : j, ngang ? 0 : 1); } v.o = [i, j];
   }
   toi(px, py, tam) { const c = this.cam; if (!c) return; if (this.vet) { this.ngon = [px, py]; document.body.classList.add('dangkeo'); return this.raiToi(px, py); } if (!tam) { this.ngon = [px, py]; document.body.classList.add('dangkeo'); } let [x, z] = this.g.ground(px, py, 0.1); if (!tam && this.lech) { x += this.lech[0]; z += this.lech[1]; } const K0 = (this.S.khu ?? []).map(khung), o = snap(R.ITEMS[c.k], c.o.r, clamp(x, Math.min(-10, ...K0.map((q) => q[0] - 0.5)), Math.max(10, ...K0.map((q) => q[1] + 0.5))), clamp(z, -15, 11)); if (o.i === c.o.i && o.j === c.o.j) return; c.o = o; this.g.snd.tick(); this.xem(); }
-  tha() { const v = this.vet; if (v) { this.vet = null; this.truoc = null; const c = this.cam; if (c) { c.g.visible = true; const D = [[1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].map(([a, b]) => ({ i: c.o.i + a, j: c.o.j + b, r: c.o.r })).find((o) => R.canPut(this.S, c.k, o)); if (D) c.o = D; } const noi = (q) => { this.tinRai = q; }; if (v.n) noi(`Đã rải ${v.n} ${{ da: 'ô đường đá', dagach: 'ô đường gạch', rao: 'đoạn hàng rào', raotrang: 'đoạn rào trắng', hoa: 'bụi hoa' }[c?.k] ?? 'món'}${v.xu ? `, hết ${so(v.xu)} Sickle` : ''}.${v.het === 'xu' ? ' Hết Sickle rồi.' : v.het === 'day' ? ' Trại đã bày kín số món.' : ''}`); else noi(v.het === 'xu' ? 'Chưa đủ Sickle để rải tiếp.' : 'Chỗ này vướng rồi, kéo sang bãi cỏ trống nhé.'); if (c) { this.xem(true); this.ve(); } }
+  tha() { const v = this.vet; if (v) { this.vet = null; this.truoc = null; const c = this.cam; if (c) { c.g.visible = true; const D = [[1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].map(([a, b]) => ({ i: c.o.i + a, j: c.o.j + b, r: c.o.r })).find((o) => R.canPut(this.S, c.k, o)); if (D) c.o = D; } const noi = (q) => { this.tinRai = q; }; if (v.n) noi(`Đã rải ${v.n} ${{ da: 'ô đường đá', dagach: 'ô đường gạch', rao: 'đoạn hàng rào', raotrang: 'đoạn rào trắng', hoa: 'bụi hoa' }[c?.k] ?? 'món'}${v.xu ? `, hết ${so(v.xu)} Sickle` : ''}.${v.het === 'xu' ? ' Hết Sickle rồi.' : v.het === 'nguong' ? ' Kéo thêm một đường nữa nếu muốn rải tiếp.' : v.het ? ` ${v.het}` : ''}`); else noi(v.het === 'xu' ? 'Chưa đủ Sickle để rải tiếp.' : v.het || 'Chỗ này vướng rồi, kéo sang bãi cỏ trống nhé.'); if (c) { this.xem(true); this.ve(); } }
     this.lech = this.ngon = null; document.body.classList.remove('dangkeo'); }
   xem(now) {
     const c = this.cam, it = R.ITEMS[c.k], loi = R.vuong(this.S, c.k, c.o, c.ref), ok = !loi, [x, z] = center(it, c.o), [w, d] = span(it, c.o); c.x = x; c.z = z; if (c.ok !== ok || c.loi !== loi) { c.ok = ok; c.loi = loi; this.ve(); } else if (c.k === 'hangsoc') this.veTay();
     c.g.tint(ok); if (now) { c.g.position.set(x, groundY(x, z) + 0.12, z); c.g.rotation.y = -(c.o.r * Math.PI) / 2; c.g.theo?.(); } U.uO.value.set(c.o.i * C, Z0 + c.o.j * C, (c.o.i + w) * C, Z0 + (c.o.j + d) * C); U.uOk.value = ok ? 1 : 0; U.uVong.value.set(x, z, it.giup ? R.GAN : 0, 0);
   }
   xoay() { const c = this.cam; if (!c) return; const [x, z] = center(R.ITEMS[c.k], c.o); c.o = snap(R.ITEMS[c.k], (c.o.r + 1) % 4, x, z); this.g.snd.tick(); this.xem(); }
-  dat() {
+  /** da: đã hỏi lại chuyện trả tiền rồi. */
+  dat(da) {
     const c = this.cam; if (!c?.ok) return; const S = this.S;
+    if (!c.ref && da !== true && !R.stock(S, c.k)) return this.g.hoiTra(`Dựng ${R.tenNho(c.k)}`, R.priceOf(S, c.k), () => this.dat(true));
     if (c.ref) { const o = R.boxOf(S, c.ref), d = [c.o.i - o.i, c.o.j - o.j]; if (!R.moveItem(S, c.ref, c.o)) return; this.bo_(); this.g.xong(c.k, c.x, c.z, d); this.ve(); return; }
-    const x0 = S.xu, ref = R.buyItem(S, c.k, c.o); if (!ref) return this.g.snd.no(); this.bo_(); this.g.xong(c.k, c.x, c.z, null, x0 - S.xu); if (!this.on) return;
+    const x0 = S.xu, ref = R.buyItem(S, c.k, c.o); if (!ref) { c.het = this.khongMua(c.k); this.veTay(); return this.g.snd.no(); } this.bo_(); this.g.xong(c.k, c.x, c.z, null, x0 - S.xu); if (!this.on) return;
     /* đặt liền tay: hàng rào và đường đá nối tiếp theo hướng vừa đi */
     if (!NOI_TIEP.includes(c.k) || !(R.stock(S, c.k) || S.xu >= R.priceOf(S, c.k))) { this.truoc = null; this.ve(); return; }
     const [w, dd] = span(R.ITEMS[c.k], c.o), p = this.truoc; let step = p && p.k === c.k && p.o.r === c.o.r ? [Math.sign(c.o.i - p.o.i) * w, Math.sign(c.o.j - p.o.j) * dd] : [w, 0]; if (step[0] && step[1]) step = [w, 0]; this.truoc = { k: c.k, o: c.o };
@@ -102,11 +107,16 @@ export class Xay {
     const thu = [step, [Math.sign(step[1]) * w, Math.sign(step[0]) * dd], [-Math.sign(step[1]) * w, -Math.sign(step[0]) * dd], [-step[0], -step[1]]].map(([a, b]) => ({ i: c.o.i + a, j: c.o.j + b, r: c.o.r })), nx = thu.find((o) => R.canPut(S, c.k, o));
     this.nam(c.k, null, nx ?? thu[0]); this.ve(); if (!nx) this.noi('Bí lối rồi. Kéo sang chỗ khác để đặt tiếp, hoặc bấm Thôi.');
   }
+  /** Đưa món đang cầm tới ô đặt được gần nhất (xoay thử nếu cần) rồi đưa máy quay tới đó. */
+  gan() {
+    const c = this.cam; if (!c) return; let o = null; for (let n = 0; n < (R.ITEMS[c.k].xoay ? 2 : 1) && !o; n++) o = R.choGan(this.S, c.k, [c.o.i, c.o.j], c.ref, (c.o.r + n) % 4);
+    if (!o) { c.het = 'Hết chỗ trống rồi, cất bớt đồ hoặc mở thêm đất nhé'; this.g.snd.no(); return this.veTay(); } c.o = o; this.g.snd.pop(); this.xem(); this.g.denGan?.(c.x, c.z);
+  }
   /** Trả nhà về chỗ rồi làm nhà mờ đi, để bấm được vào món nằm khuất phía sau. */
   nhin() { this.huy(true); this.xuyen = true; this.g.snd.tick(); this.ve(); this.noi('Đang nhìn xuyên nhà. Bấm vào món phía sau để dời.'); }
   bo() { const c = this.cam; if (!c?.ref) return this.huy(); const xu = R.removeItem(this.S, c.ref); if (xu === null) return this.g.snd.no(); this.bo_(); this.g.xong(null, c.x, c.z, null, -xu); this.ve(); }
   huy(im) { if (!this.cam) return; this.truoc = null; this.bo_(); this.g.lam(); if (!im) { this.g.snd.tick(); this.ve(); } }
-  bo_() { this.tha(); this.g.scene.remove(this.cam.g); this.cam.g.tha?.(); this.cam = null; this.lech = null; U.uO.value.set(0, 0, 0, 0); U.uVong.value.z = 0; }
+  bo_() { this.tha(); document.body.classList.remove('dangdat'); this.g.scene.remove(this.cam.g); this.cam.g.tha?.(); this.cam = null; this.lech = null; U.uO.value.set(0, 0, 0, 0); U.uVong.value.z = 0; }
   update(dt, now) {
     this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * 7); U.uLuoi.value = this.k < 0.01 ? 0 : this.k; const c = this.cam; if (!c) return;
     if (this.ngon) { const [x, y] = this.ngon, w = innerWidth, h = innerHeight, b = Math.min(70, w * 0.12), dx = x < b ? x - b : x > w - b ? x - w + b : 0, dy = y < 130 ? y - 130 : y > h * 0.7 ? y - h * 0.7 : 0; if (dx || dy) { this.g.pan(-dx * dt * 4, -dy * dt * 4); this.toi(x, y); } }

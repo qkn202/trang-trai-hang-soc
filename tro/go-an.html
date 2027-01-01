@@ -516,6 +516,30 @@
       .hs-sj-legend-chip .hs-sj-ico { width: 11px; height: 11px; }
       .diem { font-size: 11.5px; } .diem b { font-size: 13px; }
     }
+    /* Điện thoại nằm ngang: ván gỗ chiếm hết bề cao bên trái; tiến độ, hộp, khay và nút dồn sang phải. Khung vẽ phủ cả trang, computeLayout chừa chỗ cho hai thanh này. */
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+      .hs-sj-shell { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) min(440px, 53%); }
+      .hs-sj-stage-wrap { grid-area: 1 / 1 / 4 / 3; }
+      .hs-sj-goalbar { grid-area: 1 / 2; z-index: 1; min-height: 40px; padding: 6px 10px; }
+      .hs-sj-boosters { grid-area: 3 / 2; z-index: 1; max-width: none; }
+      .hs-sj-boost-btn, .hs-sj-boost-btn.is-sweep, .hs-sj-boost-btn.is-undo { min-block-size: 48px; }
+      .hs-sj-progress-wrap { gap: 5px; font-size: 12.5px; }
+      .diem b { font-size: 14px; }
+      .hs-sj-legend-chip, .hs-sj-combo-chip { padding: 2px 6px; font-size: 12px !important; }
+      .hs-sj-legend-chip .hs-sj-ico { display: none; }
+    }
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) and (max-width: 759px) {
+      .hs-sj-boosters { gap: 6px; }
+      .hs-sj-boost-btn, .hs-sj-boost-btn.is-sweep, .hs-sj-boost-btn.is-undo { padding: 4px; gap: 4px; font-size: 12px; }
+      .hs-sj-goalbar { padding: 6px 8px; }
+      .hs-sj-progress-wrap, .hs-sj-legend-chip, .hs-sj-combo-chip, .diem, .diem b { font-size: 11px !important; }
+      .hs-sj-progress-wrap { gap: 3px; }
+      .hs-sj-legend-chip, .hs-sj-combo-chip { padding: 2px 4px; }
+      .hs-sj-boost-btn .hs-sj-ico, .hs-sj-meter { display: none; }
+    }
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) and (max-width: 600px) {
+      .hs-sj-combo-chip:not(.is-hot) { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -1443,7 +1467,11 @@
       boardW: 368,
       boardH: 374,
       pinRadius: 16,
+      ngang: false, // điện thoại nằm ngang: ván bên trái, hộp và khay bên phải
+      vungX: 0, // vùng của hộp và khay trong khung vẽ
+      vungW: 400,
     };
+    const manNgang = window.matchMedia('(max-height: 480px) and (min-aspect-ratio: 1/1)');
 
     function getBufferCapacity() {
       return BUFFER_CAPACITY + (state.extraHoleUnlocked ? 1 : 0);
@@ -1459,9 +1487,9 @@
 
     function computeBufferSlots() {
       const cap = getBufferCapacity();
-      const compact = layout.h < 480 || layout.w < 400;
-      const bufBarW = Math.min(layout.w - 20, cap >= 6 ? 386 : 340);
-      const bufStartX = (layout.w - bufBarW) * 0.5;
+      const compact = !layout.ngang && (layout.h < 480 || layout.w < 400);
+      const bufBarW = Math.min(layout.vungW - 20, cap >= 6 ? 386 : 340);
+      const bufStartX = layout.vungX + (layout.vungW - bufBarW) * 0.5;
       const slotStep = bufBarW / cap;
       const r = compact ? (cap >= 6 ? 12.2 : 13.5) : (cap >= 6 ? 14.5 : 16);
       layout.bufferSlots = [];
@@ -1476,7 +1504,8 @@
 
     function computeLayout() {
       const w = Math.max(260, Math.floor(stageWrap.clientWidth || 360));
-      const h = Math.max(280, Math.floor(stageWrap.clientHeight || 480));
+      const ngang = manNgang.matches;
+      const h = Math.max(ngang ? 160 : 280, Math.floor(stageWrap.clientHeight || 480));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
@@ -1485,6 +1514,13 @@
       layout.w = w;
       layout.h = h;
       layout.dpr = dpr;
+      layout.ngang = ngang;
+      layout.vungX = 0;
+      layout.vungW = w;
+      if (ngang) {
+        computeLayoutNgang(w, h);
+        return;
+      }
 
       const compact = h < 480 || w < 400;
       const du = Math.max(0, Math.min(1, (h - w - 130) / 130)); // màn dọc cao thì hộp và khay to thêm
@@ -1530,7 +1566,42 @@
       layout.boardX = (w - boardSize) * 0.5;
       layout.boardY = layout.bufferY + layout.bufferH + gapBufBoard;
       layout.pinRadius = Math.max(12, Math.min(17.5, boardSize * 0.041));
+      snapBufferItems();
+    }
 
+    /** Điện thoại nằm ngang: ván cao hết khung ở bên trái, hộp và khay nằm giữa thanh tiến độ và hàng nút ở bên phải. */
+    function computeLayoutNgang(w, h) {
+      const goc = stageWrap.getBoundingClientRect();
+      const tren = document.querySelector('.hs-sj-goalbar').getBoundingClientRect();
+      const duoi = document.querySelector('.hs-sj-boosters').getBoundingClientRect();
+      const y0 = tren.bottom - goc.top;
+      const y1 = duoi.top - goc.top;
+      layout.vungX = tren.left - goc.left;
+      layout.vungW = tren.width;
+
+      const boardSize = Math.min(h, layout.vungX - 10, 520);
+      layout.boardW = boardSize;
+      layout.boardH = boardSize;
+      layout.boardX = (layout.vungX - boardSize) * 0.5;
+      layout.boardY = (h - boardSize) * 0.5;
+      layout.pinRadius = Math.max(12, Math.min(17.5, boardSize * 0.041));
+
+      const cao = y1 - y0;
+      layout.boxesH = Math.round(Math.max(50, Math.min(96, cao * 0.46)));
+      layout.bufferH = Math.round(Math.max(38, Math.min(54, cao * 0.26)));
+      const ho = Math.max(4, (cao - layout.boxesH - layout.bufferH) / 3);
+      layout.boxesY = y0 + ho + 2;
+      layout.bufferY = layout.boxesY + layout.boxesH + ho;
+      const nextChipW = 72;
+      const gap = 9;
+      const boxW = (layout.vungW - nextChipW - gap * 2) / 2;
+      layout.boxRects = [0, 1].map((i) => ({ x: layout.vungX + (boxW + gap) * i, y: layout.boxesY, w: boxW, h: layout.boxesH }));
+      layout.nextBoxRect = { x: layout.vungX + (boxW + gap) * 2, y: layout.boxesY + 2, w: nextChipW, h: layout.boxesH - 4 };
+      computeBufferSlots();
+      snapBufferItems();
+    }
+
+    function snapBufferItems() {
       // Keep buffer item display positions snapped after resize
       for (let i = 0; i < state.buffer.length; i++) {
         const slot = layout.bufferSlots[i];
@@ -1716,7 +1787,7 @@
       syncHudDOM();
     }
 
-    window.goAn = { state, kit, go: (s) => attemptUnscrew(s), duoc: (s) => isScrewAccessible(s), cho: (s) => { const p = boardToScreen(s.x, s.y), r = canvas.getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; } };
+    window.goAn = { state, kit, oc: () => layout.pinRadius, go: (s) => attemptUnscrew(s), duoc: (s) => isScrewAccessible(s), cho: (s) => { const p = boardToScreen(s.x, s.y), r = canvas.getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; } };
     // Ván dở: số hiệu bàn, các con số, hàng đợi hộp, hộp đang mở, từng chốt (0 còn, r đã gỡ, b ở khay), băng, khay chờ, tấm treo.
     const SO_GIU = ['nextBoxIdx', 'boxesCompleted', 'extraHolesLeft', 'sweepsLeft', 'khayDay', 'undosLeft', 'score', 'combo', 'maxCombo', 'movesCount'];
     function goiVan() {

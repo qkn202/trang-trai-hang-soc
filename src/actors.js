@@ -241,22 +241,28 @@ export class Hens {
   }
 }
 
+/** Thần lùn vẽ to gấp chừng này so với hình gốc, cho dễ thấy: vẫn thấp hơn mọi người trong nhà. */
+const CO_LUN = 1.6;
 /** Thần lùn vườn: chui lên, chạy quanh ruộng vài chặng rồi chui xuống. Bấm trúng thì bị ném qua hàng rào. */
 export class Gnome {
-  constructor(scene, nav) { this.nav = nav; this.s = new Sprite(scene, 'lun-chay'); this.s.visible = false; this.k = 'an'; this.t = 24; this.x = this.z = this.dx = 0; }
+  constructor(scene, nav) { this.nav = nav; this.s = new Sprite(scene, 'lun-chay'); this.s.visible = false; this.k = 'an'; this.t = 24; this.x = this.z = this.dx = 0; this.s.dot.scale.multiplyScalar(CO_LUN);
+    /* vòng sáng dưới chân: hai vòng vàng nằm sát đất, vòng ngoài nở ra rồi tan */
+    this.vong = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(i ? 0.6 : 0.5, i ? 0.7 : 0.72, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? '#fff6cf' : '#ffc23c', transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.renderOrder = 1; m.visible = false; scene.add(m); return m; }); }
+  /** Cao bao nhiêu, tính từ chân. */
+  get cao() { return this.s.h * this.s.k; }
   get running() { return this.k === 'chay' || this.k === 'len'; }
   /** Một chỗ trống ngẫu nhiên quanh (x, z). */
   cho(x, z, R) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.3, d = 1.4 + Math.random() * R, p = [clamp(x + Math.cos(a) * d, -7, 7), clamp(z + Math.sin(a) * d, -3.4, 9.6)]; if (this.nav.free(...p)) return p; } return this.nav.near(x, z); }
   come() { [this.x, this.z] = this.cho(0, 4, 7); this.s.use('lun-chay'); this.left = 3 + Math.floor(Math.random() * 3) + (this.nhanh ? 4 : 0); /* đang có việc ném lùn thì nó nán lại lâu hơn */ this.k = 'len'; this.t = 0; this.goal = null; this.s.u.uSpin.value = 0; }
   toss() { if (!this.running) return false; this.k = 'bay'; this.t = 0; this.s.use('lun-nem'); this.dir = this.x > 0 ? 1 : -1; return true; }
   update(dt, now, sun, poof) {
-    const s = this.s; let y = groundY(this.x, this.z), hop = 0; s.visible = this.k !== 'an';
+    const s = this.s; let y = groundY(this.x, this.z), hop = 0; s.visible = this.k !== 'an'; this.vong.forEach((m, i) => { m.visible = this.running; if (!m.visible) return; const q = i ? (now * 0.9) % 1 : 0.5 + Math.sin(now * 5) * 0.5; m.position.set(this.x, y + 0.05, this.z); m.scale.setScalar(i ? 1 + q * 0.75 : 1 + q * 0.12); m.material.opacity = i ? 0.85 * (1 - q) : 0.7 + q * 0.3; }); s.u.uBend.value = this.running ? Math.sin(now * 9) * 0.13 : 0; // vừa đứng vừa lắc lư
     if (this.k === 'an') { if ((this.t -= dt * (this.nhanh ? 3.4 : 1)) < 0) { this.come(); poof(this.x, y, this.z, 1); } return; }
-    this.t += dt; if (this.k === 'len') { s.grow(Math.max(0.02, ease.back(clamp(this.t / 0.35)))); if (this.t > 0.7) this.k = 'chay'; }
+    this.t += dt; if (this.k === 'len') { s.grow(CO_LUN * Math.max(0.02, ease.back(clamp(this.t / 0.35)))); hop = Math.abs(Math.sin(now * 9)) * 0.3; if (this.t > 0.7) this.k = 'chay'; }
     else if (this.k === 'chay') {
       if (!this.goal) { if (!this.left--) { this.k = 'xuong'; this.t = 0; } else this.goal = this.nav.path(this.x, this.z, ...this.cho(this.x, this.z, 3.4)); }
-      else { const dx = this.goal[0][0] - this.x, dz = this.goal[0][1] - this.z, d = Math.hypot(dx, dz); this.dx = dx; if (d < 0.08) { this.goal.shift(); if (!this.goal.length) this.goal = null; } else { this.x += (dx / d) * dt * 1.5; this.z += (dz / d) * dt * 1.5; face(s, dx); hop = Math.abs(Math.sin(now * 12)) * 0.12; } }
-    } else if (this.k === 'xuong') { s.grow(Math.max(0.02, 1 - this.t / 0.35)); if (this.t > 0.35) { poof(this.x, y, this.z, 1); this.k = 'an'; this.t = 18 + Math.random() * 16; } }
+      else { const dx = this.goal[0][0] - this.x, dz = this.goal[0][1] - this.z, d = Math.hypot(dx, dz); this.dx = dx; if (d < 0.08) { this.goal.shift(); if (!this.goal.length) this.goal = null; } else { this.x += (dx / d) * dt * 1.5; this.z += (dz / d) * dt * 1.5; face(s, dx); hop = Math.abs(Math.sin(now * 11)) * 0.26; } }
+    } else if (this.k === 'xuong') { s.grow(CO_LUN * Math.max(0.02, 1 - this.t / 0.35)); if (this.t > 0.35) { poof(this.x, y, this.z, 1); this.k = 'an'; this.t = 18 + Math.random() * 16; } }
     else if (this.k === 'bay') { this.x += this.dir * dt * 7.5; this.z -= dt * 2.2; hop = this.t * 9 - this.t * this.t * 7.2; s.u.uSpin.value -= dt * 13 * this.dir; if (this.t > 1.25) { poof(this.x, y, this.z, 2); this.k = 'an'; this.t = 22 + Math.random() * 16; } }
     s.place(this.x, y, this.z, sun, Math.max(0, hop));
   }

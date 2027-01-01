@@ -5,7 +5,7 @@ export const LOI = {
   molly: [
     L('', 'Rửa tay chưa? Đưa bác xem nào. Mặt sau nữa.'), L('', 'Cháu gầy quá. Đợi đấy, bác lấy thêm bánh.'), L('', 'Nhà đông thì ồn. Ồn mà vui, cháu ạ.'), L('mua', 'Vào hiên đi cháu, mưa thế này là cảm lạnh ngay.'),
     L('tuyet', 'Khăn đâu? Đeo khăn vào rồi hẵng ra ngoài.'), L('dem', 'Khuya rồi đấy. Mai ruộng vẫn còn nguyên đó mà.'), L('chin', 'Lúa chín thơm quá, đứng trong bếp bác cũng ngửi thấy.'), L('dondu', 'Đủ cả rồi kìa! Đưa bác, bác gói cho cú mang đi.'),
-    L('xuan', 'Ai hái hoa táo cắm đầy ấm trà của bác thế này? Đẹp đấy, để yên đó.'), L('ha', 'Nắng thế này phơi chăn là nhất. Tối nay đứa nào cũng ngủ thơm mùi nắng.'), L('thu', 'Trời se lạnh là que đan của bác tự ngọ nguậy.'),
+    L('xuan', 'Ai hái hoa táo cắm đầy ấm trà của bác thế này? Đẹp đấy, để yên đó.'), L('ha', 'Mùa hè chăn phơi một buổi là khô. Đứa nào cũng ngủ thơm mùi nắng.'), L('thu', 'Trời se lạnh là que đan của bác tự ngọ nguậy.'),
     L('dong', 'Bác nhóm lửa từ sớm rồi. Vào ngồi đi, chỗ nào cũng ấm.'), L('toi', 'Đèn bếp bác để sáng tới khi đứa cuối cùng về.'), L('sua', 'Có sữa mới thì tối nay có chè khoai. Đừng nói với Ron vội.'),
   ],
   arthur: [
@@ -17,14 +17,14 @@ export const LOI = {
   ron: [
     L('', 'Cậu có gì ăn không? Tớ hỏi cho biết thôi.'), L('', 'Thấy con thần lùn nào thì gọi tớ. Tớ ném xa lắm.'), L('', 'Mẹ bảo ăn bốn cái thôi. Mẹ có nói cái to hay cái nhỏ đâu.'), L('mua', 'Mưa là trời bảo mình vào nhà ăn bánh đấy.'),
     L('thu', 'Mùa thu là mùa bánh bí. Mùa nào cũng là mùa bánh bí.'), L('dem', 'Tớ không sợ tối. Tớ chỉ sợ nhện trong tối thôi.'), L('chin', 'Lúa chín rồi. Lúa thành bột, bột thành bánh. Nhanh lên!'),
-    L('xuan', 'Xuân về là thần lùn dậy hết. Tay tớ khởi động rồi đây.'), L('ha', 'Nóng quá. Tớ đề nghị ăn tối ngoài sân, và ăn sớm.'), L('dong', 'Tớ mặc hai cái áo len. Cái trong là để trốn khỏi cái ngoài.'),
+    L('xuan', 'Xuân về là thần lùn dậy hết. Tay tớ khởi động rồi đây.'), L('ha', 'Hè này tớ đề nghị tối nào cũng ăn ngoài sân, và ăn sớm.'), L('dong', 'Tớ mặc hai cái áo len. Cái trong là để trốn khỏi cái ngoài.'),
     L('toi', 'Tới giờ cơm chưa? Tớ hỏi từ chiều tới giờ mới có ba lần.'), L('trung', 'Có trứng kìa! Trứng là bữa sáng, mà bữa sáng thì ăn giờ nào chẳng được.'), L('suong', 'Sương xuống là chân tớ lạnh trước. Chân dài thì khổ vậy đó.'),
   ],
   ginny: [
     L('', 'Con mái mơ kia là chúa trò đấy. Nó dạy cả đàn mổ dây giày.'), L('', 'Thi gặt không? Tớ nhường cậu một luống.'), L('', 'Mấy anh tưởng tớ không biết trò họ bày. Tớ biết hết.'), L('trung', 'Trứng còn ấm nguyên. Cậu ra nhặt đi, tớ giữ con gà trống.'),
     L('xuan', 'Hoa táo rụng đầy tóc rồi này. Kệ, đẹp mà.'), L('tuyet', 'Nặn người tuyết giống Percy đi. Chỉ cần thêm cái kính.'), L('dem', 'Suỵt. Tớ đang rình xem đom đóm ngủ ở đâu.'),
     L('ha', 'Tối nay bay một vòng quanh ao không? Muỗi không đuổi kịp chổi đâu.'), L('thu', 'Gió thu là gió đẹp nhất để tập ném.'), L('mua', 'Mưa thì tập bay càng tốt. Trận thật có ai hoãn vì mưa đâu.'),
-    L('toi', 'Mấy con gà lên chuồng hết rồi. Tớ đếm hai lần, đủ cả.'), L('dong', 'Ao mà đóng băng thì tớ trượt đầu tiên. Đừng mách mẹ.'), L('chin', 'Chín vàng rồi! Ai gặt sau phải rửa bát nhé.'),
+    L('toi', 'Dậu dẫn cả đàn lên chuồng rồi. Tớ đếm hai lần, đủ cả.'), L('dong', 'Ao mà đóng băng thì tớ trượt đầu tiên. Đừng mách mẹ.'), L('chin', 'Chín vàng rồi! Ai gặt sau phải rửa bát nhé.'),
   ],
   harry: [
     L('', 'Ở đây chẳng ai bắt tớ làm. Nên tớ lại thích làm.'), L('', 'Tớ chưa từng thấy nhà nào nghiêng mà vững thế này.'), L('', 'Cậu nghe không? Ồn ghê. Tớ thích lắm.'), L('mua', 'Hồi ở phố Privet, trời mưa tớ chỉ được nghe thôi.'),
@@ -41,7 +41,7 @@ export const LOI = {
   luna: [
     L('', 'Suối đang kể chuyện. Nó kể chậm lắm, phải ngồi lâu.'), L('', 'Có con gì đó vừa mượn bóng của cậu. Nó sẽ trả thôi.'), L('', 'Bánh pudding này cho bạn tớ. Bạn ấy hơi khó thấy.'), L('mua', 'Mưa là mây xuống chơi. Ngày nào mây cũng muốn mà không được.'),
     L('dem', 'Ban đêm cây lớn nhanh hơn, vì không ai nhìn.'), L('tuyet', 'Mỗi bông tuyết là một lá thư chưa kịp viết chữ.'), L('xuan', 'Hoa nở nghe như tiếng ai gấp giấy. Cậu ghé tai vào xem.'),
-    L('ha', 'Nắng hè có vị như mật. Cậu há miệng ra thử đi.'), L('thu', 'Lá rụng là cây đang gửi thư cho rễ.'), L('dong', 'Mùa đông không lạnh đâu. Nó chỉ nhút nhát thôi.'),
+    L('ha', 'Nắng hè có vị như mật. Hôm nào nắng cậu há miệng ra thử đi.'), L('thu', 'Lá rụng là cây đang gửi thư cho rễ.'), L('dong', 'Mùa đông không lạnh đâu. Nó chỉ nhút nhát thôi.'),
     L('suong', 'Sương sớm là nước mắt vui của cỏ đấy.'), L('chin', 'Lúa chín cúi đầu chào cậu kìa. Chào lại đi.'), L('toi', 'Giờ này mặt trời đi ngủ ở nhà người khác.'),
   ],
   hagrid: [
@@ -51,23 +51,23 @@ export const LOI = {
     L('bodoi', 'Bò Cúc đói kìa. Nó húc nhẹ vào bác, nhẹ thôi mà bác cũng ngồi luôn.'), L('trung', 'Trứng gà nhà cháu tròn trịa thật. Bác soi rồi, không có vảy.'), L('toi', 'Bác thắp đèn đi một vòng rìa rừng đây. Có gì bác gọi.'),
   ],
   fred: [
-    L('', 'Tớ là George. Đùa đấy. Hay là không đùa nhỉ?'), L('', 'Phân ủ này trộn thêm một chút pháo. Cây lớn trong tiếng nổ.'), L('', 'Ai hỏi thì tớ ở đây cả sáng nhé. Cảm ơn trước.'), L('dem', 'Đêm là giờ làm việc của nhà phát minh.'), L('chin', 'Gặt đi, tớ canh mẹ cho. Ấy, việc này đâu cần canh.'),
+    L('', 'Tớ là George. Đùa đấy. Hay là không đùa nhỉ?'), L('', 'Phân ủ này trộn thêm một chút pháo. Cây lớn trong tiếng nổ.'), L('', 'Ai hỏi thì tớ ở đây cả ngày nhé. Cảm ơn trước.'), L('dem', 'Đêm là giờ làm việc của nhà phát minh.'), L('chin', 'Gặt đi, tớ canh mẹ cho. Ấy, việc này đâu cần canh.'),
     L('xuan', 'Hoa nở, chim hót, pháo nổ. Mùa xuân có đủ cả rồi.'), L('ha', 'Bọn tớ bán kem không chảy. Vấn đề là nó cũng không chịu tan trong miệng.'), L('tuyet', 'Tớ có viên tuyết biết tìm đường về gáy Percy.'),
     L('mua', 'Mưa thì bán ô. Ô của bọn tớ mưa ở bên trong. Khách thích lắm.'), L('toi', 'Giờ này Percy sắp đi kiểm tra đấy. Đèn tắt, cười nhỏ thôi.'), L('thu', 'Lá vàng nhuộm được thành tiền giả của thần lùn. Ấy là tớ nghe kể thôi.'),
   ],
   george: [
     L('', 'Thùng này đừng lắc. Đừng ngửi. Đừng nhìn lâu quá.'), L('', 'Dán nhãn là quan trọng nhất. Lần trước tớ dán nhầm. Vui lắm.'), L('', 'Fred bảo tớ đẹp trai hơn. Nó cũng nói thế với gương.'), L('dem', 'Có tia sáng nào thì là đom đóm nhé. Đom đóm to.'), L('mua', 'Pháo ướt thì thành mì sợi. Bọn tớ thử rồi.'),
-    L('xuan', 'Tớ trồng một cây kẹo. Mẹ nhổ mất rồi, mẹ bảo nó cười với mẹ.'), L('ha', 'Nóng quá, tớ thử bùa quạt. Bay mất cái mũ của bác hàng xóm.'), L('thu', 'Bọn tớ khắc bí thành mặt Percy. Quả nào cũng nghiêm.'),
+    L('xuan', 'Tớ trồng một cây kẹo. Mẹ nhổ mất rồi, mẹ bảo nó cười với mẹ.'), L('ha', 'Hè này tớ thử bùa quạt. Bay mất cái mũ của bác hàng xóm.'), L('thu', 'Bọn tớ khắc bí thành mặt Percy. Quả nào cũng nghiêm.'),
     L('tuyet', 'Người tuyết ngoài kia là Fred đấy. Tớ quên nói nó ra được rồi.'), L('toi', 'Nghe tiếng bụp không? Không phải bọn tớ. Lần này không phải thật.'), L('trung', 'Cẩn thận quả trứng thứ ba. Tớ không nói gì thêm đâu.'),
   ],
   percy: [
-    L('', 'Luống số ba lệch nửa gang. Tôi đã ghi vào sổ.'), L('', 'Trại này cần một quy chế. Tôi viết được bốn mươi trang rồi.'), L('', 'Cười à? Tôi không cười. Nắng làm nheo mắt thôi.'), L('dondu', 'Đơn hàng đủ rồi. Giao đúng hẹn, đấy là danh dự.'), L('dem', 'Theo quy định thì giờ này phải ngủ. Tôi đang đi kiểm tra.'),
+    L('', 'Luống số ba lệch nửa gang. Tôi đã ghi vào sổ.'), L('', 'Trại này cần một quy chế. Tôi viết được bốn mươi trang rồi.'), L('', 'Cười à? Tôi không cười. Bụi làm nheo mắt thôi.'), L('dondu', 'Đơn hàng đủ rồi. Giao đúng hẹn, đấy là danh dự.'), L('dem', 'Theo quy định thì giờ này phải ngủ. Tôi đang đi kiểm tra.'),
     L('xuan', 'Lịch gieo hạt mùa xuân có mười hai cột. Cột mười hai là cột ngắm hoa.'), L('ha', 'Tôi cho phép mình xắn tay áo. Một nấc.'), L('mua', 'Mưa bắt đầu lúc mười giờ kém bảy. Tôi có ghi lại, phòng khi ai hỏi.'),
     L('tuyet', 'Có người ném tuyết vào gáy tôi. Tôi sẽ điều tra, và tôi sẽ ném lại.'), L('toi', 'Tối nào tôi cũng đếm đủ chín cái cốc trên bàn. Đủ là tôi yên tâm.'), L('chin', 'Lúa chín đều. Tôi rất hài lòng. Tôi có thể nói thêm lần nữa: rất hài lòng.'),
   ],
   charlie: [
     L('', 'Chải lông bò dễ hơn chải vảy rồng. Bớt cháy tay áo.'), L('', 'Nhìn tai nó kìa. Tai cụp thế là đang vui đấy.'), L('bodoi', 'Bò Cúc đói rồi. Con vật nào đói cũng nhìn mình y như thế.'), L('sua', 'Bầu sữa căng rồi, cậu vắt đi. Nhẹ tay thôi.'), L('dong', 'Ở Romania tuyết ngang ngực. Rồng nằm ngủ, mình ngồi ké cho ấm.'),
-    L('xuan', 'Mùa này rồng cũng đi tìm bạn. Ồn hơn nhà mình một chút thôi.'), L('ha', 'Trời nóng mà anh vẫn đeo găng da. Quen rồi, tháo ra thấy thiếu.'), L('mua', 'Rồng ghét mưa lắm. Nó ngồi co lại như con mèo ướt, mà to bằng cái nhà.'),
+    L('xuan', 'Mùa này rồng cũng đi tìm bạn. Ồn hơn nhà mình một chút thôi.'), L('ha', 'Mùa hè mà anh vẫn đeo găng da. Quen rồi, tháo ra thấy thiếu.'), L('mua', 'Rồng ghét mưa lắm. Nó ngồi co lại như con mèo ướt, mà to bằng cái nhà.'),
     L('trung', 'Trứng gà hả? Nhẹ quá. Trứng anh hay bế phải hai người khiêng.'), L('dem', 'Đêm yên quá anh lại khó ngủ. Anh quen có tiếng ngáy phun lửa.'), L('thu', 'Có gió thu là anh lại nhớ mùi súp của mẹ. Giờ thì khỏi nhớ, đi ăn thôi.'),
   ],
   neville: [

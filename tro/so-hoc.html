@@ -14,10 +14,12 @@
   body { display: grid; justify-items: center; align-content: space-evenly; gap: 8px; padding: 8px; font: 600 15px/1.35 'Be Vietnam Pro', sans-serif; color: var(--muc); background: #5a3a22 url(hinh/so-hoc-nen.webp) center / cover; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body:not(.is-embed) { padding-top: 56px; }
   button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; }
-  #loi { width: 100%; max-width: 560px; min-height: 62px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--giay); box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(40, 18, 4, .3); }
+  /* chỗ của lời Percy cao cố định, vừa ba dòng: lời dài hơn thì tờ giấy nở ra quanh chỗ này, bàn số đứng yên */
+  #choLoi { position: relative; width: 100%; max-width: 560px; height: calc(4.05em + 16px); }
+  #loi { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; min-height: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--giay); box-shadow: 0 3px 0 #a8743c, 0 8px 16px rgba(40, 18, 4, .3); }
   #loi img { width: 52px; height: 52px; border-radius: 14px; background: #a9d8c8; }
   #loi p { margin: 0; flex: 1; } #loi b { font-size: 17px; white-space: nowrap; } #loi small { display: block; color: var(--nhat); font-size: 13px; text-align: right; }
-  #loi.nhac { background: #fff0c0; }
+  #loi.nhac { background: #fff0c0; } #loi.dai { font-size: 13.5px; line-height: 1.3; }
   #so { position: relative; width: min(calc(100vw - 16px), 58vh, 560px); aspect-ratio: 1; padding: 10px; border-radius: 14px; background: linear-gradient(160deg, #7c4a26, #4f2b12); box-shadow: 0 12px 26px rgba(30, 12, 2, .5), inset 0 1px 0 rgba(255, 220, 160, .5); }
   #ban { position: relative; width: 100%; height: 100%; display: grid; grid-template: repeat(9, 1fr) / repeat(9, 1fr); border-radius: 5px; overflow: hidden; background: var(--giay); }
   #ban::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(33.33% - 1.25px), var(--son) 0 calc(33.33% + 1.25px), transparent 0 calc(66.66% - 1.25px), var(--son) 0 calc(66.66% + 1.25px), transparent 0), linear-gradient(transparent calc(33.33% - 1.25px), var(--son) 0 calc(33.33% + 1.25px), transparent 0 calc(66.66% - 1.25px), var(--son) 0 calc(66.66% + 1.25px), transparent 0); opacity: .85; }
@@ -35,13 +37,22 @@
   #so9 button { display: grid; justify-items: center; align-content: center; height: 62px; font-size: 25px; font-weight: 800; line-height: 1.1; } #so9 small { font-size: 12px; font-weight: 700; color: var(--nhat); } #so9 button.het { background: #c9a273; color: #8a6440; box-shadow: 0 4px 0 #855a2e; } #so9 button.het small { visibility: hidden; } #so9 button.dang { background: var(--vang); }
   #viec { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } #viec button { min-height: 56px; padding: 4px 2px; font-size: 13px; line-height: 1.2; font-weight: 700; } #viec svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #viec .on { background: var(--son); color: #fff6de; box-shadow: 0 4px 0 #7c2417; } #viec button:disabled { background: #c9a273; color: #7f5a38; box-shadow: 0 4px 0 #855a2e; }
   button:active:not(:disabled) { translate: 0 2px; } .o:active { translate: 0 0 !important; } button:focus-visible { outline: 3px solid var(--vang); outline-offset: 1px; }
-  @media (min-width: 760px) and (orientation: landscape) { body { justify-content: center; grid-template-columns: auto 330px; grid-template-rows: auto auto; column-gap: 26px; } #so { grid-row: 1 / 3; width: min(76vh, 620px); } body { align-content: center; } #loi { align-self: end; } #phim { align-self: start; } #so9 { grid-template-columns: repeat(3, 1fr); gap: 8px; } #viec { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-height: 640px) and (orientation: portrait) { #loi { min-height: 48px; padding: 4px 10px; } #so9 button { height: 48px; } #viec button { min-height: 46px; } }
+  @media (min-width: 760px) and (orientation: landscape) { body { justify-content: center; grid-template-columns: auto 330px; grid-template-rows: auto auto; column-gap: 26px; } #so { grid-row: 1 / 3; width: min(76vh, 620px); } body { align-content: center; } #choLoi { align-self: end; height: calc(5.4em + 16px); } #loi { top: auto; bottom: 0; translate: none; } #phim { align-self: start; } #so9 { grid-template-columns: repeat(3, 1fr); gap: 8px; } #viec { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-height: 640px) and (orientation: portrait) { #choLoi { height: 48px; } #loi { gap: 7px; padding: 3px 9px; font-size: 13px; line-height: 1.2; } #loi b { font-size: 15px; } #loi img { width: 34px; height: 34px; border-radius: 10px; } #loi.dai { gap: 6px; padding: 3px 8px; font-size: 12px; line-height: 1.17; } #loi.dai img { display: none; } #loi.dai b { font-size: 14px; } #loi.dai small { font-size: 12px; } #so9 button { height: 48px; } #viec button { min-height: 46px; } }
+  /* điện thoại nằm ngang: bàn số chiếm hết bề cao bên trái, lời Percy và phím bên phải */
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    body { align-content: stretch; justify-content: center; grid-template: minmax(0, 1fr) auto / auto minmax(0, 440px); gap: 8px 18px; padding: 6px 10px; }
+    #so { grid-area: 1 / 1 / 3 / 2; align-self: center; width: calc(100vh - 12px); padding: 6px; border-radius: 11px; } body:not(.is-embed) #so { width: calc(100vh - 64px); }
+    #choLoi { align-self: stretch; height: auto; } #loi { top: 0; bottom: 0; translate: none; min-height: 0; padding: 4px 12px; font-size: 14px; line-height: 1.3; }
+    #phim { align-self: end; padding-bottom: 4px; } #so9 { grid-template-columns: repeat(3, 1fr); gap: 7px; } #so9 button { height: clamp(44px, 14.4vh, 56px); font-size: 23px; } #viec { grid-template-columns: repeat(5, 1fr); } #viec button { min-height: 48px; } #viec svg { width: 19px; height: 19px; margin-bottom: 1px; }
+  }
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) and (max-width: 759px) { body { column-gap: 12px; } #loi, #loi.dai { font-size: 13px; line-height: 1.25; } #loi img, #viec svg { display: none; } }
+  @media (max-height: 300px) and (min-aspect-ratio: 1/1) { #so9 { grid-template-columns: repeat(5, 1fr); } #loi, #loi.dai { font-size: 12px; } }
   @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
 </style>
 </head>
 <body>
-<div id="loi" role="status"><img src="../assets/mat-percy.webp" alt="" onerror="this.remove()"><p id="cau"></p><div><b id="con"></b><small id="gio"></small></div></div>
+<div id="choLoi"><div id="loi" role="status"><img src="../assets/mat-percy.webp" alt="" onerror="this.remove()"><p id="cau"></p><div><b id="con"></b><small id="gio"></small></div></div></div>
 <div id="so"><div id="ban" role="grid" aria-label="Bảng số 9 hàng 9 cột"></div><div id="dau" aria-hidden="true">KHỚP SỔ</div></div>
 <div id="phim">
   <div id="so9" aria-label="Chọn số"></div>
@@ -73,7 +84,7 @@
     return { G, C, bac: B.bac[bac], chuan };
   }
 
-  const noi = (t, nhac) => { $('#cau').textContent = t; $('#loi').classList.toggle('nhac', !!nhac); };
+  const noi = (t, nhac) => { $('#cau').textContent = t; $('#loi').classList.toggle('nhac', !!nhac); $('#loi').classList.toggle('dai', t.length > 90); };
   function moMan(m) {
     kit.begin(m); const cu = moGoi(kit.dangDo(), m), v = cu ? cu.v : kit.variant(m), b = layBan(m, v); s = { v, ...b, o: b.G.map((d, i) => (b.C[i] ? d : 0)), nhap: Array(81).fill(0), sai: new Set(), chon: -1, so: 0, chi: -1, lui: [], hoi: hoiMan(m), soat: soatMan(m), xong: false, diem: 0, chuoi: 0, dai: 1, nhip: 0, butChi: false };
     s.hoiDau = s.hoi; s.soatDau = s.soat; s.chon = s.o.indexOf(0); $('#dau').classList.remove('on'); if (cu) Object.assign(s, cu); noi(cu ? 'Sổ hôm trước tôi vẫn giữ nguyên. Ta tính tiếp.' : m === 1 ? 'Chọn ô trống rồi bấm số. Mỗi hàng, cột, ô vuông lớn có đủ 1 tới 9.' : `Sổ hôm nay: ${b.bac.toLowerCase()}. Bắt đầu từ chỗ còn ít ô trống nhất.`); ve();
@@ -155,7 +166,7 @@
     sao: ['Không hỏi Percy', 'Đúng ngay lần soát đầu'], id: 'sudoku', help: [['Luật.', 'Mỗi hàng, mỗi cột và mỗi ô vuông lớn có đủ số 1 tới 9, không số nào lặp.'], ['Ghi nháp.', 'Chưa chắc thì ghi nháp nhỏ trong ô. Bấm Nháp sẵn để ghi hết số còn vừa.'], ['Soát sổ.', 'Điền kín bàn thì Percy soát. Sai thì ô lệch bị gạch, được soát 3 lần.'], ['Hỏi Percy.', 'Percy chỉ một ô và giảng mẹo tìm ra nó, ô làm chứng viền xanh. Số thì bạn tự viết.'], ['Nghỉ tay.', 'Thoát lúc nào cũng được, bàn dở được giữ nguyên cho lần sau.']],
     loadStage: moMan, setSound: (on) => window.HSFoley?.setMuted?.(!on), setPaused: () => {}, setReducedMotion: () => {}, applyBoost: () => { s.hoi += 1; hoi(); },
   });
-  dongHo = setInterval(() => { if (s && !s.xong) $('#gio').textContent = phut(Math.round(kit.elapsedMs() / 1000)); }, 500); window.soHoc = { get s() { return s; }, viet, hoi, meo, kit }; kit.start(); void dongHo;
+  dongHo = setInterval(() => { if (s && !s.xong) $('#gio').textContent = phut(Math.round(kit.elapsedMs() / 1000)); }, 500); window.soHoc = { get s() { return s; }, viet, hoi, meo, noi, kit }; kit.start(); void dongHo;
 })();
 </script>
 </body>

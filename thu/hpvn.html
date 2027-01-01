@@ -31,6 +31,8 @@ import * as BB from '../src/banbe.js';
 const TOI = 'phu-thuy-thu', NGUOI = { [TOI]: { ten: 'Phù thủy thử', nha: 'Gryffindor' }, 'nguoi-hai': { ten: 'Minh Anh', nha: 'Hufflepuff' }, 'nguoi-ba': { ten: 'Quốc Bảo', nha: 'Gryffindor' } };
 const $ = (s) => document.querySelector(s), KHO = 'hpvn-gia', G = 3_600_000, q = new URLSearchParams(location.search);
 const doc = () => JSON.parse(localStorage.getItem(KHO) ?? '{"save":null,"phien":null,"lan":0}'), ghi = (o) => localStorage.setItem(KHO, JSON.stringify(o));
+/* Vé ván chơi: ván thắng nhanh nhất có thể của từng trò, như VAN_NHANH ở src/kiem.js. ?ve=0: máy chủ không có vé; ?ve=im: không bao giờ trả lời lúc nộp vé; ?ve=cham: vé về muộn 1,5 giây */
+const VAN_NHANH = { sudoku: 5e3, blocks: 5e3, block_blast: 5e3, pvz: 1e4, screw_jam: 4e3, spot_diff: 3e3, magic_coloring: 5e3, hogwarts_conquest: 5e3, goods_sort: 4e3, minesweeper: 2e3, fish_shooter: 3e3 }, coVe = q.get('ve') !== '0';
 const may = new Map(), nhat = []; let mat = false, so = 0;
 const tin = (t) => { $('#tin').textContent = t; };
 function mo(uid = TOI) {
@@ -50,15 +52,21 @@ const cua = (o, u) => { if (u === TOI) return o; const h = ((o.nguoi ??= {})[u] 
 const kho = { doc: async (ds) => { const o = doc(); return new Map([...new Set(ds)].map((u) => [u, structuredClone(cua(o, u))])); }, giaoDich(ds, f) {
   const chay = async () => { const o = doc(), M = new Map([...new Set(ds)].map((u) => [u, cua(o, u)])), r = await f(M); if (!r?.error || r.code === 'LIMIT') ghi(o); return r; }; const p = hang.then(chay, chay); hang = p.catch(() => 0); return p;
 } };
-const TT = taoTrangTrai({ kho, bao: async (_u, l) => { bao.push(l); }, goiY: async (u) => (u === TOI ? BAN.slice(3).map((b) => b.uid) : []),
+/** Phát vé lúc vào màn, nhận vé lúc thắng, như startRun và finishRun ở src/hpvn/serverRules.ts: mỗi trò một vé, phát vé mới là vé cũ hỏng. Vé dùng một lần; h.van là số ván thắng có vé chưa đối chiếu với bản lưu. */
+const veVan = (uid, nonce, d) => kho.giaoDich([uid], async (M) => {
+  const h = M.get(uid), id = d.gameId, t = Date.now(), phat = () => { const ma = crypto.randomUUID(); (h.ve ??= {})[id] = { ma, luc: t }; return ma; }; if (h.phien !== nonce) return { error: 'Trang trại đang mở ở nơi khác', code: 'REPLACED' }; if (!Object.hasOwn(VAN_NHANH, id)) return { error: 'Không có trò này', code: 'INVALID_ARGUMENT' };
+  if (d.op === 'run-start') return { result: { ticket: phat() } };
+  const v = h.ve?.[id], ly = !v || v.ma !== d.ticket ? 'no-ticket' : t - v.luc < VAN_NHANH[id] ? 'too-fast' : t - v.luc > 24 * G ? 'expired' : !Number.isFinite(d.score) || d.score < 0 || d.score > 500_000 ? 'bad-score' : ''; if (!ly) (h.van ??= {})[id] = (h.van[id] ?? 0) + 1; return { result: { ok: !ly, ...(ly ? { reason: ly } : {}), ticket: phat() } };
+});
+const TT = taoTrangTrai({ kho, van: async (uid) => (coVe ? { ...((await kho.doc([uid])).get(uid)?.van ?? {}) } : null), dungVe: async (uid, daDung) => { nhat.push({ op: 'dungVe', uid, daDung }); await kho.giaoDich([uid], async (M) => { const h = M.get(uid); for (const [id, n] of Object.entries(daDung ?? {})) if (h.van?.[id]) h.van[id] = Math.max(0, h.van[id] - n); return {}; }); }, bao: async (_u, l) => { bao.push(l); }, goiY: async (u) => (u === TOI ? BAN.slice(3).map((b) => b.uid) : []),
   nguoi: async (u) => { if (Object.hasOwn(NGUOI, u)) return { ...NGUOI[u], ban: u === TOI ? BAN.slice(0, 3).map((b) => b.uid) : [] }; const i = BAN.findIndex((x) => x.uid === u), b = BAN[i]; return b ? { ten: b.ten, nha: i === 3 ? NGUOI[TOI].nha : b.nha, moCua: true } : null; },
   ghiSo: async (x) => { const o = doc(); o.soLieu = [...(o.soLieu ?? []), x].slice(-20); ghi(o); } });
 const VIEC = new Set(['load', 'save', 'restore', 'archive', 'friends', 'visit', 'help', 'thank', 'door', 'befriend', 'answer', 'unfriend', 'village', 'metrics']);
 /** Máy chủ: mỗi người một bản lưu, ai tải sau thì giữ quyền ghi. */
 async function xuLy(nonce, d) {
-  const uid = may.get(nonce)?.uid ?? TOI; if (d.action !== 'farm') return { result: {} }; if (mat) return { error: 'Không nối được máy chủ', code: 'UNAVAILABLE' };
+  const uid = may.get(nonce)?.uid ?? TOI; if (d.action !== 'farm') return { result: {} }; if (mat) return { error: 'Không nối được máy chủ', code: 'UNAVAILABLE' }; if (coVe && (d.op === 'run-start' || d.op === 'run-finish')) return veVan(uid, nonce, d);
   if (VIEC.has(d.op)) {
-    bao.length = 0; const r = await TT.xuLy(uid, nonce, d); if (r.error) return r; if (d.op === 'befriend' && BAN.some((b) => b.uid === d.hostUid)) await TT.xuLy(d.hostUid, '', { op: 'answer', hostUid: uid, ok: true }); /* bạn học máy dựng thì nhận lời ngay */ if (d.op === 'load') r.result.features = r.result.features.filter((f) => !(f === 'archive' && q.get('cat') === '0') && !((f === 'friends' || f === 'village') && q.get('ban') === '0')); if (q.get('gio') === '0') delete r.result.serverNow;
+    bao.length = 0; const r = await TT.xuLy(uid, nonce, d); if (r.error) return r; if (d.op === 'befriend' && BAN.some((b) => b.uid === d.hostUid)) await TT.xuLy(d.hostUid, '', { op: 'answer', hostUid: uid, ok: true }); /* bạn học máy dựng thì nhận lời ngay */ if (d.op === 'load') r.result.features = r.result.features.filter((f) => !(f === 'archive' && q.get('cat') === '0') && !((f === 'friends' || f === 'village') && q.get('ban') === '0')); if (d.op === 'load' && coVe) r.result.features.push('runs'); if (q.get('gio') === '0') delete r.result.serverNow;
     if (d.op === 'save') { const g = doc(), o = cua(g, uid); o.kiem = [...(o.kiem ?? []), bao.flat().join('+')].slice(-50); ghi(g); tin(`Đã lưu lần ${o.lan}, ${(d.save.length / 1024).toFixed(1)} KB, từ ${may.get(nonce)?.ten}`); } return r;
   }
   if (uid !== TOI && !['cup', 'board'].includes(d.op)) return { error: 'Chưa hỗ trợ', code: 'UNSUPPORTED' }; /* ví giả chỉ có cho người chơi chính */ const o = cua(doc(), uid), AI = NGUOI[uid]; if (o.phien !== nonce) return { error: 'Trang trại đang mở ở nơi khác', code: 'REPLACED' }; o.vi ??= { du: 50_000, homNay: 0, bien: {} };
@@ -72,9 +80,10 @@ async function xuLy(nonce, d) {
   return { error: 'Chưa hỗ trợ' };
 }
 addEventListener('message', async (e) => {
-  const d = e.data, m = may.get(d?.nonce); if (d?.channel !== 'hpvn-game' || !m || e.source !== m.f.contentWindow || e.origin !== m.goc) return; const noi = e.source, tra = await xuLy(d.nonce, d); nhat.push({ may: m.ten, op: d.op ?? d.action, loi: tra.code });
+  const d = e.data, m = may.get(d?.nonce); if (d?.channel !== 'hpvn-game' || !m || e.source !== m.f.contentWindow || e.origin !== m.goc) return; const noi = e.source, tra = await xuLy(d.nonce, d); nhat.push({ may: m.ten, op: d.op ?? d.action, loi: tra.code, luc: Date.now(), ...(/^run-/.test(d.op) ? { tro: d.gameId, ve: d.ticket, man: d.stage, diem: d.score, moi: tra.result?.ticket, ok: tra.result?.ok, ly: tra.result?.reason } : d.op === 'save' ? { xong: Object.fromEntries(Object.entries(JSON.parse(d.save).trai?.tro?.rec ?? {}).map(([k, r]) => [k, r.xong])) } : {}) });
+  if (d.op === 'run-finish' && q.get('ve') === 'im') return;
   // Phải viết thành câu lệnh trong {}: gọi kiểu "=> postMessage()" thì Safari ghi sai nơi gửi và game từ chối tin.
-  setTimeout(() => { noi.postMessage({ channel: 'hpvn-game', nonce: d.nonce, id: d.id, ...tra }, e.origin); }, +(q.get('cham') ?? 120));
+  setTimeout(() => { noi.postMessage({ channel: 'hpvn-game', nonce: d.nonce, id: d.id, ...tra }, e.origin); }, d.op === 'run-start' && q.get('ve') === 'cham' ? 1500 : +(q.get('cham') ?? 120));
 });
 /** Lùi bản lưu lại n giờ, như thể người chơi vừa đi vắng ngần ấy. */
 async function vang(n) {

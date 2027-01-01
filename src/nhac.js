@@ -1,10 +1,10 @@
 // Nhạc nền và tiếng thiên nhiên. Tệp do nhac/nhac.py dựng, mỗi lúc chỉ giữ một bản nhạc trong bộ nhớ.
 const TEP = {
-  sang: () => import('../assets/nhac/sang.js'), bep: () => import('../assets/nhac/bep.js'), toi: () => import('../assets/nhac/toi.js'), mua: () => import('../assets/nhac/mua.js'), hoi: () => import('../assets/nhac/hoi.js'), thuong: () => import('../assets/nhac/thuong.js'), tro: () => import('../assets/nhac/tro.js'),
+  sang: () => import('../assets/nhac/sang.js'), bep: () => import('../assets/nhac/bep.js'), toi: () => import('../assets/nhac/toi.js'), mua: () => import('../assets/nhac/mua.js'), hoi: () => import('../assets/nhac/hoi.js'), thuong: () => import('../assets/nhac/thuong.js'), tro: () => import('../assets/nhac/tro.js'), tet: () => import('../assets/nhac/tet.js'),
   nngay: () => import('../assets/nhac/nngay.js'), ndem: () => import('../assets/nhac/ndem.js'), nmua: () => import('../assets/nhac/nmua.js'),
 };
 /** Mỗi tâm trạng: các bản luân phiên, độ to, và quãng nghỉ giữa hai bản (giây) để trại còn nghe được tiếng suối. */
-const LOAI = { ngay: [['sang', 'bep'], 0.5, [14, 30]], dem: [['toi'], 0.5, [18, 36]], mua: [['mua'], 0.46, [12, 26]], hoi: [['hoi'], 0.52, [1, 2]], thuong: [['thuong'], 0.6, [2, 4]], tro: [['tro'], 0.36, [6, 12]] };
+const LOAI = { ngay: [['sang', 'bep'], 0.5, [14, 30]], dem: [['toi'], 0.5, [18, 36]], tet: [['tet', 'sang', 'tet', 'bep'], 0.48, [14, 30]], mua: [['mua'], 0.46, [12, 26]], hoi: [['hoi'], 0.52, [1, 2]], thuong: [['thuong'], 0.6, [2, 4]], tro: [['tro'], 0.36, [6, 12]] };
 
 export class Nhac {
   constructor() { this.loai = null; this.lan = {}; this.nen = null; this.dangPhat = null; this.cho = 0; this.hong = false; this.co = 1; this.to = 1; }

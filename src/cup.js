@@ -1,6 +1,7 @@
 // Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, Đề thi tuần, mốc vụ mùa của nông trại, bảng tổng. Hàm thuần.
 // Lịch, liên minh và bậc điểm khớp với src/hpvn/houseCup.ts đang chạy trên HPVN; hạn mức tuần và Đề thi là luật mới, máy chủ phải sửa theo CUP-NHA.md.
 import { DS, MAN, TRO } from './luattro.js';
+import { NAM } from './lichtet.js';
 
 /** Khóa nhà là tên máy chủ dùng, đừng đổi. ngoc: màu ngọc trong đồng hồ cát. */
 export const NHA = {
@@ -28,6 +29,9 @@ export function chuKy(ms) {
 }
 /** Mã tuần ISO theo giờ Việt Nam, ví dụ 2026-W52. */
 export function khoaTuan(ms) { const v = new Date(ms + VN), d = new Date(Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); return `${d.getUTCFullYear()}-W${String(Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / NGAY + 1) / 7)).padStart(2, '0')}`; }
+/** Tuần thi có mùng 1 Tết: Đề thi tuần mang tên Đề thi Khai Bút, nhà dẫn đầu có cờ Tết. Chỉ đổi tên và cờ, điểm tính như thường. */
+const TUAN_TET = new Set(Object.values(NAM).map((q) => chuKy(q.mung1 * NGAY + 12 * GIO - VN).khoa));
+export const laTuanTet = (khoa) => TUAN_TET.has(khoa), tenDe = (khoa) => (laTuanTet(khoa) ? 'Đề thi Khai Bút' : 'Đề thi tuần');
 const soTuan = (khoa) => { const [, y, w] = /^(\d{4})-W(\d+)$/.exec(khoa), j = Date.UTC(+y, 0, 4); return Math.round((j - ((new Date(j).getUTCDay() || 7) - 1) * NGAY + (w - 1) * 7 * NGAY - Date.UTC(1970, 0, 5)) / (7 * NGAY)); };
 const LIEN = [
   [['Liên Minh Ánh Dương', 'Gryffindor', 'Hufflepuff'], ['Liên Minh Nguyệt Ảnh', 'Slytherin', 'Ravenclaw']],

@@ -103,10 +103,10 @@ export class Sound {
     if (!this.c || this.moctieng('bo', 0.5, { lech: 0.05 })) return; const c = this.c, t = this.t, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(128, t); o.frequency.linearRampToValueAtTime(172, t + 0.25); o.frequency.linearRampToValueAtTime(112, t + 1.05);
     f.type = 'bandpass'; f.Q.value = 2.4; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(680, t + 0.35); f.frequency.linearRampToValueAtTime(330, t + 1.0); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34, t + 0.14); g.gain.linearRampToValueAtTime(0.0001, t + 1.1); o.connect(f).connect(g).connect(this.sfx); o.start(t); o.stop(t + 1.15);
   }
-  /** Mỗi khung hình: chọn nhạc và nền theo giờ, trời, cảnh truyện. canh: nhạc do cảnh yêu cầu; tro: đang ở trong một trò. */
+  /** Mỗi khung hình: chọn nhạc và nền theo giờ, trời, cảnh truyện. this.tet: đang trong hội Tết (nutTet trong main.js). canh: nhạc do cảnh yêu cầu; tro: đang ở trong một trò. */
   ambient(night, weather, party, canh, tro) {
     if (!this.c || !this.on) return; const mua = weather === 'mua', toi = night > 0.55;
-    this.nhac.cap(tro ? (tro === 'im' ? null : 'tro') : canh ?? (party ? 'hoi' : mua ? 'mua' : toi ? 'dem' : 'ngay'), tro ? null : mua ? 'nmua' : toi ? 'ndem' : 'nngay'); if (this.nhac.hong && !tro) this.duPhong(night, weather, party);
+    this.nhac.cap(tro ? (tro === 'im' ? null : 'tro') : canh ?? (party ? 'hoi' : mua ? 'mua' : toi ? 'dem' : this.tet ? 'tet' : 'ngay'), tro ? null : mua ? 'nmua' : toi ? 'ndem' : 'nngay'); if (this.nhac.hong && !tro) this.duPhong(night, weather, party);
   }
   /** Nhạc dự phòng gõ bằng máy, chỉ dùng khi tệp nhạc không tải được. */
   duPhong(night, weather, party) {

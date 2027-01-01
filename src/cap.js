@@ -39,12 +39,12 @@ export const hangTrai = (n) => HANG[Math.min(HANG.length - 1, Math.floor(n / 10)
 /* ---- khu đất ---- */
 export const DAT_MO = {
   ao: { vi: 'Bãi ven ao', cap: 5, xu: 6_000, moi: 'Dâu tây: gieo một lần, hái ba lượt', loi: 'Đất cát mát chân, sương sớm đọng cả buổi. Ông nội ngày xưa trồng dâu ở đây, hái không kịp ăn.' },
-  doi: { vi: 'Đồi cừu', cap: 10, xu: 20_000, moi: 'Đàn cừu và ghế đan của bác Molly', loi: 'Cỏ trên đồi non quanh năm. Có đàn cừu cứ đứng ngoài rào nhìn vào, chắc chúng chọn nhà mình rồi.' },
+  doi: { vi: 'Đồi cừu', cap: 10, xu: 20_000, moi: 'Đàn cừu và ghế đan của bác Molly', loi: 'Cỏ trên đồi non quanh năm. Cô cừu Ba Dư dẫn cả đàn đứng ngoài rào nhìn vào, chắc chúng chọn nhà mình rồi.' },
   sau: { vi: 'Vườn bên kia suối', cap: 18, xu: 60_000, moi: 'Luống lâu khô gấp đôi, mỗi sáng suối để lại một món lạ', loi: 'Mỗi mùa nước lên, suối để lại một lớp đất đen. Bỏ không bao năm nay, tiếc đứt ruột.' },
   rung: { vi: 'Bìa rừng', cap: 26, xu: 120_000, moi: 'Nhân sâm, và vòng nấm biết hát lúc trời tối', loi: 'Dưới gốc sồi có thứ gì đó ngủ ngáy. Nhớ bịt tai trước khi nhổ, còn lại thì nó hiền lắm.' },
 };
-/** Món từ 80.000 Sickle trở lên góp tiền từng phần được, mỗi lần một phần năm. Phần đã góp nằm trong s.gopXu cho tới lúc khởi công. */
-export const GOP_TU = 80_000, SO_PHAN = 5;
+/** Món từ 5.000 Sickle trở lên góp tiền từng phần được, mỗi lần một phần năm, để giá không nhảy cóc từ vài trăm lên hàng chục nghìn. Phần đã góp nằm trong s.gopXu cho tới lúc khởi công. */
+export const GOP_TU = 5_000, SO_PHAN = 5;
 const giaCua = (s, k) => (LON[k] ? changKe(s, k).xu : DAT_MO[k]?.xu ?? 0);
 export const daGopXu = (s, k) => nguyen(s.gopXu?.[k]), conXu = (s, k) => Math.max(0, giaCua(s, k) - daGopXu(s, k)), phanXu = (s, k) => Math.min(conXu(s, k), Math.ceil(giaCua(s, k) / SO_PHAN));
 export const gopDuoc = (s, k) => giaCua(s, k) >= GOP_TU && moRong(s) && conXu(s, k) > 0 && s.tho?.k !== k && (LON[k] ? capMo(s) >= LON[k].cap : !coKhu(s, k) && capMo(s) >= DAT_MO[k].cap);

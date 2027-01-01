@@ -17,7 +17,7 @@ export class DongHo {
   constructor(root) {
     this.root = root; const { cx, cy, r, tl } = DONGHO; this.at = {};
     root.innerHTML = `<div class="dh"><img loading="lazy" src="assets/dongho.webp" alt="Đồng hồ chín kim nhà Weasley"><svg viewBox="-100 -100 200 200" style="left:${(cx - r) * 100}%;top:${(cy - r / tl) * 100}%;width:${r * 200}%"><defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset=".5" stop-color="#c8923a"/><stop offset="1" stop-color="#8a5a1e"/></linearGradient><clipPath id="dc"><circle r="11"/></clipPath></defs>
-      ${CHO.map((t, i) => { const a = (goc(i) * Math.PI) / 180, x = Math.sin(a) * 78, y = -Math.cos(a) * 80 + 1, w = t.split(' '), two = w.length > 1; return `<text x="${x}" y="${y + (two ? -2 : 4)}" class="${i === O_NHA ? 'nha' : ''}">${two ? `<tspan x="${x}">${w[0]}</tspan><tspan x="${x}" dy="12.500">${w.slice(1).join(' ')}</tspan>` : t}</text>`; }).join('')}
+      ${CHO.map((t, i) => { const a = (goc(i) * Math.PI) / 180, x = Math.sin(a) * 78, y = -Math.cos(a) * 80 + 1, w = t.split(' '), two = w.length > 1; return `<text x="${x}" y="${y + (two ? -2 : 4)}" class="${i === O_NHA ? 'nha' : ''}">${two ? `<tspan x="${x}">${w[0]}</tspan><tspan x="${x}" dy="12.500">${w.slice(1).join(' ')}</tspan>` : t}</text>`; }).join('')}<text class="oLang" x="31" y="-81" style="display:none;font-size:10.500px;fill:#4d6b2c" transform="rotate(21 31 -81)">Ở làng</text>
       <g>${KIM_DU.map(([k]) => `<g data-k="${k}" class="kim"><g class="can"><path d="M-2.200 6 L-1.300 -10 L-.9 -100 L.9 -100 L1.300 -10 L2.200 6 Q0 10 -2.200 6Z" fill="url(#dg)" stroke="#5a3414" stroke-width=".7"/></g></g>`).join('')}</g><circle r="6" fill="url(#dg)" stroke="#5a3414"/><circle r="2" fill="#5a3414"/><g>${KIM_DU.map(([k, ten]) => `<g data-k="${k}" class="kim"><g class="mat"><circle r="13" fill="url(#dg)" stroke="#5a3414" stroke-width="1"/><circle r="11" class="nen"/>${MAT[k] ? `<image href="assets/${MAT[k]}.webp" x="-11" y="-11" width="22" height="22" clip-path="url(#dc)"/>` : ''}${k === 'chau' ? '<path d="M0-7.500 2.200-2.600 7.500-2 3.500 1.600 4.700 7 0 4.200-4.700 7-3.500 1.600-7.500-2-2.200-2.600Z" fill="#d9822b"/>' : `<text class="chu" y="4.500">${ten[0]}</text>`}<title>${ten}</title></g></g>`).join('')}</g></svg></div><div class="dhloi"><b></b><p></p></div>`;
     this.b = root.querySelector('.dhloi b'); this.p = root.querySelector('.dhloi p');
   }
@@ -32,6 +32,8 @@ export class DongHo {
   }
   /** Quay kim của một người: rung lên rồi chạy một vòng về chỗ mới. */
   spin(k, pos) { this.kim[k] = pos; if (pos === O_NHA) this.quen.add(k); this.at[k] = (this.at[k] ?? 0) - 360; for (const g of this.root.querySelectorAll(`[data-k=${k}]`)) { g.parentNode.append(g); g.classList.add('sang'); setTimeout(() => g.classList.remove('sang'), 2600); } this.draw(true); }
+  /** Chữ nhỏ "Ở làng" tự viết thêm lên mặt sau khi truyện một năm của làng xong. */
+  lang(on) { this.root.querySelector('.oLang').style.display = on ? '' : 'none'; }
   say(b, p = '') { this.b.textContent = b; this.p.textContent = p; }
   open() { this.root.hidden = false; this.root.style.pointerEvents = ''; this.root.animate([{ opacity: 0 }, { opacity: 1 }], 260); this.root.querySelector('.dh').animate([{ transform: 'scale(.8) rotate(-3deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
   close() { if (this.root.hidden) return; this.root.style.pointerEvents = 'none'; // đang mờ dần thì nhường chạm cho trại

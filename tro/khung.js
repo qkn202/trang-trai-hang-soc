@@ -676,6 +676,24 @@
 
     let nguoi = null; // người giữ trò: { ten, mat, thua: [câu an ủi] }, do trại gửi
     let nguoiEl = null;
+    /**
+     * Bảng hiện ngay lúc ngón tay còn đang đặt ở nước cuối, nên cú nhấc tay sẽ rơi trúng nút trên bảng rồi mất luôn phần thưởng.
+     * Vì vậy trong nửa giây đầu bảng chưa nhận bấm, và cú bấm nào không bắt đầu trên bảng thì không tính.
+     */
+    const CHO_BAM = 450;
+    function khoaBam(bang) {
+      const luc = root.performance.now();
+      let cham = false;
+      const som = () => root.performance.now() - luc < CHO_BAM;
+      const bo = (ev) => {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      };
+      bang.addEventListener('pointerdown', () => (cham = !som()), true);
+      bang.addEventListener('click', (ev) => ev.isTrusted && (som() || (ev.detail > 0 && !cham)) && bo(ev), true);
+      bang.addEventListener('keydown', (ev) => ev.isTrusted && (som() || ev.repeat) && ev.key !== 'Tab' && bo(ev), true);
+      bang.addEventListener('cancel', (ev) => ev.isTrusted && som() && bo(ev), true);
+    }
     function openCard(won, result) {
       closeCard();
       card = el('dialog', 'hsk-card' + (won ? ' is-win' : ' is-loss') + (kit.reducedMotion ? ' is-tinh' : ''));
@@ -803,6 +821,7 @@
         }
       });
       doc.body.append(card);
+      khoaBam(card);
       card.showModal();
       if (!dungPhim) card.focus({ preventScroll: true });
       if (won) {

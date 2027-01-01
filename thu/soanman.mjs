@@ -1,6 +1,7 @@
 // Soạn con số riêng của từng màn (giây, số khối, sức địch, số hiệu bàn) sao cho từ màn 11 tay giỏi theo dichGioi() và tay thường không rơi dưới sàn dich() trong maytro.mjs.
 // node soanman.mjs            chỉ xem          node soanman.mjs --write [trò,...]   ghi vào tro/muc.js
 // node soanman.mjs --va [--write] <trò,...>   chỉ sửa màn còn lệch của go-an, kham-ngoc, chiem-thanh, sinh-vat; màn đã ổn giữ nguyên số. LECH=<số> đổi bộ ván thử.
+// node soanman.mjs --va --noi [--write] <trò,...>   chỉ NỚI những màn khó quá mức: tay thường dưới sàn quá 8 điểm, hoặc tay giỏi dưới đường quá 15 điểm. Không bao giờ làm khó thêm. MAN=<màn,...> chọn màn, SO=<số ván> đo kỹ hơn, EP=1 bỏ bước dò lệch (dùng khi đã đo riêng bằng nhiều bộ ván).
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as T from './maytro.mjs';
@@ -295,12 +296,36 @@ const vaMan = (tro, may, m) => {
   const tho = may.ung(m, goc).map((x) => [x, chamVa(m, may.danh(m, x, 20, 1000))]).sort((a, b) => a[1] - b[1]).slice(0, 14).map(([x]) => [x, chamVa(m, may.danh(m, x, 50, 2000))]).sort((a, b) => a[1] - b[1]).slice(0, 4), moc = may.danh(m, goc, so, 3000);
   const [x, k] = tho.map(([v]) => [v, may.danh(m, v, so, 3000)]).sort((a, b) => chamVa(m, a[1]) - chamVa(m, b[1]))[0]; may.xong?.(); return chamVa(m, k) < chamVa(m, moc) - 0.05 ? [x, moc, k] : null;
 };
+/* ---- Nới màn khó quá mức (--noi): mỗi trò có ung = các số dễ hơn số đang có, xếp từ nới ít tới nới nhiều ---- */
+const NOI = {
+  'go-an': () => VA['go-an'](),
+  'kham-ngoc': () => ({ ...VA['kham-ngoc'](), ung: (m, x) => day(x + 1, Math.min(CU_NGOC[m - 1] || 170, x + 24)) }),
+  'chiem-thanh': async () => ({ ...(await VA['chiem-thanh']()), ung: (m, x) => day(1, 40).map((i) => +(x - 0.01 * i).toFixed(2)).filter((v) => v >= 0.4) }),
+  'sinh-vat': () => ({ ...VA['sinh-vat'](), ung: (m, [g, h]) => [0, 1, 2, 3].flatMap((v) => [1, 1.08, 1.16, 1.25, 1.35, 1.5].map((k) => [Math.min(900, Math.max(g, nam(g * k))), h + v])).filter(([q, v]) => q > g || v > h) }),
+  'vuon-thu': async () => { const { dau, THUONG } = await import('./dauvuon.mjs'), { vuonGioi } = await import('./caotay.mjs'), ban = (l, i) => 30000 + LECH * 5000 + l + i; return {
+    ung: (m, x) => day(1, 16).map((i) => +(x * (1 - 0.025 * i)).toFixed(2)).filter((v, i, a) => v >= 0.3 && v < x && a.indexOf(v) === i),
+    danh: (m, x, n, l) => thuSo('vuon-thu', m, x, () => [tile(n, (i) => dau(m, ban(l, i), 1, 0, THUONG, i % 2 === 0).thang), tile(n, (i) => vuonGioi(m, ban(l, i)).thang)]) }; },
+  'xep-ke': () => { const f = T.xepKe(), danh = (m, x, n, l) => { const c = f.ban(m, 0).chuan + x; return [tile(n, (i) => f(m, 0, 'thuong', VAN(m, i + l, 0), c).thang), tile(n, (i) => f(m, 0, 'gioi', VAN(m, i + l, 1), c).thang)]; }; return { ung: (m, x) => day(x + 1, x + 14), danh }; },
+  'ban-ca': () => { const f = T.banCa(); return { ung: (m, x) => day(1, 16).map((i) => Math.ceil(x * (1 + 0.03 * i))).filter((v, i, a) => a.indexOf(v) === i), danh: (m, x, n, l) => [tile(n, (i) => f(m, 'thuong', VAN(m, i + l, 0), x).thang), tile(n, (i) => f(m, 'gioi', VAN(m, i + l, 1), x).thang)] }; },
+};
+const thieu = (m, [t, g]) => t < dich(m) - 0.08 || g < dichGioi(m) - 0.15, vuaTam = (m, [t, g]) => t >= dich(m) && t <= dich(m) + 0.12 && g >= dichGioi(m) - 0.15 && g <= dichGioi(m) + 0.15;
+/** Nới một màn. Trả về null khi màn không lệch, [số mới, đo cũ, đo mới, 'đủ' | 'một phần'], hoặc [null, đo cũ, đo tốt nhất, 'chịu'] khi con số của màn không đủ sức. */
+const noiMan = (tro, may, m) => {
+  const goc = tro === 'sinh-vat' ? [MUC['sinh-vat'][m - 1], MUC['sinh-vat-huyt'][m - 1]] : MUC[tro][m - 1], so = Number(process.env.SO ?? (tro === 'sinh-vat' || tro === 'chiem-thanh' || tro === 'vuon-thu' ? 240 : 600)), cu = may.danh(m, goc, so, 0); if (!thieu(m, cu) && !process.env.EP) return null;
+  /* lọc thô bằng ít ván rồi đo kỹ. Cách đích: tay thường vừa trên sàn, tay giỏi không vượt quá trần; bằng nhau thì lấy số gần số cũ hơn */
+  const cach = ([t, g]) => Math.max(0, dich(m) + 0.02 - t) + Math.max(0, t - dich(m) - 0.05) + 2 * Math.max(0, g - dichGioi(m) - 0.13) + 2 * Math.max(0, dichGioi(m) - 0.13 - g) + (tro === 'go-an' ? 0.3 * Math.abs(g - dichGioi(m)) : 0);
+  const ds = may.ung(m, goc).map((x) => [x, may.danh(m, x, 60, 1000)]).sort((a, b) => cach(a[1]) - cach(b[1])).slice(0, tro === 'chiem-thanh' ? 12 : 8).map(([x]) => [x, may.danh(m, x, so, 3000)]).sort((a, b) => cach(a[1]) - cach(b[1])); may.xong?.();
+  const vua = ds.filter(([, k]) => vuaTam(m, k)), du_ = tro === 'xep-ke' ? vua.sort((a, b) => a[0] - b[0])[0] : vua[0]; /* Xếp Kệ: số lượt càng ít càng tốt, có màn thêm sáu lượt mà chỉ thắng thêm hai điểm */ if (du_) return [du_[0], cu, du_[1], 'đủ'];
+  /* không số nào vừa cả hai đường: tay thường đang dưới sàn thì nới tới sát trần của tay giỏi; tay thường đã qua sàn thì để nguyên */
+  const p = cu[0] < dich(m) - 0.08 ? ds.filter(([, [t, g]]) => t > cu[0] + 0.03 && t <= dich(m) + 0.12 && g <= dichGioi(m) + 0.15 && g >= Math.min(cu[1], dichGioi(m) - 0.15) - 0.03).sort((a, b) => b[1][0] - a[1][0])[0] : null;
+  return p ? [p[0], cu, p[1], 'một phần'] : [null, cu, ds[0]?.[1] ?? cu, `chịu, gần nhất là ${ds[0]?.[0]}`];
+};
 const CAN = { 'xep-ke': 2, 'ban-ca': 3, 'vuon-thu': 40, 'chiem-thanh': 6, 'kham-ngoc': 12, 'go-an': 6, 'sinh-vat': 12, 'soi-tranh': 1, 'kinh-mau': 1 };
-if (!isMainThread) { const may = {}; parentPort.on('message', async ([tro, m, va]) => { may[tro] ??= await (va ? VA : SOAN)[tro](); parentPort.postMessage([tro, m, va ? vaMan(tro, may[tro], m) : await may[tro](m)]); }); }
+if (!isMainThread) { const may = {}; parentPort.on('message', async ([tro, m, va]) => { may[tro] ??= await (va === 'noi' ? NOI : va ? VA : SOAN)[tro](); parentPort.postMessage([tro, m, va === 'noi' ? noiMan(tro, may[tro], m) : va ? vaMan(tro, may[tro], m) : await may[tro](m)]); }); }
 else if (process.argv[1]?.endsWith('soanman.mjs')) {
-  const ghi = process.argv.includes('--write'), va = process.argv.includes('--va'), chi = process.argv.slice(2).find((a) => !a.startsWith('--'))?.split(',') ?? Object.keys(va ? VA : SOAN), tep = new URL('../tro/muc.js', import.meta.url), ra = {}, viec = chi.flatMap((t) => (va ? (process.env.MAN?.split(',').map(Number) ?? day(11, 150)) : day(1, 150)).map((m) => [t, m, va])).sort((a, b) => CAN[b[0]] - CAN[a[0]] || b[1] - a[1]), luong = Math.min(5, Math.max(1, Number(process.env.LUONG ?? 5)));
+  const ghi = process.argv.includes('--write'), va = process.argv.includes('--va') && (process.argv.includes('--noi') ? 'noi' : true), chi = process.argv.slice(2).find((a) => !a.startsWith('--'))?.split(',') ?? Object.keys(va === 'noi' ? NOI : va ? VA : SOAN), tep = new URL('../tro/muc.js', import.meta.url), ra = {}, viec = chi.flatMap((t) => (va ? (process.env.MAN?.split(',').map(Number) ?? day(11, 150)) : day(1, 150)).map((m) => [t, m, va])).sort((a, b) => CAN[b[0]] - CAN[a[0]] || b[1] - a[1]), luong = Math.min(5, Math.max(1, Number(process.env.LUONG ?? 5)));
   for (const t of chi) ra[t] = va ? (t === 'sinh-vat' ? MUC[t].map((g, i) => [g, MUC['sinh-vat-huyt'][i]]) : MUC[t].slice()) : Array(150);
-  await Promise.all(Array.from({ length: luong }, () => new Promise((ok, hong) => { const w = new Worker(new URL(import.meta.url)), sau = () => { const v = viec.shift(); if (v) w.postMessage(v); else { w.terminate(); ok(); } }; w.on('message', ([t, m, x]) => { if (!va) ra[t][m - 1] = x; else if (x) { const pc = (k) => k.map((v) => Math.round(v * 100)).join('/'); console.log(`vá ${t} màn ${m}: ${ra[t][m - 1]} (${pc(x[1])}) thành ${x[0]} (${pc(x[2])})`); ra[t][m - 1] = x[0]; } sau(); }); w.on('error', hong); sau(); })));
+  await Promise.all(Array.from({ length: luong }, () => new Promise((ok, hong) => { const w = new Worker(new URL(import.meta.url)), sau = () => { const v = viec.shift(); if (v) w.postMessage(v); else { w.terminate(); ok(); } }; w.on('message', ([t, m, x]) => { if (!va) ra[t][m - 1] = x; else if (x) { const pc = (k) => k.map((v) => Math.round(v * 100)).join('/'); console.log(`${x[0] === null ? 'KHÔNG vá' : 'vá'} ${t} màn ${m}: ${ra[t][m - 1]} (${pc(x[1])}) thành ${x[0]} (${pc(x[2])})${x[3] ? ` ${x[3]}, sàn ${pc([dich(m), dichGioi(m)])}` : ''}`); if (x[0] !== null) ra[t][m - 1] = x[0]; } sau(); }); w.on('error', hong); sau(); })));
   if (Array.isArray(ra['sinh-vat']?.[0])) { ra['sinh-vat-huyt'] = ra['sinh-vat'].map((v) => v[1]); ra['sinh-vat'] = ra['sinh-vat'].map((v) => v[0]); chi.push('sinh-vat-huyt'); }
   for (const t of chi) console.log(t.padEnd(12), [1, 3, 5, 8, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 140, 149, 150].map((m) => `${m}:${ra[t][m - 1]}`).join('  '));
   if (ghi) {

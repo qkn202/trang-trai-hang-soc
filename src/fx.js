@@ -241,18 +241,30 @@ export class Mam {
   update(n, on, now, dt, at, ro = () => true) { const co = coThe(), G = this.giua(n, on, at, ro); this.d.forEach((o, i) => { if (i >= n || !at[i]) { o.visible = false; return; } const k = (this.k[i] += ((G.has(i) ? 1 : 0) - this.k[i]) * Math.min(1, dt * 7)); o.scale.setScalar(k * co); o.visible = k > 0.02; if (!o.visible) return; o.position.set(at[i].x, 1.15 + Math.sin(now * 2.2 + i) * 0.04, at[i].z - 0.15); }); }
 }
 
+const veLap = (g) => {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [mau, day] of [['#8f3a1a', 11], ['#e8703a', 6.5]]) { g.strokeStyle = mau; g.lineWidth = day; for (const q of [0, Math.PI]) { g.beginPath(); g.arc(64, 57, 21, q + 0.35, q + 2.55); g.stroke(); const a = q + 2.75, x = 64 + Math.cos(a) * 21, y = 57 + Math.sin(a) * 21; g.beginPath(); g.moveTo(x + Math.cos(a) * 9 + Math.sin(a) * 7, y + Math.sin(a) * 9 - Math.cos(a) * 7); g.lineTo(x, y); g.lineTo(x - Math.cos(a) * 9 + Math.sin(a) * 7, y - Math.sin(a) * 9 - Math.cos(a) * 7); g.stroke(); } }
+};
+/** Đất nghèo: ô đất nhạt màu nứt nẻ, một cây con héo gục. */
+const veNgheo = (g) => {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(30, 80); g.quadraticCurveTo(42, 62, 64, 62); g.quadraticCurveTo(87, 62, 98, 80); g.quadraticCurveTo(64, 88, 30, 80); g.closePath(); g.fillStyle = '#d6b184'; g.fill(); g.lineWidth = 3.2; g.strokeStyle = '#8a5a34'; g.stroke();
+  g.lineWidth = 2.6; g.beginPath(); g.moveTo(48, 66); g.lineTo(53, 73); g.lineTo(47, 81); g.moveTo(78, 66); g.lineTo(73, 72); g.lineTo(80, 82); g.moveTo(53, 73); g.lineTo(63, 76); g.stroke();
+  for (const [mau, day] of [['#6b5a22', 8], ['#a8953c', 4.6]]) { g.strokeStyle = mau; g.lineWidth = day; g.beginPath(); g.moveTo(64, 64); g.bezierCurveTo(64, 48, 64, 34, 76, 34); g.quadraticCurveTo(86, 34, 87, 45); g.stroke(); }
+  for (const [x, y, r] of [[88, 50, 1.2], [58, 47, 2.6]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.ellipse(0, 0, 11, 5.6, 0, 0, Math.PI * 2); g.fillStyle = '#c0a844'; g.fill(); g.lineWidth = 2.6; g.strokeStyle = '#6b5a22'; g.stroke(); g.restore(); }
+};
 /** Thẻ hai mũi tên xoay vòng: luống trống này vụ trước đã trồng đúng giống đang cầm, gieo nữa là lặp. */
 export class Lap {
-  constructor(scene, cap) {
-    const m = theBao((g) => {
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      for (const [mau, day] of [['#8f3a1a', 11], ['#e8703a', 6.5]]) { g.strokeStyle = mau; g.lineWidth = day; for (const q of [0, Math.PI]) { g.beginPath(); g.arc(64, 57, 21, q + 0.35, q + 2.55); g.stroke(); const a = q + 2.75, x = 64 + Math.cos(a) * 21, y = 57 + Math.sin(a) * 21; g.beginPath(); g.moveTo(x + Math.cos(a) * 9 + Math.sin(a) * 7, y + Math.sin(a) * 9 - Math.cos(a) * 7); g.lineTo(x, y); g.lineTo(x - Math.cos(a) * 9 + Math.sin(a) * 7, y - Math.sin(a) * 9 - Math.cos(a) * 7); g.stroke(); } }
-    });
+  constructor(scene, cap, ve = veLap) {
+    const m = theBao(ve);
     this.k = new Float32Array(cap); this.d = Array.from({ length: cap }, () => { const o = new THREE.Sprite(m); o.renderOrder = 10; o.scale.setScalar(0); o.visible = false; scene.add(o); return o; });
   }
   /** on(i): luống trống i vụ trước trồng đúng giống đang cầm. */
   update(n, on, now, dt, at) { const co = coThe() * 0.88; this.d.forEach((o, i) => { if (i >= n || !at[i]) { o.visible = false; return; } const k = (this.k[i] += ((on(i) ? 1 : 0) - this.k[i]) * Math.min(1, dt * 7)); o.scale.setScalar(k * co); o.visible = k > 0.02; if (o.visible) o.position.set(at[i].x, 1.05 + Math.sin(now * 2 + i) * 0.03, at[i].z - 0.15); }); }
 }
+
+/** Thẻ cây con héo: luống trống này nghèo đất, gieo giống đang cầm thì được ít. */
+export class Ngheo extends Lap { constructor(scene, cap) { super(scene, cap, veNgheo); } }
 
 /** Thẻ báo giọt nước nổi ngay giữa luống đang khát. */
 export class Thirst {

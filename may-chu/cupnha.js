@@ -3,7 +3,7 @@ import { MON, NHA4 } from '../src/cup.js';
 
 /**
  * Sổ góp điểm của một người trong một tuần, đọc từ bản lưu máy chủ vừa cất (ô cupTuan do goiLai() tính lại từ trại, không phải số game gửi).
- * nguoi: { uid, ten, nha, nghi }. nghi: trại đang bị giữ vì sai luật thì không có điểm. cu: sổ trước của người này; nhà của tuần giữ theo lần góp đầu tiên.
+ * nguoi: { uid, ten, nha, nghi }. nghi: truyền !duocCup(hồ sơ, giờ máy chủ) của trangtrai.js, vì trại đang bị giữ hoặc tuần này thiếu quá nhiều vé ván chơi thì không có điểm. cu: sổ trước của người này; nhà của tuần giữ theo lần góp đầu tiên.
  */
 export function soGop(save, nguoi, cu = null) {
   const o = typeof save === 'string' ? JSON.parse(save) : save, t = o?.cupTuan; if (!t || nguoi.nghi || !NHA4.includes(nguoi.nha)) return null;

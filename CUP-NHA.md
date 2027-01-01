@@ -46,6 +46,8 @@ Bốn trò và nông trại cộng lại có thể tới 1.750 điểm, nhưng m
 - Thi lại được. Lần nhiều sao hơn được giữ: từ 20 lên 35 thì chỉ cộng thêm 15.
 - Ai xong màn 150 giữa tuần thì đề ngắn đi đúng bằng số màn mới đã tính trong tuần. Ví dụ đã tính 3 màn mới thì đề còn 7 màn.
 
+**Tuần Tết**: tuần có mùng 1 (năm 2027 là `2027-W06`) thì đề mang tên Đề thi Khai Bút, nhà đang dẫn đầu có cờ Tết trên giá đồng hồ cát. Màn thi và điểm tính như mọi tuần, máy chủ không phải làm gì thêm. `src/cup.js` nay gọi `src/lichtet.js`, nên chép cả hai.
+
 ### Ví dụ
 
 Một người ở nhà Gryffindor trong tuần này:
@@ -68,12 +70,12 @@ Người thứ hai thắng trọn bốn đề thi, đủ ba sao (4 lần 350), v
 Mã viết sẵn nằm ở `may-chu/cupnha.js` và `src/cup.js`, đều là hàm thuần, không đọc giờ hệ thống và không nối mạng.
 
 1. **Tính lại ô `cupTuan` ở mỗi lần lưu.** `choMayChu(trai, giờ máy chủ)` trả về ô này cùng các ô cũ. `goiLai()` trong `may-chu/trangtrai.js` đã gọi sẵn. Không dùng ô `cupTuan` do game gửi lên.
-2. **Cộng điểm cho Nhà.** Sau khi lưu, gọi `soGop(bản vừa cất, { uid, ten, nha, nghi }, sổ trước)` và giữ sổ này trong hồ sơ người chơi. `chenhLech(sổ trước, sổ mới)` cho biết phải cộng bao nhiêu vào nhà nào, môn nào. Số âm là bình thường: một trò vừa bị trò khác đẩy khỏi bốn trò cao nhất, hoặc người đó đã chạm mức 1.000 nên điểm của các môn được chia lại. Tổng của một người không bao giờ giảm trong tuần.
+2. **Cộng điểm cho Nhà.** Sau khi lưu, gọi `soGop(bản vừa cất, { uid, ten, nha, nghi }, sổ trước)` và giữ sổ này trong hồ sơ người chơi. `nghi` ở đây là `!duocCup(hồ sơ, giờ máy chủ)`, hàm nằm trong `may-chu/trangtrai.js`. `chenhLech(sổ trước, sổ mới)` cho biết phải cộng bao nhiêu vào nhà nào, môn nào. Số âm là bình thường: một trò vừa bị trò khác đẩy khỏi bốn trò cao nhất, hoặc người đó đã chạm mức 1.000 nên điểm của các môn được chia lại. Tổng của một người không bao giờ giảm trong tuần.
 3. **Trả lời thao tác `cup`.** `houses` là tổng điểm cộng thẳng, `disciplines` là phần của từng môn. `tongCup(mọi sổ, mã tuần)` tính cả hai và nên chạy mỗi ngày một lần để đối soát với số cộng dồn.
 4. **Trả lời thao tác `board`**, kể cả cho `goods_sort`, `minesweeper` và `fish_shooter`. `bangMon(mọi sổ, mã tuần, trò)` xếp theo `weeklyScore`. Ai có điểm thì có tên, không cần đủ 5 màn.
 5. **Bỏ hai phần cũ:** bảng điểm theo hạng và điều kiện 5 màn mới mỗi môn. Trong `src/hpvn/houseCup.ts` đó là các bậc `HouseCupRankPointTier`.
 6. **Xét người nhận thưởng tuần** như cũ: ít nhất 5 ván thắng ở một trò. `vanNhieuNhat(sổ)` cho số ván này, đếm cả ván chơi lại.
-7. **Trại đang bị giữ** (`nghi`) thì `soGop` trả `null`, tức là không có điểm và không có tên trong bảng.
+7. **Trại không được tính điểm** thì `soGop` trả `null`, tức là không có điểm và không có tên trong bảng. `duocCup` trả `false` trong hai trường hợp: trại đang bị giữ vì sai luật (`nghi`), hoặc tuần này có quá 5 ván thắng không có vé (`veThieu`). Trường hợp sau chỉ mất điểm Cúp của tuần đó, không khoá đổi tiền. Người mất quyền giữa tuần vẫn còn điểm cũ trong số cộng dồn, vì `chenhLech(sổ cũ, null)` không trừ: điểm đó chỉ hết khi đối soát bằng `tongCup`, nên phải đối soát trước khi trao Cúp.
 
 ### Ô dữ liệu
 
@@ -102,14 +104,15 @@ Ván đang chơi dở của Đề thi có thêm ô `rec[trò].do.thi` là mã tu
 
 ## Chống gian lận
 
-`kiem()` đã gọi `kiemCup()` ở mỗi lần lưu. Sai luật thì trại vẫn được cất, chỉ bị khoá đổi tiền và không cộng Cúp Nhà, như các lỗi khác.
+`kiem()` đã gọi `kiemCup()` ở mỗi lần lưu. Sai luật thì trại vẫn được cất, chỉ bị khoá đổi tiền và không cộng Cúp Nhà, như các lỗi khác. Riêng thiếu vé (`ve-<trò>`) thì không khoá đổi tiền.
 
 | Mã | Khi nào |
 |---|---|
 | `cup` | Mã tuần ở tương lai hoặc lùi lại, trò lạ, sai khuôn, quá 10 màn |
 | `cup-moi` | Khai màn mới chưa qua, đã qua từ trước, hoặc số màn tụt xuống |
 | `cup-thi` | Có điểm thi khi chưa xong 150 màn, hoặc số sao thi tụt xuống |
-| `man-<trò>` | Màn mới cộng màn thi nhiều hơn số vé ván thắng, hoặc nhanh hơn mức có thể |
+| `man-<trò>` | Màn mới cộng màn thi nhanh hơn mức có thể |
+| `ve-<trò>` | Màn mới cộng màn thi nhiều hơn số vé ván thắng. Không gắn `nghi`, chỉ đếm vào `veThieu`; hợp đồng vé ở mục Vé ván chơi trong `MAY-CHU.md` |
 
 **Điểm cần HPVN lo:** máy chủ chỉ biết ván đó có thắng hay không nhờ vé ván chơi. Số sao và việc ván đó đúng là màn thi đều do game báo. Người sửa game vẫn phải thắng đủ số ván thật, nhưng có thể khai 35 điểm thay vì 20. Muốn chặn hẳn thì vé ván chơi phải ghi thêm số màn và số sao.
 

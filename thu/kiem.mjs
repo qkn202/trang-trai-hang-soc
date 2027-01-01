@@ -50,7 +50,7 @@ const GIAN = {
   la('trại lưu trước đây giữ cấp cũ để mở đất', capMo(s) === n && capTrai(s) < n && canCap(1) === 96, [n, capTrai(s), capMo(s)]); la('quà đã nhận không bị coi là gian', !dungKhuon(s).includes('cap')); la('không được tặng lại quà cũ', nhanCap(s) === null); const q = JSON.stringify(s); giuCap(s); la('chỉ đổi một lần', JSON.stringify(s) === q);
 }
 la('không đổi gì thì hợp lệ', kiem(goc, sao(goc), T0, T0 + 30_000).ok); for (const [ten, f] of Object.entries(GIAN)) { const s = sao(goc); f(s); const k = kiem(goc, s, T0, T0 + 30_000); la(`bắt được: ${ten}`, !k.ok, JSON.stringify(k)); }
-{ const s = sao(goc); T.soTro(s).rec.sudoku = { xong: 1, diem: 1, chuoi: 1 }; { const q = sao(goc); la('giữ ván dở hợp lệ', T.giuVan(q, 'sudoku', { man: 1, d: '0.12-a', ms: 900 }) && kiem(goc, q, T0, T0 + 30_000).ok); la('ván dở sai khuôn bị từ chối', !T.giuVan(q, 'sudoku', { man: 99, d: '1', ms: 1 }) && q.tro.rec.sudoku.do.man === 1); } la('một màn mới có vé thì được', kiem(goc, s, T0, T0 + 30_000, { sudoku: 1 }).ok); la('một màn mới không vé thì bị giữ lại', kiem(goc, s, T0, T0 + 30_000, {}).loi.includes('man-sudoku')); }
+{ const s = sao(goc); T.soTro(s).rec.sudoku = { xong: 1, diem: 1, chuoi: 1 }; { const q = sao(goc); la('giữ ván dở hợp lệ', T.giuVan(q, 'sudoku', { man: 1, d: '0.12-a', ms: 900 }) && kiem(goc, q, T0, T0 + 30_000).ok); la('ván dở sai khuôn bị từ chối', !T.giuVan(q, 'sudoku', { man: 99, d: '1', ms: 1 }) && q.tro.rec.sudoku.do.man === 1); } la('một màn mới có vé thì được', kiem(goc, s, T0, T0 + 30_000, { sudoku: 1 }).ok); la('một màn mới không vé thì bị giữ lại', kiem(goc, s, T0, T0 + 30_000, {}).loi.join() === 've-sudoku'); }
 
 { /* thợ đang làm dở: chờ đủ ngày thì được, tự rút ngắn hoặc tự cho xong thì bị bắt */
   const G = 36e5, xay = sao(goc); xay.cu = { ten: 'Thử', cap: 40 }; xay.tho = { k: 'guong', tu: T0 - 6 * G, den: T0 + 18 * G, an: 0 }; const sau = (f, giay) => { const s = sao(xay); f(s); return kiem(xay, s, T0, T0 + giay * 1000); }, xong = (s) => { s.tho = null; s.lon = { guong: { bac: 1 } }; };
@@ -141,12 +141,18 @@ for (const hong of [{ level: 1, galleons: 0, buildings: [] }, { level: 'x', gall
   la('trại cũ xong 150 không có ct vẫn hợp lệ', kiem(a, sao(a), T0, T0 + 30_000).ok);
   const b = sao(a); T.thang(b, 'pvz', 151, 500, 2, R, 3); T.thang(b, 'pvz', 152, 500, 2, R, 3); T.giuVan(b, 'pvz', { man: 153, d: '1.2', ms: 300 });
   la('chơi 2 màn Cao Thủ hợp lệ và có vé', kiem(a, b, T0, T0 + 60_000, { pvz: 2 }).ok, JSON.stringify(kiem(a, b, T0, T0 + 60_000, { pvz: 2 })));
-  la('bắt được: vượt vé ván Cao Thủ', kiem(a, b, T0, T0 + 60_000, { pvz: 1 }).loi.includes('man-pvz'));
+  la('bắt được: vượt vé ván Cao Thủ', kiem(a, b, T0, T0 + 60_000, { pvz: 1 }).loi.join() === 've-pvz');
   const nhay = sao(a); nhay.tro.rec.pvz.ct = 25; la('bắt được: nhảy cóc nhiều màn Cao Thủ', kiem(a, nhay, T0, T0 + 30_000).loi.includes('man-pvz'));
   const som = sao(a); som.tro.rec.pvz.xong = 149; som.tro.rec.pvz.sao = '2'.repeat(149); som.tro.rec.pvz.ct = 1; la('bắt được: có ct khi chưa xong 150', kiem(a, som, T0, T0 + 30_000).loi.includes('ct-la'));
   const soi = sao(a); soi.tro.rec.spot_diff.ct = 1; la('bắt được: ct ở Soi Tranh', kiem(a, soi, T0, T0 + 30_000).loi.includes('ct-la'));
   const le = sao(a); le.tro.rec.pvz.ct = 1.5; la('bắt được: ct số lẻ', kiem(a, le, T0, T0 + 30_000).loi.includes('ct-la'));
   const c0 = sao(a); c0.tro.rec.pvz.ct = 4; const lui = sao(c0); lui.tro.rec.pvz.ct = 3; la('bắt được: ct lùi', kiem(c0, lui, T0, T0 + 30_000).loi.includes('lui-pvz'));
+}
+{ const s = sao(goc); delete s.that; s.day += 7; la('bắt được: bỏ giờ thật', kiem(goc, s, T0, T0 + 30_000).loi.includes('di-lui')); }
+{ /* xong chương một mà không bao giờ ghi that thì giữ được nhịp nhanh mãi: giao thêm đơn là phải có that */
+  const a = R.newGame(5); a.luc = T0; while (!R.xongChuong(a)) { for (const [k, n] of Object.entries(a.order.need ?? {})) a.bag[k] = n; if (a.order.viec) a.viec = a.order.viec[1]; R.deliver(a); }
+  const b = sao(a); b.dem.don += 1; const c = sao(b); R.vaoNhipThat(c, T0); const loi = (q) => kiem(a, q, T0, T0 + 30_000).loi;
+  la('bắt được: xong chương một, giao thêm đơn mà vẫn nhịp nhanh', loi(b).includes('nhip'), loi(b)); la('lưu giữa cảnh hết chương, chưa giao gì thêm, thì không sao', !loi(sao(a)).includes('nhip'), loi(sao(a))); la('đã sang giờ thật thì giao đơn bình thường', !loi(c).includes('nhip'), loi(c));
 }
 console.log(sai ? `${sai} SAI, ${dung} đúng` : `Đúng cả ${dung}`); process.exit(sai ? 1 : 0);
 

@@ -41,7 +41,7 @@
   /** Vào ván. giay: thời gian, hat: mầm ngẫu nhiên, ti: bề ngang chia bề cao của hồ. */
   function moi(m, giay, hat, ti = 0.7) {
     const p = thongSo(m), t = Math.max(0.6, Math.min(2.6, ti)), w = Math.sqrt(DT * t), h = DT / w;
-    return { m, p, w, h, giay, gio: giay, t: 0, r: mul(hat * 2654435761 + m), ca: [], dan: [], bong: [], muc: [], tin: [], xong: '', goc: -Math.PI / 2, nap: 0, luoi: 0, phep: '', phepT: 0, suong: 0, bat: {}, vo: 0, lien: 0, dai: 0, diem: 0, ban: 0, trung: 0, goi: p.trum ? 2 : 1, napGoi: 0, gom: 0, tha: false, dungGoi: false, cuu: false, them: 0, id: 0, choCa: 0.1, choBong: 6 + (hat % 3), choDan: 15, choTrum: 1.2 };
+    return { m, p, w, h, giay, gio: giay, t: 0, r: mul(hat * 2654435761 + m), ca: [], dan: [], bong: [], muc: [], tin: [], xong: '', goc: -Math.PI / 2, nap: 0, luoi: 0, phep: '', phepT: 0, suong: 0, bat: {}, vo: 0, lien: 0, dai: 0, diem: 0, ban: 0, trung: 0, goi: p.trum ? 2 : 1, napGoi: 0, gom: 0, tu: 0, gomTay: 0, tha: false, dungGoi: false, cuu: false, them: 0, id: 0, choCa: 0.1, choBong: 6 + (hat % 3), choDan: 15, choTrum: 1.2 };
   }
   const con = (s, k) => { const v = s.p.can.find(([q]) => q === k); return v ? Math.max(0, v[1] - (s.bat[k] ?? 0)) : 0; };
   /** Các việc của màn: { k, can, co, xong }. */
@@ -81,8 +81,8 @@
     for (let i = 0; i < 4; i++) { const t = Math.max(0, Math.hypot(x - X, y - Y) - BAN_KINH_SUNG) / v, z = t * cham; x = o.x + o.d * o.v * z * (1 + 0.22 * Math.sin((o.pha + z * o.nhip * 0.5) * 0.7)) * (o.voi > 0 ? 2.6 : 1) - s.p.dong * 1.2 * t * t; y = o.y0 + Math.sin(o.pha + z * o.nhip) * o.bien; } return { x, y };
   }
   function banLuoi(s, cham) {
-    const L = LUOI[s.luoi], P = s.phep, g = P === 'banhanh' ? [-0.17, 0, 0.17] : [0]; s.nap = L.hoi * (P === 'bang' ? 0.78 : 1) * (cham ? TU_CHAM : 1); s.ban++;
-    const nhom = { trung: false, con: g.length }; for (const a of g) s.dan.push({ id: ++s.id, x: sungX(s) + Math.cos(s.goc + a) * BAN_KINH_SUNG, y: sungY(s) + Math.sin(s.goc + a) * BAN_KINH_SUNG, vx: Math.cos(s.goc + a) * L.v, vy: Math.sin(s.goc + a) * L.v, L: s.luoi, P, luc: L.luc * lucLien(s) * (g.length > 1 ? 0.72 : 1), loe: L.loe * lucLien(s) * (g.length > 1 ? 0.72 : 1), r: L.r, nay: NAY, xuyen: P === 'xuyen' ? 3 : 0, da: null, nhom, t: 0 }); tin(s, 'ban', { L: s.luoi });
+    const L = LUOI[s.luoi], P = s.phep, g = P === 'banhanh' ? [-0.17, 0, 0.17] : [0]; s.nap = L.hoi * (P === 'bang' ? 0.78 : 1) * (cham ? TU_CHAM : 1); s.ban++; if (cham) s.tu++;
+    const nhom = { trung: false, con: g.length, tu: !!cham }; for (const a of g) s.dan.push({ id: ++s.id, x: sungX(s) + Math.cos(s.goc + a) * BAN_KINH_SUNG, y: sungY(s) + Math.sin(s.goc + a) * BAN_KINH_SUNG, vx: Math.cos(s.goc + a) * L.v, vy: Math.sin(s.goc + a) * L.v, L: s.luoi, P, luc: L.luc * lucLien(s) * (g.length > 1 ? 0.72 : 1), loe: L.loe * lucLien(s) * (g.length > 1 ? 0.72 : 1), r: L.r, nay: NAY, xuyen: P === 'xuyen' ? 3 : 0, da: null, nhom, t: 0 }); tin(s, 'ban', { L: s.luoi });
   }
   const tong = (s) => { let n = 0; for (const k in s.bat) n += s.bat[k]; return n; };
   /** Lưới bung ra ở x, y. c: con trúng thẳng. */
@@ -91,8 +91,10 @@
     const cu = s.ca.slice(); for (const o of cu) { if (o.het || o === c) continue; const q = Math.hypot(o.x - d.x, o.y - d.y); if (xo && q < 150) { o.keo = { x: d.x, y: d.y, t: 0.35 }; } if (q < R + o.r * 0.45) { if (d.P === 'bang') o.lanh = 2.6; dau(s, o, xo ? Math.max(d.loe, d.luc * 0.7) : d.loe); } }
     if (d.P === 'bang') c.lanh = 2.6; dau(s, c, d.luc);
     if (d.P === 'set') { let x = d.x, y = d.y; const da = new Set([c]); for (let i = 0; i < 3; i++) { let g = null, q = 190; for (const o of s.ca) if (!o.het && !da.has(o)) { const z = Math.hypot(o.x - x, o.y - y); if (z < q) { q = z; g = o; } } if (!g) break; tin(s, 'set', { x, y, x2: g.x, y2: g.y }); da.add(g); x = g.x; y = g.y; dau(s, g, d.luc * 0.65); } }
-    const n = tong(s) - truoc; if (n >= GOM) { const g = Math.min(4, n - 1); s.gom++; s.gio += g; tin(s, 'gom', { x: d.x, y: d.y, n, giay: g }); }
+    const n = tong(s) - truoc; if (n >= GOM) { const g = Math.min(4, n - 1); s.gom++; if (!d.nhom.tu) s.gomTay++; s.gio += g; tin(s, 'gom', { x: d.x, y: d.y, n, giay: g }); }
   }
+  /** Hai điều được thêm sao: tự tay gom ba con một lưới, và còn dư 10 giây mà không để súng tự bắn quá nửa số phát. tu: số phát súng tự bắn, gomTay: số lần gom bằng phát tự tay. */
+  const saoVan = (s) => [s.gomTay > 0, s.gio >= 10 && !s.cuu && s.tu * 2 <= s.ban];
   /** Gọi sương giá: cả hồ đứng lại mấy giây. */
   function suongGia(s) { if (s.goi <= 0 || s.xong || s.suong > 0) return false; s.goi--; s.dungGoi = true; s.suong = SUONG; tin(s, 'suong', {}); return true; }
 
@@ -129,5 +131,5 @@
     s.ca = s.ca.filter((c) => !c.het); s.dan = s.dan.filter((d) => !d.het); s.bong = s.bong.filter((o) => !o.het); s.muc = s.muc.filter((o) => o.t < o.song);
     if (viec(s).every((q) => q.xong)) { s.xong = 'thang'; s.diem += Math.round(Math.max(0, s.gio)) * 10; } else if (s.gio <= 0) { s.gio = 0; s.xong = 'thua'; }
   }
-  G.BanCa = { CA, LUOI, PHEP, TEN_PHEP, SUONG, thongSo, moi, buoc, viec, con, suongGia, nhanDiem, lucLien, sungX, sungY, thaBong, nham, donDau, NAP_SUONG, GOI_TOI_DA };
+  G.BanCa = { CA, LUOI, PHEP, TEN_PHEP, SUONG, thongSo, moi, buoc, viec, con, saoVan, suongGia, nhanDiem, lucLien, sungX, sungY, thaBong, nham, donDau, NAP_SUONG, GOI_TOI_DA };
 })();

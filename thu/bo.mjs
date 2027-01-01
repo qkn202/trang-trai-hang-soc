@@ -11,7 +11,7 @@ const PHU = { sanbong: 'sanbong', nhakinh: 'nhakinh', coixay: 'coixay1', chuongc
 const TAY = ['luong', 'hoa', 'chuong', 'lo'], KHOI = { hangsoc: 'than', xebay: 'xe' }; const CHAU = Object.keys(R.ITEMS).filter((k) => k.startsWith('chau_')), MON = Object.keys(R.ITEMS).filter((k) => !CHAU.includes(k));
 /* chậu giống lạ dựng bằng mã từ lưới cây ngoài ruộng, hình nhỏ vẽ từ hình nông sản: chỉ cần giống có thật và hình cây gốc có thật */
 dung(CHAU.length === Object.keys(GIONG).length && !boCua(CHAU[0]), 'mỗi giống lạ một chậu, không đòi bộ nào'); for (const k of CHAU) { const g = GIONG[k.slice(5)]; dung(g && R.CROPS[g[0]] && [`mon/${g[0]}.webp`, `${g[0]}.webp`].some((f) => existsSync(new URL(f, A))), `${k} có giống và hình cây gốc`); }
-for (const k of MON) dung(boCua(k) || goc.includes(KHOI[k] ?? k) || TAY.includes(k), `${k} có mô hình`);
+for (const k of MON) dung(boCua(k) || goc.includes(KHOI[k] ?? R.ITEMS[k].goc ?? k) || TAY.includes(R.ITEMS[k].goc ?? k), `${k} có mô hình`);
 for (const k of MON.filter((k) => !R.ITEMS[k].nha || ['vac', 'cupnha', 'que', 'chuongcuu'].includes(k))) { const f = new URL(`mon/x-${k}.webp`, A); dung(existsSync(f) && statSync(f).size > 400 && statSync(f).size < 20000, `hình nhỏ của ${k} (chạy node thu/hinhmon.mjs)`); }
 for (const L of Object.values(BO_CANH)) for (const b of L) dung(BO[b], `cảnh cần bộ ${b}`);
 /* trại mới chỉ có nhà và vườn; có món gì, trong sân hay trong khay, thì cần đúng bộ đó */

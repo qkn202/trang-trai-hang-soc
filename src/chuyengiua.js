@@ -1,11 +1,11 @@
-// Ba chuyện ngắn ở cấp 8, 10 và 12, lấp quãng từ lúc xong chương ba tới lá thư của Bill ở cấp 14. Xem xong được một món trang trí, không có Sickle.
+// Ba chuyện ngắn ở cấp 8, 9 và 10, lấp quãng từ lúc xong chương ba tới lá thư của Bill ở cấp 12. Xem xong được một món trang trí, không có Sickle.
 import { capMo } from './cap.js';
 import { STORY, stock } from './rules.js';
 
 export const GIUA = [
   { id: 'giua1', cap: 8, ten: 'Bánh xe dưới suối', who: 'arthur', tang: ['gieng', 1] },
-  { id: 'giua2', cap: 10, ten: 'Con cừu mặc áo len', who: 'charlie', tang: ['raotrang', 6] },
-  { id: 'giua3', cap: 12, ten: 'Bill tập nói với con vịt', who: 'percy', tang: ['cay', 1] },
+  { id: 'giua2', cap: 9, ten: 'Con cừu mặc áo len', who: 'charlie', tang: ['raotrang', 6] },
+  { id: 'giua3', cap: 10, ten: 'Bill tập nói với con vịt', who: 'percy', tang: ['cay', 1] },
 ];
 export const soGiua = (s) => Math.min(GIUA.length, Math.max(0, Math.floor(Number(s.giua) || 0)));
 /** Chuyện đang chờ xem. Đã sang chương bốn thì thôi, vì ba chuyện này kể trước lá thư. */

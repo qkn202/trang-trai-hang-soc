@@ -1,4 +1,4 @@
-// Mẫu gắn vào Firestore. db là Firestore của Admin SDK; mỗi khoá (uid, `ma:`, `cua:`, `nhom:`) một tài liệu, đọc hết rồi mới ghi, đúng luật giao dịch của Firestore.
+// Mẫu gắn vào Firestore. db là Firestore của Admin SDK; mỗi khoá (uid, `kho:`, `ma:`, `cua:`, `nhom:`) một tài liệu, đọc hết rồi mới ghi, đúng luật giao dịch của Firestore.
 // doc() đọc ngoài giao dịch: danh sách bạn có thể tới bốn mươi trại, khoá cả bốn mươi thì chủ trại không lưu được.
 export const khoFirestore = (db, bang = 'hangSocTrai') => ({
   doc: async (ds) => { const u = [...new Set(ds)], S = u.length ? await db.getAll(...u.map((x) => db.collection(bang).doc(x))) : []; return new Map(u.map((x, i) => [x, S[i].data() ?? {}])); },

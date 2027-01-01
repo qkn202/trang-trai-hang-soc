@@ -8,7 +8,14 @@ import { laTraiCu, xemTrai, doiTrai } from './doitrai.js';
 import { NHA4, MON, chuKy, khoaTuan, tomTat, xepHang, choMayChu } from './cup.js';
 
 export const TEN_BAN = 'hang-soc-2'; // dấu của bản này trong bản lưu, để không bao giờ ghi đè trại của bản cũ
+/** Vé ván chơi: máy chủ phát lúc vào màn, game nộp lại lúc thắng để ván đó được tính là thật. vao(trò): xin vé, đang giữ vé thì thôi. thang(trò, màn, điểm): nộp vé, gọi TRƯỚC khi lưu trại.
+ * Bản công khai, hoặc máy chủ không có tính năng `runs`, thì hai hàm này không làm gì. */
+export const veVan = { vao: () => {}, thang: () => {} };
+const CHO_NOP = 4000, CHO_VE = 2000, VE_CU = 20 * 3_600_000; // chờ máy chủ nhận ván thắng, chờ vé chưa về, và tuổi vé phải xin lại (máy chủ bỏ vé sau 24 giờ)
 const trongHpvn = window.parent !== window && /[#&]hpvn-handoff=/.test(location.hash), mai = new Promise(() => {});
+/* Lượt gọi vé đang chờ mạng. Nghe ngay lúc nạp tệp, trước khi cầu nối được tải về: có mạng lại thì vé được nộp trước bản lưu của cầu nối. */
+const choMang = new Set(), goiMang = () => { for (const f of [...choMang]) f(); };
+if (trongHpvn) { addEventListener('online', goiMang); addEventListener('focus', goiMang); document.addEventListener('visibilitychange', () => { if (!document.hidden) goiMang(); }); }
 
 /** Màn chặn cả trang. nut: danh sách chữ trên nút; trả về số thứ tự nút được bấm. tuThu: sau ngần ấy giây, hoặc lúc có mạng lại, tự coi như đã bấm nút đầu. */
 export function chan(tieu, loi, nut = [], tuThu = 0) {
@@ -55,12 +62,16 @@ export async function moMang() {
      và máy chủ chưa tự trừ tiền đổi (lúc đó galleons khác trai.xu). */
   const nhap = () => { try { return JSON.parse(localStorage.getItem(khoaNhap)); } catch { return null; } }, xoaNhap = () => { try { localStorage.removeItem(khoaNhap); } catch { /* bỏ qua */ } }; let cu = {}; try { cu = JSON.parse(goi ?? '{}') ?? {}; } catch { /* bỏ qua */ } let layNhap = false;
   { const n = nhap(); if (n && trai && !moiDon) { const s = donCuoi(giuCap(R.moTrai(n.trai))); if (s && n.luc > (cu.lastSavedAt ?? 0) && (cu.phien === n.phien || (cu.lastSavedAt ?? 0) === n.nen) && (n.thu ?? 0) >= (trai.thu ?? 0) && cu.galleons === cu.trai?.xu) { trai = s; layNhap = true; } else xoaNhap(); } }
-  const nen = cu.lastSavedAt ?? 0;
+  const nen = cu.lastSavedAt ?? 0, luuNhap = (s) => { try { localStorage.setItem(khoaNhap, JSON.stringify({ phien, nen, luc: gio(), thu: s.thu ?? 0, trai: s })); return true; } catch { return false; /* hết chỗ thì thôi */ } };
+  /* Vừa thắng một ván thì giữ bản lưu lại tới khi máy chủ nhận vé, nhiều nhất CHO_NOP. Trong lúc đó bản nháp trên máy giữ phần mới, nên đóng trang cũng không mất. */
+  let giu = 0, giuTrai = null, giuGap = false; const doiGiu = [], hetGiu = () => (giu ? new Promise((ok) => { doiGiu.push(ok); }) : null);
+  const thaGiu = () => { if ((giu -= 1)) return; const s = giuTrai, gap = giuGap; giuTrai = null; giuGap = false; if (s) M.ghi(s); if (gap) M.ngay(); doiGiu.splice(0).forEach((ok) => ok()); };
   const M = {
     uid: B.identity.uid, trai, gio, moiDon, layNhap, tt: 'tot', nghe: () => {},
     /** Gọi sau mỗi việc người chơi làm; cầu nối gom lại, tối đa một lần gửi mỗi 5 giây. */
     ghi: (s) => {
-      if (M.tt === 'thay') return; B.queueFarmSave(M.goi(s)); choTu ||= performance.now(); if (M.tt === 'mat' || navigator.onLine === false || performance.now() - choTu > 8000) try { localStorage.setItem(khoaNhap, JSON.stringify({ phien, nen, luc: gio(), thu: s.thu ?? 0, trai: s })); } catch { /* hết chỗ thì thôi */ }
+      if (M.tt === 'thay') return; if (giu && (luuNhap(s) || !document.hidden)) { giuTrai = s; return; } /* trang sắp đóng mà máy không giữ được nháp thì gửi luôn, thà sai thứ tự còn hơn mất */
+      B.queueFarmSave(M.goi(s)); choTu ||= performance.now(); if (M.tt === 'mat' || navigator.onLine === false || performance.now() - choTu > 8000) luuNhap(s);
       if (performance.now() - guiLuc > 30_000) M.ngay(); // việc đầu tiên sau một lúc nghỉ thì gửi ngay, để biết sớm nếu trại đã mở ở máy khác
     },
     goi: (s) => JSON.stringify({ game: TEN_BAN, v: 1, phien, lastSavedAt: gio(), level: M.cap(s), galleons: s.xu, hpvnInboxSeq: s.thu ?? 0, trai: s, ...choMayChu(s, gio()) }),
@@ -69,7 +80,7 @@ export async function moMang() {
     vi: () => B.request('farm', { op: 'wallet' }), thu: (nghe) => B.setInboxListener(nghe),
     doiVao: async (n) => { const r = await X.exchangeSickles(n); return `Gringotts chuyển ${Number(r?.sickle ?? 0).toLocaleString('vi-VN')} Sickle vào trại`; },
     /** Lưu trại trước, rồi máy chủ trừ Sickle và cộng Galleon trong một lần. */
-    doiRa: async (n) => { const s = M.lay(); B.queueFarmSave(M.goi(s)); const r = await X.exchangeGalleons(n, { deferInbox: true }); s.xu = Math.max(0, s.xu - Math.floor(r?.sicklesSpent ?? r?.sicklesDeducted ?? n)); B.deliverInbox(r?.inbox); M.ghi(s); return `Đã đổi được ${Number(r?.galleons ?? 0).toLocaleString('vi-VN')} Galleon`; },
+    doiRa: async (n) => { await hetGiu(); const s = M.lay(); B.queueFarmSave(M.goi(s)); const r = await X.exchangeGalleons(n, { deferInbox: true }); s.xu = Math.max(0, s.xu - Math.floor(r?.sicklesSpent ?? r?.sicklesDeducted ?? n)); B.deliverInbox(r?.inbox); M.ghi(s); return `Đã đổi được ${Number(r?.galleons ?? 0).toLocaleString('vi-VN')} Galleon`; },
     /** Bảng tổng Cúp Nhà của tuần, từ máy chủ. */
     cup: async () => {
       const v = await H.fetchHouseCup(); if (!v?.houses) return null; const k = chuKy(gio()), nha = NHA4.includes(v.house) ? v.house : null, l = v.allianceReward?.lastPayout, w = v.allianceReward ?? {};
@@ -81,10 +92,35 @@ export async function moMang() {
     ban: B.hostSupports('friends') ? { ds: () => B.request('farm', { op: 'friends' }), tham: (uid) => B.request('farm', { op: 'visit', hostUid: uid }), giup: (uid, d) => B.request('farm', { op: 'help', hostUid: uid, ...d }),
       camOn: (uids) => B.request('farm', { op: 'thank', uids }), cua: (mo) => B.request('farm', { op: 'door', open: mo }), xin: (d) => B.request('farm', { op: 'befriend', ...d }), traLoi: (uid, ok) => B.request('farm', { op: 'answer', hostUid: uid, ok }), bo: (uid) => B.request('farm', { op: 'unfriend', hostUid: uid }) } : null,
     /** Nhóm giúp làng: chỉ có khi máy chủ khai báo `village`. Góp hàng thì lưu trại trước, vì máy chủ chỉ nhận phần hàng nằm sẵn trong bản lưu. */
-    nhom: B.hostSupports('village') ? { hoi: async (viec, d = {}) => { if (viec === 'gop') { B.queueFarmSave(M.goi(M.lay())); await B.flushFarmSave(true); } const r = await B.request('farm', { op: 'village', viec, ...d }); return { ...r, thu: () => { if (r?.inbox?.length) B.deliverInbox(r.inbox); } }; } } : null,
-    ngay: () => { guiLuc = performance.now(); void B.flushFarmSave(true); }, an: () => {}, taiLai: () => B.reloadGame(),
+    nhom: B.hostSupports('village') ? { hoi: async (viec, d = {}) => { if (viec === 'gop' || viec === 'gopbanh') { await hetGiu(); B.queueFarmSave(M.goi(M.lay())); await B.flushFarmSave(true); } const r = await B.request('farm', { op: 'village', viec, ...d }); return { ...r, thu: () => { if (r?.inbox?.length) B.deliverInbox(r.inbox); } }; } } : null,
+    ngay: () => { if (giu) giuGap = true; guiLuc = performance.now(); void B.flushFarmSave(true); }, an: () => {}, taiLai: () => B.reloadGame(),
   };
-  B.setSaveStatusListener((k) => { const tt = { saved: 'tot', error: 'mat', replaced: 'thay', 'too-big': 'to' }[k]; if (tt === 'tot') { choTu = 0; xoaNhap(); } if (tt === M.tt) return; const truoc = M.tt; M.tt = tt; M.nghe(tt, truoc); });
+  B.setSaveStatusListener((k) => { const tt = { saved: 'tot', error: 'mat', replaced: 'thay', 'too-big': 'to' }[k]; if (tt === 'tot') { choTu = 0; if (!giu) xoaNhap(); } if (tt === M.tt) return; const truoc = M.tt; M.tt = tt; M.nghe(tt, truoc); });
+  if (B.hostSupports('runs')) {
+    /** Hỏi máy chủ, lỗi mạng thì thử lại thưa dần, tối đa `lan` lần. Có mạng lại thì thử ngay (choMang). Không được thì trả null, không báo lỗi. */
+    const hoi = async (d, lan) => {
+      for (let i = 1; ; i++) try { return (await B.request('farm', d)) ?? {}; } catch (e) {
+        if (i >= lan || M.tt === 'thay' || B.classifySaveError(e) !== 'retryable' || /UNSUPPORTED|INVALID|DENIED|UNAUTH|NOT.?FOUND/i.test(e?.code ?? '')) return null;
+        await new Promise((ok) => { const lai = () => { clearTimeout(hen); choMang.delete(lai); ok(); }, hen = setTimeout(lai, Math.min(15, 3 * i) * 1000); choMang.add(lai); });
+      }
+    };
+    /* Vé đang giữ nằm cả trên máy, để tải lại trang rồi chơi nốt ván dở vẫn nộp được vé cũ (xin vé mới là máy chủ bỏ vé cũ). `ds` là các phiên nối tiếp trên máy này:
+       bản lưu cuối do phiên khác gửi thì máy khác đã chơi, vé ở đây có thể đã hỏng nên bỏ. */
+    const khoaVe = `hang-soc-ve-${bam(B.identity.uid)}`, ve = {}, soVe = { ds: [phien], ve: {} }, luuVe = () => { try { localStorage.setItem(khoaVe, JSON.stringify(soVe)); } catch { /* không giữ được thì lần sau xin vé mới */ } };
+    try { const o = JSON.parse(localStorage.getItem(khoaVe)); if (Array.isArray(o?.ds) && (!cu.phien || o.ds.includes(cu.phien))) { soVe.ds = [...o.ds, phien].slice(-12); for (const [id, v] of Object.entries(o.ve ?? {})) if (typeof v?.t === 'string' && Math.abs(gio() - v.luc) < VE_CU) { soVe.ve[id] = v; ve[id] = { luc: v.luc, p: Promise.resolve(v.t) }; } } } catch { /* sổ vé hỏng thì bỏ */ } luuVe();
+    const chuVe = (r) => (typeof r?.ticket === 'string' && r.ticket ? r.ticket : null), layVe = async (gameId) => chuVe(await hoi({ op: 'run-start', gameId }, 8));
+    /** Mỗi trò giữ một lời hứa vé. Lời hứa này không bao giờ hỏng, chỉ trả null khi không có vé. */
+    const cat = (id, p) => { const o = (ve[id] = { luc: gio(), p }); void p.then((t) => { if (ve[id] !== o) return; if (t) { soVe.ve[id] = { t, luc: o.luc }; luuVe(); } else delete ve[id]; }); };
+    veVan.vao = (id) => { if (!ve[id] || gio() - ve[id].luc > VE_CU) cat(id, layVe(id)); };
+    veVan.thang = (id, stage, score) => {
+      const cu = ve[id]; if (!cu) return; giu += 1; let da = false; const tha = () => { if (da) return; da = true; clearTimeout(hen); thaGiu(); }, hen = setTimeout(tha, CHO_NOP);
+      cat(id, (async () => {
+        const ticket = await Promise.race([cu.p, new Promise((ok) => { setTimeout(ok, CHO_VE); })]); if (!ticket) { tha(); return cu.p; } // vé về muộn thì để dành cho ván sau
+        delete soVe.ve[id]; luuVe(); // vé dùng một lần
+        const r = await hoi({ op: 'run-finish', gameId: id, ticket, stage, score }, 40); tha(); return chuVe(r) ?? (M.tt === 'thay' ? null : layVe(id));
+      })());
+    };
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { M.an(); M.ngay(); } }); addEventListener('pagehide', () => { M.an(); M.ngay(); });
   addEventListener('beforeunload', (e) => { if (M.tt === 'mat') e.preventDefault(); });
   return M;

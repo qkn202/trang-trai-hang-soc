@@ -152,6 +152,11 @@ export class SinhHoat {
   }
   /** Đi về chỗ quen: ban ngày rải khắp trại, tối thì trong sân. */
   veNha(p) { p.den = null; this.di(p, ...p.home, 1.3); p.sh = { k: 've', t: 60 }; }
+  /** Gọi vài người gần nhất tới đứng quanh (x, z) để chụp ảnh chung, chừng nửa phút rồi ai về việc nấy. */
+  tuHop(x, z, n = 5) {
+    const CHO = [[-1.15, 0.35], [1.2, 0.3], [-0.65, -1.0], [0.75, -1.05], [0.1, 1.25]], L = this.g.folk.all.filter((p) => p.on && p.pop >= 1 && !p.khach && !p.duoi && !['mua', 'lua'].includes(p.sh?.k)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, n);
+    L.forEach((p, i) => { p.lam = p.vac = null; p.den = [x + CHO[i][0], z + CHO[i][1]]; this.di(p, ...p.den, 2.3); p.sh = { k: 'chup', t: 34, x }; }); return L.length;
+  }
   diTrucTiep(p, a, b, v) { this.boVuong = true; try { p.way = this.g.nav.path(p.x, p.z, a, b); } finally { this.boVuong = false; } p.v = v; p.xong = null; }
   di(p, x, z, v) {
     if (p.sh?.k === 'lua') {
@@ -319,6 +324,7 @@ export class SinhHoat {
       if (p.ten === 'ron' && p.duoi) { p.lam = p.den = null; p.sh = { k: 'nha', t: ngau(2, 5) }; continue; }
       if (!p.on || p.pop < 1 || p.ten === 'molly' || p.sh.k === 'mua') continue;
       const s = p.sh; s.t -= dt; if (s.k === 'lua') continue; // đang ngồi quanh lửa trại, luatrai.js lo
+      if (s.k === 'chup') { if (!p.way) p.s.flip = p.x > s.x; if (s.t < 0) this.veNha(p); continue; }
       if (s.k === 'nha') {
         if (s.t > 0 || p.way) continue; if (toi || S.stage < 2) { s.t = ngau(4, 10); continue; }
         if (thieuDi ? p !== nhat : (p.ten !== 'arthur' && (xa >= DONG || p !== nhat))) continue;

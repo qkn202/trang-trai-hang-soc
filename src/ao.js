@@ -1,6 +1,7 @@
 // Áo của Hang Sóc, nhà kho và năm căn nhà mua ở cửa hàng: kiểu mái, màu mái, màu tường, màu khung gỗ. Chỉ để đẹp, chỉ tiêu Sickle chứ không bao giờ cho thêm.
 // Hàm thuần, máy chủ chép dùng chung. Trong trại: s.ao = { nha: { k, m, t, g }, kho: { m, t, g }, co: ['k.rom', 'm.tim', …] }. Thiếu mục nào là đang để kiểu gốc.
 import { dsGiong } from './laigiong.js';
+import { coMauTet } from './lichtet.js';
 
 export const KIEU = { rom: { vi: 'Mái rơm', xu: 8_000 }, vay: { vi: 'Ngói vảy cá', xu: 18_000 }, co: { vi: 'Mái cỏ hoa', xu: 35_000 } };
 export const XU_MAU = 2_000;
@@ -10,16 +11,16 @@ export const MAU = {
   t: { sua: ['Trắng sữa', '#f1e8d6', 1], bo: ['Vàng bơ', '#f0c763', 1], dao: ['Hồng đào', '#eab09c'], troi: ['Xanh da trời', '#9cc3df'], baha: ['Bạc hà', '#a9cf9f'], dat: ['Đất nung', '#c97d55'], hoaca: ['Tím hoa cà', '#bfa7da'], bac: ['Xám bạc', '#b9bec4'], kemdau: ['Hồng phấn dâu', '#e89ab0', 0, 9], comnon: ['Xanh cốm non', '#c8d67a', 0, 25], catvang: ['Vàng nắng thu', '#e29842', 0, 36], suongmu: ['Xanh khói lam', '#7898a8', 0, 44], quekho: ['Nâu vỏ quế', '#9c6244', 0, 53] },
   g: { trang: ['Trắng ngà', '#ece2cd', 1], den: ['Nâu đen', '#4a342a', 1], do: ['Đỏ mận', '#8e2a35'], lam: ['Lam đêm', '#2f4f86'], luc: ['Lục rêu', '#3d6b3a'], vang: ['Vàng nghệ', '#d99a2b'], tim: ['Tím than', '#54407c'], ngoc: ['Xanh cổ vịt', '#22727a'], gohong: ['Cam gạch son', '#c4542c', 0, 16], hatde: ['Nâu hạt dẻ', '#7a4528', 0, 31], xanhbo: ['Xanh lá trà', '#6e8c4a', 0, 39], hongque: ['Hồng gỗ đào', '#c9727e', 0, 46], dongco: ['Đồng hun cổ', '#8c7238', 0, 58] },
 };
-/** Màu tự nhuộm, sơn được cả mái, tường và khung, không mua được. g-<giống>: gặt đủ NHUOM giỏ giống lạ đó. p<n>, n<n>: đủ n món phù sa, n bài nấm. l<n>, h<n>: đủ n đơn của làng, n đơn cùng nhóm. */
+/** Màu tự nhuộm, sơn được cả mái, tường và khung, không mua được. g-<giống>: gặt đủ NHUOM giỏ giống lạ đó. p<n>, n<n>: đủ n món phù sa, n bài nấm. l<n>, h<n>: đủ n đơn của làng, n đơn cùng nhóm. y<n>: quà mốc Lộc của Tết. */
 export const NHUOM = 3;
-const DAT_MAU = { p: { 4: ['Đất phù sa', '#8a5a3c'], 8: ['Rêu suối', '#7f9a55'], 12: ['Sỏi xanh', '#86a9b4'] }, n: { 4: ['Mũ nấm đỏ', '#d4513a'], 8: ['Dạ quang', '#8fe3c4'], 12: ['Đêm rừng', '#33476f'] }, l: { 3: ['Gạch đầu làng', '#b5694a'], 6: ['Cỏ đồi', '#9db86a'], 9: ['Chuông đồng', '#c69a3f'], 12: ['Chiều làng Ottery', '#d98273'] }, h: { 2: ['Bơ bia', '#d9a04e'], 5: ['Khói tàu tốc hành', '#a7a3ad'], 9: ['Mực lông cú', '#3f5570'], 14: ['Nến Đại Sảnh', '#f2d9a0'] } };
+const DAT_MAU = { p: { 4: ['Đất phù sa', '#8a5a3c'], 8: ['Rêu suối', '#7f9a55'], 12: ['Sỏi xanh', '#86a9b4'] }, n: { 4: ['Mũ nấm đỏ', '#d4513a'], 8: ['Dạ quang', '#8fe3c4'], 12: ['Đêm rừng', '#33476f'] }, l: { 3: ['Gạch đầu làng', '#b5694a'], 6: ['Cỏ đồi', '#9db86a'], 9: ['Chuông đồng', '#c69a3f'], 12: ['Chiều làng Ottery', '#d98273'] }, h: { 2: ['Bơ bia', '#d9a04e'], 5: ['Khói tàu tốc hành', '#a7a3ad'], 9: ['Mực lông cú', '#3f5570'], 14: ['Nến Đại Sảnh', '#f2d9a0'] }, y: { 1: ['Đỏ Tết', '#c8281e'], 2: ['Vàng mai', '#f2bc2e'] } };
 const TU_NHUOM = Object.fromEntries([...Object.entries(dsGiong()).map(([id, v]) => [`g-${id}`, [v[2], v[3], 0, 0, 1]]), ...Object.entries(DAT_MAU).flatMap(([l, M]) => Object.entries(M).map(([n, v]) => [`${l}${n}`, [...v, 0, 0, 1]]))]);
 for (const l of ['m', 't', 'g']) Object.assign(MAU[l], TU_NHUOM);
 export const tuNhuom = (loai, id) => loai !== 'k' && !!MAU[loai]?.[id]?.[4];
 /** Trại s đã nhuộm được màu id chưa. */
-export const daNhuom = (s, id) => (id.startsWith('g-') ? (s?.lai?.co?.includes(id.slice(2)) && (s.lai.nhuom?.[id.slice(2)] ?? 0) >= NHUOM) || false : ((id[0] === 'p' ? s?.phusa?.co?.length : id[0] === 'l' ? s?.lang?.n : id[0] === 'h' ? s?.nhom?.n : s?.nam?.bai) ?? 0) >= +id.slice(1));
-/** Đếm màu tự nhuộm đã có và tất cả. */
-export const demNhuom = (s) => [Object.keys(TU_NHUOM).filter((id) => daNhuom(s, id)).length, Object.keys(TU_NHUOM).length];
+export const daNhuom = (s, id) => (id[0] === 'y' ? coMauTet(s ?? {}) : id.startsWith('g-') ? (s?.lai?.co?.includes(id.slice(2)) && (s.lai.nhuom?.[id.slice(2)] ?? 0) >= NHUOM) || false : ((id[0] === 'p' ? s?.phusa?.co?.length : id[0] === 'l' ? s?.lang?.n : id[0] === 'h' ? s?.nhom?.n : s?.nam?.bai) ?? 0) >= +id.slice(1));
+/** Đếm màu tự nhuộm đã có và tất cả. Màu Tết chỉ tính khi đã được, để ngoài dịp Tết không ai thấy thiếu hai màu không kiếm được. */
+export const demNhuom = (s) => { const L = Object.keys(TU_NHUOM).filter((id) => id[0] !== 'y' || daNhuom(s, id)); return [L.filter((id) => daNhuom(s, id)).length, L.length]; };
 export const mauDat = (l, n) => DAT_MAU[l]?.[n]?.[0] ?? '';
 const MAU_CAP = Object.fromEntries(Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([, v]) => v[3]).map(([id, v]) => [v[3], [l, id]])));
 export const mauTheoCap = (n) => MAU_CAP[n] ?? null;
@@ -47,7 +48,7 @@ export function sachAo(ao, xem = false) {
   if (!xem && Array.isArray(ao.co)) { const L = [...new Set(ao.co)].filter((x) => { const [loai, id, du] = String(x).split('.'); return !du && la(loai, id) && giaAo(loai, id) > 0; }); if (L.length) r.co = L; } return Object.keys(r).length ? r : undefined;
 }
 /** Dọn áo của trại vừa mở: bỏ mục lạ, cởi thứ chưa mua hoặc chưa tới cấp. */
-export function dungAo(s) { const ao = sachAo(s.ao); if (ao) for (const cho in PHAN) for (const l in ao[cho] ?? {}) if (!coAo({ ao, capNhan: s.capNhan, lai: s.lai, phusa: s.phusa, nam: s.nam }, l, ao[cho][l])) delete ao[cho][l]; const r = sachAo(ao); if (r) s.ao = r; else delete s.ao; }
+export function dungAo(s) { const ao = sachAo(s.ao); if (ao) for (const cho in PHAN) for (const l in ao[cho] ?? {}) if (!coAo({ ao, capNhan: s.capNhan, lai: s.lai, phusa: s.phusa, nam: s.nam, lang: s.lang, nhom: s.nhom, tet: s.tet }, l, ao[cho][l])) delete ao[cho][l]; const r = sachAo(ao); if (r) s.ao = r; else delete s.ao; }
 /** Tiền đã bỏ ra may áo, máy chủ cộng vào của cải để đối chiếu. */
 export const tienAo = (s) => (s.ao?.co ?? []).reduce((n, x) => { const [loai, id] = String(x).split('.'); return n + (la(loai, id) && !capAo(loai, id) ? giaAo(loai, id) : Infinity); }, 0);
 /** Áo có đúng khuôn không: không có mục lạ, không mặc thứ chưa mua. */

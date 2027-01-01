@@ -7,14 +7,17 @@ import * as NL from '../src/nhomlang.js';
 import { kiem, kiemDoi } from '../src/kiem.js';
 import { doiTrai } from '../src/doitrai.js';
 import { capTrai } from '../src/cap.js';
-import { choMayChu } from '../src/cup.js';
+import { choMayChu, chuKy } from '../src/cup.js';
+import { tetCua } from '../src/lichtet.js';
 
-/** giupNgay: tưới giùm mấy trại một ngày (có quà ở GIUP_NGAY trại đầu). khach: nhớ mấy người vừa ghé. xinNgay, xinCho: lời kết bạn gửi một ngày, chờ trả lời. saiMa: gõ sai mã trại mấy lần một ngày. nghi: bị từ chối thì mấy ngày sau mới xin lại được. cua: danh sách mở cửa giữ mấy trại. */
-export const GIOI = { to: 1_000_000, giupNgay: 10, nhanNgay: 12, thu: 60, soTuan: 400, metricsPhut: 6, banToiDa: BB.BAN_TOI_DA, thiepNgay: 20, khach: 40, xinNgay: 10, xinCho: 20, saiMa: 10, nghi: 30, cua: 300, cuaCu: 14, goiY: 8 };
+/** giupNgay: tưới giùm mấy trại một ngày (có quà ở GIUP_NGAY trại đầu). khach: nhớ mấy người vừa ghé. xinNgay, xinCho: lời kết bạn gửi một ngày, chờ trả lời. saiMa: gõ sai mã trại mấy lần một ngày. nghi: bị từ chối thì mấy ngày sau mới xin lại được. cua: danh sách mở cửa giữ mấy trại. veThieu: một tuần Cúp Nhà được thiếu mấy vé ván chơi (mất mạng đúng lúc thắng) mà vẫn có điểm Cúp. */
+export const GIOI = { to: 1_000_000, giupNgay: 10, nhanNgay: 12, thu: 60, soTuan: 400, metricsPhut: 6, banToiDa: BB.BAN_TOI_DA, thiepNgay: 20, khach: 40, xinNgay: 10, xinCho: 20, saiMa: 10, nghi: 30, cua: 300, cuaCu: 14, goiY: 8, veThieu: 5 };
+/** Người này tuần này có được tính điểm Cúp Nhà không. h: hồ sơ trong kho, ms: giờ máy chủ. Thiếu vé chỉ mất điểm Cúp của tuần đó, không khoá đổi tiền. */
+export const duocCup = (h, ms) => !h?.nghi && !(h?.veThieu?.tuan === chuKy(ms).khoa && h.veThieu.n > GIOI.veThieu);
 /** Cấp ghi ở ngoài bản lưu. Máy chủ tự tính, không tin số game gửi lên (quầy Gringotts mở theo số này). */
 export const capLuu = (s) => Math.max(s.story + 1, s.cu?.cap ?? 0, s.story >= 9 ? Math.min(120, capTrai(s)) : 0);
-const GIO = 3_600_000, loi = (error, code) => ({ error, code }), doc1 = (t) => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch { return null; } };
-const ngay = (t) => R.ngayThat(t), chu = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
+const GIO = 3_600_000, NGAY_DAU = 20_000 /* tháng 10/2024: trại chạy giờ thật không thể có ngày nhỏ hơn */, loi = (error, code) => ({ error, code }), doc1 = (t) => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch { return null; } };
+const ngay = (t) => R.ngayThat(t), nguyen = (v) => Math.max(0, Math.floor(Number(v) || 0)), chu = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 /** Bản tóm tắt phiên chơi chỉ được mang số và chữ ngắn trong khuôn đã biết; thừa ô nào bỏ ô đó. */
 export function locTomTat(x) {
   if (!x || x.game !== 'hang-soc-2') return null; const s = (v, m = 1e9) => (Number.isFinite(v) ? Math.max(0, Math.min(m, Math.round(v * 100) / 100)) : 0), bang = (o, n) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^[\w-]{1,24}$/.test(k) && Number.isFinite(v)).slice(0, n).map(([k, v]) => [k, s(v)])), d = x.device ?? {};
@@ -23,26 +26,36 @@ export function locTomTat(x) {
 /**
  * kho.giaoDich(khoá[], async (ho: Map<khoá, hồ sơ>) => kết quả): đọc và ghi các hồ sơ trong một giao dịch; đổi thẳng vào đối tượng trong Map là được ghi.
  * kho.doc(khoá[]): Promise<Map>: chỉ đọc, không khoá, dùng cho danh sách và lúc sang chơi để không cản chủ trại đang lưu.
- * Khoá là uid, trừ bốn loại: `ma:<mã trại>` trỏ về uid, `cua:<nhà>` các trại đang mở cửa, `nhom:<mã>` một nhóm, `cua:nhom` các nhóm nhận người lạ. uid của HPVN không được có dấu hai chấm.
+ * Khoá là uid, trừ năm loại: `kho:<uid>` trại của game cũ đã cất, `ma:<mã trại>` trỏ về uid, `cua:<nhà>` các trại đang mở cửa, `nhom:<mã>` một nhóm, `cua:nhom` các nhóm nhận người lạ. uid của HPVN không được có dấu hai chấm.
  * nguoi(uid): Promise<{ ten, nha, ban?: uid[], moCua?: boolean } | null>: hồ sơ thành viên của HPVN; ban và moCua chỉ cần khi HPVN đã có danh bạ riêng. goiY(uid): Promise<uid[]>: thêm người HPVN muốn gợi ý, bỏ trống cũng được.
- * van(uid, từ, đến): Promise<số ván thắng hợp lệ của từng trò theo vé ván chơi, hoặc null khi chưa phát vé>. Không bao giờ lấy số này từ yêu cầu của game.
+ * van(uid): Promise<{ [trò]: số ván thắng có vé hợp lệ mà CHƯA dùng cho lần lưu nào }, hoặc null khi máy chủ chưa phát vé>. Không bao giờ lấy số này từ yêu cầu của game.
+ * dungVe(uid, { [trò]: số }): gọi sau khi lần lưu đã được cất, để HPVN trừ số vé vừa dùng.
  * ghiSo(tóm tắt, ngày): nơi cất số liệu, không kèm mã người chơi. bao(uid, lỗi): báo quản trị khi bản lưu sai luật.
+ * nguoi, van, dungVe, ghiSo, bao luôn chạy ngoài giao dịch, vì Firestore có thể chạy lại một giao dịch nhiều lần.
  */
-export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async () => null, ghiSo = async () => {}, bao = async () => {}, gio = Date.now, ngau = Math.random }) {
-  const chuaDoc = (h, s = doc1(h.save)) => (h.thu ?? []).filter((t) => t.seq > (s?.hpvnInboxSeq ?? 0)), traiCua = (h) => { const o = doc1(h?.save); return o?.game === 'hang-soc-2' ? R.moTrai(structuredClone(o.trai)) : null; };
+export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async () => null, dungVe = async () => {}, ghiSo = async () => {}, bao = async () => {}, gio = Date.now, ngau = Math.random }) {
+  /** Trại hỏng thì coi như không có, để một bản lưu méo không làm hỏng thao tác của người khác. */
+  const anToan = (f) => { try { return f(); } catch { return null; } };
+  /** Việc ghi ra ngoài sau khi đã cất xong: hỏng thì ghi nhật ký, không báo lỗi lưu cho người chơi. */
+  const sauCat = async (f) => { try { await f(); } catch (e) { console.warn('việc sau khi lưu bị hỏng', e); } };
+  const chuaDoc = (h, s = doc1(h.save)) => (h.thu ?? []).filter((t) => t.seq > (s?.hpvnInboxSeq ?? 0)), traiCua = (h) => anToan(() => { const o = doc1(h?.save); return o?.game === 'hang-soc-2' ? R.moTrai(structuredClone(o.trai)) : null; });
+  /** Loại thư có Sickle. Phải trùng danh sách trong R.nhanThu (src/rules.js); thu/anninh.mjs so hai bên. */
+  const THU_TIEN = ['sickles', 'cup', 'stand-sale'];
   /** Bỏ thư vào hộp. Đầy hộp thì bỏ thư đã đọc trước, rồi tới thư cũ không kèm tiền hay vật phẩm; thư Sickle/độc quyền chưa nhận không bao giờ bị bỏ. */
-  const boThu = (h, t) => { h.seq = (h.seq ?? 0) + 1; h.thu = [...(h.thu ?? []), { ...t, seq: h.seq }]; const doc = doc1(h.save)?.hpvnInboxSeq ?? 0; for (const bo of [(x) => x.seq <= doc, (x) => x.kind !== 'sickles' && x.kind !== 'mon']) while (h.thu.length > GIOI.thu) { const i = h.thu.findIndex(bo); if (i < 0) break; h.thu.splice(i, 1); } };
+  const boThu = (h, t) => { h.seq = (h.seq ?? 0) + 1; h.thu = [...(h.thu ?? []), { ...t, seq: h.seq }]; const doc = doc1(h.save)?.hpvnInboxSeq ?? 0; for (const bo of [(x) => x.seq <= doc, (x) => !THU_TIEN.includes(x.kind) && x.kind !== 'mon']) while (h.thu.length > GIOI.thu) { const i = h.thu.findIndex(bo); if (i < 0) break; h.thu.splice(i, 1); } };
   const riengCua = (uid, h) => [...new Set([...(Array.isArray(h?.rieng) ? h.rieng : []).filter((k) => !R.DOC_QUYEN[k] || R.laChuDocQuyen(k, uid)), ...Object.keys(R.DOC_QUYEN).filter((k) => R.laChuDocQuyen(k, uid))])];
   /** Trại máy chủ đang giữ, với số Sickle sau khi quầy Gringotts đã trừ ở ô galleons. */
   const dangGiu = (o) => ({ ...o.trai, xu: Math.max(0, Math.min(o.trai.xu ?? 0, Number.isFinite(o.galleons) ? Math.floor(o.galleons) : Infinity)) });
   /** Gói lại bản sẽ cất: mọi ô ngoài `trai` đều tính lại từ `trai`, để cấp, điểm Cúp và số Sickle ở ngoài không giả được. */
   const goiLai = (o, t) => { const s = R.moTrai(structuredClone(o.trai)); return JSON.stringify({ game: 'hang-soc-2', v: 1, phien: /^[\w-]{1,40}$/.test(o.phien ?? '') ? o.phien : '', lastSavedAt: Number.isFinite(o.lastSavedAt) ? Math.min(o.lastSavedAt, t + 300_000) : t, level: capLuu(s), galleons: Math.max(0, Math.floor(s.xu)), hpvnInboxSeq: Math.max(0, Math.floor(s.thu ?? 0)), trai: o.trai, ...choMayChu(s, t) }); };
+  /** Chạy thử trên bản sao mọi việc máy chủ sẽ làm với trại này về sau (bạn mở sổ, sang thăm, giúp tưới). Trả về bản sẽ cất, null khi bản này sẽ làm hỏng những việc đó. Ngày quá xa trong quá khứ thì denGio() phải chạy bù rất lâu, nên từ chối trước. */
+  const thuChay = (o, t) => anToan(() => { const s = R.moTrai(structuredClone(o.trai)); if (!s || (s.that && !(s.that.ngay >= NGAY_DAU))) return null; for (const g of [GIO, 30 * GIO]) { R.denGio(s, t + g); BB.canTuoi(s); capTrai(s); BB.traiXem(s); } return goiLai(o, t); });
   /** Sickle nhận qua thư giữa hai lần lưu: tính đúng những thư bản mới vừa đọc. */
-  const tuThu = (h, tu, den) => (h.thu ?? []).filter((x) => x.kind === 'sickles' && x.seq > tu && x.seq <= den).reduce((n, x) => n + x.sickle, 0);
+  const tuThu = (h, tu, den) => (h.thu ?? []).filter((x) => THU_TIEN.includes(x.kind) && Number.isSafeInteger(x.sickle) && x.sickle > 0 && x.seq > tu && x.seq <= den).reduce((n, x) => n + x.sickle, 0);
   /** Trại ở đúng giờ này: tính bù quãng chủ trại đi vắng, để khách thấy luống nào thật sự đang khát. Luống bạn khác vừa tưới giùm mà chủ chưa mở game cũng tính là ướt. */
-  const nay = (h) => { const s = traiCua(h); if (s?.luc && gio() > s.luc) R.denGio(s, gio()); if (s) for (const x of chuaDoc(h)) if (x.kind === 'giup' && x.viec === 'tuoi') for (const i of x.luong ?? []) if (s.plots[i]?.crop) s.plots[i].wet = 1; return s; };
+  const nay = (h) => anToan(() => { const s = traiCua(h); if (s?.luc && gio() > s.luc) R.denGio(s, gio()); if (s) for (const x of chuaDoc(h)) if (x.kind === 'giup' && x.viec === 'tuoi') for (const i of x.luong ?? []) if (s.plots[i]?.crop) s.plots[i].wet = 1; return s; });
   /** Thẻ tên một trại. Trả về null khi không phải thành viên hoặc chưa có trại bản mới. */
-  const the = async (uid, h) => { const [n, s] = [await nguoi(uid), nay(h)]; return n && s ? { uid, ten: chu(n.ten, 40), nha: n.nha, cap: capTrai(s), khat: BB.canTuoi(s).length } : null; };
+  const the = async (uid, h) => { const [n, s] = [await nguoi(uid), nay(h)]; return n && s ? anToan(() => ({ uid, ten: chu(n.ten, 40), nha: n.nha, cap: capTrai(s), khat: BB.canTuoi(s).length })) : null; };
   const laUid = (u) => typeof u === 'string' && u.length > 0 && u.length <= 128 && !u.includes(':'), doc = async (u) => (await kho.doc([u])).get(u) ?? {}, tron = (L) => { const r = [...L]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(ngau() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
   /** Danh bạ: người kết bạn trong game cộng người trong danh bạ HPVN, nếu HPVN có. */
   const banCua = (n, h) => [...new Set([...(n?.ban ?? []), ...(h.ban ?? [])])].filter(laUid).slice(0, GIOI.banToiDa), cungNhom = (a, b) => !!a.nhom && a.nhom === b.nhom, moCho = (n, h, nha) => !!nha && n.nha === nha && !!(n.moCua || h.moCua);
@@ -60,16 +73,16 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
 
   /* ---- nhóm giúp làng ---- */
   const khoaNhom = (id) => `nhom:${id}`, laNhom = (id) => typeof id === 'string' && /^[a-z0-9]{8}$/.test(id), maNhom = () => Array.from({ length: 8 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(ngau() * 32)]).join('');
-  /** Trao quà của những nhóm đã góp vào hộp thư. Mỗi tuần nhiều nhất một phần quà xong đơn, dù đổi nhóm. */
-  const traQua = (h, uid, L) => { for (const G of L) if (G?.nguoi) for (const q of NL.traNhom(G, uid)) { if (q.viec === 'xong' && (h.nhomTuan ?? -1) >= q.tuan) continue; if (q.viec === 'xong') h.nhomTuan = q.tuan; boThu(h, { kind: 'nhom', ...q, luc: gio() }); } };
+  /** Trao quà của những nhóm đã góp vào hộp thư. Mỗi tuần nhiều nhất một phần quà xong đơn, mỗi Tết một cổng đèn lồng, dù đổi nhóm. */
+  const traQua = (h, uid, L) => { for (const G of L) if (G?.nguoi) for (const q of NL.traNhom(G, uid)) { if (q.viec === 'xong' && (h.nhomTuan ?? -1) >= q.tuan) continue; if (q.viec === 'xong') h.nhomTuan = q.tuan; if (q.viec === 'tet') { if ((h.nhomTet ?? 0) >= q.nam) continue; h.nhomTet = q.nam; } boThu(h, { kind: 'nhom', ...q, luc: gio() }); } };
   /** Danh sách nhóm nhận người lạ. */
   const ghiMo = (M, id, G) => { const c = M.get('cua:nhom'); if (!c) return; const n = ngay(gio()), ds = Object.fromEntries(Object.entries(c.ds ?? {}).filter(([k, d]) => k !== id && n - d < GIOI.cuaCu).slice(-GIOI.cua)); if (G.moi && Object.keys(G.nguoi).length && NL.conCho(G, n)) ds[id] = n; c.ds = ds; };
   /** Chạy f trên nhóm id trong một giao dịch, kèm các nhóm cũ còn quà chưa nhận. f trả về lỗi thì thôi. am: chạy ngầm lúc mở game, giữ lại lời báo mất chỗ cho lần người chơi mở bảng. */
-  const chayNhom = async (uid, id, them, f, am = false) => { const h0 = await doc(uid), cu = (h0.nhomCu ?? []).filter((x) => x !== id); return kho.giaoDich([uid, ...(id ? [khoaNhom(id)] : []), ...cu.map(khoaNhom), ...them], async (M) => {
-    const h = M.get(uid), G = id ? M.get(khoaNhom(id)) : null, s = traiCua(h), n = ngay(gio()), toi = await nguoi(uid); if (!s || !toi) return loi('Chưa có trại', 'NOT_FOUND');
+  const chayNhom = async (uid, id, them, f, am = false) => { const [h0, toi] = await Promise.all([doc(uid), nguoi(uid)]), cu = (h0.nhomCu ?? []).filter((x) => x !== id); return kho.giaoDich([uid, ...(id ? [khoaNhom(id)] : []), ...cu.map(khoaNhom), ...them], async (M) => {
+    const h = M.get(uid), G = id ? M.get(khoaNhom(id)) : null, s = traiCua(h), n = ngay(gio()); if (!s || !toi) return loi('Chưa có trại', 'NOT_FOUND');
     const the = (cu) => NL.theNhom(s, { ten: chu(toi.ten, 40), nha: toi.nha, cap: capTrai(s) }, n, cu), r = await f({ h, G, s, n, M, the }); if (r?.error) return r;
-    if (G?.nguoi?.[uid]) { G.nguoi[uid] = the(G.nguoi[uid]); NL.xoayNhom(G, n); } else if (h.nhom === id) { h.nhom = null; if (id && r?.roi !== 1) h.matCho = 1; } for (const x of cu) if (M.get(khoaNhom(x)).nguoi) NL.xoayNhom(M.get(khoaNhom(x)), n); traQua(h, uid, [...(G ? [G] : []), ...cu.map((x) => M.get(khoaNhom(x)))]); h.nhomCu = [...new Set([...(h.nhomCu ?? [])])].filter((x) => { const g = M.get(khoaNhom(x)) ?? null; return !g || (g.don?.ai?.[uid] && !g.don.tra[uid]); }).slice(-3);
-    const matCho = h.matCho; if (!am) delete h.matCho; return { ...r, nhom: h.nhom && G ? NL.xemNhom(G, id, uid, n) : null, ...(matCho ? { matCho: 1 } : {}), inbox: chuaDoc(h) };
+    if (G?.nguoi?.[uid]) { G.nguoi[uid] = the(G.nguoi[uid]); NL.xoayNhom(G, n); } else if (h.nhom === id) { h.nhom = null; if (id && r?.roi !== 1) h.matCho = 1; } for (const x of cu) if (M.get(khoaNhom(x)).nguoi) NL.xoayNhom(M.get(khoaNhom(x)), n); traQua(h, uid, [...(G ? [G] : []), ...cu.map((x) => M.get(khoaNhom(x)))]); h.nhomCu = [...new Set([...(h.nhomCu ?? [])])].filter((x) => { const g = M.get(khoaNhom(x)) ?? null; return !g || (g.don?.ai?.[uid] && !g.don.tra[uid]) || (tetCua(n) && g.tet?.ai?.[uid] && !g.tet.tra[uid]); }).slice(-3);
+    const matCho = h.matCho; if (!am) delete h.matCho; return { ...r, nhom: h.nhom && G ? NL.xemNhom(G, id, uid, n, tetCua(n)?.nam ?? null) : null, ...(matCho ? { matCho: 1 } : {}), inbox: chuaDoc(h) };
   }); };
   const VIEC_NHOM = {
     /** Đang có nhóm thì xem nhóm. Chưa có thì xem nhóm nào có bạn mình. */
@@ -84,7 +97,7 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
     },
     /** Vào một nhóm nhận người lạ; không nhóm nào còn chỗ thì lập nhóm mới, cũng nhận người lạ. */
     async ghep(uid) { const c = await doc('cua:nhom'), n = ngay(gio()); for (const [id] of tron(Object.entries(c.ds ?? {}).filter(([, d]) => n - d < GIOI.cuaCu)).slice(0, 4)) { const r = await VIEC_NHOM.vao(uid, { nhom: id }); if (!r.error) return r; } return VIEC_NHOM.lap(uid, { ten: Math.floor(ngau() * NL.TEN_NHOM.length), moi: true }); },
-    async roi(uid) { const h = await doc(uid), id = h.nhom; if (!id) return VIEC_NHOM.xem(uid); const r = await chayNhom(uid, id, ['cua:nhom'], async ({ h, G, M }) => { if (h.nhom !== id) return loi('Thử lại nhé', 'BUSY'); if (G.nguoi) { delete G.nguoi[uid]; if (G.don?.ai?.[uid] && !G.don.tra[uid]) h.nhomCu = [...(h.nhomCu ?? []), id]; ghiMo(M, id, G); } return { roi: 1 }; }); return r.error ? r : VIEC_NHOM.xem(uid); },
+    async roi(uid) { const h = await doc(uid), id = h.nhom; if (!id) return VIEC_NHOM.xem(uid); const r = await chayNhom(uid, id, ['cua:nhom'], async ({ h, G, M }) => { if (h.nhom !== id) return loi('Thử lại nhé', 'BUSY'); if (G.nguoi) { delete G.nguoi[uid]; if ((G.don?.ai?.[uid] && !G.don.tra[uid]) || (G.tet?.ai?.[uid] && !G.tet.tra[uid])) h.nhomCu = [...(h.nhomCu ?? []), id]; ghiMo(M, id, G); } return { roi: 1 }; }); return r.error ? r : VIEC_NHOM.xem(uid); },
     async mo(uid, d) { const h = await doc(uid), id = h.nhom; if (!id) return VIEC_NHOM.xem(uid); return chayNhom(uid, id, ['cua:nhom'], async ({ G, M }) => { if (!G.nguoi?.[uid]) return {}; G.moi = d.moi === true; ghiMo(M, id, G); return {}; }); },
     /** Góp hàng. Hàng phải nằm sẵn ở ô để riêng của bản lưu máy chủ đang giữ, nên game không tự khai được số lượng. d.ma: mã lần góp; đừng đặt tên ô là id, vì tin nhắn giữa trang chủ và game đã dùng id để đánh số. Gửi lại cùng mã thì trả lời như lần đầu. */
     async gop(uid, d, nonce) {
@@ -92,37 +105,47 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
       return chayNhom(uid, h.nhom, [], async ({ h, G, s, n }) => { const c = s.nhom?.cho; if (h.nhomGop?.id === d.ma) return { nhan: h.nhomGop.n }; if (!c || c.id !== d.ma) return loi('Bản lưu chưa có phần hàng này', 'NOT_SAVED'); if (!G.nguoi?.[uid]) return loi('Bạn chưa ở nhóm nào', 'NOT_MEMBER'); NL.xoayNhom(G, n); if (G.don?.tuan !== c.tuan) return loi('Đơn này đã khép lại', 'OLD_ORDER');
         const q = NL.gopNhom(G, uid, c.g, c.n, n, gio()); if (!q) return loi('Món này vừa đủ rồi', 'FULL'); h.nhomGop = { id: c.id, n: q }; h.gopNhom = { ...h.gopNhom, [c.g]: (h.gopNhom?.[c.g] ?? 0) + q }; return { nhan: q }; });
     },
+    /** Góp bánh chưng vào nồi Tết của nhóm, chỉ trong mười bốn ngày hội. Bánh cũng phải nằm sẵn ở ô để riêng (trai.tet.cho) của bản lưu; gửi lại cùng mã thì trả lời như lần đầu. */
+    async gopbanh(uid, d, nonce) {
+      const h = await doc(uid); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); const c0 = doc1(h.save)?.trai?.tet?.cho; if (!c0 || c0.id !== d.ma) return loi('Bản lưu chưa có phần bánh này', 'NOT_SAVED'); if (h.tetGop?.id === c0.id) { const r = await VIEC_NHOM.xem(uid); return r.error ? r : { ...r, nhan: h.tetGop.n }; } if (!h.nhom) return loi('Bạn chưa ở nhóm nào', 'NOT_MEMBER');
+      return chayNhom(uid, h.nhom, [], async ({ h, G, s, n }) => { const c = s.tet?.cho, nam = tetCua(n)?.nam; if (h.tetGop?.id === d.ma) return { nhan: h.tetGop.n }; if (!c || c.id !== d.ma) return loi('Bản lưu chưa có phần bánh này', 'NOT_SAVED'); if (!G.nguoi?.[uid]) return loi('Bạn chưa ở nhóm nào', 'NOT_MEMBER'); if (!nam || s.tet.nam !== nam) return loi('Hết Tết rồi', 'OLD_ORDER');
+        const q = NL.gopBanhNhom(G, uid, c.n, nam); if (!q) return loi('Nồi vừa đủ bánh rồi', 'FULL'); h.tetGop = { id: c.id, n: q }; return { nhan: q }; });
+    },
   };
   /** Quà nhóm trong những thư bản mới vừa đọc, để kiem() biết là thật. */
   const tuNhom = (h, tu, den) => { const r = { n: 0, qua: {}, gop: h.gopNhom ?? {}, id: h.nhomGop?.id }; for (const x of (h.thu ?? []).filter((x) => x.kind === 'nhom' && x.seq > tu && x.seq <= den)) { r.n += x.viec === 'xong' ? 1 : 0; for (const [k, v] of Object.entries(x.qua ?? {})) r.qua[k] = (r.qua[k] ?? 0) + v; } return r; };
   /** Mỗi lần mở game: báo trại còn mở cửa, và bỏ quà nhóm vào hộp thư. Hỏng thì thôi, không được cản việc tải trại. */
   const truocTai = async (uid) => { const h = await doc(uid); if (h.moCua && h.cuaNgay !== ngay(gio())) await ghiCua(uid, (await nguoi(uid))?.nha, true); if (h.nhom || h.nhomCu?.length) await chayNhom(uid, h.nhom ?? null, [], async () => ({}), true); };
   const VIEC = {
-    load: async (uid, nonce) => { await truocTai(uid).catch((e) => console.warn('chưa dọn được trước khi tải', e)); return kho.giaoDich([uid], async (M) => { const h = M.get(uid); h.phien = nonce; return { save: h.save ?? null, serverNow: gio(), features: ['restore', 'archive', 'friends', 'village', 'metrics'], inbox: chuaDoc(h), previousSaves: (h.cu ?? []).map(({ savedAt, level }) => ({ savedAt, level })) }; }); },
-    save: async (uid, nonce, d) => { const ve = await van(uid); return kho.giaoDich([uid], async (M) => {
-      const h = M.get(uid); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); if (typeof d.save !== 'string' || new TextEncoder().encode(d.save).length > GIOI.to) return loi('Quá lớn', 'TOO_LARGE');
-      const moi = doc1(d.save), cu = doc1(h.save), t = gio(); if (moi?.game !== 'hang-soc-2' || !R.moTrai(structuredClone(moi.trai))) return loi('Bản lưu hỏng', 'BAD_SAVE'); if (cu && !cu.game && !h.kho) return loi('Chưa cất trại cũ', 'NEED_ARCHIVE');
-      const thuTu = cu?.game ? cu.trai.thu ?? 0 : 0, nhanTien = tuThu(h, thuTu, moi.trai.thu ?? 0), nhom = tuNhom(h, thuTu, moi.trai.thu ?? 0), rieng = riengCua(uid, h), k = cu?.game ? kiem(dangGiu(cu), moi.trai, h.nhan ?? 0, t, ve, nhanTien, rieng, nhom) : h.mong ? kiemDoi(h.mong, moi.trai, h.moLuc, t, rieng) : kiem(R.newGame(0), moi.trai, h.nhan ?? 0, t, ve, nhanTien, rieng, nhom); const la = !cu && !h.mong ? k.loi.filter((x) => !/^(di-lui|gio)/.test(x)) : k.loi;
-      if (la.length) { h.nghi = { luc: t, loi: [...new Set([...(h.nghi?.loi ?? []), ...la])].slice(0, 20) }; await bao(uid, la); } // vẫn cất trại, chỉ khoá đổi tiền
-      if (h.save) { const L = h.cu ?? [], c = { savedAt: cu?.lastSavedAt ?? h.nhan ?? t, level: cu?.level ?? 1, save: h.save }; const g = L.find((x) => x.loai === 'gio'), n = L.find((x) => x.loai === 'ngay'); h.cu = [!g || t - g.savedAt > GIO ? { ...c, loai: 'gio' } : g, !n || t - n.savedAt > 24 * GIO ? { ...c, loai: 'ngay' } : n]; }
-      h.save = goiLai(moi, t); h.nhan = t; h.lan = (h.lan ?? 0) + 1; return { serverNow: t, inbox: chuaDoc(h, moi) };
-    }); },
+    load: async (uid, nonce) => { await truocTai(uid).catch((e) => console.warn('chưa dọn được trước khi tải', e)); return kho.giaoDich([uid], async (M) => { const h = M.get(uid); h.phien = nonce; h.taoLuc ??= gio(); return { save: h.save ?? null, serverNow: gio(), features: ['restore', 'archive', 'friends', 'village', 'metrics'], inbox: chuaDoc(h), previousSaves: (h.cu ?? []).map(({ savedAt, level }) => ({ savedAt, level })) }; }); },
+    save: async (uid, nonce, d) => { const ve = await van(uid); let bat = [], dung = null; const r = await kho.giaoDich([uid], async (M) => {
+      bat = []; dung = null; const h = M.get(uid); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); if (typeof d.save !== 'string' || new TextEncoder().encode(d.save).length > GIOI.to) return loi('Quá lớn', 'TOO_LARGE');
+      const moi = doc1(d.save), cu = doc1(h.save), t = gio(); const cat = moi?.game === 'hang-soc-2' ? thuChay(moi, t) : null; if (!cat) return loi('Bản lưu hỏng', 'BAD_SAVE'); if (cu && !cu.game && !h.kho) return loi('Chưa cất trại cũ', 'NEED_ARCHIVE');
+      /* h.daThu: số thứ tự thư cao nhất đã tính tiền, máy chủ tự giữ. Ô trai.thu do game gửi nên lùi được. h.taoLuc: lần đầu mở game, là mốc cho lần lưu đầu. */
+      const thuTu = Math.max(cu?.game ? nguyen(cu.trai.thu) : nguyen(h.mong?.thu), nguyen(h.daThu)), nhanTien = tuThu(h, thuTu, moi.trai.thu ?? 0), nhom = tuNhom(h, thuTu, moi.trai.thu ?? 0), rieng = riengCua(uid, h), k = cu?.game ? kiem(dangGiu(cu), moi.trai, h.nhan ?? cu.lastSavedAt ?? h.taoLuc ?? t, t, ve, nhanTien, rieng, nhom) : h.mong ? kiemDoi(h.mong, moi.trai, h.moLuc, t, rieng, ve, nhanTien) : kiem(R.newGame(0), moi.trai, h.nhan ?? h.taoLuc ?? t, t, ve, nhanTien, rieng, nhom); const la = k.loi.filter((x) => !x.startsWith('ve-') && (cu || h.mong || !/^(di-lui|gio)/.test(x)));
+      if (la.length) { h.nghi = { luc: t, loi: [...new Set([...(h.nghi?.loi ?? []), ...la])].slice(0, 20) }; bat = la; } // vẫn cất trại, chỉ khoá đổi tiền
+      if (k.ve?.thieu) { const tuan = chuKy(t).khoa; h.veThieu = { tuan, n: (h.veThieu?.tuan === tuan ? h.veThieu.n : 0) + k.ve.thieu }; } if (k.ve && Object.keys(k.ve.dung).length) dung = k.ve.dung;
+      /* Bản dự phòng nhớ thêm giờ máy chủ nhận (nhan), tổng Sickle đã đổi (rut) và thư đã tính tiền (daThu) lúc cất: ba số này không lấy từ game. Trại của game cũ đã nằm ở kho riêng thì không chép nữa. */
+      if (h.save && (cu?.game || !h.kho)) { const L = h.cu ?? [], c = { savedAt: cu?.lastSavedAt ?? h.nhan ?? t, level: cu?.level ?? 1, save: h.save, nhan: h.nhan ?? t, rut: h.tongRut ?? 0, daThu: thuTu }; const g = L.find((x) => x.loai === 'gio'), n = L.find((x) => x.loai === 'ngay'); h.cu = [!g || t - g.savedAt > GIO ? { ...c, loai: 'gio' } : g, !n || t - n.savedAt > 24 * GIO ? { ...c, loai: 'ngay' } : n]; }
+      h.save = cat; h.nhan = t; h.lan = (h.lan ?? 0) + 1; h.daThu = Math.max(thuTu, Math.min(nguyen(moi.trai.thu), h.seq ?? 0)); return { serverNow: t, inbox: chuaDoc(h, moi) };
+    }); if (!r?.error) { if (bat.length) await sauCat(() => bao(uid, bat)); if (dung) await sauCat(() => dungVe(uid, dung)); } return r; },
     restore: (uid, nonce, d) => kho.giaoDich([uid], async (M) => { const h = M.get(uid); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); const c = (h.cu ?? []).find((x) => x.savedAt === d.savedAt); if (!c) return loi('Không có bản này', 'NOT_FOUND');
-      /* Sickle đã đổi sang Galleon sau lúc cất bản cũ thì phải trừ ở bản cũ nữa, không thì mở lại bản cũ là có thêm tiền. */ const o = doc1(c.save), da = (h.rut ?? []).filter((x) => x.luc > c.savedAt).reduce((n, x) => n + x.n, 0); if (o?.game) { const con = dangGiu(o).xu - da; if (con < 0) return loi('Bản này cũ hơn lần đổi Sickle gần nhất', 'SPENT'); o.trai.xu = con; }
-      h.hong = h.save; h.save = o?.game ? goiLai(o, gio()) : c.save; h.nhan = c.savedAt; h.gopNhom = { ...(o?.trai?.nhom?.gop ?? {}) }; /* hàng góp sau lúc cất bản cũ thì làng giữ, không tính là trại lấy lại hàng */ return {}; }),
-    archive: (uid, nonce) => kho.giaoDich([uid], async (M) => { const h = M.get(uid), c = doc1(h.save); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); if (h.kho) return {}; if (!c || c.game) return loi('Không có trại cũ', 'NOT_FOUND'); h.kho = h.save; h.moLuc = gio(); h.mong = doiTrai(c, h.moLuc, R, T); return {}; }),
+      /* Sickle đã đổi sang Galleon sau lúc cất bản cũ thì phải trừ ở bản cũ nữa, không thì mở lại bản cũ là có thêm tiền. */ const o = doc1(c.save), da = (h.tongRut ?? 0) - (c.rut ?? 0); if (o?.game) { const con = dangGiu(o).xu - da; if (con < 0) return loi('Bản này cũ hơn lần đổi Sickle gần nhất', 'SPENT'); o.trai.xu = con; }
+      h.hong = h.save; h.save = o?.game ? goiLai(o, gio()) : c.save; h.nhan = c.nhan ?? c.savedAt; h.daThu = c.daThu ?? nguyen(o?.trai?.thu); /* bản này chưa có tiền của các thư đọc sau nó, nên được đọc lại */ h.gopNhom = { ...(o?.trai?.nhom?.gop ?? {}) }; /* hàng góp sau lúc cất bản cũ thì làng giữ, không tính là trại lấy lại hàng */ return {}; }),
+    /** Trại cũ (cùng các bản dự phòng của nó) chuyển hẳn sang khoá `kho:<uid>`, tài liệu chính chỉ giữ dấu h.kho: một tài liệu Firestore không chứa nổi bốn bản lưu lớn. */
+    archive: (uid, nonce) => kho.giaoDich([uid, `kho:${uid}`], async (M) => { const h = M.get(uid), K = M.get(`kho:${uid}`), c = doc1(h.save); if (h.phien !== nonce) return loi('Trang trại đang mở ở nơi khác', 'REPLACED'); if (h.kho) return {}; if (!c || c.game) return loi('Không có trại cũ', 'NOT_FOUND'); Object.assign(K, { luc: gio(), save: h.save, ...(h.cu?.length ? { cu: h.cu } : {}), ...(h.hong ? { hong: h.hong } : {}) }); delete h.cu; delete h.hong; h.kho = true; h.moLuc = gio(); h.mong = doiTrai(c, h.moLuc, R, T); return {}; }),
     /** Lò sưởi: mã trại, cửa trại, danh bạ, lời xin kết bạn, trại cùng nhà đang mở cửa. */
     friends: async (uid) => {
       const n = await nguoi(uid), h = await doc(uid); if (!n) return loi('Không có trại này', 'NOT_FOUND'); const ma = h.ma ?? (await capMa(uid)), hoSo = new Set(n.ban ?? []), ban = banCua(n, h), xin = (h.xin ?? []).map((x) => x.uid).filter((u) => !ban.includes(u)), t = ngay(gio()), cua = n.nha ? (await doc(`cua:${n.nha}`)).ds ?? {} : {};
       const them = [...new Set([...(await goiY(uid)), ...tron(Object.entries(cua).filter(([, d]) => t - d < GIOI.cuaCu).map(([u]) => u))])].filter((u) => laUid(u) && u !== uid && !ban.includes(u) && !xin.includes(u)).slice(0, GIOI.goiY * 2), M = await kho.doc([...ban, ...xin, ...them]), L = async (q) => (await Promise.all(q.map((u) => the(u, M.get(u) ?? {})))).filter(Boolean);
       const mo = (await Promise.all(them.map(async (u) => ((x) => x && moCho(x, M.get(u) ?? {}, n.nha) && u)(await nguoi(u))))).filter(Boolean).slice(0, GIOI.goiY); return { toi: { ma, moCua: !!(n.moCua || h.moCua) }, ban: (await L(ban)).map((b) => ({ ...b, ...(hoSo.has(b.uid) ? { hpvn: 1 } : {}) })), xin: await L(xin), goiY: await L(mo) };
     },
-    visit: async (uid, _n, d) => { if (!(await duocTham(uid, d.hostUid))) return loi('Không có trại này', 'NOT_FOUND'); const M = await kho.doc([uid, d.hostUid]), h = M.get(d.hostUid) ?? {}, b = await the(d.hostUid, h); if (!b) return loi('Không có trại này', 'NOT_FOUND'); const quen = banCua(await nguoi(uid), M.get(uid) ?? {}).includes(d.hostUid); return { ban: { ...b, quen, daXin: !quen && !!h.xin?.some((x) => x.uid === uid) }, trai: BB.traiXem(nay(h)) }; },
+    visit: async (uid, _n, d) => { if (!(await duocTham(uid, d.hostUid))) return loi('Không có trại này', 'NOT_FOUND'); const M = await kho.doc([uid, d.hostUid]), h = M.get(d.hostUid) ?? {}, b = await the(d.hostUid, h); if (!b) return loi('Không có trại này', 'NOT_FOUND'); const quen = banCua(await nguoi(uid), M.get(uid) ?? {}).includes(d.hostUid); const trai = anToan(() => BB.traiXem(nay(h))); return trai ? { ban: { ...b, quen, daXin: !quen && !!h.xin?.some((x) => x.uid === uid) }, trai } : loi('Không có trại này', 'NOT_FOUND'); },
     help: async (uid, _n, d) => {
       if (!(await duocTham(uid, d.hostUid))) return loi('Không có trại này', 'NOT_FOUND'); const toi = await nguoi(uid);
       return kho.giaoDich([uid, d.hostUid], async (M) => {
         const a = M.get(uid), h = M.get(d.hostUid), n = ngay(gio()), s = nay(h); if (!s) return loi('Không có trại này', 'NOT_FOUND'); if (a.giup?.ngay !== n) a.giup = { ngay: n, cho: [] }; if (h.nhanGiup?.ngay !== n) h.nhanGiup = { ngay: n, so: 0 };
-        const t = BB.thuGiup(chu(toi.ten, 40), toi.nha, { ...d, uid, luc: gio() }), khoa = `${t.viec}:${d.hostUid}`; if (a.giup.cho.includes(khoa)) return loi('Hôm nay đã giúp trại này rồi', 'LIMIT'); if (t.viec === 'tuoi') { if (a.giup.cho.filter((x) => x.startsWith('tuoi')).length >= GIOI.giupNgay) return loi('Hôm nay đã giúp đủ lượt', 'LIMIT'); const kh = new Set(BB.canTuoi(s)); t.luong = t.luong.filter((i) => kh.has(i)); if (!t.luong.length) return loi('Ruộng còn ướt', 'NOT_NEEDED'); }
+        const t = BB.thuGiup(chu(toi.ten, 40), toi.nha, { ...d, uid, luc: gio() }), khoa = `${t.viec}:${d.hostUid}`; if (a.giup.cho.includes(khoa)) return loi('Hôm nay đã giúp trại này rồi', 'LIMIT'); if (t.viec === 'tuoi') { if (a.giup.cho.filter((x) => x.startsWith('tuoi')).length >= GIOI.giupNgay) return loi('Hôm nay đã giúp đủ lượt', 'LIMIT'); const kh = new Set(anToan(() => BB.canTuoi(s)) ?? []); t.luong = t.luong.filter((i) => kh.has(i)); if (!t.luong.length) return loi('Ruộng còn ướt', 'NOT_NEEDED'); }
         if (t.viec !== 'tuoi' && a.giup.cho.length >= GIOI.thiepNgay) return loi('Hôm nay đã gửi đủ thiệp', 'LIMIT'); if (h.nhanGiup.so >= GIOI.nhanNgay) return loi('Hôm nay trại này đã đủ khách', 'HOST_FULL'); a.giup.cho.push(khoa); h.nhanGiup.so += 1; boThu(h, t);
         h.khach = Object.fromEntries([[uid, { luc: gio() }], ...Object.entries(h.khach ?? {}).filter(([u]) => u !== uid)].slice(0, GIOI.khach)); return { ok: true };
       });
@@ -166,8 +189,12 @@ export function taoTrangTrai({ kho, nguoi, goiY = async () => [], van = async ()
       boThu(h, { kind: 'mon', mon: k, at: gio() });
       return { ok: true };
     }),
-    /** Quầy Gringotts gọi khi đổi Sickle ra Galleon: trừ ở bản đang giữ và ghi lại để bản dự phòng cũng bị trừ. Trại đang bị nghi thì không đổi được. */
-    rutSickle: (uid, n) => kho.giaoDich([uid], async (M) => { const h = M.get(uid), o = doc1(h.save); if (!o?.game || !Number.isSafeInteger(n) || n <= 0) return loi('Không đổi được', 'BAD_REQUEST'); if (h.nghi) return loi('Trại đang được kiểm tra', 'LOCKED'); if (o.level < 10) return loi('Trại chưa đủ cấp', 'LEVEL'); const con = dangGiu(o).xu; if (con < n) return loi('Chưa đủ Sickle', 'NOT_ENOUGH'); o.galleons = con - n; h.save = JSON.stringify(o); h.rut = [...(h.rut ?? []), { luc: gio(), n }].filter((x) => gio() - x.luc < 72 * GIO); return { con: con - n }; }),
+    /** Quản trị gỡ cờ sai luật sau khi đã xem lại. Giữ 10 lần gỡ gần nhất trong h.daGo để tra. */
+    goNghi: (uid, lyDo) => kho.giaoDich([uid], async (M) => { const h = M.get(uid); if (!h.nghi) return loi('Trại này không bị giữ', 'NOT_FOUND'); const ma = h.nghi.loi ?? []; h.daGo = [...(h.daGo ?? []), { luc: gio(), lyDo: chu(lyDo, 200), loi: ma }].slice(-10); delete h.nghi; return { ok: true, loi: ma }; }),
+    /** Người này tuần này có được tính điểm Cúp Nhà không, xem duocCup. */
+    duocCup: async (uid) => duocCup(await doc(uid), gio()),
+    /** Quầy Gringotts gọi khi đổi Sickle ra Galleon: trừ ở bản đang giữ và cộng vào h.tongRut để bản dự phòng cũng bị trừ. Trại đang bị nghi thì không đổi được. */
+    rutSickle: (uid, n) => kho.giaoDich([uid], async (M) => { const h = M.get(uid), o = doc1(h.save); if (!o?.game || !Number.isSafeInteger(n) || n <= 0) return loi('Không đổi được', 'BAD_REQUEST'); if (h.nghi) return loi('Trại đang được kiểm tra', 'LOCKED'); if (o.level < 10) return loi('Trại chưa đủ cấp', 'LEVEL'); const con = dangGiu(o).xu; if (con < n) return loi('Chưa đủ Sickle', 'NOT_ENOUGH'); o.galleons = con - n; h.save = JSON.stringify(o); h.tongRut = (h.tongRut ?? 0) + n; return { con: con - n }; }),
   };
 }
 /** Kho trong bộ nhớ, dùng cho bài thử. Mỗi lần chỉ một giao dịch chạy, lỗi giữa chừng thì không ghi gì. */

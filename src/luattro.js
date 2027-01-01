@@ -16,7 +16,7 @@ export const TRO = {
   goods_sort: { ten: 'Xếp Kệ', tep: 'xep-ke', ai: 'fleur', cho: 'bep', viec: 'Dọn tủ bếp cùng Fleur', qua: ['tim', 'Hộp bánh Fleur gói: lần Giao đẹp kế tiếp thêm 1 tim'], sao: ['Không nhờ Fleur', 'Còn dư lượt nhấc'], ky: ['kegiavi', 'Kệ gia vị'], /* Fleur không có kim trên đồng hồ: cùng điều kiện với coFleur ở chuongbon.js */ mo: (s) => (s.cuoi?.b ?? 0) >= 1, cho_: 'Mở khi Fleur tới ở' },
   /* Harry và Luna là khách, không có kim: trò của hai bạn mở theo truyện. Dò Mìn sau bữa tối đủ chín người, Bắn Cá sau khi giao xong đơn mận bay của Luna. */
   minesweeper: { ten: 'Dò Mìn', tep: 'do-min', ai: 'harry', cho: 'hien', viec: 'Tìm bom phân Fred và George giấu', qua: ['hat', 'Harry nhặt giúp 2 rổ nông sản đúng mùa'], sao: ['Không nhờ Harry', 'Không trúng quả bom nào'], ky: ['bando', 'Bản Đồ Đạo Tặc'], mo: (s) => s.story >= CHUONG2, cho_: 'Mở sau bữa tối đủ chín người' },
-  fish_shooter: { ten: 'Bắn Cá', tep: 'ban-ca', ai: 'luna', cho: 'suoi', viec: 'Đưa bạn nhỏ Hồ Đen về nhà', qua: ['tuoi', 'Luna gọi nước suối lên: mọi luống đủ nước'], sao: ['Không gọi sương giá', 'Còn dư 10 giây'], ky: ['beca', 'Bồn cá Plimpy'], mo: (s) => s.story > STORY.findIndex((o) => o.id === 'man'), cho_: 'Mở khi giao mận cho Luna' },
+  fish_shooter: { ten: 'Bắn Cá', tep: 'ban-ca', ai: 'luna', cho: 'suoi', viec: 'Đưa bạn nhỏ Hồ Đen về nhà', qua: ['tuoi', 'Luna gọi nước suối lên: mọi luống đủ nước'], sao: ['Tự tay gom ba con', 'Tự tay, dư 10 giây'], ky: ['beca', 'Bồn cá Plimpy'], mo: (s) => s.story > STORY.findIndex((o) => o.id === 'man'), cho_: 'Mở khi giao mận cho Luna' },
 };
 /** Mọi trò. Trò nào cũng là một môn của Cúp Nhà; trò mới thì thêm vào cuối, vì thứ tự này dùng khi hai môn bằng điểm. */
 export const DS = Object.keys(TRO);
@@ -44,8 +44,10 @@ export const moDuoc = (s, id) => (TRO[id].mo ? TRO[id].mo(s) : s.kim[TRO[id].ai]
 /** Đã mở đủ mọi trò chưa. Chỉ đọc, vì luật giờ của trại gọi hàm này ở mọi khung hình. */
 export const moHet = (s) => DS.every((id) => (TRO[id].mo ? TRO[id].mo(s) : s.kim?.[TRO[id].ai] === 0) || (s.tro?.rec?.[id]?.xong ?? 0) > 0);
 export const dangMo = (s) => DS.filter((id) => moDuoc(s, id));
+/** Trò còn màn cho quà không: còn màn mới, còn sao chưa lấy, hoặc có chặng Cao Thủ. */
+export const conMan = (s, id) => { const r = recCua(s, id); return r.xong < MAN || coCT(id) || saoCua(s, id) < 3 * MAN; };
 /** Trò được mời hôm nay: xoay vòng theo ngày, thắng trò này thì quà nhân đôi. */
-export function loiMoi(s) { const ds = dangMo(s); return ds.length ? ds[ngayCua(s) % ds.length] : null; }
+export function loiMoi(s) { const mo = dangMo(s), con = mo.filter((id) => conMan(s, id)), ds = con.length ? con : mo; return ds.length ? ds[ngayCua(s) % ds.length] : null; }
 export function conQua(s) { const t = soTro(s); return t.ngay === ngayCua(s) ? Math.max(0, QUA_NGAY - t.qua) : QUA_NGAY; }
 export const conMoi = (s) => { const t = soTro(s); return t.ngay !== ngayCua(s) || !t.moi; };
 
@@ -60,21 +62,26 @@ const TANG = {
   lo: (s, n) => { s.giup.lo = Math.min(6, s.giup.lo + n); }, den: (s) => { s.giup.den = 1; }, vu: (s, n) => { s.giup.vu = Math.min(8, s.giup.vu + 2 * n); }, nhai: (s, n) => { s.giup.nhai = Math.min(4, s.giup.nhai + n); },
   hat: (s, n, R) => { const c = R.seasonOf(s).love ?? 'lua'; s.bag[c] += 2 * n; }, thu: (s, n) => { if (!dangAn(s)) { s.bag.phan += 2 * n; return; } for (const [o, k] of [[s.cow, 'food'], [s.ga, 'an'], [s.cuu, 'an']]) if (o?.[k] > 0) o[k] = Math.max(0.001, o[k] - 0.25 * n); /* chừa một chút, để nhịp giờ tự báo là xong */ }, tuoi: (s) => { for (const p of s.plots) p.wet = 1; }, lon: (s, n) => { for (const p of s.plots) if (p.crop && p.g < 1) p.g = Math.min(1, p.g + 0.1 * n); },
 };
-/** Một ván thắng. Trả về những gì vừa nhận để màn hình báo: qua (chữ), doi (nhân đôi), moc (màn mốc vừa chạm), ky (món kỷ niệm). */
-export function thang(s, id, man, diem, chuoi, R, sao = 1) {
+/**
+ * Trao quà cho một ván thắng (chủ game quyết 2026-12-31): mỗi ngày QUA_NGAY phần, chỉ cho màn mới, màn lấy thêm sao hoặc màn thi tuần chưa qua; chơi lại màn dễ thì không có.
+ * Lần đầu thắng một trò luôn có quà riêng, không trừ vào phần trong ngày, để thử trò mới lúc nào cũng được thưởng.
+ */
+function trao(s, id, t, ra, R, dang, dau) {
+  if (t.ngay !== ngayCua(s)) Object.assign(t, { ngay: ngayCua(s), qua: 0, moi: false }); if (!dang) { ra.lai = true; return; } if (!dau && t.qua >= QUA_NGAY) return;
+  ra.doi = !t.moi && loiMoi(s) === id; if (ra.doi) t.moi = true; if (dau) ra.dau = true; else t.qua += 1; ra.qua = quaCua(s, id); TANG[TRO[id].qua[0]](s, ra.doi ? 2 : 1, R);
+}
+/** Một ván thắng. thi: màn của Đề thi tuần chưa qua tuần này, nên vẫn tính quà. Trả về những gì vừa nhận để màn hình báo: qua (chữ), doi (nhân đôi), moc (màn mốc vừa chạm), ky (món kỷ niệm). */
+export function thang(s, id, man, diem, chuoi, R, sao = 1, thi = false) {
   const t = soTro(s), T = TRO[id]; if (!T || !Number.isInteger(man) || man < 1) return null; const r = (t.rec[id] ??= rong());
   if (man > MAN) {
     if (man !== manCT(r, id)) return null;
     if (r.do?.man === man) delete r.do; if (r.truot?.[0] === man) delete r.truot; r.ct = ctCua(r) + 1; r.diem = Math.max(r.diem, Math.round(diem) || 0); r.chuoi = Math.max(r.chuoi, Math.round(chuoi) || 1); r.van = (r.van ?? 0) + 1;
     const ra = { moi: false, qua: null, doi: false, moc: 0, ky: null, sao: 0, them: 0, phao: 0, ct: r.ct };
-    if (t.ngay !== ngayCua(s)) Object.assign(t, { ngay: ngayCua(s), qua: 0, moi: false });
-    if (t.qua < QUA_NGAY) { ra.doi = !t.moi && loiMoi(s) === id; if (ra.doi) t.moi = true; t.qua += 1; ra.qua = quaCua(s, id); TANG[T.qua[0]](s, ra.doi ? 2 : 1, R); }
-    return ra;
+    trao(s, id, t, ra, R, true, false); return ra;
   }
   if (man > r.xong + 1) return null;
   if (r.do?.man === man) delete r.do; if (r.truot?.[0] === man) delete r.truot; const moi = man > r.xong, ra = { moi, qua: null, doi: false, moc: 0, ky: null, sao: Math.max(1, Math.min(3, Math.round(sao) || 1)), them: 0, phao: 0 }, bacCu = bacPhao(s); if (moi) r.xong = man; { const c = chuoiSao(r), cu = moi ? 0 : +c[man - 1]; ra.them = Math.max(0, ra.sao - cu); r.sao = c.slice(0, man - 1) + Math.max(cu, ra.sao) + c.slice(man); } r.diem = Math.max(r.diem, Math.round(diem) || 0); r.chuoi = Math.max(r.chuoi, Math.round(chuoi) || 1); r.van = (r.van ?? 0) + 1;
-  if (t.ngay !== ngayCua(s)) Object.assign(t, { ngay: ngayCua(s), qua: 0, moi: false });
-  if (t.qua < QUA_NGAY) { ra.doi = !t.moi && loiMoi(s) === id; if (ra.doi) t.moi = true; t.qua += 1; ra.qua = quaCua(s, id); TANG[T.qua[0]](s, ra.doi ? 2 : 1, R); }
+  trao(s, id, t, ra, R, moi || ra.them > 0 || thi, moi && man === 1);
   if (moi && MOC.includes(man)) { ra.moc = man; if (man === 10 && !t.ky.includes(T.ky[0])) { t.ky.push(T.ky[0]); s.co[T.ky[0]] = 1; ra.ky = T.ky[1]; } }
   const b = bacPhao(s); if (b > bacCu) { ra.phao = b; if (!s.co.phaohoa && !s.do.some((o) => o.k === 'phaohoa')) s.co.phaohoa = 1; }
   return ra;

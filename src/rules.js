@@ -3,7 +3,7 @@ import { landOk, moO, nuocO, cells, center, span, khuCua, GUONG, I0, I1, J0, J1 
 
 import { dungAo } from './ao.js';
 import { dsGiong, giongGan, tangPhan } from './laigiong.js';
-import { dung, moHet } from './luattro.js';
+import { dung } from './luattro.js';
 
 export const DAY = 60;
 export const SEASON_DAYS = 4;
@@ -12,7 +12,7 @@ export const SEASONS = [
   { id: 'xuan', vi: 'Xuân', love: 'dau', phep: 'ken', khu: 'dautay', note: 'Mưa nhiều. Đậu lên nhanh nhất.', sky: { nang: 5, mua: 5 } },
   { id: 'ha', vi: 'Hạ', love: 'lua', phep: 'man', note: 'Nắng to, đất mau khô. Lúa mì trĩu bông.', sky: { nang: 7, mua: 3 } },
   { id: 'thu', vi: 'Thu', love: 'bi', note: 'Bí lớn nhanh. Coi chừng sương giá.', sky: { nang: 5, mua: 2, suong: 3 } },
-  { id: 'dong', vi: 'Đông', love: null, phep: 'nhay', khu: 'sam', note: 'Đất đóng băng. Chỉ lúa mì sống được, và lớn rất chậm.', sky: { nang: 5, tuyet: 5 } },
+  { id: 'dong', vi: 'Đông', love: null, phep: 'nhay', khu: 'sam', note: 'Tuyết phủ trắng đồi. Cây nào cũng lớn chậm.', sky: { nang: 5, tuyet: 5 } },
 ];
 
 export const WEATHER = {
@@ -69,28 +69,73 @@ export const tayNghe = (s, k) => TAY.filter((n) => (s.dem?.[k] ?? 0) >= n).lengt
  * Hai nhịp thời gian, tính bằng giây. nhanh: chương một và bản thử. that: từ chương hai, chạy theo giờ máy chủ.
  * cay: từ gieo tới chín khi đủ nước. kho, khoHa: đất ướt được bao lâu.
  * uong: ở nhịp thật, cây uống hết nước sau chừng này thời gian lớn, nên giống nào cũng chỉ cần tưới một hai lần. bo: bò ăn xong. lo: một mẻ bánh.
+ * Cả hai bảng rút ngắn: chủ game quyết 2026-12-31, chờ ngắn cho mọi trại, mở đủ trò rồi cũng không dài lại.
  */
 const PHUT = 60, GIO = 3600;
 export const NHIP = {
-  nhanh: { cay: { lua: 1.5 * DAY, dau: 1.1 * DAY, bi: 2 * DAY, man: 1.7 * DAY, ken: 1.2 * DAY, nhay: 1.8 * DAY, dautay: 1.3 * DAY, sam: 2.2 * DAY }, kho: DAY / 0.9, khoHa: DAY / 1.15, bo: 0.45 * DAY, ga: 0.5 * DAY, cuu: 0.5 * DAY, tao: 0.2 * DAY, lo: { banh: 14, banhbi: 20, banhtao: 18, keo: 14, nuoc: 18, sup: 22, aolen: 26 } },
-  that: { cay: { lua: 5 * PHUT, dau: 40 * PHUT, bi: 4 * GIO, man: 90 * PHUT, ken: 15 * PHUT, nhay: 150 * PHUT, dautay: 30 * PHUT, sam: 6 * GIO }, kho: GIO, khoHa: 47 * PHUT, uong: 0.85, bo: 30 * PHUT, ga: GIO / 2, cuu: 30 * PHUT, tao: GIO / 2, lo: { banh: 5 * PHUT, banhbi: 15 * PHUT, banhtao: 12 * PHUT, keo: 8 * PHUT, nuoc: 12 * PHUT, sup: 20 * PHUT, aolen: 30 * PHUT } },
+  nhanh: { cay: { lua: 0.45 * DAY, dau: 0.35 * DAY, bi: 0.6 * DAY, man: 0.5 * DAY, ken: 0.36 * DAY, nhay: 0.55 * DAY, dautay: 0.4 * DAY, sam: 0.66 * DAY }, kho: DAY / 0.9, khoHa: DAY / 1.15, bo: 0.15 * DAY, ga: 0.15 * DAY, cuu: 0.15 * DAY, tao: 0.06 * DAY, lo: { banh: 5, banhbi: 6, banhtao: 6, keo: 5, nuoc: 6, sup: 7, aolen: 8 } },
+  that: { cay: { lua: PHUT, dau: 9 * PHUT, bi: 25 * PHUT, man: 12 * PHUT, ken: 3 * PHUT, nhay: 18 * PHUT, dautay: 7 * PHUT, sam: GIO }, kho: GIO, khoHa: 47 * PHUT, uong: 0.85, bo: 4 * PHUT, ga: 4 * PHUT, cuu: 7 * PHUT, tao: 7 * PHUT, lo: { banh: PHUT, banhbi: 4 * PHUT, banhtao: 3 * PHUT, keo: 2 * PHUT, nuoc: 3 * PHUT, sup: 5 * PHUT, aolen: 7 * PHUT } },
 };
-/** Trại mới: khi chưa mở đủ mọi trò thì mọi việc chờ chỉ mất chừng này phần thời gian (chủ game quyết 2026-12-29). Thợ xây và ngày, mùa không đổi. */
-export const CHO_MOI = 0.5;
-const rut = (v) => (typeof v === 'number' ? v * CHO_MOI : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rut(x)]))), nuaNhip = (N) => { const { cay, bo, ga, cuu, tao, lo } = N; return { ...N, ...rut({ cay, bo, ga, cuu, tao, lo }) }; };
-let nua = null; // tính một lần khi cần
-/** Đang ở nhịp trại mới (chờ còn một nửa) không. */
-export const choNhanh = (s) => !moHet(s);
-export const nhipKhi = (that, nhanh) => { const N = that ? NHIP.that : NHIP.nhanh; if (!nhanh) return N; nua ??= new Map([[NHIP.that, nuaNhip(NHIP.that)], [NHIP.nhanh, nuaNhip(NHIP.nhanh)]]); return nua.get(N); };
-export const nhip = (s) => nhipKhi(!!s.that, choNhanh(s));
+/** Bảng nhịp của trại: mọi trại cùng một mức chờ, chỉ khác nhịp nhanh hay giờ thật. */
+export const nhip = (s) => (s.that ? NHIP.that : NHIP.nhanh);
+
+/**
+ * Chương hai và ba: người nhà về tới đâu thì xúm vào giúp tới đó. Cây với món mà việc truyện đang làm còn thiếu thì chỉ mất chừng này giây, bò với gà cũng ăn nhanh,
+ * để việc truyện chỉ phải chờ vài phút (chủ game quyết 2026-12-31: chờ ngắn cho mọi trại, mở đủ trò rồi cũng không dài lại). Chỉ đúng số còn thiếu, trồng dư thì lớn như thường. p.giup ghi ở luống lúc gieo.
+ * GIUP_ME: đơn cần nhiều mẻ thì cả loạt mẻ cũng chỉ mất chừng này, mỗi mẻ không dưới nửa phút, nên đơn trên bốn mẻ thì lâu hơn.
+ */
+export const GIUP_CAY = 1.5 * PHUT, GIUP_LO = 0.5 * PHUT, GIUP_THU = 0.5 * PHUT, GIUP_ME = 2 * PHUT;
+export const dangGiup = (s) => !!s.that && s.story >= CHUONG1 && s.story < STORY.length && !!s.order?.need;
+/** Việc truyện đang làm còn thiếu mấy món k; đồ đem nấu thì tính cả phần cho các mẻ còn phải nấu. */
+function conCan(s, k) {
+  if (!dangGiup(s)) return 0; let n = s.order.need[k] ?? 0; if (RECIPES[k]) return n - s.bag[k] - trongLo(s, k);
+  for (const q in s.order.need) if (RECIPES[q]?.need[k]) n += RECIPES[q].need[k] * Math.max(0, conCan(s, q));
+  if (k === 'dau') n += Math.max(0, Math.ceil(Math.max(0, conCan(s, 'sua')) / (1 + bac(s, 'bo'))) - (s.cow?.food > 0 || s.cow?.milk > 0 ? 1 : 0)); // đậu cho Cúc ăn để đủ sữa
+  if (k === 'lua' && coMon(s, 'trung')) n += Math.max(0, Math.ceil(Math.max(0, conCan(s, 'trung')) / TRUNG) - (s.ga?.an > 0 || s.ga?.trung > 0 ? 1 : 0)); // lúa cho gà ăn để đủ trứng
+  return n - (s.bag[k] ?? 0);
+}
+/** Việc truyện kiểu "gặt mấy luống": còn thiếu mấy lượt gặt. Lúc đó giống nào cũng được giúp, vì luống có khi đang kẹt cây dài ngày. */
+const gatThieu = (s) => (dangGiup(s) && s.order.viec?.[0] === 'gat' ? Math.max(0, s.order.viec[1] - (s.viec ?? 0)) : 0);
+const giupCay = (s, k) => { const g = gatThieu(s); return (g || conCan(s, k)) - s.plots.filter((p) => p.giup && (g || p.crop === k)).length > 0; };
+/** Việc mới vừa tới: luống đang trồng sẵn đúng giống thì cũng được giúp luôn. */
+export function giupLuong(s) {
+  if (!dangGiup(s)) return; for (const p of s.plots) if (p.crop && p.g < 1 && !p.giup && giupCay(s, p.crop)) p.giup = 1;
+  if (s.cow?.food > 0 && conCan(s, 'sua') > 0) s.cow.food = Math.min(s.cow.food, anGiup(s, 'bo')); if (s.ga?.an > 0 && conCan(s, 'trung') > 0) s.ga.an = Math.min(s.ga.an, anGiup(s, 'ga')); giupMe(s);
+}
+/** Bò hay gà được giúp thì bữa này chỉ còn mấy phần. */
+const anGiup = (s, k) => Math.min(1, GIUP_THU / nhip(s)[k]);
+/** Việc truyện cần tất cả mấy mẻ ở lò hay vạc này, và mỗi mẻ được giúp thì mất mấy giây. */
+const meDon = (s, o) => Object.keys(s.order?.need ?? {}).reduce((n, q) => n + (RECIPES[q] && (RECIPES[q].o ?? 'oven') === o ? s.order.need[q] : 0), 0);
+const gioGiup = (s, k) => Math.min(GIUP_LO, Math.max(30, GIUP_ME / Math.max(1, meDon(s, RECIPES[k].o ?? 'oven'))));
+/** Mẻ đang nướng dở hay đang xếp hàng mà việc truyện cần thì cũng được đẩy nhanh, tính đúng số còn thiếu. */
+function giupMe(s) {
+  for (const o of ['oven', 'vac']) { const m = s[o]; if (!m?.kind) continue; const da = {};
+    const day = (k, p) => { const thieu = (s.order.need[k] ?? 0) - (s.bag[k] ?? 0) - (da[k] ?? 0); da[k] = (da[k] ?? 0) + 1; if (thieu <= 0) return p; const n = nhip(s).lo[k] / nhanhLo(s, k); return Math.max(p, 1 - Math.min(n, gioGiup(s, k)) / n); };
+    m.p = day(m.kind, m.p); if (m.cho?.length) m.cho = m.cho.map(([k, p]) => [k, day(k, p)]); }
+}
+/** Mỗi giây luống p lớn thêm bao nhiêu khi đủ nước. */
+const tocCay = (s, p) => { const v = (tocMua(s, p) * (1 + 0.05 * bac(s, 'giong'))) / nhip(s).cay[p.crop]; return p.giup ? Math.max(v, 1 / GIUP_CAY) : v; };
+/** Gieo giống k, nấu món k bây giờ thì mất chừng mấy giây. */
+export const gioCay = (s, k) => { const n = nhip(s).cay[k] / seasonFactor(seasonOf(s), k); return giupCay(s, k) ? Math.min(n, GIUP_CAY) : n; };
+export const gioLam = (s, k) => { const n = nhip(s).lo[k] / nhanhLo(s, k); return conCan(s, k) > 0 ? Math.min(n, gioGiup(s, k)) : n; };
 
 export const SOIL_NAMES = ['bạc màu', 'hơi nghèo', 'tốt', 'màu mỡ'];
 export const MILL_COST = 360; // sửa xe bay của bác Arthur
 export const LUN_XU = 10, LUN_NGAY = 15; // tiền công ném một thần lùn vườn, trả tối đa chừng này con mỗi ngày
 export const DON_DOI = 3; // số đơn đầu ngày được trả gấp đôi
-/** Cú bay nhiều thì mệt: từ đơn thứ mấy trong ngày thì mỗi đơn còn được trả mấy phần. Người chơi vài lượt một ngày không chạm tới. */
-export const CU_MET = [[36, 0.32], [20, 0.6]];
+/**
+ * Cú bay nhiều thì mệt: từ đơn thứ mấy trong ngày thì mỗi đơn còn được trả mấy phần. Người chơi vài lượt một ngày không chạm tới.
+ * Mốc mệt giống nhau cho mọi trại, không kéo sớm theo giờ chờ (chủ game quyết 2026-12-31: chờ ngắn cho mọi trại, mở đủ trò rồi cũng không dài lại).
+ * Từ đơn thứ CU_NGHI trong ngày cú nghỉ hẳn, không chở Sickle nữa (chủ game duyệt 2027-01-01, số đo ở docs/de-xuat-kinh-te-2027-01.md):
+ * đơn vẫn giao được, quà kèm và sổ đếm vẫn tính. Người ngồi liền dưới ba giờ rưỡi không chạm tới; máy cày 24 giờ thì hết lợi.
+ */
+export const CU_NGHI = 300;
+export const CU_MET = [[CU_NGHI, 0], [100, 0.1], [60, 0.3], [30, 0.6]];
 export const phanDon = (n) => (n < DON_DOI ? 2 : (CU_MET.find(([tu]) => n >= tu)?.[1] ?? 1));
+/** Đơn kế tiếp của hôm nay được trả mấy phần. */
+export const phanNay = (s) => phanDon(soNgay(s).don);
+/** Hôm nay cú đã nghỉ chở Sickle chưa. */
+export const cuNghi = (s) => phanNay(s) === 0;
 
 /** Sửa sang Hang Sóc: chỗ tiêu Sickle lâu dài. gia: giá từng bậc. y: lợi ích ở bậc n. */
 export const NANG = {
@@ -112,7 +157,7 @@ export function choGan(s, k, [i0, j0], skip, r = 0, thoang = false) {
   let best = null, bd = 1e9; const m = taken(s, skip); for (let j = J0; j <= J1; j++) for (let i = I0; i <= I1; i++) { const d = Math.hypot(i - i0, j - j0) + (j < -5 && j0 > -6 ? 40 : 0) + (che(i, j, m) ? 4 : 0) + khuat(i, j, m), o = { i, j, r }; if (d < bd && canPut(s, k, o, skip, m)) { bd = d; best = o; } } // bên kia suối chỉ dùng khi bên này đã kín
   return best;
 }
-export function datGan(s, k, at) { const best = s.do.length < MAX_ITEMS ? choGan(s, k, at, undefined, 0, !!ITEMS[k].nha && ITEMS[k].w >= 4) : null; if (!best) return null; const o = { k, ...best, cu: 1 }; s.do.push(o); return o; }
+export function datGan(s, k, at) { const best = choGan(s, k, at, undefined, 0, !!ITEMS[k].nha && ITEMS[k].w >= 4); if (!best) return null; const o = { k, ...best, cu: 1 }; s.do.push(o); return o; }
 
 /* ---- hội mùa: mỗi mùa một hội, năm giỏ, mỗi ngày một giỏ. Quà không bao giờ là Sickle; giỏ cuối cho món chỉ có ở mùa đó. ---- */
 /**
@@ -190,7 +235,7 @@ export const conUom = (s) => Math.max(0, UOM_NGAY - (soNgay(s).uom ?? 0));
 /** Bác Molly ươm hoa khi dư phân: 4 phân đổi 1 bồn hoa vào khay Xây, tối đa 3 lần mỗi ngày. */
 export function uomHoa(s) { if (s.bag.phan < UOM_PHAN || !conUom(s)) return false; s.bag.phan -= UOM_PHAN; soNgay(s).uom = (s.hom.uom ?? 0) + 1; s.co.bon = stock(s, 'bon') + 1; return true; }
 /** Tiền thật trả cho một đơn lúc này. Đơn của cốt truyện trả đúng giá đã ghi. */
-export const tien = (s, o) => (o.id ? o.xu : Math.round((o.xu * (1 + 0.05 * bac(s, 'cu')) * phanDon(soNgay(s).don)) / 5) * 5);
+export const tien = (s, o) => (o.id ? o.xu : Math.round((o.xu * (1 + 0.05 * bac(s, 'cu')) * phanNay(s)) / 5) * 5);
 
 /**
  * Món xây được. w x d: số ô chiếm. gia: giá mua, bán lại đủ giá. xoay: xoay được.
@@ -264,6 +309,35 @@ export const ITEMS = {
   kehat: { vi: 'Kệ hạt giống', w: 2, d: 1, gia: 0, xoay: true, ky: 'giong', giup: 'Chạm vào là mở sổ giống lạ' },
   bunhinhoa: { vi: 'Bù nhìn cài hoa', w: 1, d: 1, gia: 0, xoay: true, ky: 'giong', nhu: 'bunhin', giup: 'Giữ ruộng như bù nhìn thường, mà chim lại thích' },
   ...Object.fromEntries(Object.entries(dsGiong()).map(([id, [, , ten]]) => [`chau_${id}`, { vi: `Chậu ${ten.replace(/^./, (c) => c.toLowerCase())}`, w: 1, d: 1, gia: 0, ky: 'chau' }])),
+  /* đồ Tết: quà mốc Lộc và quà của truyện Tết (tet.js), chỉ để bày, không giúp luống */
+  neu: { vi: 'Cây nêu', w: 1, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  canhdao: { vi: 'Cành đào của cô Mai', w: 1, d: 1, gia: 0, xoay: true, ky: 'tet', giup: 'Tết nào cũng nở hoa' },
+  dentet: { vi: 'Đèn lồng đỏ', w: 1, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  quat: { vi: 'Chậu quất', w: 1, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  caudoi: { vi: 'Cổng câu đối', w: 3, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  nguqua: { vi: 'Mâm ngũ quả', w: 2, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  noibanh: { vi: 'Nồi bánh chưng', w: 2, d: 2, gia: 0, xoay: true, ky: 'tet' },
+  tuongde: { vi: 'Tượng dê năm Mùi', w: 2, d: 2, gia: 0, xoay: true, ky: 'tet' },
+  congden: { vi: 'Cổng đèn lồng', w: 3, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  banhchung: { vi: 'Đĩa bánh chưng', w: 1, d: 1, gia: 0, xoay: true, ky: 'tet' },
+  /* đồ làng Hogsmeade: quà của chương năm và của hai người viết thư (hogluat.js), chỉ để bày */
+  hopthu: { vi: 'Hộp thư Hogsmeade', w: 1, d: 1, gia: 0, xoay: true, ky: 'hog' },
+  thungbia: { vi: 'Thùng bia bơ', w: 1, d: 1, gia: 0, xoay: true, ky: 'hog' },
+  denbuucuc: { vi: 'Đèn bưu cục', w: 1, d: 1, gia: 0, xoay: true, ky: 'hog' },
+  ghemuriel: { vi: 'Ghế bành của dì Muriel', w: 2, d: 2, gia: 0, xoay: true, ky: 'hog' },
+  dengiay: { vi: 'Đèn giấy kiểu Pháp', w: 1, d: 1, gia: 0, xoay: true, ky: 'hog' },
+  /* đồ sơn lại từ mẫu có sẵn. goc: mẫu gốc, mau: màu sơn (dogion.js). ky 'hog' là quà của truyện làng và thư, 'xuong' là đồ giỡn đóng ở nhà kho (bepluat.js) */
+  ...Object.fromEntries([
+    ['densach', 'Đèn đọc sách', 1, 1, 'den', '#6fc08a'], ['kekeo', 'Kệ kẹo Công tước Mật', 3, 1, 'kebanh', '#f3a0c4'], ['phaotim', 'Pháo khai trương', 2, 1, 'phaohoa', '#a77be0'], ['muvui', 'Lồng đèn khai trương', 1, 1, 'odenmau', '#d85fb4'],
+    ['leurong', 'Lều canh rồng', 4, 3, 'leutrai', '#8aa566'], ['trungda', 'Ổ trứng đá', 2, 2, 'otrung', '#b7aecb'], ['gheban', 'Ghế khán đài', 2, 1, 'ghe', '#d8574a'], ['congco', 'Cổng cờ trận cầu', 3, 1, 'conghoa', '#e3a83c'],
+    ['denga', 'Đèn hiệu nhà ga', 1, 1, 'coden', '#d95f45'], ['dongholang', 'Đồng hồ Ở làng', 2, 1, 'dongho10', '#5fae9e'], ['bepkeo', 'Kệ gia vị Ba Cây Chổi', 2, 1, 'kegiavi', '#7fae6a'],
+    ['chongbay', 'Chong chóng mận bay', 1, 1, 'chongchong', '#9a6ad0'], ['bonngay', 'Bồn cây biết ngáy', 1, 1, 'bon', '#8cc06a'], ['trungrong', 'Ngựa đá Romania', 2, 2, 'quanco', '#8fb39a'], ['maivang', 'Cành mai vàng', 1, 1, 'canhdao', '#f2cf4a'],
+  ].map(([k, vi, w, d, goc, mau]) => [k, { vi, w, d, gia: 0, ...(goc === 'bon' ? {} : { xoay: true }), ky: 'hog', goc, mau }])),
+  ...Object.fromEntries([
+    ['gx_bunhin', 'Bù nhìn nhảy múa', 2, 1, 'bunhin', '#b57ad6'], ['gx_rao', 'Rào gợn sóng', 2, 1, 'raotrang', '#8fd0ea'], ['gx_bon', 'Bồn hoa phun phấn', 1, 1, 'bon', '#f0b2de'], ['gx_den', 'Đèn đổi màu', 1, 1, 'den', '#e8d25a'],
+    ['gx_ghe', 'Ghế biết kêu', 2, 1, 'ghe', '#93c45a'], ['gx_bi', 'Bí biết cười', 2, 1, 'bi', '#b48ae2'], ['gx_chong', 'Chong chóng chóng mặt', 1, 1, 'chongchong', '#48c0b0'], ['gx_lun', 'Thần lùn nhún nhảy', 1, 1, 'tuonglun', '#6aa6e4'],
+    ['gx_gach', 'Gạch kẹo', 1, 1, 'dagach', '#f2a4c2'], ['gx_phao', 'Hộp pháo giấy', 2, 1, 'phaohoa', '#58b898'], ['gx_chim', 'Bồn tắm bong bóng', 1, 1, 'boncham', '#96d4f2'], ['gx_thu', 'Hộp thư biết cãi', 1, 1, 'thungthu', '#e59a58'],
+  ].map(([k, vi, w, d, goc, mau]) => [k, { vi, w, d, gia: 0, ...(/^b(on|unhin|oncham)$/.test(goc) ? {} : { xoay: true }), ky: 'xuong', goc, mau }])),
   cotco: { vi: 'Cột cờ trại', w: 2, d: 2, gia: 0, ky: 'cap', giup: 'Lá cờ của riêng trại bạn, bạn bè ghé thăm sẽ thấy' },
   vong: { vi: 'Võng ngủ trưa', w: 4, d: 2, gia: 0, xoay: true, ky: 'cap', giup: 'Chạm vào xem hôm nay ai ngủ quên' },
   daiphun: { vi: 'Đài phun Snitch', w: 3, d: 3, gia: 0, ky: 'cap', nhu: 'gieng', giup: 'Hơi nước mát: luống ở gần lâu khô gấp đôi' },
@@ -294,11 +368,14 @@ export const sanNha = (o) => cells({ w: ITEMS.hangsoc.w, d: 3 }, { i: o.i, j: o.
 export const CHO_DAU = { hangsoc: [-4, -20], xebay: [-10, -15] };
 /** Món phải lên cấp mới mua được. cap.js đặt hàm này để hai tệp khỏi gọi vòng nhau lúc nạp. */
 let duCap = () => true; export const datDuCap = (f) => { duCap = f; };
+/** hogluat.js đăng ký: trả lại quà của làng khi mở trại (nhập thẳng từ đây thì thành vòng nhập). */
+let traTang = () => {}; export const datTraTang = (f) => { traTang = f; };
 /** Đất nhà mười hai luống, mỗi khu đất mở thêm được hai luống nữa. MAX_PLOTS: nhiều nhất có thể, để dựng hình. */
 export const LUONG_NHA = 12, LUONG_KHU = 2, maxLuong = (s) => LUONG_NHA + LUONG_KHU * Math.min(4, s.khu?.length ?? 0);
 /** Liềm sắc dần: gặt đủ chừng này luống thì mỗi đường quét rộng thêm một nấc. Chỉ đỡ mỏi tay, không thêm nông sản. */
 export const LIEM = [100, 400, 1200], bacLiem = (s) => LIEM.filter((n) => soTay(s, 'gat') >= n).length, tamLiem = (s) => 1 + 0.28 * bacLiem(s);
-export const MAX_PLOTS = LUONG_NHA + LUONG_KHU * 4, MAX_ITEMS = 222; // tính cả Hang Sóc và chỗ đậu xe bay
+/** SO_O: số ô của cả bản đồ. Đồ bày không giới hạn số món, hết đất mới thôi; máy chủ dùng số này để chặn bản lưu bịa. */
+export const MAX_PLOTS = LUONG_NHA + LUONG_KHU * 4, SO_O = (I1 - I0 + 1) * (J1 - J0 + 1);
 /** Món lớn đang ở bậc mấy (xem cap.js). */
 export const bacLon = (s, k) => s.lon?.[k]?.bac ?? 0;
 /** Luống nằm sát nhà kính: tính tới mép nhà vì nhà kính dài. */
@@ -316,10 +393,12 @@ export const O_NHA = 0, DANG_VE = 1, DI_LAM = 2, DI_XA = 4, LAC = 5, QUAY = 6, D
 export const CHUONG1 = 6, CHUONG2 = 13;
 /**
  * Chương hai mở dần: mỗi việc của cốt truyện chỉ thêm một hai thứ mới, để không dồn cả chục thứ vào vài phút đầu. Số là việc thứ mấy (s.story).
- * luong: bác Arthur nhắc cày thêm. hoi: hội mùa, sạp làng, tuyết. can: hội cân và vun gốc. homnay: ba việc và lời nhờ sáng nay. anh: máy ảnh. floo: lò sưởi thăm bạn.
+ * Mỗi việc chỉ mở một thứ, có thẻ giới thiệu riêng (GIOI trong main.js). Chương hai chỉ mở phần lõi của trại, phần vui thêm để sang chương ba (chủ game quyết 2026-12-31).
+ * luong: bác Arthur nhắc cày thêm. so: Sổ trại và cấp. nang: sửa sang nhà. homnay: ba việc và lời nhờ sáng nay. vun: vun gốc. hoi: hội mùa, sạp làng, tuyết. can: hội cân. anh: máy ảnh. floo: lò sưởi thăm bạn.
  * Trại đã có thứ đó từ trước thì vẫn giữ.
  */
-export const MO_DAN = { luong: 7, hoi: 8, can: 9, homnay: 10, anh: 11, floo: 12 };
+export const MO_DAN = { luong: 7, tet: 7, so: 8, nang: 9, homnay: 10, vun: 11, hoi: 14, can: 16, anh: 17, floo: 18 };
+export const nangMo = (s) => s.story >= MO_DAN.nang || Object.values(s.nang ?? {}).some(Boolean);
 export const daMo = (s, k, co = false) => s.story >= MO_DAN[k] || (s.story >= CHUONG1 && !!co);
 /** Kho đã có chừng này bao phân thì quà phân được đổi thành món bày sân. Trả về { bag } hoặc { co }. */
 export const DU_PHAN = 6;
@@ -334,8 +413,8 @@ export const tenQua = (q) => [...Object.entries(q.bag ?? {}).map(([k, n]) => `${
 export const STORY = [
   { id: 'bep', who: 'molly', need: { lua: 6 }, xu: 160, stage: 1, kim: { arthur: DANG_VE },
     say: 'Bếp nguội thì chẳng ai muốn về. Cháu gặt giúp bác 6 bó lúa mì để nhóm lửa nhé.' },
-  { id: 'arthur', who: 'molly', need: { banh: 2, dau: 2 }, xu: 240, stage: 2, kim: { arthur: O_NHA, ron: LAC },
-    say: 'Kim của bác Arthur đang trỏ Đang về kìa! Nướng 2 ổ bánh mì, nấu 2 rổ đậu, ông ấy ngửi mùi mà lái cho nhanh.' },
+  { id: 'arthur', who: 'molly', need: { banh: 2, dau: 2 }, phan: 2, xu: 240, stage: 2, kim: { arthur: O_NHA, ron: LAC },
+    say: 'Kim của bác Arthur đang trỏ Đang về kìa! Nướng 2 ổ bánh mì, hái 2 rổ đậu, ông ấy ngửi mùi mà lái cho nhanh.' },
   { id: 'mua', who: 'arthur', need: {}, viec: ['mua', 1], xu: 100, stage: 2,
     say: 'Nắng gắt quá, luống nào cũng khát. Bấm vào đũa phép, bác dạy cháu bùa gọi mưa.' },
   { id: 'den', who: 'molly', need: {}, viec: ['den', 2], xu: 100, stage: 2, kim: { ron: DANG_VE },
@@ -360,7 +439,7 @@ export const STORY = [
     say: 'Tối nay lần đầu đủ chín người. Cho bác 2 bánh bí, 4 ổ bánh mì, 4 rổ đậu với 2 bình sữa, bác nấu một bữa nhớ đời.' },
   /* chương ba: cả nhà giấu bác Molly chuẩn bị sinh nhật. vac: dựng vạc khi nhận việc. */
   { id: 'trung', who: 'ginny', need: { trung: 4 }, xu: 240, stage: 5,
-    say: 'Suỵt, sắp tới sinh nhật mẹ rồi! Làm bánh phải có 4 quả trứng, mà gà chỉ đẻ khi được ăn lúa mì.' },
+    say: 'Suỵt, sắp tới sinh nhật mẹ rồi! Làm bánh phải có 4 quả trứng, mà cô gà Dậu chỉ đẻ khi được ăn lúa mì.' },
   { id: 'man', who: 'luna', need: { man: 3 }, xu: 320, stage: 5,
     say: 'Đèn trời thì phải có thứ gì kéo nó lên. Tớ mang hạt mận bay sang đây, cậu trồng lấy 3 chùm nhé, hái là chúng bay đấy.' },
   { id: 'tao', who: 'ron', need: { banhtao: 1, tao: 4 }, xu: 340, stage: 5,
@@ -375,8 +454,14 @@ export const STORY = [
     say: 'Mục cuối của kế hoạch: 2 bánh táo, 2 kẹo kèn, 1 nước mận bay, 4 trứng cho bánh kem. Tôi canh cửa, mẹ chưa biết gì đâu.' },
 ];
 
-/** Giá từng món khi tính tiền đơn: cây lâu lớn thì đắt hơn, món nấu luôn đắt hơn đồ đem nấu. Giá đơn suy ra từ đây, không nhập tay. */
-export const GIA = { lua: 20, dau: 36, bi: 70, man: 38, ken: 20, nhay: 44, dautay: 24, sam: 96, sua: 62, trung: 14, tao: 14, len: 34, banh: 56, banhbi: 168, banhtao: 82, aolen: 136, keo: 116, nuoc: 104, sup: 138 };
+/**
+ * Giá từng món khi tính tiền đơn: cây lâu lớn thì đắt hơn, món nấu luôn đắt hơn đồ đem nấu. Giá đơn suy ra từ đây, không nhập tay.
+ * Cân lại 2027-01-01 theo giờ chờ đã rút (chủ game duyệt, số đo ở docs/de-xuat-kinh-te-2027-01.md): giá cây = 11 × (số phút chín ở nhịp giờ thật)^0,6,
+ * dâu tây tính theo một lượt hái; sữa = đậu + 20; trứng = (lúa + 14) / 2; món nấu = nguyên liệu + công như cũ (bánh 16, bánh táo 19, áo len 34, món vạc 14).
+ * Trước đó lúa mì lời gấp 12,5 lần nhân sâm trên cùng một luống, nay còn 5,2 lần; Sickle mỗi ngày của từng kiểu người chơi gần như giữ nguyên.
+ * Đổi giờ chín của cây thì tính lại bảng này bằng công thức trên rồi đo lại bằng thu/thunhap.mjs và thu/daihan.mjs.
+ */
+export const GIA = { lua: 11, dau: 41, bi: 76, man: 49, ken: 21, nhay: 62, dautay: 30, sam: 128, sua: 61, trung: 12, tao: 14, len: 34, banh: 38, banhbi: 164, banhtao: 70, aolen: 136, keo: 117, nuoc: 126, sup: 179 };
 export const NEN_DON = 38, DON_MAX = 500;
 export const giaDon = (need) => Math.min(DON_MAX, Math.round((NEN_DON + Object.entries(need).reduce((n, [k, q]) => n + GIA[k] * q, 0)) / 10) * 10);
 /* Đơn lớn dần: từ cấp 8, một phần đơn cú xin thêm một món nhiều công ("cả mâm"), cấp càng cao càng hay gặp và càng nhiều. Món thêm trả hơn giá thường vì tốn nhiều công, và giao đẹp thì được hai tim (than.js). Đo 24 hạt giống bằng thu/daihan.mjs: Sickle mỗi ngày không tăng. */
@@ -394,7 +479,7 @@ export const EXTRA = [
   { who: 'ron', need: { banh: 2, sua: 1 }, say: 'Tớ mới ăn sáng xong. Ăn sáng xong thì tới bữa lỡ, cậu có 2 ổ bánh với 1 bình sữa không?' },
   { who: 'ron', need: { banhbi: 2 }, say: 'Harry cược 2 cái bánh bí là tớ không thắng nổi ván cờ này. Cậu giữ hộ phần cược nhé.' },
   { who: 'ginny', need: { bi: 2, dau: 2 }, say: 'Tớ cần 2 quả bí làm bia ném bóng, với 2 rổ đậu để bày trận. Đừng kể với mẹ.' },
-  { who: 'ginny', need: { lua: 5 }, say: 'Mấy con gà nhìn tớ như thể tớ nợ chúng nó. Cho tớ 5 bó lúa mì đi.' },
+  { who: 'ginny', need: { lua: 5 }, say: 'Gà Dậu nhìn tớ như thể tớ nợ nó. Cho tớ 5 bó lúa mì đi.' },
   { who: 'arthur', need: { banh: 2, dau: 1 }, say: 'Cơ quan bác có người chưa từng thấy bánh mì nhà làm. Cho bác 2 ổ với 1 rổ đậu mang đi khoe.' },
   { who: 'arthur', need: { sua: 3 }, say: 'Bác nghe nói người Muggle cho sữa vào hộp giấy. Cho bác 3 bình, bác thử gấp xem sao.' },
   { who: 'hagrid', need: { bi: 3, sua: 1 }, say: 'Bác nuôi một bạn mới, răng hơi dài nhưng hiền lắm. Nó thích 3 quả bí với 1 bình sữa.' },
@@ -509,14 +594,15 @@ export const vuCua = (s) => (s.that ? vuThat(s.that.ngay) : seasonIndex(s.day));
 /** Mùa của ngày mai. */
 export const vuMai = (s) => (s.that ? vuThat(s.that.ngay + 1) : seasonIndex(s.day + 1));
 export const seasonOf = (s) => SEASONS[vuCua(s)];
-export const ghiChuMua = (s, i = vuCua(s)) => (s.that && i === 3 ? 'Tuyết phủ trắng đồi. Cây nào cũng lớn chậm.' : SEASONS[i].note);
+export const ghiChuMua = (s, i = vuCua(s)) => SEASONS[i].note;
 
 /* ---- lịch thật: một ngày trong trại là một ngày ở Việt Nam, mỗi mùa một tuần, thứ Bảy đổi mùa (Cúp Nhà chốt chiều thứ Sáu) ---- */
 const NGAY = 86_400_000, VN = 7 * 3_600_000, VONG = 24 * 60_000;
 export const ngayThat = (ms) => Math.floor((ms + VN) / NGAY);
 export const vuThat = (ngay) => (Math.floor((ngay - 2) / 7) + 3) % 4;
-/** Trời của một ngày thật: giống nhau ở mọi trại, không cần hỏi máy chủ. */
-export function troiThat(ngay) {
+/** Trời của một ngày thật: giống nhau ở mọi trại, không cần hỏi máy chủ. Mưa không kéo quá một ngày: trong một chuỗi ngày mưa, ngày thứ hai, thứ tư... đổi thành nắng, để còn có việc tưới và gọi mưa. */
+export function troiThat(ngay) { if (troiGoc(ngay) !== 'mua') return troiGoc(ngay); let k = 1; while (k < 40 && troiGoc(ngay - k) === 'mua') k++; return k % 2 ? 'mua' : 'nang'; }
+function troiGoc(ngay) {
   const sky = SEASONS[vuThat(ngay)].sky; let r = (rand({ seed: Math.imul(ngay, 0x9e3779b1) | 0 })) * Object.values(sky).reduce((a, b) => a + b, 0);
   for (const [k, w] of Object.entries(sky)) if ((r -= w) < 0) return k; return 'nang';
 }
@@ -540,7 +626,7 @@ export function newGame(seed = 7) {
   const at = (k, i, j, r = 0) => ({ k, i, j, r, cu: 1 });
   return {
     v: 2, gia4: 1, nhip2: 1, seed, day: 1, t: 0.12, weather: 'nang', next: 'nang', xu: 0, mo: false,
-    bag: { ...TUI, dau: 1, phan: 1 },
+    bag: { ...TUI, dau: 1, phan: 2 },
     plots: [
       plot(-4, 0, {}), plot(0, 0, { last: 'lua', soil: 1 }),
       plot(-4, 4, { crop: 'dau', g: 0.45 }), plot(0, 4, { crop: 'bi', g: 0.3, wet: 0.7 }),
@@ -582,7 +668,7 @@ export const canPut = (s, k, o, skip, m = taken(s, skip)) => cells(ITEMS[k], o).
 export function vuong(s, k, o, skip) {
   const m = taken(s, skip); if (canPut(s, k, o, skip, m)) return null; const L = cells(ITEMS[k], o), san = k === 'hangsoc' ? sanNha(o) : [], ten = new Set();
   for (const [i, j] of [...L, ...san]) { const q = m.get(`${i},${j}`); if (q) ten.add(ITEMS[kindOf(s, q)].vi); }
-  if (ten.size) { const [a, b, ...con] = ten, nho = (t) => (/^(Hang|Sân)/.test(t) ? t : t[0].toLowerCase() + t.slice(1)); return `Vướng ${nho(a)}${b ? (con.length ? `, ${nho(b)} và ${con.length} món nữa` : ` và ${nho(b)}`) : ''}`; }
+  if (ten.size) { const [a, b, ...con] = ten, nho = (t) => (/^(Hang|Sân|Bản Đồ Đạo Tặc)/.test(t) ? t : t[0].toLowerCase() + t.slice(1)); return `Vướng ${nho(a)}${b ? (con.length ? `, ${nho(b)} và ${con.length} món nữa` : ` và ${nho(b)}`) : ''}`; }
   if (L.some(([i, j]) => m.has(`s${i},${j}`))) return 'Sân trước nhà phải để trống'; if (L.some(([i, j]) => !moO(i, j, s.khu))) return 'Đất chỗ này chưa mở'; if (L.some(([i, j]) => nuocO(i, j))) return 'Sát mép nước quá'; if (san.some(([i, j]) => nuocO(i, j, 1.15) || !moO(i, j, s.khu))) return 'Trước cửa phải có đất để bước ra';
   return 'Chỗ này là lối lên cầu';
 }
@@ -591,12 +677,12 @@ export const priceOf = (s, k, back = 0) => (k === 'luong' ? ITEMS.luong.gia + Ma
 export const stock = (s, k) => s.co[k] ?? 0;
 /** Trại có mấy món k, cả đã bày lẫn còn trong khay. */
 export const soMon = (s, k) => (k === 'luong' ? s.plots.length : s.do.filter((o) => o.k === k).length + stock(s, k));
-/** Tên món viết giữa câu: chỉ hạ chữ đầu, tên người vẫn viết hoa. */
-export const tenNho = (k) => ITEMS[k].vi.replace(/^./, (c) => c.toLowerCase());
+/** Tên món viết giữa câu: chỉ hạ chữ đầu, tên người vẫn viết hoa. Hang Sóc và Bản Đồ Đạo Tặc là tên riêng, giữ nguyên. */
+export const tenNho = (k) => (k === 'hangsoc' || k === 'bando' ? ITEMS[k].vi : ITEMS[k].vi.replace(/^./, (c) => c.toLowerCase()));
 /** Các căn nhà mua được, xếp theo giá. */
 export const NHA_MUA = Object.keys(ITEMS).filter((k) => ITEMS[k].mot);
 export function buyItem(s, k, o) {
-  if (!canPut(s, k, o) || (k === 'luong' ? s.plots.length >= maxLuong(s) : s.do.length >= MAX_ITEMS)) return null;
+  if (!canPut(s, k, o) || (k === 'luong' && s.plots.length >= maxLuong(s))) return null;
   const free = stock(s, k) > 0, gia = free ? 0 : priceOf(s, k); if (s.xu < gia || (ITEMS[k].ky && !free) || (ITEMS[k].cap && !free && !duCap(s, k)) || (ITEMS[k].mot && !free && soMon(s, k))) return null;
   if (free) s.co[k] -= 1; s.xu -= gia; const own = free && !ITEMS[k].mot ? { cu: 1 } : {}; // nhà chỉ có do mua, nên cất rồi bày lại vẫn là đồ đã trả tiền
   if (k === 'luong') s.plots.push({ i: o.i, j: o.j, crop: null, g: 0, wet: 0, soil: 2, last: null, hurt: false, ...own }); else s.do.push({ k, i: o.i, j: o.j, r: o.r ?? 0, ...own });
@@ -658,14 +744,14 @@ export function dungBien(s) {
 export const has = (s, need) => Object.entries(need).every(([k, n]) => s.bag[k] >= n);
 export const take = (s, need) => { for (const [k, n] of Object.entries(need)) s.bag[k] -= n; };
 
-/** Tốc độ lớn của một giống trong mùa này (0 là không sống được). */
-export function seasonFactor(season, crop, that) {
-  if (season.id === 'dong') return crop === 'nhay' || crop === 'sam' ? 1.2 : that ? 0.5 : crop === 'lua' ? 0.45 : 0;
+/** Tốc độ lớn của một giống trong mùa này. Mùa đông cây nào cũng còn lớn, chỉ chậm đi; hai giống ưa lạnh thì khỏe hơn. */
+export function seasonFactor(season, crop) {
+  if (season.id === 'dong') return crop === 'nhay' || crop === 'sam' ? 1.2 : 0.5;
   return hopMua(season, crop) ? 1.35 : 0.85;
 }
 
-/** Tốc độ lớn của luống p theo mùa, có tính nhà kính bậc 3 ở gần. 0 là đất đóng băng, cây đứng im. */
-export const tocMua = (s, p, crop = p.crop) => { const v = seasonFactor(seasonOf(s), crop, s.that); return trongKinh(s, p, 3) ? Math.max(1.35, v) : v; };
+/** Tốc độ lớn của luống p theo mùa, có tính nhà kính bậc 3 ở gần. */
+export const tocMua = (s, p, crop = p.crop) => { const v = seasonFactor(seasonOf(s), crop); return trongKinh(s, p, 3) ? Math.max(1.35, v) : v; };
 /** Trời đang tối: từ chập tối tới gần sáng. */
 export const nuaDem = (s) => s.t > 0.74 || s.t < 0.04;
 /** Sản lượng nếu gặt luống này, kèm lý do để người chơi hiểu. */
@@ -684,24 +770,24 @@ export function yieldOf(s, p) {
   return { n: Math.max(1, n), why };
 }
 
-/** Luống p lúc này chỉ còn đúng một giống sống được (mùa đông ở nhịp nhanh chỉ có lúa mì). */
-export const motGiong = (s, p) => Object.keys(CROPS).filter((k) => coMon(s, k) && tocMua(s, p, k) > 0).length === 1;
-/** Gieo crop vào luống p có bị tính trồng lặp không. Không còn giống nào khác để đổi thì không tính. */
-export const lapGiong = (s, p, crop) => p.last === crop && !motGiong(s, p);
+/** Gieo crop vào luống p có bị tính trồng lặp không. */
+export const lapGiong = (p, crop) => p.last === crop;
+/** Đất luống p nghèo tới mức gieo crop bây giờ sẽ mất nông sản. Đậu trả màu cho đất nên không tính. */
+export const datYeu = (p, crop) => p.soil <= 1 && !(CROPS[crop]?.soil > 0);
 
 export function sow(s, i, crop) {
   const p = s.plots[i];
-  if (p.crop || !coMon(s, crop) || tocMua(s, p, crop) === 0) return false;
-  Object.assign(p, { crop, g: 0.001, hurt: false, nuoc: 0, bua: 0, hai: 0, vun: 0, last: motGiong(s, p) ? null : p.last });
+  if (p.crop || !coMon(s, crop)) return false;
+  const giup = giupCay(s, crop); Object.assign(p, { crop, g: 0.001, hurt: false, nuoc: 0, bua: 0, hai: 0, vun: 0 }); if (giup) p.giup = 1; else delete p.giup;
   return true;
 }
 
 /**
  * Vun gốc: việc tay lúc cây đang lớn, có từ chương hai. Mỗi lần cây lớn thêm một đoạn; một lần lúc còn non, một lần từ giữa vụ.
- * Đất khô hoặc đóng băng thì chưa vun được.
+ * Đất khô thì chưa vun được.
  */
 export const VUN = 0.1;
-export const canVun = (s, i) => { const p = s.plots[i]; return daMo(s, 'can', s.dem?.vun) && !!p?.crop && p.g < 1 && p.wet > 0 && (p.vun ?? 0) < (p.g >= 0.5 ? 2 : 1) && tocMua(s, p) > 0; };
+export const canVun = (s, i) => { const p = s.plots[i]; return daMo(s, 'vun', s.dem?.vun) && !!p?.crop && p.g < 1 && p.wet > 0 && (p.vun ?? 0) < (p.g >= 0.5 ? 2 : 1); };
 export function vunGoc(s, i) { if (!canVun(s, i)) return false; const p = s.plots[i], len = Math.min(VUN, 1 - p.g); p.vun = (p.vun ?? 0) + 1; p.g = p.g + len >= 1 - 1e-9 ? 1 : p.g + len; p.nuoc = (p.nuoc ?? 0) + len; dem(s, 'vun'); return true; }
 
 export function water(s, i) {
@@ -711,13 +797,19 @@ export function water(s, i) {
   return true;
 }
 
+/** Nhổ cây đang lớn vì trồng nhầm: luống trống lại ngay, không được gì, đất và dấu giống cũ giữ nguyên. Cây chín rồi thì gặt chứ không nhổ. Trả về giống vừa nhổ. */
+export function nhoBo(s, i) {
+  const p = s.plots[i]; if (!p?.crop || p.g >= 1) return null; const k = p.crop;
+  Object.assign(p, { crop: null, g: 0, hurt: false, nuoc: 0, bua: 0, hai: 0, vun: 0 }); delete p.giup; delete p.giong; giupLuong(s); return k;
+}
+
 /** kheo: 0 tới 1, đường quét sạch và liền tay tới đâu. Chỉ làm nông sản nặng cân hơn, không thêm số lượng. */
 export function harvest(s, i, kheo = 0) {
   const p = s.plots[i];
   if (!p.crop || p.g < 1) return null;
   const { n: goc, why } = yieldOf(s, p), n = goc + (dung(s, 'vu') ? 1 : 0); if (n > goc) why.unshift('Fred giữ vườn +1');
   const crop = p.crop, can = canCay(s, p, kheo);
-  s.bag[crop] += n;
+  s.bag[crop] += n; delete p.giup;
   s.stats.harvests += 1; dem(s, crop);
   s.stats.best = Math.max(s.stats.best, n);
   const con = (CROPS[crop].luot ?? 1) - 1 - (p.hai ?? 0); // dâu tây hái xong mọc lại từ lá, chỉ lượt cuối mới tốn đất
@@ -769,7 +861,7 @@ export function fertilize(s, i) {
 export function feedCow(s) {
   if (s.bag.dau < 1 || s.cow.food > 0 || s.cow.milk > 0) return false;
   s.bag.dau -= 1;
-  s.cow.food = dung(s, 'nhai') ? 0.5 : 1;
+  s.cow.food = Math.min(dung(s, 'nhai') ? 0.5 : 1, conCan(s, 'sua') > 0 ? anGiup(s, 'bo') : 1);
   return true;
 }
 
@@ -795,8 +887,8 @@ export const trongLo = (s, k) => { const o = RECIPES[k].o ?? 'oven', m = s[o]; r
 export function bake(s, kind) {
   const r = RECIPES[kind], o = r.o ?? 'oven', m = (s[o] ??= { kind: null, p: 0, ready: null });
   if (!coMon(s, kind) || meLo(s, o) >= choLo(s, o) || !has(s, r.need)) return false;
-  take(s, r.need); const p = o === 'oven' && dung(s, 'lo') ? 0.5 : 0;
-  if (m.kind) (m.cho ??= []).push([kind, p]); else Object.assign(m, { kind, p });
+  const giup = conCan(s, kind) > 0 ? 1 - gioLam(s, kind) / (nhip(s).lo[kind] / nhanhLo(s, kind)) : 0; take(s, r.need); const p = giup || (o === 'oven' && dung(s, 'lo') ? 0.5 : 0);
+  if (!m.kind) Object.assign(m, { kind, p }); else { m.cho ??= []; const i = giup ? m.cho.findIndex((q) => !(s.order.need?.[q[0]] > 0)) : -1; if (i >= 0) m.cho.splice(i, 0, [kind, p]); else m.cho.push([kind, p]); } // mẻ của việc truyện chen lên trước các mẻ nấu thêm
   return true;
 }
 
@@ -816,14 +908,16 @@ export function chamCuu(s) {
   if (c.an > 0 || s.bag.lua < AN_CUU) return null; s.bag.lua -= AN_CUU; c.an = 1; return 'an';
 }
 
+/** Đặt món của truyện ở ô trống gần at. Sân kín thì để một cái trong khay Xây, có rồi thì thôi. Trả về true nếu vừa đặt lên sân. */
+function datHoacCat(s, k, at) { if (s.do.some((o) => o.k === k) || stock(s, k) > 0) return false; if (datGan(s, k, at)) return true; s.co[k] = 1; return false; }
 /** Mở đồi cừu xong thì có bãi cừu trên đồi và ghế đan cạnh nhà. */
-export function dungCuu(s) { if (!s.do.some((o) => o.k === 'chuongcuu')) datGan(s, 'chuongcuu', [-20, 1]); if (!s.do.some((o) => o.k === 'que')) datGan(s, 'que', [-15, 7]); s.cuu ??= { an: 0, len: LEN }; }
+export function dungCuu(s) { datHoacCat(s, 'chuongcuu', [-20, 1]); datHoacCat(s, 'que', [-15, 7]); s.cuu ??= { an: 0, len: LEN }; }
 
 /* ---- gà và táo ---- */
 /** Chạm chuồng gà: nhặt trứng nếu có, không thì rải một bó lúa mì. Trả về 'trung', 'an' hoặc null. */
 export function chamGa(s) {
   if (!coMon(s, 'trung')) return null; const g = s.ga; if (g.trung) { const n = g.trung; s.bag.trung += n; g.trung = 0; dem(s, 'trung', n); return 'trung'; }
-  if (g.an > 0 || s.bag.lua < 1) return null; s.bag.lua -= 1; g.an = 1; return 'an';
+  if (g.an > 0 || s.bag.lua < 1) return null; s.bag.lua -= 1; g.an = conCan(s, 'trung') > 0 ? anGiup(s, 'ga') : 1; return 'an';
 }
 export const TRUNG = 2, TAO_CAY = 2, CAY_CHIN = 4; // mỗi lượt gà đẻ hai trứng; tối đa bốn cây táo chín cùng lúc, mỗi cây hai quả
 /** Số cây táo đang chín. Cây chín dần theo thời gian (troi), không cần chăm. */
@@ -832,7 +926,7 @@ export const conTao = (s) => (coMon(s, 'tao') ? Math.min(s.tao?.n ?? CAY_CHIN, s
 export const cayChin = (s, o) => { let n = conTao(s); if (!n || o.k !== 'cay') return false; const L = s.do.filter((q) => q.k === 'cay'); return L.indexOf(o) >= L.length - n; };
 export function haiTao(s, o) { const n = conTao(s); if (!n || o?.k !== 'cay') return 0; s.tao = { n: n - 1, p: s.tao?.p ?? 0 }; const L = s.do.indexOf(o); s.do.splice(L, 1); s.do.splice(s.do.findIndex((q) => q.k === 'cay') < 0 ? L : s.do.findIndex((q) => q.k === 'cay'), 0, o); s.bag.tao += TAO_CAY; dem(s, 'tao', TAO_CAY); return TAO_CAY; }
 /** Dựng vạc của Hermione ở chỗ trống gần lò gạch nhất. */
-export function dungVac(s) { if (s.do.some((o) => o.k === 'vac')) return false; const lo = s.do.find((o) => o.k === 'lo') ?? { i: -6, j: -6 }; return !!datGan(s, 'vac', [lo.i + 1, lo.j + 4]); }
+export function dungVac(s) { const lo = s.do.find((o) => o.k === 'lo') ?? { i: -6, j: -6 }; return datHoacCat(s, 'vac', [lo.i + 1, lo.j + 4]); }
 
 /** Đơn hàng hay việc đang làm đã đủ để trả chưa. */
 export const ready = (s) => (s.order.viec ? s.viec >= s.order.viec[1] : has(s, s.order.need));
@@ -855,26 +949,26 @@ export function deliver(s) {
   if (!ready(s)) return null;
   const xu = tien(s, o); take(s, o.need); nhanKem(s, o); dem(s, 'don'); if (!o.id) soNgay(s).don += 1;
   s.xu += xu;
-  const story = s.story < STORY.length, truoc = s.stage;
-  if (story) { s.story += 1; s.stage = o.stage; Object.assign(s.kim, o.kim); }
+  const story = s.story < STORY.length, truoc = s.stage, phan = (story && STORY[s.story].phan) || 0;
+  if (story) { s.story += 1; s.stage = o.stage; Object.assign(s.kim, o.kim); s.bag.phan += phan; }
   s.viec = 0;
   s.order = s.story < STORY.length ? STORY[s.story] : donCu(s, o); giaoKho(s);
-  if (s.order.viec?.[0] === 'mua') { s.phep.hoc = true; s.phep.ngay = 0; s.weather = 'nang'; for (const p of s.plots) p.wet = 0; }
+  if (s.order.viec?.[0] === 'mua') { s.phep.hoc = true; s.phep.ngay = 0; nangChoBac(s); for (const p of s.plots) p.wet = 0; }
   if (s.order.viec?.[0] === 'den') { s.mo = true; s.co.den = stock(s, 'den') + s.order.viec[1]; }
   if (story && o.mon && !datGan(s, o.mon, [5, -1])) s.co[o.mon] = stock(s, o.mon) + 1;
-  if (s.order.vac) dungVac(s); doCho(s); sangNay(s); return { xu, id: story ? o.id : null, stage: story && s.stage !== truoc ? s.stage : null };
+  if (s.order.vac) dungVac(s); giupLuong(s); doCho(s); sangNay(s); return { xu, id: story ? o.id : null, stage: story && s.stage !== truoc ? s.stage : null, phan };
 }
 
 /**
- * Đất đóng băng mà việc của cốt truyện đòi thứ không trồng được: bác Hagrid có đồ để dành trong hầm. Trả về hàng còn thiếu, null là chưa cần tới bác.
- * Chỉ ở nhịp nhanh (mùa Đông nhịp thật cây vẫn lớn), mỗi việc xin được một lần, và chỉ vừa đủ cho việc đó.
+ * Mùa đông cây lớn chậm mà việc của cốt truyện đang thiếu nông sản: bác Hagrid có đồ để dành trong hầm. Trả về hàng còn thiếu, null là chưa cần tới bác.
+ * Chỉ ở nhịp nhanh, mỗi việc xin được một lần, và chỉ vừa đủ cho việc đó. Lúa mì thì mau chín nên bác không cho mượn.
  */
 export function hangHam(s) {
   const o = s.order; if (s.that || !o.id || s.xin === s.story || seasonOf(s).id !== 'dong') return null; const can = {}, ra = {};
   const them = (k, n) => { if (!RECIPES[k]) { can[k] = (can[k] ?? 0) + n; return; } const thieu = n - s.bag[k] - trongLo(s, k); if (thieu > 0) for (const [q, m] of Object.entries(RECIPES[k].need)) them(q, m * thieu); };
   for (const [k, n] of Object.entries(o.need ?? {})) them(k, n);
   const sua = (can.sua ?? 0) - s.bag.sua - s.cow.milk - (s.cow.food > 0 ? 1 : 0); if (sua > 0) can.dau = (can.dau ?? 0) + sua; // thiếu sữa nghĩa là thiếu đậu cho bò
-  for (const [k, n] of Object.entries(can)) { if (!CROPS[k] || seasonFactor(SEASONS[3], k, s.that) > 0 || s.plots.some((p) => p.crop === k && p.g >= 1)) continue; if (n > s.bag[k]) ra[k] = n - s.bag[k]; }
+  for (const [k, n] of Object.entries(can)) { if (!CROPS[k] || k === 'lua' || seasonFactor(SEASONS[3], k) > 0.5 || s.plots.some((p) => p.crop === k && p.g >= 1)) continue; if (n > s.bag[k]) ra[k] = n - s.bag[k]; }
   return Object.keys(ra).length ? ra : null;
 }
 export function xinHam(s) { const h = hangHam(s); if (!h) return null; for (const [k, n] of Object.entries(h)) s.bag[k] += n; s.xin = s.story; return h; }
@@ -921,7 +1015,7 @@ export function sangNay(s) {
 export function ghiXong(s, k) { const h = s.homnay; if (!s.that && h?.L?.includes(k) && !(h.ok ??= []).includes(k)) h.ok.push(k); }
 export const duSang = (s, k) => !!s.sang?.[k] && has(s, s.sang[k].need);
 /** Giao đơn lớn (lon) hoặc đơn trả bằng đồ (qua). Cả hai không được nhân đôi và cũng không chiếm chỗ của ba đơn nhân đôi trong ngày. */
-export const tienLon = (s, o) => Math.round((o.xu * (1 + 0.05 * bac(s, 'cu')) * Math.min(1, phanDon(soNgay(s).don))) / 5) * 5;
+export const tienLon = (s, o) => Math.round((o.xu * (1 + 0.05 * bac(s, 'cu')) * Math.min(1, phanNay(s))) / 5) * 5;
 export function giaoSang(s, k) {
   if (!duSang(s, k)) return null; const o = s.sang[k], xu = k === 'lon' ? tienLon(s, o) : 0, tra = o.tra ?? { mon: o.tang }; take(s, o.need); s.xu += xu; dem(s, 'don'); s.sang[k] = null; ghiXong(s, k);
   if (tra.phan) s.bag.phan += tra.phan; if (tra.mon) s.co[tra.mon[0]] = stock(s, tra.mon[0]) + tra.mon[1]; return { xu, o, tra };
@@ -959,7 +1053,7 @@ function troi(s, sec) {
   s.plots.forEach((p, i) => {
     const kho = khoCua(s, p), am = uot ? sec : Math.min(sec, p.wet / kho); p.wet = uot ? 1 : Math.max(0, p.wet - sec * kho);
     if (!p.crop || p.g >= 1) return;
-    const v = (tocMua(s, p) * (1 + 0.05 * bac(s, 'giong'))) / N.cay[p.crop]; p.nuoc = (p.nuoc ?? 0) + Math.min(1 - p.g, v * am); // phần cây lớn lên lúc đất còn ẩm
+    const v = tocCay(s, p); p.nuoc = (p.nuoc ?? 0) + Math.min(1 - p.g, v * am); // phần cây lớn lên lúc đất còn ẩm
     p.g += v * (am + (sec - am) * KHAT);
     if (p.g >= 1 - 1e-9) { p.g = 1; ev.push({ k: 'ripe', i, crop: p.crop }); }
   });
@@ -970,20 +1064,30 @@ function troi(s, sec) {
       const banh = m.kind, ke = m.cho?.shift(); if (m.ready) (m.xong ??= []).push(banh); else m.ready = banh; ev.push({ k: 'bread', banh, o }); con = Math.max(0, (p - 1) / v); m.kind = ke?.[0] ?? null; m.p = ke?.[1] ?? 0;
     }
   }
-  if (coMon(s, 'tao')) { const T = (s.tao ??= { n: CAY_CHIN, p: 0 }); if (T.n < CAY_CHIN) { T.p += sec / N.tao; const n = Math.min(CAY_CHIN - T.n, Math.floor(T.p + 1e-9)); if (n) { T.n += n; T.p = T.n >= CAY_CHIN ? 0 : Math.max(0, T.p - n); ev.push({ k: 'tao' }); } } }
+  if (coMon(s, 'tao')) { const T = (s.tao ??= { n: CAY_CHIN, p: 0 }); if (T.n < CAY_CHIN) { T.p += sec / (conCan(s, 'tao') > 0 ? Math.min(N.tao, GIUP_THU) : N.tao); /* táo cho việc truyện cũng chín nhanh */ const n = Math.min(CAY_CHIN - T.n, Math.floor(T.p + 1e-9)); if (n) { T.n += n; T.p = T.n >= CAY_CHIN ? 0 : Math.max(0, T.p - n); ev.push({ k: 'tao' }); } } }
   if (s.cuu?.an > 0) { s.cuu.an -= sec / N.cuu; if (s.cuu.an <= 1e-9) { s.cuu.an = 0; s.cuu.len = LEN; ev.push({ k: 'len' }); } }
   if (s.ga.an > 0) { s.ga.an -= sec / N.ga; if (s.ga.an <= 1e-9) { s.ga.an = 0; s.ga.trung = TRUNG; ev.push({ k: 'trung' }); } }
   return ev;
 }
 
+/** Bác Arthur than nắng gắt và dạy bùa gọi mưa: chừng nào chưa trả xong việc này thì trời còn nắng, kẻo lời bác nói trái với trời. */
+export function nangChoBac(s) { if (s.order?.id !== 'mua') return; s.weather = 'nang'; if (s.next === 'mua') s.next = 'nang'; }
+
 /** Sang ngày mới: đổi trời, đổi mùa, sương giá. */
 function sangNgay(s) {
-  const truoc = vuCua(s); s.day += 1; s.bag.phan += bac(s, 'dat'); if (s.that) s.that.ngay += 1; s.weather = s.next; s.next = s.that ? troiThat(s.that.ngay + 1) : rollWeather(s, s.day + 1); const ev = [];
+  const truoc = vuCua(s); s.day += 1; s.bag.phan += bac(s, 'dat'); if (s.that) s.that.ngay += 1; s.weather = s.next; s.next = s.that ? troiThat(s.that.ngay + 1) : rollWeather(s, s.day + 1); nangChoBac(s); const ev = [];
   if (bacLon(s, 'guong')) for (const p of s.plots) p.wet = 1; // guồng nước tưới sẵn mỗi sáng
   if (s.weather === 'suong' && dung(s, 'den')) ev.push({ k: 'canh' }); else if (s.weather === 'suong') { let n = 0; for (const p of s.plots) if (p.crop && !['lua', 'nhay', 'sam'].includes(p.crop) && !p.hurt && !near(s, p, 'den') && !trongKinh(s, p)) { p.hurt = true; n += 1; } if (n) ev.push({ k: 'frost', hit: n }); }
   sangNay(s); ev.push({ k: 'day', newSeason: vuCua(s) !== truoc }); return ev;
 }
 
+/** Nhịp nhanh, người chơi đang ở trong một trò: cây, con vật và lò đi tiếp dt giây, còn ngày và mùa đứng yên chờ, để không ai mất cây vì sương giá mà không thấy. */
+export const troiTiep = (s, dt) => troi(s, dt);
+/** Nhịp nhanh chỉ ngủ được từ lúc chập tối. Ngủ giữa trưa thì mỗi lần bấm nút là xong hết cây với bánh, chẳng còn gì để chờ. */
+export const NGU_TU = 0.6;
+export const nguDuoc = (s) => !s.that && s.t >= NGU_TU;
+/** Còn bao nhiêu giây nữa thì ngủ được. */
+export const conNgu = (s) => Math.max(0, NGU_TU - s.t) * DAY;
 /** Nhịp nhanh: chạy tiếp dt giây; trả về các việc vừa xảy ra để màn hình phản ứng. */
 export function tick(s, dt) { const ev = troi(s, dt); s.t += dt / DAY; if (s.t >= 1) { s.t -= 1; ev.push(...sangNgay(s)); } return ev; }
 
@@ -1004,10 +1108,14 @@ export function denGio(s, now) {
 export const xongChuong = (s) => s.story >= CHUONG1;
 export function vaoNhipThat(s, now) { const ngay = ngayThat(now); s.that = { ngay, lech: (s.t - sangToi(now) + 1) % 1 }; s.luc = now; // lech: sáng tối nối tiếp từ chỗ đang chơi
   s.weather = troiThat(ngay); s.next = troiThat(ngay + 1); s.phep.ngay = 0; s.sang = null; sangNay(s); }
-/** Còn bao nhiêu giây nữa luống i chín, nếu trời và mùa giữ như bây giờ và không tưới thêm. */
+/** Còn bao nhiêu giây nữa luống i chín nếu lúc nào cũng đủ nước. */
+export const conTuoi = (s, i) => { const p = s.plots[i]; return !p.crop || p.g >= 1 ? 0 : (1 - p.g) / tocCay(s, p); };
+/** Số giây còn lại của ngày trong trại. */
+const conNgay = (s) => (s.that ? Math.max(0, (s.that.ngay + 1) * NGAY - VN - s.luc) / 1000 : (1 - s.t) * DAY);
+/** Còn bao nhiêu giây nữa luống i chín, nếu mùa giữ như bây giờ và không tưới thêm. Đang mưa thì đất ướt tới hết ngày, qua ngày mới bắt đầu khô. */
 export function conLai(s, i) {
-  const p = s.plots[i]; if (!p.crop || p.g >= 1) return 0; const v = (tocMua(s, p) * (1 + 0.05 * bac(s, 'giong'))) / nhip(s).cay[p.crop]; if (!v) return Infinity;
-  const can = (1 - p.g) / v, am = troiUot(s) ? Infinity : p.wet / khoCua(s, p); return can <= am ? can : am + (can - am) / KHAT;
+  const p = s.plots[i], can = conTuoi(s, i); if (!can) return 0;
+  const am = !troiUot(s) ? p.wet / khoCua(s, p) : s.next === 'mua' || s.next === 'tuyet' ? Infinity : conNgay(s) + 1 / khoCua(s, p); return can <= am ? can : am + (can - am) / KHAT;
 }
 /** Món k làm nhanh gấp mấy lần: xe bay chở bột cho lò, tay nghề cho từng món. */
 export const nhanhLo = (s, k) => (s.mill && !RECIPES[k].o ? 2 : 1) * (1 + 0.12 * tayNghe(s, k)) * (1 + (RECIPES[k].o ? 0 : 0.1 * bacLon(s, 'coixay')));
@@ -1022,6 +1130,49 @@ export function doDai(sec) {
   const h = Math.floor(m / 60); if (h < 24) return `${h} giờ${m % 60 ? ` ${m % 60} phút` : ''}`; const d = Math.floor(h / 24); return `${d} ngày${h % 24 && d < 4 ? ` ${h % 24} giờ` : ''}`;
 }
 
+/* ---- chỉ đọc: con số cho người chơi xem trước, không hàm nào ở đây làm đổi trại ---- */
+/** Từng mẻ ở lò hay vạc (mẻ đang làm rồi tới các mẻ xếp sẵn): đang được cả nhà giúp thì trả số giây thường của món đó, không thì 0. */
+export function meGiup(s, o = 'oven') {
+  const m = s[o]; if (!m?.kind) return []; const da = {}; for (const k of daXong(s, o)) da[k] = (da[k] ?? 0) + 1;
+  return [[m.kind, m.p], ...(m.cho ?? [])].map(([k, p]) => { const n = nhip(s).lo[k] / nhanhLo(s, k), thieu = dangGiup(s) ? (s.order.need[k] ?? 0) - (s.bag[k] ?? 0) - (da[k] ?? 0) : 0; da[k] = (da[k] ?? 0) + 1; return thieu > 0 && n > gioGiup(s, k) + 1 && (1 - p) * n <= gioGiup(s, k) + 1 ? n : 0; });
+}
+/** Nấu món k bây giờ mà được giúp thì trả số giây thường, không thì 0. */
+export const thuongMon = (s, k) => { const n = nhip(s).lo[k] / nhanhLo(s, k); return gioLam(s, k) < n - 1 ? n : 0; };
+/** Luống i, bò, gà hay cây táo đang được cả nhà giúp thì trả số giây thường, không thì 0. Luống và táo tính từ chỗ đang lớn, bò và gà tính trọn một bữa. */
+export function thuongCho(s, noi, i = 0) {
+  if (!dangGiup(s)) return 0; const N = nhip(s), an = (k, mon, con) => (con > 0 && anGiup(s, k) < 1 && con <= anGiup(s, k) + 1e-9 && conCan(s, mon) > 0 ? N[k] : 0);
+  if (noi === 'luong') { const p = s.plots[i]; if (!p?.crop || p.g >= 1 || !p.giup) return 0; const n = 1 / tocCay(s, { ...p, giup: 0 }); return n > GIUP_CAY + 1 ? (1 - p.g) * n : 0; }
+  if (noi === 'bo') return an('bo', 'sua', s.cow?.food); if (noi === 'ga') return an('ga', 'trung', s.ga?.an);
+  return noi === 'tao' && s.tao?.n < CAY_CHIN && N.tao > GIUP_THU + 1 && conCan(s, 'tao') > 0 ? (1 - s.tao.p) * N.tao : 0;
+}
+/** Còn bao nhiêu giây nữa có thêm một cây táo chín, theo đúng nhịp đang chạy. */
+export const conQuaTao = (s) => (1 - (s.tao?.p ?? 0)) * (conCan(s, 'tao') > 0 ? Math.min(nhip(s).tao, GIUP_THU) : nhip(s).tao);
+/**
+ * Đơn o còn thiếu hàng: món nào phải chờ lâu nhất và chừng mấy giây, { k, giay }; đủ hàng thì null. Tính dè dặt: mọi thứ nối đuôi nhau, luống mới gieo chỉ được hai phần và chỉ tưới một lần.
+ * Mỗi đơn tính riêng, coi như cả kho dành cho đơn đó. Chỉ việc truyện mới được tính giờ có người giúp.
+ */
+export function lauNhat(s, o) {
+  const need = o?.need ?? {}, thieu = (k, n) => Math.max(0, n - (s.bag[k] ?? 0)), can = Object.keys(need).filter((k) => thieu(k, need[k]) > 0); if (!can.length) return null;
+  const N = nhip(s), giup = !!o.id && dangGiup(s), rut = (n, g) => (giup ? Math.min(n, g) : n), tong = {}, them = (k, n) => { tong[k] = (tong[k] ?? 0) + n; }, me = {}, xong = {}, den = {};
+  for (const k in need) if (!RECIPES[k]) them(k, need[k]);
+  for (const k of can) if (RECIPES[k]) { /* mẻ đã xong, đang làm, đang xếp được tính trước, còn lại mới phải nấu thêm */
+    const lo = RECIPES[k].o ?? 'oven', m = s[lo], L = daXong(s, lo).filter((q) => q === k).map(() => 0); let t = m?.kind ? conLo(s, lo) : 0; if (m?.kind === k) L.push(t); for (const [q, p] of m?.cho ?? []) { t += ((1 - p) * N.lo[q]) / nhanhLo(s, q); if (q === k) L.push(t); }
+    const b = Math.ceil(thieu(k, need[k]) / (1 + (lo === 'oven' ? bac(s, 'lo') : 0))); me[k] = { lo, san: L[Math.min(b, L.length) - 1] ?? 0, nua: Math.max(0, b - L.length) }; for (const [q, n] of Object.entries(RECIPES[k].need)) them(q, n * me[k].nua);
+  }
+  const vat = [['sua', 'bo', 1 + bac(s, 'bo'), s.cow?.milk > 0, s.cow?.food > 0 ? conBo(s) : 0, 'dau', 1], ['trung', 'ga', TRUNG, s.ga?.trung > 0, s.ga?.an > 0 ? conGa(s) : 0, 'lua', 1], ['len', 'cuu', LEN, s.cuu?.len > 0, s.cuu?.an > 0 ? s.cuu.an * N.cuu : 0, 'lua', AN_CUU]].filter(([k]) => thieu(k, tong[k] ?? 0) > 0)
+    .map(([k, noi, moi, san, dang, an, bua]) => { const nua = Math.ceil(thieu(k, tong[k]) / moi) - (san || dang ? 1 : 0); them(an, bua * nua); return [k, dang, nua * (noi === 'cuu' ? N.cuu : rut(N[noi], GIUP_THU)), nua ? an : null]; });
+  const cho = (i) => (s.plots[i].wet <= 0 ? conTuoi(s, i) : conLai(s, i));
+  for (const k in tong) if (CROPS[k] && thieu(k, tong[k]) > 0) {
+    let con = thieu(k, tong[k]), t = 0; for (const [g, n] of s.plots.map((p, i) => [cho(i), p.crop === k ? yieldOf(s, p).n : 0]).filter(([, n]) => n).sort((a, b) => a[0] - b[0])) if (con > 0) { con -= n; t = g; }
+    if (con > 0) { const m = Math.ceil(con / 2), L = s.plots.map((_, i) => cho(i)).sort((a, b) => a - b), n = N.cay[k] / seasonFactor(seasonOf(s), k), am = N.uong ? N.uong * N.cay[k] * (seasonOf(s).id === 'ha' ? N.khoHa / N.kho : 1) : Infinity, g = giup ? gioCay(s, k) : n; t = Math.max(t, L[Math.min(m, L.length) - 1] + Math.ceil(m / L.length) * (g <= am ? g : am + (g - am) / KHAT)); }
+    xong[k] = t;
+  }
+  for (const [k, dang, nua, an] of vat) xong[k] = Math.max(dang, (an && xong[an]) || 0) + nua;
+  if (thieu('tao', tong.tao ?? 0) > 0) { const n = Math.ceil(thieu('tao', tong.tao) / TAO_CAY) - (s.tao?.n ?? CAY_CHIN), T = rut(N.tao, GIUP_THU); xong.tao = !s.do.some((q) => q.k === 'cay') ? Infinity : n > 0 ? (1 - (s.tao?.p ?? 0)) * T + (n - 1) * T : 0; }
+  for (const k in me) { const { lo, san, nua } = me[k], n = N.lo[k] / nhanhLo(s, k); xong[k] = nua ? (den[lo] = Math.max(den[lo] ?? (s[lo]?.kind ? conHet(s, lo) : 0), ...Object.keys(RECIPES[k].need).map((q) => xong[q] ?? 0)) + nua * (giup ? Math.min(n, gioGiup(s, k)) : n)) : san; }
+  return can.map((k) => ({ k, giay: xong[k] ?? 0 })).reduce((a, b) => (b.giay >= a.giay ? b : a));
+}
+
 /* ---- bản lưu ---- */
 /** Đọc trạng thái đã lưu; null nếu không phải trại của bản này. */
 export function moTrai(s) {
@@ -1030,7 +1181,9 @@ export function moTrai(s) {
   s.bag = { ...TUI, ...s.bag }; s.vac ??= { kind: null, p: 0, ready: null }; s.ga ??= { an: 0, trung: 0 };
   s.do = s.do.filter((o) => ITEMS[o.k]); for (const [k, [i, j]] of Object.entries(CHO_DAU)) if (!s.do.some((o) => o.k === k)) s.do.push({ k, i, j, r: 0, cu: 1 }); // bản lưu cũ: nhà và xe còn ở chỗ ban đầu
   if (s.story < STORY.length && s.order?.id !== STORY[s.story].id) { s.order = STORY[s.story]; s.viec = 0; giaoKho(s); } else if (s.story < STORY.length) s.order = STORY[s.story]; else if (s.order && !s.order.id && !EXTRA.some((e) => e.say === s.order.say)) s.order = donCu(s, s.order);
-  for (const o of [s.order, ...(s.cho ?? [])]) { const e = o && !o.id && EXTRA.find((q) => q.say === o.say); if (o?.them && !(Array.isArray(o.them) && o.them[1] > 0 && o.need?.[o.them[0]] === o.them[1] && o.them[0] in GIA)) delete o.them; /* bản lưu hỏng thì coi như đơn thường */ if (e) o.xu = o.them ? giaMam(e.need, o.them) : giaDon(o.need); } // đơn đang chờ trong bản lưu cũ theo bảng giá mới
-  dungAo(s);
+  for (const o of [s.order, ...(s.cho ?? [])]) { const e = o && !o.id && EXTRA.find((q) => q.say === o.say); if (o?.them && !(Array.isArray(o.them) && o.them[1] > 0 && o.need?.[o.them[0]] === o.them[1] && o.them[0] in GIA)) delete o.them; /* bản lưu hỏng thì coi như đơn thường */ if (e) o.xu = o.them ? giaMam(e.need, o.them) : giaDon(o.need); else if (o?.nho) { const q = NHO.find((x) => x.say === o.say); if (q) o.xu = q.xu; } } // đơn đang chờ trong bản lưu cũ theo bảng giá mới, kể cả đơn nhỏ
+  s.co ??= {}; traTang(s); /* sau khi lọc món lạ khỏi sân, trả lại quà bị mất */
+  nangChoBac(s); giupLuong(s); dungAo(s);
+  if (s.story >= 1 && s.kim) s.kim.molly = O_NHA; /* bác Molly ở nhà từ lúc mở màn; bản lưu ghi đúng lúc đang diễn cảnh thì kim còn kẹt ở Đi xa */
   if (s.story >= MO.keo) dungVac(s); if (coKhu(s, 'doi')) dungCuu(s); doCho(s); sangNay(s); bayNang(s); return s.order ? s : null;
 }

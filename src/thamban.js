@@ -1,8 +1,10 @@
 // Sang thăm trại bạn qua lò sưởi Floo. Bốn thẻ: đi chơi, kết bạn, khách ghé, nhóm làng; và thanh nút lúc đang đứng ở trại bạn. Luật ở banbe.js.
+import { THIEP_TET } from './lichtet.js';
 import { BAN_TOI_DA, GIUP_NGAY, MOC_BAN, THIEP, canTuoi, choCamOn, conGiup, daCamOn, daGiup, docMa, dsCamOn, loiGiup, quaGiup, timBan, veMa } from './banbe.js';
 import { NHA } from './cup.js';
 import { dauNha, sach, timVe, truoc } from './dauban.js';
 import { ITEMS, tenQua } from './rules.js';
+import { camOnCho, sangLangDuoc, thuCho, xongDuoc5 } from './hogluat.js';
 
 /** Gộp các phần quà cùng món, để câu báo không nói "1 bụi hoa và 3 bụi hoa". */
 const gopQua = (L) => { const r = { bag: {}, co: {} }; for (const q of L) for (const o of ['bag', 'co']) for (const [k, n] of Object.entries(q[o] ?? {})) r[o][k] = (r[o][k] ?? 0) + n; return r; };
@@ -42,7 +44,7 @@ export class ThamBan {
     this.g.open(`<div class="dauFloo">${this.g.hinh('lofloo')}<h2>Lò sưởi Floo</h2></div><div class="theSo theFloo" role="tablist" aria-label="Lò sưởi Floo">${T.map((k) => `<button role="tab" data-the="${k}" aria-selected="${k === this.the}">${TEN_THE[k]}${cham[k] ? '<i class="chamDo" aria-hidden="true"></i>' : ''}</button>`).join('')}</div>${than}`, (b) => {
       const nghe = (q, f) => b.querySelectorAll(q).forEach((x) => { x.onclick = () => f(x.dataset, x); });
       nghe('[data-the]', (d) => { if (d.the === this.the) return; this.g.snd.tick(); this.the = d.the; this.bao = ''; this.nho = {}; this.veBang(); $('.theFloo [aria-selected=true]')?.focus({ preventScroll: true }); if (d.the === 'nhom') void this.g.nhom.tai(); });
-      nghe('[data-sang]', (d) => void this.sang(this.ds[+d.sang])); nghe('[data-lai]', () => { this.hong = false; this.du = null; this.lai(); void this.tai(); }); nghe('[data-toi]', (d) => { this.the = d.toi; this.veBang(); });
+      nghe('[data-lang]', () => { this.g.snd.pop(); this.g.sheet.close(); void this.g.sangLang?.(); }); nghe('[data-sang]', (d) => void this.sang(this.ds[+d.sang])); nghe('[data-lai]', () => { this.hong = false; this.du = null; this.lai(); void this.tai(); }); nghe('[data-toi]', (d) => { this.the = d.toi; this.veBang(); });
       nghe('[data-camon]', (d) => void this.camOn(d.camon ? [this.so[+d.camon].uid] : dsCamOn(this.g.S(), this.g.gio()))); nghe('[data-ghe]', (d) => void this.sang(this.so[+d.ghe])); nghe('[data-lam]', (d) => void this.xin({ hostUid: this.so[+d.lam].uid }, this.so[+d.lam].ten));
       if (b.querySelector('.goMa')) this.noiKetBan(b, nghe); if (this.the === 'nhom') this.g.nhom.noi(b);
     });
@@ -50,11 +52,16 @@ export class ThamBan {
   cho() { return this.hong ? '<p>Lửa chưa bén, mạng đang chập chờn.</p><button class="go wide" data-lai>Thử lại</button>' : '<p class="phu" role="status">Đang gọi tên các bạn vào ngọn lửa…</p>'; }
   theDi() {
     const s = this.g.S(), b = s.ban, con = conGiup(s), m = MOC_BAN[b.moc], qua = m ? [tenQua(m[1]), m[1].mon && ITEMS[m[1].mon].vi.toLowerCase()].filter(Boolean).join(' và ') : '';
-    const dau = `<p>Ném một nhúm bột, đọc tên một người bạn, là sang tới trại của họ. ${con ? `Hôm nay giúp ${con === GIUP_NGAY ? `${GIUP_NGAY} trại đầu` : `thêm ${con} trại`} thì được ${tenQua(quaGiup(s))} mỗi trại.` : 'Hôm nay nhận đủ quà rồi, sang giúp nữa thì bạn mình vẫn vui.'}</p>`;
+    const dau = `<p>Ném một nhúm bột, đọc tên một người bạn, là sang tới trại của họ. ${con ? `Hôm nay giúp ${con === GIUP_NGAY ? `${GIUP_NGAY} trại đầu` : `thêm ${con} trại`} thì được ${tenQua(quaGiup(s))} mỗi trại.` : 'Hôm nay nhận đủ quà rồi, sang giúp nữa thì bạn mình vẫn vui.'}</p>${this.hangLang()}`;
     const moc = m ? `<div class="row">${m[1].mon ? this.g.hinh(m[1].mon) : this.g.hinh(Object.keys(m[1].co ?? {})[0] ?? 'phan')}<span><b>Giúp bạn ${b.n} trên ${m[0]} lần</b><small>Tới ${m[0]} lần được ${qua}</small><i class="vach" style="--k:${Math.min(100, (b.n / m[0]) * 100)}%"></i></span></div>` : `<p class="phu">Bạn đã giúp ${b.n} lần. Cả làng Ottery đều biết tên bạn.</p>`;
     if (!this.du || this.hong) return `${dau}${this.cho()}${moc}`; const hang = ([x, i]) => { const da = daGiup(s, x.uid), n = x.khat ?? 0; return `<button class="row dt" data-sang="${i}">${dauNha(x)}<span><b>${sach(x.ten)} ${timVe(timBan(s, x.uid))}</b><small>${da ? 'Hôm nay giúp rồi' : n ? `${n} luống đang khát` : 'Ruộng còn ướt, để lại thiệp cũng vui'}${x.cap ? `, trại cấp ${x.cap}` : ''}</small></span><em>Sang</em></button>`; };
     const Q = this.ds.map((x, i) => [x, i]).sort((a, c) => this.canGhe(c[0]) - this.canGhe(a[0])), ban = Q.filter(([x]) => x.quen), goi = Q.filter(([x]) => !x.quen);
     return `${dau}${this.du.thu ? '<p class="phu">Bản thử chưa nối HPVN, nên đây là bạn học do máy dựng.</p>' : ''}${ban.map(hang).join('')}${ban.length ? '' : this.g.mang.xin ? '<p>Danh bạ còn trống. Xin bạn mình mã trại rồi gõ vào thẻ Kết bạn là sang chơi được.</p><button class="go wide" data-toi="ketban">Kết bạn bằng mã trại</button>' : '<p>Chưa có ai trong danh bạ.</p>'}${goi.length ? `<h3 class="tieu">Trại cùng nhà đang mở cửa</h3>${goi.map(hang).join('')}` : ''}${moc}`;
+  }
+  /** Đường sang làng Hogsmeade, chỉ có khi đã mở đường và phố đã sẵn sàng (g.sangLang). */
+  hangLang() {
+    const s = this.g.S(); if (!this.g.sangLang || !sangLangDuoc(s)) return ''; const n = thuCho(s).length;
+    return `<button class="row dt" data-lang>${this.g.hinh('hog-lang')}<span><b>Làng Hogsmeade</b><small>${xongDuoc5(s) ? 'Việc của làng xong rồi, sang xem nhé' : camOnCho(s).length ? 'Bưu cục có thư cảm ơn vừa tới' : n ? `Bưu cục có ${n} lá thư đang chờ trả lời` : 'Quán Ba Cây Chổi, bưu cục cú và một con phố dài'}</small></span><em>Sang</em></button>`;
   }
   /** Trại đáng ghé: ruộng khát mà hôm nay mình chưa giúp. */
   canGhe(x) { return x.khat > 0 && !daGiup(this.g.S(), x.uid) ? 1 : 0; }
@@ -109,7 +116,7 @@ export class ThamBan {
   async gui() { const k = this.khach; if (!k || k.gui || !k.tuoi.size) return; k.gui = true; try { await this.g.mang.giup(k.b.uid, { viec: 'tuoi', luong: [...k.tuoi] }); this.qua(k); } catch (e) { console.warn('chưa gửi được', e); if (LOI_TUOI[e.code]) this.g.hint(LOI_TUOI[e.code], 4); else { k.gui = false; this.g.hint('Mạng chập chờn, chưa báo được cho bạn. Lúc rời trại sẽ thử lại.', 4); } } }
   qua(k) { const r = this.g.thuong(k.b.uid); if (r) { this.g.snd.win(); const mon = r.mon ? ITEMS[r.mon].vi.toLowerCase() : ''; this.g.hint(r.qua.length || mon ? `Cảm ơn ${`${k.b.ten}`.trim()} đã đón khách! Bạn được ${[tenQua(gopQua(r.qua)), mon && `một ${mon}`].filter(Boolean).join(' và ')}.` : `${k.b.ten} sẽ thấy tên bạn khi về trại.`, 5); } this.veThanh(); }
   bangThiep() {
-    const k = this.khach; if (!k) return; this.g.open(`<h2>Gửi thiệp cho ${sach(k.b.ten)}</h2><p>Chọn một tấm, cú sẽ gác nó trên bệ lò sưởi.</p>${Object.entries(THIEP).map(([id, t]) => `<button class="row dt thiep" data-t="${id}"><span><b>${t}</b></span></button>`).join('')}`, (x) => x.querySelectorAll('[data-t]').forEach((n) => { n.onclick = async () => { this.g.sheet.close(); k.thiep = true; this.veThanh(); try { await this.g.mang.giup(k.b.uid, { viec: 'thiep', thiep: n.dataset.t }); this.g.snd.pop(); if (!daGiup(this.g.S(), k.b.uid)) this.qua(k); else this.g.hint('Thiệp đã nằm trên bệ lò sưởi.', 3); } catch (e) { console.warn('chưa gửi được thiệp', e); if (!LOI_THIEP[e.code]) k.thiep = false; this.g.hint(LOI_THIEP[e.code] ?? 'Mạng chập chờn, thiệp chưa gửi được.', 3.5); this.veThanh(); } }; }));
+    const k = this.khach; if (!k) return; this.g.open(`<h2>Gửi thiệp cho ${sach(k.b.ten)}</h2><p>Chọn một tấm, cú sẽ gác nó trên bệ lò sưởi.</p>${Object.entries(this.g.tet?.() ? { ...THIEP_TET, ...THIEP } : THIEP).map(([id, t]) => `<button class="row dt thiep ${THIEP_TET[id] ? 'thiepTet' : ''}" data-t="${id}"><span><b>${t}</b></span></button>`).join('')}`, (x) => x.querySelectorAll('[data-t]').forEach((n) => { n.onclick = async () => { this.g.sheet.close(); k.thiep = true; this.veThanh(); try { await this.g.mang.giup(k.b.uid, { viec: 'thiep', thiep: n.dataset.t }); this.g.snd.pop(); if (!daGiup(this.g.S(), k.b.uid)) this.qua(k); else this.g.hint('Thiệp đã nằm trên bệ lò sưởi.', 3); } catch (e) { console.warn('chưa gửi được thiệp', e); if (!LOI_THIEP[e.code]) k.thiep = false; this.g.hint(LOI_THIEP[e.code] ?? 'Mạng chập chờn, thiệp chưa gửi được.', 3.5); this.veThanh(); } }; }));
   }
   async ve() {
     const k = this.khach; if (!k || this.ban) return; this.ban = true; if (k.tuoi.size && !k.gui) await this.gui();

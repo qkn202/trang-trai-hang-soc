@@ -64,7 +64,7 @@ console.log('không bán nhà', R.removeItem(s, { do: 0 }), 'không bán luống
   {
     const ds = Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([, v]) => v[3]).map(([id, v]) => [l, id, v[3], v[1]]));
     ok('đúng 15 màu mới theo cấp (5 mái, 5 tường, 5 khung)', ds.length === 15 && ['m', 't', 'g'].every((l) => ds.filter(([x]) => x === l).length === 5));
-    ok('màu theo cấp không bán bằng Sickle và mã màu không trùng', ds.every(([l, id]) => giaAo(l, id) === 0) && ((L) => new Set(L).size === L.length)(Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([id]) => !tuNhuom(l, id)).map(([, v]) => v[1].toLowerCase()))) && ((L) => L.length === 30 && new Set(L).size === 30 && L.every((id) => giaAo('m', id) === 0 && !muaAo({ xu: 1e6 }, 'nha', 'm', id)))(Object.keys(MAU.m).filter((id) => tuNhuom('m', id))));
+    ok('màu theo cấp không bán bằng Sickle và mã màu không trùng', ds.every(([l, id]) => giaAo(l, id) === 0) && ((L) => new Set(L).size === L.length)(Object.entries(MAU).flatMap(([l, M]) => Object.entries(M).filter(([id]) => !tuNhuom(l, id)).map(([, v]) => v[1].toLowerCase()))) && ((L) => L.length === 32 && new Set(L).size === 32 && L.every((id) => giaAo('m', id) === 0 && !muaAo({ xu: 1e6 }, 'nha', 'm', id)))(Object.keys(MAU.m).filter((id) => tuNhuom('m', id))));
     ok('cấp 4, 9, 16, 21, 25 tặng màu mới, không kèm phân, cấp 21 tặng màu mái', [4, 9, 16, 21, 25].every((n) => quaCap(n).mau && !quaCap(n).phan) && capAo('m', 'lasen') === 21 && mauTheoCap(21)?.[1] === 'lasen');
     const c = traiSau(); c.xu = 50_000; c.capNhan = 20;
     ok('chưa tới cấp 21 thì chưa có màu, không mua và không mặc được', !coAo(c, 'm', 'lasen') && !muaAo(c, 'nha', 'm', 'lasen') && !macAo(c, 'nha', 'm', 'lasen') && c.xu === 50_000);
@@ -75,7 +75,7 @@ console.log('không bán nhà', R.removeItem(s, { do: 0 }), 'không bán luống
   /* C. Hội mùa 5 giỏ mới */
   {
     const { lamTay } = await import('./may.mjs'), lamHet = (s) => { const x = s.xu, h = R.hoiNay(s); if (h?.viec?.[0] === 'gat') s.dem.lua = (s.dem.lua ?? 0) + h.viec[1]; else for (let i = 0; i < 6; i++) lamTay(s); s.xu = x; }; // giỏ nhờ việc tay: làm cho đủ, không tính Sickle của thần lùn
-    const T0 = Date.UTC(2026, 11, 25, 18), a = traiSau(R.MO_DAN.hoi); R.vaoNhipThat(a, T0); for (const k in a.bag) a.bag[k] = 50; a.bag.phan = 0; const x0 = a.xu, q = [];
+    const T0 = Date.UTC(2026, 11, 25, 18), a = traiSau(8); a.hoi = { tuan: 0, buoc: 0, ngay: 0, hom: 0, xong: 0 }; /* trại cũ mở hội từ chương hai, lúc chưa có lai giống */ R.vaoNhipThat(a, T0); for (const k in a.bag) a.bag[k] = 50; a.bag.phan = 0; const x0 = a.xu, q = [];
     for (let i = 0; i < 5; i++) { if (i) R.denGio(a, T0 + i * 86_400_000); lamHet(a); q.push(R.giaoGio(a)); }
     ok('hội khi chưa mở lai: giỏ 1 và 4 trả khóm hoa thay phấn, giỏ 3 trả 2 bồn hoa, không giỏ nào trả phân hay Sickle', q.length === 5 && q[0]?.qua.co?.hoa === 2 && q[1]?.qua.lua === 3 && q[1]?.qua.co?.hoa === 2 && q[2]?.qua.co?.bon === 2 && q[3]?.qua.dau === 3 && q[3]?.qua.co?.hoa === 2 && q.every((g) => !g?.qua.phan) && a.bag.phan === 0 && !!q[4]?.mon && (a.co.bon ?? 0) >= 2 && a.xu === x0);
     const b = traiSau(); R.vaoNhipThat(b, T0); for (const k in b.bag) b.bag[k] = 50; b.lai = { phan: { 'lua-tim': 2 }, co: [], chon: {}, moc: 0 };

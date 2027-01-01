@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Nhạc và tiếng thiên nhiên cho Hang Sóc vẽ tay.
 
-Bảy bản nhạc, ba bài hát gốc: "Chủ đề Hang Sóc" (lấy từ tools/make-bgm.py, người chơi cũ nghe là nhận ra),
-"Bếp bác Molly" (valse 3/4) và "Điệu nhảy thần lùn" (6/8). Ba nền thiên nhiên: ban ngày, ban đêm, mưa.
+Tám bản nhạc, bốn bài hát gốc: "Chủ đề Hang Sóc" (lấy từ tools/make-bgm.py, người chơi cũ nghe là nhận ra),
+"Bếp bác Molly" (valse 3/4) "Điệu nhảy thần lùn" (6/8) và "Sân nhà ngày Tết" (4/4, thang năm nốt). Ba nền thiên nhiên: ban ngày, ban đêm, mưa.
 Chạy: python3 nhac/nhac.py [tên ...]   → assets/nhac/<tên>.js (mp3 dạng chữ, vì trang riêng tư chặn tải tệp thường)
 """
 import base64, importlib.util, math, os, subprocess, sys, wave
@@ -74,7 +74,22 @@ def vo(midi, dur):
         a = int(r.uniform(0, 0.022) * SR); m = N - a; t = np.arange(m) / SR; f = r.uniform(900, 1500); o[a:] += loc(m, f * 0.7, f * 1.9, int(r.integers(1e6))) * np.exp(-t / r.uniform(0.012, 0.03))
     return B._smooth_ends(o * 0.5, 20, 500)
 
-# ---------------------------------------------------------------- người phối cho nhịp 3/4 và 6/8
+def tranh(midi, dur):
+    """Đàn tranh: dây kim loại gảy sát ngựa đàn, tiếng sáng, tay trái nhấn cho nốt rung lên một chút."""
+    f = hz(midi); N = int((dur + 1.1) * SR); t = np.arange(N) / SR; o = np.zeros(N); d0 = 1.5 * (294 / f) ** 0.5
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.006 * np.exp(-t / 0.03) + np.clip((t - 0.16) / 0.25, 0, 1) * 0.0055 * np.sin(2 * np.pi * 5.2 * t))) / SR
+    for k in range(1, 17):
+        if f * k > SR * 0.4: break
+        o += abs(math.sin(k * math.pi * 0.13)) / k ** 0.95 * np.sin(k * ph * (1 + 0.00004 * k * k) + k * 0.5) * np.exp(-t / (d0 / (1 + 0.34 * (k - 1))))
+    o *= 1 - np.exp(-t / 0.0012); tay = np.where(t > dur, np.exp(-(t - dur) / 0.3), 1.0)
+    return B._smooth_ends(o * tay * 0.85 + loc(N, 1800, 5200, int(midi * 17)) * np.exp(-t / 0.004) * 0.06, 30, 700)
+
+def mo(midi, dur):
+    """Mõ gỗ nhỏ giữ nhịp."""
+    N = int(0.22 * SR); t = np.arange(N) / SR; f = hz(midi)
+    return B._smooth_ends((np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 2.42 * t)) * np.exp(-t / 0.035) + loc(N, 700, 2600, 77) * np.exp(-t / 0.005) * 0.2, 20, 500)
+
+# ---------------------------------------------------------------- người phối cho nhịp 3/4, 4/4 và 6/8
 
 HOP = {'G': 'G B D', 'C': 'C E G', 'D7': 'D F# A C', 'Em': 'E G B', 'Am': 'A C E', 'Am7': 'A C E G', 'Bm': 'B D F#', 'D': 'D F# A', 'A7': 'A C# E G', 'A': 'A C# E', 'F': 'F A C'}
 pcs = lambda c: [n(x + '4') % 12 for x in HOP[c].split()]
@@ -84,6 +99,11 @@ VALSE = {
 NHAY = {
     'A': ('D D G A D D A7 D'.split(), 'A5 1 F#5 1 D5 1 F#5 1 E5 1 D5 1|F#5 1 A5 1 F#5 1 D5 2 E5 1|G5 1 B5 1 G5 1 D5 1 G5 1 B5 1|A5 1 G5 1 E5 1 C#5 2 E5 1|A5 1 F#5 1 D5 1 F#5 1 E5 1 D5 1|F#5 1 A5 1 D6 1 A5 2 F#5 1|G5 1 F#5 1 E5 1 C#5 1 D5 1 E5 1|D5 3 D5 2 - 1'),
     'B': ('G D A7 D G D A7 D'.split(), 'B5 1 G5 1 B5 1 D6 2 B5 1|A5 1 F#5 1 A5 1 D5 2 F#5 1|E5 1 F#5 1 G5 1 A5 1 G5 1 E5 1|F#5 1 G5 1 A5 1 F#5 2 D5 1|B5 1 A5 1 G5 1 B5 1 D6 1 B5 1|A5 1 G5 1 F#5 1 A5 2 D6 1|C#6 1 B5 1 A5 1 G5 1 E5 1 C#5 1|D5 3 D5 2 - 1')}
+
+TET = {
+    'A': ('D D Bm A D G A D'.split(), 'D5 1 E5 .5 F#5 .5 A5 1 F#5 1|A5 1 B5 .5 A5 .5 F#5 1 E5 1|D5 1 F#5 1 E5 .5 D5 .5 B4 1|E5 3 - 1|A5 1 F#5 .5 A5 .5 B5 1 D6 1|B5 1 A5 .5 F#5 .5 E5 1 F#5 1|A5 .5 F#5 .5 E5 1 F#5 .5 E5 .5 B4 1|D5 3 - 1'),
+    'B': ('G D Em Bm G D A D'.split(), 'B5 1.5 A5 .5 B5 1 D6 1|A5 2 F#5 1 A5 1|B5 1 A5 .5 F#5 .5 E5 1 D5 1|F#5 3 - 1|D6 1 B5 .5 A5 .5 B5 1 A5 1|F#5 1 A5 1 E5 .5 F#5 .5 D5 1|E5 1 F#5 .5 E5 .5 D5 1 B4 1|D5 3 - 1'),
+}
 
 class Ban:
     """Xếp một bài theo ô nhịp p phách; mọi nốt lệch nhẹ như người chơi thật."""
@@ -161,6 +181,11 @@ def hoi():
 def thuong():
     """Khoảnh khắc thương: chủ đề thật chậm, dây dâng lên. Dùng khi có người về nhà và khi thả đèn trời."""
     m = B.Mood(58, 0, ['C', 'A2'], seed=53); m.lead(piano, 0, 0.32, -0.04); m.harmony(B.render_cello, 0, 0.13, 0.2, -1); m.lead(vi, 1, 0.17, 0.08); m.lead(B.render_celesta, 1, 0.16, -0.2); m.harmony(B.render_wood_flute, 1, 0.12, 0.28); m.broken_chords(B.render_harp, 0.14, -0.25, (0, 2, 3, 4, 5, 4, 3, 2)); m.bass(0.17, pattern=((0, 3.8, 0),)); m.pads(0.14, sections=(0,)); m.pads(0.26, sections=(1,)); m.hits(B.render_bell, 86, ((0, 0.6),), 0.08, 0.35, sections=(1,), every=2); return m.finish(3.2, 2.0, 0.36)
+def tet():
+    """Ban ngày trong mười bốn ngày Tết: đàn tranh hát trước, sáo tiếp lời, cả hai cùng về."""
+    m = Ban(TET, ['A', 'B', 'A'], 4, 60 / 112, 0, 67); m.hat(tranh, 0, 0.3, -0.1); m.hat(B.render_wood_flute, 1, 0.24, 0.14); m.hat(tranh, 1, 0.12, -0.3, 0, True); m.hat(tranh, 2, 0.27, -0.12); m.hat(B.render_wood_flute, 2, 0.15, 0.2); m.hat(B.render_celesta, 2, 0.08, 0.34, 1)
+    m.tram(bung, 0.4, 0.05, [(0, 1.6, 0), (2, 1.4, 1)]); m.dem(guitar, 0.12, 0.3, [(1, 0.8, (2, 3)), (1.5, 0.5, 4), (3, 0.8, (2, 3)), (3.5, 0.5, 4)]); m.day(0.075, (1, 2))
+    m.go(B.render_frame_drum, 45, ((0, 0.9), (1.5, 0.35), (2, 0.6), (3.5, 0.4)), 0.2, -0.05, (1, 2)); m.go(mo, 79, ((1, 0.8), (2.5, 0.5), (3, 0.9)), 0.055, 0.36, (0, 1, 2)); return m.xong(1.7, 3.4, 0.2)
 def tro():
     """Trong tám trò: nhún nhảy, ít nốt, để còn nghĩ."""
     m = B.Mood(100, 3, ['A', 'B', 'A2'], seed=61, swing=0.08); m.lead(clarinet, 0, 0.13, 0.1); m.lead(B.render_celesta, 1, 0.22, -0.1); m.lead(B.render_wood_flute, 2, 0.14, 0.14); m.broken_chords(bung, 0.2, -0.22, (0, None, 3, None, 2, None, 4, None)); m.broken_chords(bung, 0.1, 0.28, (None, None, None, 4, None, None, None, 5)); m.bass(0.24, pattern=((0, 0.9, 0), (2, 0.9, 7)), renderer=bung); m.hits(B.render_shaker, 60, ((1, 0.8), (3, 0.8)), 0.03, 0.3); return m.finish(1.4, 4.0, 0.2)
@@ -202,8 +227,8 @@ def nmua():
     for _ in range(900): m = int(q.uniform(0.012, 0.05) * SR); t = np.arange(m) / SR; f = q.uniform(700, 2600); B.pan_add(l, r, q.uniform(0, VONG), np.sin(2 * np.pi * f * t * (1 - 1.5 * t)) * np.exp(-t / (m / SR * 0.25)), q.uniform(0.02, 0.17), q.uniform(-1, 1))
     return l, r
 
-NHAC = dict(sang=sang, bep=bep, toi=toi, mua=mua, hoi=hoi, thuong=thuong, tro=tro); NEN = dict(nngay=nngay, ndem=ndem, nmua=nmua)
-TRAM = {'hoi': -7.0, 'bep': -5.0, 'toi': -3.5, 'thuong': -3.0} # bớt tiếng trầm (dB dưới 160 Hz): loa điện thoại không phát được, chỉ làm bản nhạc nghe mỏng đi
+NHAC = dict(sang=sang, bep=bep, toi=toi, mua=mua, hoi=hoi, thuong=thuong, tro=tro, tet=tet); NEN = dict(nngay=nngay, ndem=ndem, nmua=nmua)
+TRAM = {'hoi': -7.0, 'bep': -5.0, 'toi': -3.5, 'thuong': -3.0, 'tet': -5.0} # bớt tiếng trầm (dB dưới 160 Hz): loa điện thoại không phát được, chỉ làm bản nhạc nghe mỏng đi
 def can_am(l, r, tram):
     """Sáng tiếng hơn cho loa nhỏ: hạ phần trầm, nâng phần dây và hơi trên 1,8 kHz. Lọc theo vòng nên chỗ nối không đổi."""
     f = np.fft.rfftfreq(len(l), 1 / SR); x = 1 / (1 + (f / 160.0) ** 3); y = 1 / (1 + (1800.0 / np.maximum(f, 1.0)) ** 2); z = 1 / (1 + (f / 11000.0) ** 6); g = 10 ** ((tram * x + 6.5 * y * z) / 20)

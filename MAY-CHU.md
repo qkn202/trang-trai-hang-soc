@@ -4,52 +4,87 @@ Luật đã viết sẵn thành hàm thuần để chép vào Cloud Function: `s
 
 ## Mã viết sẵn
 
-`may-chu/trangtrai.js` gom mọi thao tác mới hoặc đổi: `load`, `save`, `restore`, `archive`, `metrics`; bạn bè `friends`, `visit`, `help`, `thank`, `door`, `befriend`, `answer`, `unfriend`; nhóm giúp làng `village`. Ví Gringotts và vé ván chơi giữ nguyên bản đang chạy. Cúp Nhà đổi luật và có thêm Đề thi tuần: xem `CUP-NHA.md`.
+`may-chu/trangtrai.js` gom mọi thao tác mới hoặc đổi: `load`, `save`, `restore`, `archive`, `metrics`; bạn bè `friends`, `visit`, `help`, `thank`, `door`, `befriend`, `answer`, `unfriend`; nhóm giúp làng `village`. Ví Gringotts giữ nguyên bản đang chạy; vé ván chơi phải thêm ba trò, xem mục Vé ván chơi. Cúp Nhà đổi luật và có thêm Đề thi tuần: xem `CUP-NHA.md`.
 
 ```js
 import { taoTrangTrai } from './may-chu/trangtrai.js';
 import { khoFirestore } from './may-chu/firestore.js';
-const TT = taoTrangTrai({ kho: khoFirestore(db), nguoi, goiY, ghiSo, bao });
+const TT = taoTrangTrai({ kho: khoFirestore(db), nguoi, goiY, van, dungVe, ghiSo, bao });
 const r = await TT.xuLy(uid, thanYeuCau); // uid lấy từ phiên đăng nhập, không bao giờ lấy từ thân yêu cầu
 ```
 
 - `nguoi(uid)` trả `{ ten, nha }` từ hồ sơ thành viên. HPVN phải tự viết hàm này. Nếu HPVN đã có danh bạ bạn bè thì trả thêm `ban: [uid]`; chưa có cũng được, vì người chơi kết bạn ngay trong game bằng mã trại. `goiY(uid)` bỏ trống được.
 - `kho` có hai hàm: `giaoDich` (đọc rồi ghi, có khoá) và `doc` (chỉ đọc, không khoá). Danh sách bạn và lúc sang thăm dùng `doc`, để không cản chủ trại đang lưu.
 - `TT.guiTin(uid, { tieuDe, loi, den, mo })` gửi một thư báo cho một người; `TT.chuyenSickle(uid, số)` và `TT.rutSickle(uid, số)` là hai chỗ quầy Gringotts gọi vào khi gửi Sickle vào trại và khi đổi Sickle ra Galleon.
-- Thử bằng `node thu/maychu.mjs` (56 phép) và `node thu/nhom.mjs` (85 phép về bạn bè và nhóm), kho nằm trong bộ nhớ. **Chưa chạy trên Firestore thật**: HPVN cần thử trên dự án thử trước khi mở cho người chơi.
+- `TT.goNghi(uid, lý do)` là hàm quản trị: gỡ cờ `nghi` sau khi đã xem lại một trại bị giữ. Mỗi lần gỡ ghi vào `daGo` của hồ sơ (giờ, lý do, các mã đã gỡ), giữ 10 lần gần nhất. Trại không bị giữ thì trả `NOT_FOUND`. Cờ không tự hết, nên phải có người gọi hàm này khi báo nhầm.
+- `TT.duocCup(uid)` (hoặc hàm thuần `duocCup(hồ sơ, giờ máy chủ)`) cho biết người này tuần này có được tính điểm Cúp Nhà không. Xem mục Vé ván chơi.
+- `nguoi`, `van`, `dungVe`, `ghiSo`, `bao` luôn được gọi ngoài giao dịch, vì Firestore có thể chạy lại một giao dịch nhiều lần. `bao` và `dungVe` chạy sau khi bản lưu đã cất; chúng hỏng thì chỉ ghi nhật ký, người chơi vẫn nhận lời báo lưu xong.
+- Thử bằng `node thu/maychu.mjs` (59 phép), `node thu/anninh.mjs` (206 phép, các kiểu gian lận tiền và bản lưu độc) và `node thu/nhom.mjs` (85 phép về bạn bè và nhóm), kho nằm trong bộ nhớ. **Chưa chạy trên Firestore thật**: HPVN cần thử trên dự án thử trước khi mở cho người chơi.
 
-Năm điều phải giữ, kể cả khi HPVN tự viết lại phần này:
+Tám điều phải giữ, kể cả khi HPVN tự viết lại phần này:
 
 1. Mọi ô ngoài `trai` (`level`, `galleons`, `puzzleArcade`, `bonusArcade`, `farmScore`, `cupTuan`) do máy chủ tính lại từ `trai` bằng `capLuu` và `choMayChu`, không dùng số game gửi lên.
 2. Trước khi gọi `kiem()`, số Sickle của bản đang giữ là số nhỏ hơn giữa `trai.xu` và `galleons`. Không làm vậy thì đổi Sickle xong, gửi lại bản cũ là có lại tiền.
-3. Mở lại bản dự phòng thì trừ mọi lần đổi Sickle xảy ra sau bản đó; không đủ thì từ chối (mã `SPENT`).
-4. Sickle vừa nhận tính theo thư mà bản mới vừa đọc (`hpvnInboxSeq` tăng qua số thư đó), không tính theo lần chuyển. Hộp thư đầy thì không bao giờ bỏ thư Sickle chưa nhận.
-5. Số ván thắng hợp lệ lấy từ vé ván chơi trong máy chủ (`van(uid)`), không lấy từ yêu cầu của game.
+3. Mở lại bản dự phòng thì trừ mọi lần đổi Sickle xảy ra sau bản đó, dù đã bao lâu; không đủ thì từ chối (mã `SPENT`). Hồ sơ giữ tổng đã đổi từ trước tới giờ (`tongRut`), mỗi bản dự phòng nhớ tổng đó lúc cất (`rut`), phần chênh là số phải trừ. Đừng so bằng `savedAt`: ô này lấy từ `lastSavedAt` do game gửi.
+4. Sickle vừa nhận tính theo thư mà bản mới vừa đọc (`hpvnInboxSeq` tăng qua số thư đó), không tính theo lần chuyển. Mỗi thư chỉ tính một lần: máy chủ tự giữ số thứ tự thư cao nhất đã tính (`daThu`), game lùi `trai.thu` cũng không được cộng lại. Mở bản dự phòng thì `daThu` về đúng mức lúc cất bản đó. Thư có Sickle gồm ba loại `sickles`, `cup`, `stand-sale`, và chỉ tính khi `sickle` là số nguyên dương, đúng như `nhanThu` trong `src/rules.js`; thiếu một loại là báo nhầm người nhận quà Cúp. Hộp thư đầy thì không bao giờ bỏ thư có Sickle chưa nhận.
+5. Số ván thắng hợp lệ lấy từ vé ván chơi trong máy chủ (`van(uid)`), không lấy từ yêu cầu của game. Dùng vé nào rồi thì trừ vé đó (`dungVe`). Xem mục Vé ván chơi.
+6. Mốc giờ để so hai bản lưu luôn là giờ máy chủ: `nhan` (lúc nhận bản trước), hoặc `taoLuc` (lần `load` đầu tiên) khi tài khoản chưa lưu lần nào. Thiếu mốc này thì lần lưu đầu được coi như đã chơi từ năm 1970.
+7. Trước khi cất, chạy thử trên bản sao mọi việc sẽ làm với trại này về sau (mở trại, chạy tới 1 giờ và 30 giờ sau, đếm luống khát, tính cấp, lọc cho khách xem). Ném lỗi, hoặc `that.ngay` nhỏ hơn 20.000 (tháng 10/2024), thì trả `BAD_SAVE` và không cất.
+8. Trại của người khác mà hỏng thì bỏ riêng trại đó khỏi danh sách, hoặc trả `NOT_FOUND`, không để hỏng cả thao tác.
+
+Bản đang giữ đã có `trai.that` (trại chạy giờ thật) mà bản mới không còn thì `kiem()` từ chối với mã `di-lui`: bỏ ô đó là tự đẩy được ngày.
 
 ## Gửi tệp tĩnh
-`node dong-goi.mjs` ra thư mục `goi/`. Ba nhóm tệp cần ba cách giữ khác nhau:
+Dựng bản đặt lên HPVN:
 
-| Tệp | `Cache-Control` | Vì sao |
-|---|---|---|
-| `src/*`, `style-*.css` | `public, max-age=31536000, immutable` | Tên có dấu băm, đổi nội dung là đổi tên |
-| `index.html` | `no-cache` | Để bản mới tới người chơi ngay |
-| `assets/*`, `fonts/*`, `tro/*` | `public, max-age=604800, stale-while-revalidate=86400` | Tên không đổi giữa các bản |
+```
+VITE_HPVN_PARENT_HOSTS=<tên miền trang cha, cách nhau bằng dấu phẩy> node dong-goi.mjs goi --hpvn --map ../map-<ngày dựng>
+```
 
-- Nén: mỗi tệp chữ có sẵn bản `.br` (nhỏ nhất) và `.gz` nằm cạnh. Máy chủ chọn theo `Accept-Encoding`, gửi kèm `Content-Encoding`, `Vary: Accept-Encoding`, và giữ `Content-Type` của tệp gốc. Đừng nén lại `webp`, `woff2`, `mp3`.
-- nginx (bản có mô-đun brotli; thiếu thì bỏ dòng `brotli_static`):
+- `--hpvn`: thiếu biến trên thì thoát mã 1, không dựng. Dựng không có cờ là bản chơi công khai, chưa khoá trang cha, đừng đặt lên HPVN.
+- `--map <thư mục>`: tệp tra ngược của mã gộp. Đặt ngoài gói, **không đưa lên máy chủ**, giữ riêng theo từng lần phát hành. Mỗi map chỉ khớp gói dựng cùng lượt, nên đừng dựng lại để lấy map cho gói đã đưa lên.
+- Lỗi người chơi gửi về ghi `main-XXXX.js:dòng:cột`; tra bằng `src/main-XXXX.js.map` trong thư mục đó. Lỗi trong khung các trò (`tro/`) chưa có map.
+- Thử gói trước khi đưa lên: `DIA=<địa chỉ index.html của gói> node thu/goi404.mjs`.
+
+**Đệm, cách nên dùng: mỗi bản phát hành một thư mục** mang mã bản dựng, ví dụ `/game/trang-trai-hang-soc/<mã>/`. Trang cha trỏ khung game vào `index.html` của thư mục mới. Mã, hình và khung trò luôn cùng một bản. Giữ thư mục cũ thêm vài ngày cho người đang mở game.
+
+| Tệp trong thư mục của bản | `Cache-Control` |
+|---|---|
+| `index.html` | `no-cache` |
+| Mọi tệp khác | `public, max-age=31536000, immutable` |
 
 ```nginx
 location /game/trang-trai-hang-soc/ {
   gzip_static on; brotli_static on; gzip_vary on;
-  add_header Cache-Control "public, max-age=604800, stale-while-revalidate=86400";
-  location ~ /(src/|style-) { gzip_static on; brotli_static on; add_header Cache-Control "public, max-age=31536000, immutable"; }
+  add_header Cache-Control "public, max-age=31536000, immutable";
   location ~ (/|index\.html)$ { gzip_static on; brotli_static on; add_header Cache-Control "no-cache"; }
 }
 ```
 
-- Nơi đặt tệp tự nén sẵn (Firebase Hosting, Cloudflare) thì xoá các tệp `.gz` và `.br` trong `goi/` trước khi đưa lên, chỉ cần đặt `Cache-Control` như bảng.
+Đã phát hành thì không sửa tệp nào trong thư mục đó, kể cả một tấm hình: người chơi giữ bản cũ cả năm. Muốn sửa thì ra thư mục mới.
+
+**Cách thay thế: giữ một thư mục**, bản mới chép đè lên bản cũ. Đổi lại, mỗi lượt mở có khoảng 100 yêu cầu hỏi lại máy chủ.
+
+| Tệp | `Cache-Control` | Vì sao |
+|---|---|---|
+| `src/*`, `style-*.css`, `hog-*.css` | `public, max-age=31536000, immutable` | Tên có dấu băm, đổi nội dung là đổi tên |
+| `index.html`, `assets/*`, `tro/*`, `fonts/*` | `no-cache` | Tên không đổi giữa các bản. Trình duyệt hỏi lại, tệp không đổi thì nhận 304 |
+
+```nginx
+location /game/trang-trai-hang-soc/ {
+  gzip_static on; brotli_static on; gzip_vary on;
+  add_header Cache-Control "no-cache";
+  location ~ /(src/|style-|hog-) { gzip_static on; brotli_static on; add_header Cache-Control "public, max-age=31536000, immutable"; }
+}
+```
+
+- Đừng đệm `assets/*` và `tro/*` 7 ngày như bản hướng dẫn trước: người chơi cũ sẽ chạy mã mới với hình hay khung trò cũ. Riêng `fonts/*` ít đổi, để 7 ngày cũng được.
+- Cả hai cách đều cần bật `ETag` hoặc `Last-Modified`, không thì `no-cache` phải tải lại cả tệp.
+- Nén: mỗi tệp chữ có sẵn bản `.br` (nhỏ nhất) và `.gz` nằm cạnh. Máy chủ chọn theo `Accept-Encoding`, gửi kèm `Content-Encoding`, `Vary: Accept-Encoding`, và giữ `Content-Type` của tệp gốc. Đừng nén lại `webp`, `woff2`, `mp3`.
+- Hai đoạn nginx ở trên dùng bản có mô-đun brotli; thiếu thì bỏ `brotli_static on;`.
+- Nơi đặt tệp tự nén sẵn (Firebase Hosting, Cloudflare) thì xoá các tệp `.gz` và `.br` trong `goi/` trước khi đưa lên, chỉ cần đặt `Cache-Control` như bảng của cách đã chọn.
 - Bật HTTP/2 hoặc HTTP/3: lúc mở có chừng ba mươi tệp nhỏ tải cùng lúc.
-- `thu/phucvu.mjs` là máy chủ mẫu làm đúng những điều trên; `node thu/goi.mjs` thử bằng nó.
+- `thu/phucvu.mjs` là máy chủ mẫu cho phần nén (không đặt `Cache-Control`); `node thu/goi.mjs` thử bằng nó.
 
 ## Bản lưu mới
 
@@ -69,9 +104,11 @@ Chuỗi JSON dưới 1.000.000 byte (trại thật khoảng 4 tới 12 KB).
 
 Khai báo `archive` trong `features` của phản hồi `load`. Game gửi `{ op: 'archive' }` đúng một lần, khi thấy bản lưu của game cũ.
 
-1. Bản đang giữ không có ô `game`: chép nguyên văn sang chỗ cất lâu dài, không tính vào hai bản dự phòng theo giờ và theo ngày.
+1. Bản đang giữ không có ô `game`: chép nguyên văn sang tài liệu riêng `kho:<uid>`, không tính vào hai bản dự phòng theo giờ và theo ngày. Tài liệu chính chỉ giữ dấu `kho: true`, và từ đó không chép trại cũ vào bản dự phòng nữa, vì một tài liệu Firestore chỉ chứa được 1 MiB.
 2. Tự tính `doiTrai(bản cũ, giờ máy chủ, R, T)` và giữ kết quả để đối chiếu lần lưu đầu.
 3. Chưa cất thì từ chối mọi lần lưu có `game: 'hang-soc-2'` (mã `NEED_ARCHIVE`).
+
+Đọc lại trại cũ: `(await kho.doc(['kho:' + uid])).get('kho:' + uid)` trả `{ luc, save, cu, hong }`. `save` là nguyên văn chuỗi JSON của game cũ, `luc` là giờ cất, `cu` và `hong` là các bản dự phòng của game cũ nếu lúc đó có. Đừng xoá tài liệu này. Với trại cũ 900 KB, tài liệu chính sau ba lần lưu còn dưới 200 KB.
 
 Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên bản trước" và không ghi đè gì.
 
@@ -88,19 +125,35 @@ Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên b
 
 ## Chống gian lận trong `save`
 
-`kiem(bản trước, bản mới, giờ nhận trước, giờ này, vé thắng, Sickle vừa gửi qua thư)` trả về `{ ok, loi, thuNhap, toiDa }`.
+`kiem(bản trước, bản mới, giờ nhận trước, giờ này, vé thắng, Sickle vừa gửi qua thư)` trả về `{ ok, loi, thuNhap, toiDa, ve }`. Bản lưu méo tới mức không soi được thì trả mã `khuon`, không ném lỗi. Bản thiếu ô `gia4` cũng là `khuon`, vì `moTrai()` sẽ nhân Sickle của bản đó lên bốn.
 
-- Trại sai luật vẫn được cất. Chỉ khóa đổi Sickle sang Galleon (`reverseFlagged`) và không cộng Cúp Nhà, rồi ghi nhật ký cho quản trị xem.
+- Trại sai luật vẫn được cất. Chỉ khóa đổi Sickle sang Galleon (`reverseFlagged`) và không cộng Cúp Nhà, rồi ghi nhật ký cho quản trị xem. Gỡ cờ bằng `goNghi`. Riêng mã `ve-<trò>` không gắn cờ, xem mục Vé ván chơi.
 - Bắt được: cộng Sickle, giả số việc, mua mà không trả tiền, nhảy màn, chỉnh giờ, món đặt đè nhau, bậc và món lạ.
 - Không bắt được: người viết máy chơi thật từng ván. Mức cày 24 giờ mỗi ngày ở bảng dưới là trần của kiểu này.
-- Đã thử 24.408 lần lưu của người chơi máy làm việc nhanh nhất có thể, có mở đất, xây món lớn, tu bổ và mua xe hàng: không báo nhầm lần nào. Cả 88 ca trong `thu/kiem.mjs` đều đúng: kiểu sửa bản lưu nào cũng bị bắt, chơi thật thì không bị báo.
+- **Trần tiền** khi cả hai bản đều chạy giờ thật: tính theo đúng vị trí của từng đơn trong ngày (`hom.don` và `R.phanDon`).
+  - Trong một ngày: `hom.don` không được lùi (`di-lui`), và phải tăng khớp với `dem.don` sau khi trừ đơn truyện và lời nhờ sáng nay (`don`). Tiền tối đa là tổng `phanDon` của đúng các vị trí vừa đi qua.
+  - Qua ngày: đơn của ngày mới tính từ vị trí 0; phần còn lại xếp vào chỗ trả cao nhất còn trống của ngày cũ và các ngày ở giữa.
+  - Lời nhờ sáng nay không chiếm vị trí. Số lời nhờ giao được tính theo ô `sang` của hai bản: đang có, cộng mỗi ngày mới một cái, trừ cái còn lại. `sang.ngay` không được lùi.
+  - Tiền thần lùn cũng theo vị trí (`hom.lun`), 15 con một ngày.
+  - Trần cứng `DON_NGAY` là 4.000 đơn thường một ngày game (mã `don`). Máy cày đúng luật nhanh nhất đo được là 1.964 đơn.
+  - Khi một trong hai bản chưa chạy giờ thật thì giữ công thức theo số ngày như trước, thêm trần 4.000 đơn mỗi ngày.
+- Đo bằng `node thu/anninh.mjs`, số Sickle nhiều nhất mà người chỉ sửa bản lưu còn lọt qua:
+
+| Cách gian | Trước | Sau |
+|---|---|---|
+| (a) Trại 6 luống không chơi 24 giờ, rồi sửa sổ đếm | 5.283.750 | 269.151 |
+| Như trên, sửa cả sổ đếm trong ngày để dùng trần của hai ngày game | 5.283.950 | 538.501 |
+| (b) Lưu dồn dập 500 lần cách nhau 10 giây, lần nào cũng xin mức tối đa | 35.280.000 | 269.318 |
+
+- Từ 2027-01-01 có thêm trần đơn 300 (`CU_NGHI`, xem mục cuối tệp), nên ba mức ở cột Sau nay là 65.650, 131.500 và 65.800 (đo lại bằng `node thu/anninh.mjs`). Mức đó gấp khoảng hai lần máy cày 24 giờ (31.841). Hạn mức đổi theo ngày và tuần ở ví Gringotts vẫn cần giữ.
+- Đã thử 24.496 lần lưu của người chơi máy làm việc nhanh nhất có thể, có mở đất, xây món lớn, tu bổ và mua xe hàng: không báo nhầm lần nào. Cả 122 ca trong `thu/kiem.mjs` đều đúng. `thu/anninh.mjs` thử thêm máy cày 24 giờ lưu mỗi 30 giây, 5 giờ và 26 giờ, chơi qua nửa đêm, và đi vắng ba ngày rồi về: cũng không báo nhầm.
 - Hội mùa (`s.hoi`): mỗi ngày một giỏ, năm giỏ một tuần, xong hội cho một món riêng của mùa, không cho Sickle. `kiem()` báo `hoi` khi món mùa hoặc số giỏ tăng nhanh hơn thế.
 - Ô mới trong `trai` so với mẫu chương một, máy chủ chỉ cần chép nguyên và để `kiem()` soi:
 
 | Ô | Nghĩa | Mã khi sai |
 |---|---|---|
 | `rec[trò].sao` | Chuỗi số 1 tới 3, mỗi chữ là sao của một màn | `sao-la` |
-| `rec[trò].ct` | Số màn Cao Thủ đã qua sau màn 150, số nguyên 0 tới 99.999, chỉ có khi `xong` bằng 150 và trò thuộc `CAO_THU` (9 trò, trừ Soi Tranh và Kính Màu). Không cho Sickle, sao hay điểm Cúp Nhà; tăng bao nhiêu cộng chung vào hạn mức ván (`VAN_NGAY`, `VAN_NHANH`, vé ván) | `ct-la`, `lui-<trò>`, `man-<trò>` |
+| `rec[trò].ct` | Số màn Cao Thủ đã qua sau màn 150, số nguyên 0 tới 99.999, chỉ có khi `xong` bằng 150 và trò thuộc `CAO_THU` (9 trò, trừ Soi Tranh và Kính Màu). Không cho Sickle, sao hay điểm Cúp Nhà; tăng bao nhiêu cộng chung vào hạn mức ván (`VAN_NGAY`, `VAN_NHANH`, vé ván) | `ct-la`, `lui-<trò>`, `man-<trò>`, `ve-<trò>` |
 | `rec[trò].do` | Ván dở `{ man, d, ms, thi }`: `man` không vượt màn kế tiếp (hoặc màn Cao Thủ `150 + ct + 1`), `d` dài tối đa 2.400 ký tự gồm chữ, số và `. , : -`, `ms` không âm, `thi` là mã tuần khi đó là ván của Đề thi tuần. Chỉ để chơi tiếp, máy chủ không tính thưởng từ đây | `do-la` |
 | `rec.goods_sort` | Trò thứ chín, Xếp Kệ. Cùng khuôn với tám trò kia và là một môn của Cúp Nhà, máy chủ phải thêm môn theo `CUP-NHA.md` | `man-la`, `sao-la` |
 | `rec.minesweeper`, `rec.fish_shooter` | Trò thứ mười và mười một, Dò Mìn và Bắn Cá. Cùng khuôn với `goods_sort`: là môn của Cúp Nhà, không cho Sickle. Số màn của ba trò mới chỉ nằm trong `trai` và `cupTuan`, không ghi vào ô `bonusArcade`. Số màn hai trò này ở game cũ (tên cũ trên máy chủ là `caro` và `chess`) không chuyển sang, vì game cũ đã đặt lại về 0 | `man-la`, `sao-la` |
@@ -112,7 +165,7 @@ Chưa có thao tác này thì game dừng ở màn "Trại này thuộc phiên b
 | `ga`, `tao`, `vac` | Trứng, táo, mẻ đang nấu trong vạc | `trung`, `tao`, `vac` |
 | `dem.man`, `dem.keo`… | Số lần làm từng món, dùng để tính tay nghề | `chua-mo` khi có món chưa mở |
 | `co.dentroi` | Cây đèn trời, chỉ có sau chương ba | `mon-truyen` |
-| `sang` | Lời nhờ sáng nay `{ ngay, lon, qua, cu }`. `lon.den` là ngày cuối còn nhận. Đơn lớn có Sickle, nằm trong trần của `kiem()`; đơn `qua` không có Sickle | `don` khi giao mà không đủ hàng |
+| `sang` | Lời nhờ sáng nay `{ ngay, lon, qua, cu }`. `lon.den` là ngày cuối còn nhận. Đơn lớn có Sickle, nằm trong trần của `kiem()`; đơn `qua` không có Sickle | `don` khi giao mà không đủ hàng hoặc nhiều hơn số lời nhờ có thật; `di-lui` khi `ngay` lùi |
 | `oven.cho`, `oven.xong` (và `vac`, `que`) | Mẻ xếp sẵn `[món, phần đã xong]` và mẻ đã chín chưa lấy | `lo` khi nhiều hơn số mẻ lò giữ được hoặc sai khuôn |
 | `plots[i].vun` | Số lần đã vun trong vụ này, 0 tới 2 | `gat`, `gat-k` khi gặt nhanh hơn mức vun và mưa cho phép |
 | `hoi.sap`, `hoi.moc`, `dem.sap` | Hàng đã góp cho sạp làng trong mùa và số mốc đã nhận. Không cho Sickle | `sap`; `gop` khi góp nhiều hơn hàng làm ra |
@@ -141,13 +194,34 @@ Các ô này không sinh Sickle. Máy chủ chép nguyên và để `kiem()` soi
 
 - Cấp trại tính lại được từ `dem` bằng `capTrai(trai)`, nên máy chủ không cần tin con số game gửi lên.
 - `kiem()` cộng tiền mở đất, tiền xây và tiền xe hàng vào của cải, nên mở đất mà không trả tiền vẫn bị bắt.
-- Vé ván chơi (`runs`) vẫn dùng `src/hpvn/serverRules.ts`. Khi đã phát vé thì truyền số ván thắng hợp lệ vào `kiem()`.
+- Vé ván chơi (`runs`) dùng `src/hpvn/serverRules.ts`, thêm ba trò còn thiếu ở mục Vé ván chơi. Khi đã phát vé thì truyền số ván thắng hợp lệ vào `kiem()`.
+
+### Vé ván chơi
+
+Game chỉ gửi hai thao tác dưới đây khi `features` trong câu trả lời của `load` có `runs`. Không có thì vẫn chơi và lưu như thường; lúc đó `van` phải trả `null`, đừng trả `{}`.
+
+| Thao tác | Game gửi | Lúc nào | Máy chủ trả |
+|---|---|---|---|
+| `run-start` | `{ op, gameId }` | Vào một trò hoặc bắt đầu một màn mà chưa giữ vé của trò đó. Chơi lại màn hay tải lại trang thì dùng tiếp vé đang giữ. Vé giữ quá 20 giờ thì xin vé mới | `{ ticket }` |
+| `run-finish` | `{ op, gameId, ticket, stage, score }` | Ngay khi thắng: màn thường, màn chơi lại, màn thi tuần, màn Cao Thủ | `{ ok, reason, ticket }`, `ticket` là vé của ván kế. Không có `ticket` thì game tự gửi `run-start` |
+
+- **`MIN_RUN_MS` trong `src/hpvn/serverRules.ts` thiếu ba trò** `goods_sort`, `minesweeper`, `fish_shooter`: `finishRun` trả `unknown-game`, người thắng thật bị đếm thiếu vé. Máy chủ phải dùng bảng `VAN_NHANH` trong `src/kiem.js`, đủ 11 trò (ba trò này là 4.000, 2.000 và 3.000 mili giây).
+- `stage` từ 1 tới 150; màn Cao Thủ thứ n là 150 + n. `score` là số nguyên không âm. Game chỉ đọc ô `ticket`; vé bị từ chối thì trò vẫn chơi bình thường.
+- **Thứ tự so với `save`:** bản lưu có màn vừa thắng chỉ được gửi sau khi `run-finish` có trả lời, hoặc sau 4 giây kể từ lúc thắng. Vé chưa về lúc thắng thì game chờ tối đa 2 giây rồi mới nộp. Ngoại lệ: trang bị ẩn hoặc đóng mà trình duyệt không cho cất bản nháp thì game gửi bản lưu ngay.
+- **Lỗi mạng:** `run-finish` được gửi lại với cùng vé, cách nhau 3 giây rồi thưa dần tới 15 giây, tối đa 40 lần, và ngay khi có mạng lại. Cùng một vé tới lần hai thì không cộng thêm ván. Mã lỗi `REPLACED`, `UNSUPPORTED`, hoặc có chữ `INVALID`, `DENIED`, `UNAUTH`, `NOT_FOUND` thì game không gửi lại.
+- **Vé qua lượt tải lại:** game cất vé đang giữ trên máy, riêng từng tài khoản, để chơi nốt ván dở vẫn nộp được. Vì vậy `load` không được làm hỏng vé đang mở, và vé phải dùng được ít nhất 20 giờ. Bản lưu cuối trên máy chủ do phiên của máy khác gửi thì game bỏ vé đã cất và xin vé mới. Mỗi trò chỉ có một vé: `run-start` mới làm vé cũ của trò đó hết hiệu lực, như `startRun`.
+- `van(uid)` trả `{ [trò]: số ván thắng có vé hợp lệ mà CHƯA dùng cho lần lưu nào }`, hoặc `null` khi máy chủ chưa phát vé. `null` thì không kiểm vé; `{}` nghĩa là đã phát vé mà người này không có vé nào.
+- `dungVe(uid, { [trò]: số })` được gọi sau khi lần lưu đã cất, để HPVN trừ số vé vừa dùng. Không dùng vé nào thì không gọi. Quên trừ thì một vé dùng được mãi.
+- Hai mã tách nhau. `man-<trò>`: thắng nhanh hơn mức có thể, là gian lận, gắn cờ `nghi`. `ve-<trò>`: thắng nhiều hơn số vé, có thể chỉ vì mất mạng đúng lúc thắng, nên **không** gắn `nghi` và không khoá đổi tiền.
+- Số ván thiếu vé cộng vào `veThieu: { tuan, n }` của hồ sơ, sang tuần Cúp Nhà mới thì đếm lại từ 0. Quá `GIOI.veThieu` (5) ván trong một tuần thì `duocCup` trả `false`: người đó không có điểm Cúp tuần ấy, trại và Sickle không ảnh hưởng.
+- **Đánh đổi của số 5:** người thắng thật cũng có thể bị đếm thiếu vé. Bốn ca đã biết: mất mạng từ lúc vào màn tới lúc thắng; mạng chập chờn quá 4 giây nên `save` tới trước `run-finish`; chơi tiếp ván dở sắp xong trên máy khác, hoặc trên trình duyệt không cho cất dữ liệu, nên vé mới phát vài giây đã thắng (`too-fast`); trang đóng đúng lúc mất mạng sau khi thắng nên vé không được gửi lại. Vé về muộn không trừ lại số đã đếm. Người mạng yếu có thể mất điểm Cúp cả tuần; nâng số này thì người sửa bản lưu được thêm bấy nhiêu ván mỗi tuần. HPVN chỉnh bằng một hằng số `GIOI.veThieu` trong `may-chu/trangtrai.js`.
+- Người mất quyền tính Cúp giữa tuần vẫn còn điểm cũ trong số cộng dồn của nhà, vì `chenhLech(sổ cũ, null)` không trừ. Đối soát bằng `tongCup` thì mới hết, xem điều 7 trong `CUP-NHA.md`.
 
 ### Đợt 4: tiệc cưới, album, bạn bè, bản nháp
 
 | Ô | Nghĩa | Mã khi sai |
 |---|---|---|
-| `cuoi` | Việc chuẩn bị tiệc cưới ở chương bốn: chặng đang làm, hàng đã góp, giờ xong. Mở khi xong ba chương đầu và trại cấp 14 (`CUOI_CAP`); mỗi chặng có mốc cấp riêng ở ô `cap` trong `CUOI` (14, 18, 22… tới 50) và số ngày hẹn `nghi`. Không sinh Sickle, chỉ tiêu hàng | `cuoi` khi mở sớm, vượt cấp, vượt ngày hẹn hoặc góp quá số; `di-lui` |
+| `cuoi` | Việc chuẩn bị tiệc cưới ở chương bốn: chặng đang làm, hàng đã góp, giờ xong. Mở khi xong ba chương đầu và trại cấp 12 (`CUOI_CAP`); mỗi chặng có mốc cấp riêng ở ô `cap` trong `CUOI` (12, 14, 16… tới 30) và số ngày hẹn `nghi`. Không sinh Sickle, chỉ tiêu hàng | `cuoi` khi mở sớm, vượt cấp, vượt ngày hẹn hoặc góp quá số; `di-lui` |
 | `phusa` | Bãi phù sa bên kia suối: `{ ngay, co }`, `co` là mã các món đã bới trong `PHU_SA`. Mỗi ngày một món, cần khu `sau`. Không sinh Sickle, không sinh phân bón | `khu-dat`, `di-lui` |
 | `nam` | Vòng nấm hát ở bìa rừng: `{ ngay, bai }`, `bai` từ 0 tới 12. Mỗi ngày một bài, cần khu `rung`. Cho 1 phấn giống lạ mỗi lần | `khu-dat`, `di-lui` |
 | `khuay`, `dem.khuay` | Ngày khuấy vạc gần nhất. Mỗi ngày một lượt, phải có mẻ đang nấu. Cho nhiều nhất 1 phấn giống lạ, không có Sickle | `khuay`, `di-lui` |
@@ -156,10 +230,11 @@ Các ô này không sinh Sickle. Máy chủ chép nguyên và để `kiem()` soi
 | `lang`, `dem.lang` | Đơn của làng: `{ n, tuan, khu, gop, xem }`. `n` số đơn đã giao, `tuan` tuần giao gần nhất, `khu` các khu đã mở lúc đơn bắt đầu (để số hàng không đổi giữa chừng). Mở từ cấp 15, mỗi tuần nhiều nhất một đơn. Trả bằng món trang trí và 1 phấn giống lạ, không có Sickle, không có phân bón | `lang`, `di-lui` |
 | `than` | Tim của từng người: `{ ron: [tim, ngày nhận gần nhất] }`, 13 người, mỗi người 0 tới 15 tim. Mỗi người mỗi ngày nhận một lần, 1 tim, đơn cả mâm 2 tim. Mốc 3, 8, 15 tặng món trang trí, không có Sickle. Tổng tim tăng không quá hai lần số đơn giao thêm | `than`, `di-lui`, `mon-xe` |
 | `cho[].them`, `order.them` | Món thêm của đơn cả mâm `[món, số]`, đã gộp sẵn trong `need`. Giá tính bằng `giaMam`, trần 500 trước khi nhân mùa hay gấp đôi | |
-| `giua` | Đã xem mấy chuyện ngắn ở cấp 8, 10, 12 (0 tới 3). Mỗi chuyện tặng một món trang trí | `giua`, `di-lui` |
+| `giua` | Đã xem mấy chuyện ngắn ở cấp 8, 9, 10 (0 tới 3). Mỗi chuyện tặng một món trang trí | `giua`, `di-lui` |
 | `gopXu` | Tiền góp trước cho khu đất hoặc món lớn từ 80.000 Sickle, tính là của cải cho tới lúc khởi công | `gop-xu`, `tien` |
 | `them` | Số món kỷ niệm đã nhờ làm thêm, giá ở bảng `THEM` trong `cap.js` | `dat-them`, `di-lui`, `tien` |
 | `plots` | Nhiều nhất 12 luống cộng 2 cho mỗi khu đất đã mở (`maxLuong`) | `qua-nhieu-mon` |
+| `do` | Không giới hạn số món bày, hết đất mới thôi. Chỉ chặn khi nhiều hơn số ô của cả bản đồ (`SO_O`, 1.428) | `qua-nhieu-mon` |
 | `dem.mua`, `dem.chup` | Số lần gọi mưa (mỗi ngày một) và số ảnh đã chụp | `viec-tay` |
 | `anh`, `anhNho`, `anhTreo` | Số sao từng chủ đề ảnh, ảnh bác Arthur đang nhờ, chủ đề đang treo trên giá. Ảnh chụp nằm trong máy người chơi, không gửi lên máy chủ | `anh`, `mon-anh` |
 | `ban` | Lò sưởi Floo: `{ ngay, giup, n, moc, ai, so, moi, xem, lai }`. `n` là số lần đã giúp; mỗi ngày giúp được 10 trại, chỉ 3 trại đầu có quà; các mốc ở `MOC_BAN` cho món trang trí. `so` là sổ khách 20 dòng, mỗi dòng có `uid`, `o` (luống đã tưới), `on` (đã cảm ơn) | `ban`, `mon-ban`, `di-lui` |
@@ -230,23 +305,25 @@ Nhóm có từ hai tới sáu trại. Mỗi tuần (bắt đầu thứ Bảy) l�
 | `mo` | `moi` | Bật tắt nhận người lạ |
 | `roi` | không có gì | Rời nhóm. Hàng đã góp vẫn được tính quà |
 | `gop` | `ma` | Nhận phần hàng nằm ở `trai.nhom.cho` của **bản lưu máy chủ đang giữ**, trả `nhan` là số món đã nhận |
+| `gopbanh` | `ma` | Chỉ trong hội Tết: nhận bánh chưng nằm ở `trai.tet.cho`, trả `nhan`. Xem mục Hội Tết |
 
-Mọi `viec` đều trả `{ nhom, inbox }`; quà nằm trong thư `{ kind: 'nhom', viec: 'xong' | 'lo', tuan, i, qua }`.
+Mọi `viec` đều trả `{ nhom, inbox }`; quà nằm trong thư `{ kind: 'nhom', viec: 'xong' | 'lo' | 'tet', tuan, i, qua }`.
 
 Góp hàng đi ba bước để mất mạng cũng không mất hàng: game chuyển hàng vào `trai.nhom.cho` với một mã mới, lưu trại, rồi gọi `gop` với đúng mã đó. Máy chủ đọc số lượng từ bản lưu, không đọc từ yêu cầu. Gửi lại cùng mã thì trả lời y như lần đầu. Tên ô phải là `ma`: ô `id` đã được cầu nối dùng để đánh số tin nhắn.
 
 Mã lỗi: `NOT_SAVED`, `FULL`, `OLD_ORDER`, `NOT_MEMBER`, `FULL_GROUP`, `IN_GROUP`, `NOT_FOUND`, `BUSY`.
 
-Kho cần thêm bốn loại tài liệu ngoài hồ sơ theo uid. uid của HPVN không được chứa dấu hai chấm.
+Kho cần thêm năm loại tài liệu ngoài hồ sơ theo uid. uid của HPVN không được chứa dấu hai chấm.
 
 | Khoá | Chứa gì | Cỡ |
 |---|---|---|
+| `kho:<uid>` | Trại của game cũ đã cất, xem mục `archive` | tới khoảng 1 MB, chỉ ghi một lần |
 | `ma:<mã trại>` | uid của chủ mã | rất nhỏ, mỗi người một cái |
 | `cua:<nhà>` | Trại cùng nhà đang mở cửa và ngày mở game gần nhất | tối đa 300 trại, quá 14 ngày không mở game thì tự rơi ra |
 | `nhom:<mã>` | Một nhóm: người, đơn đang làm, bốn tuần gần nhất | khoảng 5 KB |
 | `cua:nhom` | Các nhóm nhận người lạ | tối đa 300 nhóm |
 
-Hồ sơ theo uid có thêm: `ma`, `moCua`, `cuaNgay`, `ban`, `xin`, `tuChoi`, `khach`, `xinNgay`, `sai`, `nhom`, `nhomCu`, `nhomTuan`, `nhomGop`, `gopNhom`. Không ô nào nằm trong `trai`, nên game không sửa được.
+Hồ sơ theo uid có thêm: `ma`, `moCua`, `cuaNgay`, `ban`, `xin`, `tuChoi`, `khach`, `xinNgay`, `sai`, `nhom`, `nhomCu`, `nhomTuan`, `nhomGop`, `gopNhom`, `tetGop`, `nhomTet`, `taoLuc`, `daThu`, `tongRut`, `veThieu`, `daGo`. Không ô nào nằm trong `trai`, nên game không sửa được.
 
 Chưa có công cụ báo xấu người chơi, vì trong game chỉ có tên thành viên HPVN và lời viết sẵn. Tên hiển thị lấy từ hồ sơ HPVN nên chỗ kiểm duyệt là HPVN.
 
@@ -260,6 +337,35 @@ Khai báo `metrics` trong `features`. Game gửi `{ op: 'metrics', summary }` n�
 
 ## Kinh tế
 
+### Số đo hiện nay (2027-01-01, sau khi rút giờ chờ, có trần đơn 300 và bảng giá cân lại)
+
+Các bảng Sickle khác trong tệp này, kể cả bảng ngay dưới mục này, chỉ còn là lịch sử. Sickle thu mỗi ngày của người chơi máy có tiêu tiền (`node thu/daihan.mjs 90`; máy cày: `MAY=1`, 60 ngày):
+
+| Kiểu chơi | Tuần đầu | Ngày 24 tới 30 | 14 ngày cuối | Cả đợt | Đơn/ngày (14 ngày cuối) | Còn thừa cuối đợt |
+|---|---|---|---|---|---|---|
+| Ít: 3 lần ghé, mỗi lần 6 phút | 4.966 | 4.206 | 3.723 | 4.930 | 8 | 19.755 |
+| Đều: 6 lần ghé, mỗi lần 12 phút | 16.659 | 11.864 | 13.376 | 13.109 | 38 | 6.630 |
+| Nhiều: mở game 10 tiếng | 27.044 | 28.316 | 28.445 | 28.481 | 200 | 115.595 |
+| Máy cày 24 giờ | 29.516 | 32.107 | 32.564 | 31.841 | 498 | 183.745 |
+
+Cột Cả đợt trước khi có trần đơn 300 và bảng giá cân lại: 4.634, 12.839, 27.779 và 39.255.
+
+`node thu/thunhap.mjs` đo riêng tiền kiếm được, tuần đầu rồi tuần thứ tư: Ít 4.750 rồi 9.848; Đều 14.496 rồi 17.457; Nhiều 20.500 rồi 21.619; máy cày 20.764 rồi 22.091. Trước đợt này: 4.757 rồi 9.892; 13.331 rồi 17.617; 30.771 rồi 31.873; 55.602 rồi 59.800. Máy cày vẫn giao 1.457 tới 2.036 đơn một ngày, nhưng chỉ 300 đơn đầu có Sickle.
+
+Tỷ giá đang là 1.000.000 Sickle đổi 100.000 Galleon. Nếu không tiêu gì, để đủ một gói cần:
+
+| Kiểu chơi | Số ngày |
+|---|---|
+| Ít | khoảng 200 |
+| Đều | khoảng 75 |
+| Nhiều | khoảng 35 |
+| Máy cày 24 giờ | khoảng 31 (trước là 15 tới 25) |
+
+- **Trần Sickle mỗi ngày (chủ game duyệt 2027-01-01):** 300 đơn đầu trong ngày có Sickle, từ đơn thứ 301 thì không (`CU_NGHI = 300`, nấc cuối của `CU_MET`). Đơn vẫn giao được, vẫn đếm, quà kèm vẫn có; việc của truyện giữ giá. Tỷ giá do chủ game và HPVN quyết.
+- Trần của `kiem()` nay khoảng 65.650 Sickle một ngày game (trước là 270.000). Đó là mức chặn bản lưu sửa tay, không phải mức thu nhập được phép.
+
+### Lần cân bằng 25/12/2026 (lịch sử)
+
 Người chơi máy chạy 90 ngày giờ thật (`node thu/daihan.mjs 90`; `AI=Đều` để chạy riêng một kiểu, `MAY=1` cho máy cày 24 giờ). Sickle thu mỗi ngày, trước và sau lần cân bằng ngày 25/12/2026:
 
 | Kiểu chơi | Tuần đầu | Ngày 24 tới 30 | 14 ngày cuối | Còn thừa sau 90 ngày | Bản đang chạy (đã làm lại) |
@@ -269,10 +375,12 @@ Người chơi máy chạy 90 ngày giờ thật (`node thu/daihan.mjs 90`; `AI=
 | Nhiều: mở game 10 tiếng | 27.255 → 14.591 | 35.499 → 17.303 | 39.808 → 16.500 | 1.772.590 → 55.255 | 125.015 |
 | Máy cày 24 giờ (trước đo 80 ngày, sau đo 60 ngày) | 59.694 → 24.649 | 54.614 → 21.039 | 70.878 → 23.976 | 3.642.300 → 76.530 | chưa đo |
 
-- **Giá đơn suy ra từ bảng `GIA`** trong `src/rules.js` (cây lâu lớn đắt hơn, món nấu luôn đắt hơn đồ đem nấu), không nhập tay. Mỗi đơn từ 120 tới 500 Sickle.
-- **Cú mệt** (`CU_MET`, `phanDon`): ba đơn đầu ngày trả gấp đôi, từ đơn thứ 21 trong ngày trả 60%, từ đơn thứ 37 trả 32% (trước 26/12/2026 là 25 và 41, 35%; phần nền của mỗi đơn cũng hạ từ 45 xuống 38 vì ngày nay có thêm đơn lớn và đơn nhỏ). Đây là chỗ giảm thu nhập của người cày và của máy. `kiem()` tính trần tiền theo đúng các nấc này.
+Chỉ bảng trên là lịch sử, các luật dưới đây vẫn đang dùng:
+
+- **Giá đơn suy ra từ bảng `GIA`** trong `src/rules.js` (cây lâu lớn đắt hơn, món nấu luôn đắt hơn đồ đem nấu), không nhập tay. Mỗi đơn cú từ 90 tới 500 Sickle, đơn nhỏ từ 50 tới 140. Bảng cân lại 2027-01-01 theo giờ chín của cây, xem mục cuối tệp.
+- **Cú mệt** (`CU_MET`, `phanDon`, `phanNay`): ba đơn đầu ngày trả gấp đôi, từ đơn thứ 30 trong ngày trả 60%, thứ 60 trả 30%, thứ 100 trả 10%, giống nhau cho mọi trại. Sau 300 đơn trong ngày thì cú nghỉ, đơn không còn Sickle (`CU_NGHI`, `cuNghi`). `kiem()` tính trần tiền theo đúng các nấc này.
 - **Tu bổ** (`changThu`, `s.lon[món].tu`): món lớn xong ba chặng thì tu bổ được mãi, mỗi lần đắt hơn lần trước, nên Sickle luôn có chỗ tiêu. Tu bổ chỉ thêm dây cờ để nhìn và kinh nghiệm cấp trại.
-- Tỷ giá hiện nay là 1.000.000 Sickle đổi 100.000 Galleon. Nếu không tiêu gì, người chơi đều cần khoảng 105 ngày cho một gói, người mở game 10 tiếng khoảng 60 ngày (trước đây khoảng 27 ngày). Giữ nguyên gói 1.000.000.
+- Tỷ giá và số ngày để đủ một gói: xem Số đo hiện nay ở đầu mục.
 - Thắng mười một trò không cho Sickle, chỉ cho quà giúp việc trong trại.
 - Chỗ tiêu Sickle: sáu việc sửa sang tổng cộng 120.700, bốn khu đất 206.000, bốn món lớn 1.110.000, tu bổ từ 135.000 một lần và tăng mãi, xe hàng mỗi tuần ba món (1.500 tới 9.000 một món), luống đất đắt dần, đồ trang trí.
 - Thần lùn trả công 15 con mỗi ngày; ba đơn đầu ngày trả gấp đôi, để người chơi ít không thua xa.
@@ -309,3 +417,214 @@ Máy chủ chép lại `src/rules.js`, `src/homnay.js`, `src/cap.js`, `src/chuye
 - Quà phân phần lớn đổi thành món bày sân trong `trai.co`. `kiem()` tính số món được phép từ chính các bảng quà: `QUA_GIO`, `SAP` (tổng 13 món một mùa), `tangMau` (chuyện nhà, mỗi ngày một mẩu), `tangAnh` (album), `tangBan` (bạn bè), `daTang` (lên cấp).
 - Quà trò Sinh Vật đổi từ 2 phân sang bớt một phần tư thời gian ăn của con vật đang ăn; `kiem()` nới ngưỡng `sua`, `trung`, `len` thêm một lượt mỗi ngày.
 - `MO_DAN` lùi lúc mở vài thứ của chương hai. `kiem()` vẫn chấp nhận từ `CHUONG1`, để trại cũ đã mở sớm không bị từ chối.
+
+## Rút giờ chờ (2026-12-31) (đã thay, xem mục Chờ ngắn cho mọi trại)
+
+**Máy chủ phải đổi cùng lúc với bản tĩnh.** Bản mới cho cây và con vật lớn nhanh hơn; máy chủ còn giữ luật cũ thì sẽ báo nhầm người chơi thật là gian lận (`gat`, `sua`, `trung`, `man`).
+
+Chép lại `src/rules.js`, `src/kiem.js`, `src/luattro.js`. Không thêm trường nào vào bản lưu, trại cũ dùng tiếp được và cũng được rút giờ.
+
+- Giờ thường ở nhịp thật (`NHIP.that`): sữa và trứng 16 phút, mận bay 45 phút, củ nhảy 75 phút, bí 2 giờ. Các món khác giữ nguyên.
+- Giờ chờ theo tiến độ (`phanCho`): 50% tới khi mở đủ mười một trò, xong chặng cưới 1, 2, 3, 4 là 60, 70, 80, 90%, từ chặng 5 là 100%. `kiem()` dùng mức của **bản lưu trước**, tức mức ngắn hơn.
+- Mùa đông giống nào cũng lớn, chậm một nửa (`seasonFactor`); củ nhảy và sâm vẫn thích đông. Không còn chuyện đứng im.
+- Đơn truyện thứ hai tặng thêm 2 bao phân, trại mới có 2 bao thay vì 1.
+- Bảng `GIA` hạ nhẹ các món nay làm nhanh hơn, `CU_MET` đổi nấc (xem mục Kinh tế).
+
+Sickle mỗi ngày trước và sau, người chơi máy 45 ngày giờ thật, trung bình bốn lần chạy (`HAT=5|23|37|61 node thu/daihan.mjs 45`):
+
+| Kiểu chơi | Tuần đầu | Ngày 24 tới 30 | 14 ngày cuối | Cả 45 ngày |
+|---|---|---|---|---|
+| Ít | 2.680 → 2.411 | 5.149 → 4.233 | 4.842 → 4.690 | 4.409 → 4.084 |
+| Đều | 5.032 → 6.176 | 7.521 → 6.509 | 7.054 → 6.053 | 7.148 → 7.192 |
+| Nhiều | 14.940 → 12.406 | 13.992 → 13.500 | 13.726 → 13.398 | 14.253 → 13.521 |
+
+Kiểu Đều tuần đầu kiếm hơn vì đi truyện nhanh hơn, các tuần sau thấp hơn, tính cả đợt thì như cũ (hơn 0,6%).
+
+## Sáu chỗ sau lượt chơi mới (2026-12-31) (giờ chờ đã thay, xem mục Chờ ngắn cho mọi trại)
+
+**Máy chủ phải đổi cùng lúc với bản tĩnh.** Chương ba nay có cây chín trong 4 phút; máy chủ còn giữ luật cũ thì sẽ báo nhầm người chơi thật là gian lận.
+
+Chép lại `src/rules.js`, `src/kiem.js`, `src/luattro.js`, `src/homnay.js`, thêm tệp mới `src/noichuyen.js`. Trại cũ dùng tiếp được.
+
+- `plots[i].giup = 1`: luống được giúp cho đơn truyện chương ba (`dangGiup`), gặt xong thì tự xóa. Mẻ nấu của đơn đó bắt đầu sẵn một phần, gà bắt đầu sẵn nửa lượt.
+- `trai.noi = { n, don, ngay, so }`: chuyện nối của chương bốn đã xem tới cảnh nào, số đơn lúc xem cảnh gần nhất, ngày và số cảnh trong ngày. `kiemNoi` chặn xem vượt số cảnh. Không có quà.
+- Quà trò nhỏ: thêm một phần riêng cho ván thắng đầu của mỗi trò. Giới hạn cũ trong `kiem()` vẫn đủ rộng nên không đổi.
+- `MO_DAN` lùi thêm và có khóa mới (`so`, `nang`, `vun`). `kiem()` vẫn nhận trại đã mở sớm từ `CHUONG1`.
+- Lúc việc gọi mưa đang chờ, `weather` luôn là `nang`.
+
+Sickle không đổi. Người chơi máy 45 ngày sau truyện ra đúng số cũ ở cả ba kiểu. Tính từ lúc vào chương hai, đi qua cả truyện, tổng 14 ngày đầu trước và sau (trung bình sáu trại):
+
+| Kiểu chơi | Trước | Sau |
+|---|---|---|
+| Ít | 24.102 | 24.086 |
+| Đều | 63.023 | 63.286 |
+| Nhiều | 105.718 | 105.973 |
+
+## Sửa nốt (2026-12-31, sau sáu chỗ ở trên) (giờ chờ đã thay, xem mục Chờ ngắn cho mọi trại)
+
+**Máy chủ phải đổi cùng lúc với bản tĩnh.** Chương hai nay cũng có cây chín trong 4 phút và bò có sữa sau 75 giây; máy chủ còn luật cũ thì sẽ báo nhầm người chơi thật là gian lận.
+
+Chép lại `src/rules.js`, `src/kiem.js`, `src/cap.js`. Không có ô mới trong bản lưu. Trại cũ dùng tiếp được.
+
+- `dangGiup` mở từ `CHUONG1`: việc truyện ở chương hai và ba đều được giúp. `GIUP_CAY` 4 phút, `GIUP_LO` 75 giây, `GIUP_THU` 75 giây cho bò, gà và cây táo, `GIUP_ME` 5 phút chia đều cho số mẻ của đơn (mỗi mẻ không dưới 30 giây).
+- Đậu cho bò ăn và lúa cho gà ăn để đủ sữa, trứng của việc truyện cũng tính là "còn thiếu", nên luống đậu, lúa đó được giúp.
+- Việc "gặt N luống": N luống đầu gieo lúc đó được giúp, giống nào cũng vậy.
+- Lò và vạc: mẻ của việc truyện chen lên trước mẻ nấu thêm trong `cho`; lúc việc truyện tới, mẻ đang nướng dở mà việc cần thì `p` được đẩy lên.
+- `kiem()` nới theo số việc truyện trong quãng giữa hai lần lưu (`them`): mỗi việc cho thêm một lượt gặt mỗi luống, 5 bình sữa, 2 lượt trứng, 6 mẻ lò, 3 mẻ vạc. Ngoài chương hai, ba thì `them = 0`, giới hạn như cũ.
+- Nhổ cây (`nhoBo`): luống đang có cây chưa chín trở thành luống trống, `last` và `soil` giữ nguyên. Không có gì để kiểm thêm.
+- `troiThat(ngay)`: trong một chuỗi ngày mưa, ngày thứ hai, thứ tư... đổi thành nắng. Trời vẫn tính thẳng từ ngày, không lưu. Máy chủ nào tự tính trời thì chép hàm này.
+- `GOP_TU` từ 80.000 xuống 5.000: `gopXu` nhận góp cho khu đất và món lớn từ 5.000 Sickle. Luật kiểm `gop-xu` không đổi.
+
+Sickle mỗi ngày không đổi: người chơi máy 45 ngày sau truyện ra đúng số cũ ở cả ba kiểu. Tổng 14 ngày đầu, đi qua cả truyện (trung bình sáu trại):
+
+| Kiểu chơi | Trước | Sau | Xong truyện sau |
+|---|---|---|---|
+| Ít | 24.086 | 29.638 | 5,2 ngày xuống 2,3 ngày |
+| Đều | 63.286 | 64.297 | 32 giờ xuống 12 giờ |
+| Nhiều | 105.973 | 105.674 | 2,1 giờ xuống 59 phút |
+
+Người chơi ít xong truyện sớm ba ngày nên phần Sickle của ba ngày đó dồn về hai tuần đầu, khoảng 5.500 một lần cho mỗi trại. Sau đó mỗi ngày như cũ.
+
+Đã thử cho ủ nông sản dư thành phân bón rồi gỡ ra, vì người chơi ít kiếm thêm 4 tới 12% mỗi ngày.
+
+## Tám chỗ sau lượt chấm lại (2026-12-31)
+
+**Không con số luật nào đổi** (giờ, giá, thưởng, sản lượng, trần mỗi ngày). Máy chủ chỉ cần chép lại các tệp `src` dùng chung như mọi lần.
+
+- `src/rules.js` thêm năm hàm chỉ đọc: `meGiup`, `thuongMon`, `thuongCho`, `conQuaTao`, `lauNhat`.
+- `src/noichuyen.js`: `CACH_DON` 4 xuống 3. `kiem()` và `may-chu/` không dựa vào số này; cảnh nối không trao Sickle hay vật phẩm.
+- Khóa lưu mới `gioThuong` (1 khi trại đã nghe lời dặn chương bốn): máy chủ phải giữ khóa này trong bản lưu, không thì thẻ hiện lại mỗi lần tải.
+- Sickle: đo lại y hệt trước và sau.
+
+## Chờ ngắn cho mọi trại (2026-12-31)
+
+Chủ game quyết 2026-12-31: chờ ngắn cho mọi trại, mở đủ trò rồi cũng không dài lại, không cần giữ mức Sickle mỗi ngày. Mục này thay các con số giờ ở "Rút giờ chờ" và các mục sau đó.
+
+**Máy chủ phải đổi cùng lúc với bản tĩnh.** Cây và con vật lớn nhanh hơn nhiều; máy chủ còn giữ luật cũ thì sẽ báo nhầm người chơi thật là gian lận. Chép lại `src/rules.js` và `src/kiem.js` (cùng các tệp `src` dùng chung). Không thêm trường nào vào bản lưu.
+
+- Bỏ hẳn mức chờ theo tiến độ (`phanCho`, `CHO_MOI`): `nhip(s)` chỉ còn phụ thuộc `s.that`, `kiem()` dùng đúng bảng đó.
+
+| Nhịp thật (`NHIP.that`) | Giờ |
+|---|---|
+| Lúa, kèn, dâu, đậu | 1, 3, 7, 9 phút |
+| Mận, củ nhảy, bí, sâm | 12, 18, 25 phút, 1 giờ |
+| Sữa, trứng, lông cừu, táo | 4, 4, 7, 7 phút |
+| Bánh mì, kẹo, bánh táo, nước mận, bánh bí, súp, áo len | 1, 2, 3, 3, 4, 5, 7 phút |
+
+- Nhịp nhanh (chương một): cây từ 0,35 tới 0,66 ngày trại (21 tới 40 giây), bò, gà, cừu 9 giây, táo 3,6 giây, lò 5 tới 8 giây.
+- Được cả nhà giúp: `GIUP_CAY` 90 giây, `GIUP_LO` 30 giây, `GIUP_THU` 30 giây, `GIUP_ME` 2 phút (mỗi mẻ không dưới 30 giây).
+- Cú mệt: `CU_MET` từ đơn 30, 60, 100 trong ngày, giống nhau cho mọi trại, bỏ `CU_KHOE`.
+- Ngày nghỉ giữa các chặng truyện giảm nửa (chủ game quyết 2026-12-31): chương bốn từ 43 còn 22 ngày (`nghi` trong `CUOI`, `src/chuongbon.js`), chương năm từ 42 còn 21 ngày (`nghi` trong `CHANG5`, `src/hogluat.js`), thư tới bốn lá mỗi tuần thay vì hai. Máy chủ còn luật cũ thì báo nhầm `cuoi`, `hog-som`, `hog-thu`, nên phải chép hai tệp này cùng lúc với bản tĩnh.
+- Mốc cấp chương bốn hạ (chủ game quyết 2026-12-31): thư tới ở cấp 12 thay vì 14, mười chặng ở cấp 12, 14, 16… tới 30 thay vì 14, 18, 22… tới 50 (`CUOI_CAP` và `cap` trong `CUOI`, `src/chuongbon.js`). Ba chuyện ngắn trước lá thư dồn lại, từ cấp 8, 10, 12 còn 8, 9, 10 (`src/chuyengiua.js`). Máy chủ còn mốc cũ thì báo nhầm `cuoi` và `giua`, nên chép cùng lúc với bản tĩnh. Mốc chỉ hạ, bản lưu cũ vẫn hợp lệ.
+- Mã mới `nhip`: bản trước đã xong chương một mà bản mới không có `that.ngay` và có thêm đơn đã giao thì từ chối. Trò chơi tự sang giờ thật khi hết cảnh cuối chương, nên người chơi thật không gặp mã này.
+
+Sickle mỗi ngày trước và sau, người chơi máy 45 ngày giờ thật, trung bình ba lần chạy (`HAT=5|23|37 node thu/daihan.mjs 45`):
+
+| Kiểu chơi | Tuần đầu | Ngày 24 tới 30 | 14 ngày cuối | Cả 45 ngày | Đơn/ngày (cả đợt) |
+|---|---|---|---|---|---|
+| Ít | 2.595 → 4.960 | 4.333 → 5.161 | 4.644 → 3.957 | 4.138 → 5.796 | 10 → 15 |
+| Đều | 6.316 → 16.448 | 6.672 → 12.329 | 6.501 → 11.175 | 7.325 → 12.873 | 22 → 39 |
+| Nhiều | 12.255 → 29.690 | 13.976 → 27.425 | 13.479 → 28.024 | 13.639 → 27.916 | 80 → 212 |
+
+## Hội Tết 2027 (mở 0 giờ thứ Bảy 30/1, hết ngày thứ Sáu 12/2)
+
+**Máy chủ phải đổi trước 30/1.** Máy chủ còn luật cũ thì sẽ từ chối bản lưu có ô `tet`, tức là chặn người chơi thật.
+
+Chép lại `src/lichtet.js` và `src/tet.js` (hai tệp mới), cùng `src/rules.js`, `src/kiem.js`, `src/ao.js`, `src/banbe.js`, `src/nhomlang.js`, `src/cup.js`, `may-chu/trangtrai.js`. Hội tự mở và tự đóng theo giờ máy chủ, không cần bấm gì.
+
+Hội **không cho Sickle**. Quà là đồ bày sân, hai màu sơn và áo Tết. Bánh chưng không bán được, không giao đơn được. Không trò nào bắt buộc và không trò nào cho Lộc.
+
+| Trường trong `trai.tet` | Nghĩa | Mã lỗi khi sai |
+|---|---|---|
+| `nam`, `ngay`, `het` | Năm của hội, ngày thật mở lần gần nhất, đã hết hội chưa | `tet` |
+| `b`, `hom`, `vb`, `dau` | Đã xong mấy việc trên 14, hôm nay làm mấy việc, việc đang làm và số đếm lúc bắt đầu. Mỗi ngày nhiều nhất ba việc, không làm trước ngày | `tet-viec` |
+| `loc`, `moc` | Lộc đã hái và số mốc quà đã chạm (10, 25, 45, 70, 95, 125, 155, 190) | `tet-loc` |
+| `hai`, `xd`, `khach`, `de`, `canh`, `tham` | Trong ngày: phong bao đã hái, trại đã xông đất, có khách xông đất chưa, số lần xua dê, thăm nồi | `tet`, `tet-loc` |
+| `noi`, `goi`, `vot`, `banh` | Nồi đang nấu, số mẻ đã gói, đã vớt, số bánh đang có. Mỗi mẻ ba cái, nấu ít nhất tám giờ | `tet-banh` |
+| `gop`, `cho` | Bánh đã góp cho nhóm và phần đang để riêng chờ máy chủ nhận | `tet-banh` |
+| `mac` | Cả nhà đang mặc áo Tết (từ mốc 125 Lộc) | `tet` |
+| `cu` | Các năm trước: `{ 2027: [số việc, số mốc] }`, chỉ thêm chứ không sửa | `di-lui` |
+
+Mười món có `ky: 'tet'` trong `ITEMS` không bán lại được; nhiều hơn số được tặng thì báo `mon-tet`.
+
+**Nồi bánh của nhóm** (`village`, `viec: 'gopbanh'`): mỗi người góp nhiều nhất sáu cái, cả nhóm đủ ba cái một người thì ai góp cũng được một cổng đèn lồng. Cũng đi ba bước như `gop`: để riêng ở `trai.tet.cho`, lưu trại, rồi gọi với đúng mã. Mỗi người một cổng cho cả mùa Tết, đổi nhóm không được thêm.
+
+**Thăm trại**: `visit` trả thêm `tet: { nam, moc, mac }` để bạn thấy cây nêu và áo Tết của chủ trại. Thiệp có thêm tám câu chúc viết sẵn (`THIEP_TET`), vẫn không có ô gõ chữ.
+
+**Cúp Nhà**: tuần có mùng 1 (17 giờ 5/2 tới 16 giờ 12/2, mã `2027-W06`) thì Đề thi tuần mang tên Đề thi Khai Bút, nhà đang dẫn đầu có cờ Tết; tuần sau cờ của liên minh thắng có thêm bông mai. Chỉ là hình và tên, luật điểm không đổi.
+
+Năm sau: thêm một dòng vào `NAM` trong `src/lichtet.js` (ngày mùng 1, tên năm, con giáp, món tượng) và dựng thêm tượng con giáp đó.
+
+Thử: `node thu/tet.mjs luat` (máy chơi 14, 10, 6 và 2 ngày, bản lưu nào cũng qua máy chủ soi, và mười kiểu gian lận đều bị bắt). `node thu/tetthat.mjs` chơi qua trang HPVN giả từ 29/1 tới 13/2 bằng đúng mã máy chủ ở `may-chu/`. **Chưa chạy trên máy chủ thật.**
+
+## Làng Hogsmeade, chương năm và thư
+
+**Máy chủ phải đổi trước khi đưa bản game có làng lên.** Máy chủ còn luật cũ thì sẽ từ chối bản lưu có món quà của làng (báo `mon-la`), tức là chặn người chơi thật.
+
+Chép lại `src/hogluat.js` (tệp mới), cùng `src/rules.js` và `src/kiem.js`; `src/chuongbon.js` và `src/cap.js` dùng như đang có. Không có ngày mở cố định: ai xong ba chương đầu và năm chặng cưới thì chương tự mở.
+
+Làng **không cho Sickle**, không thêm tiền tệ, không bán hay tặng được gì giữa người chơi. Hàng góp vào chặng và hàng gói gửi đi là mất khỏi kho, không lấy lại được (`kiem.js` cộng chúng vào phần đã góp).
+
+| Trường | Nghĩa | Mã lỗi khi sai |
+|---|---|---|
+| `trai.hog.b`, `tu` | Đã xong mấy chặng trên 7, ngày bước vào chặng đang làm. Mỗi lần lưu nhiều nhất một chặng; từ chặng hai, mỗi chặng chờ đủ số ngày ở ô `nghi` của `CHANG5` (3 hoặc 4) | `hog`, `hog-som`, `di-lui` |
+| `trai.hog.gop`, `dau` | Hàng đã góp cho chặng đang làm (không quá số cần, không rút lại), số đếm việc tay lúc bước vào chặng | `hog`, `di-lui` |
+| `trai.dem.xep` | Số thư kẹt đã xếp, nhiều nhất 12, chỉ đếm khi đang ở chặng bưu cục | `hog-xep` |
+| `trai.hogthu.tu` | Ngày bưu cục mở, có đúng khi đã xong hai chặng | `hog-thu`, `di-lui` |
+| `trai.hogthu.gui` | `{ id thư: ngày gửi quà }`. Chỉ lá đã tới (mỗi tuần bốn lá, `THU_TUAN`, dồn nhiều nhất ba), ngày không ở tương lai, không sửa hay xoá | `hog-thu`, `di-lui` |
+| `trai.hogthu.doc` | Id đã đọc thư cảm ơn: chỉ từ hôm sau ngày gửi | `hog-thu`, `di-lui` |
+
+`trai.thu` vẫn là số thứ tự thư máy chủ như cũ, không liên quan tới thư của làng.
+
+Năm món có `ky: 'hog'` trong `ITEMS` (`hopthu`, `thungbia`, `denbuucuc`, `ghemuriel`, `dengiay`) chỉ có do được tặng, mỗi món một cái; nhiều hơn thì báo `mon-hog`.
+
+Thử: `node thu/hogluat.mjs` (máy chơi 70 ngày, lần lưu nào cũng qua máy chủ soi, và 26 kiểu gian lận đều bị bắt). **Chưa chạy trên máy chủ thật.**
+
+### Chương sáu tới chương mười (2026-12-31)
+
+Chép thêm `src/hogchuong.js` và `src/bepluat.js` (tệp mới), cùng `hogluat.js`, `thula.js`, `rules.js`, `kiem.js`. `trai.hog.b` nay chạy tới 42: bảy chặng mỗi chương, cùng một luật chờ ngày, góp hàng, việc tay và số thư. Tới 30 lá thư, chia bốn chuyến (`CHUYEN_THU`).
+
+| Trường | Nghĩa | Mã lỗi khi sai |
+|---|---|---|
+| `trai.hogthu.m` | Ngày mở các chuyến thư sau: xong 9, 25 và 28 chặng | `hog-thu` |
+| `trai.bep.lam`, `nau` | Tổng số phần nguyên liệu đã làm và món đã nấu từ trước tới giờ. Số còn trong chạn không ghi riêng: máy chủ lấy tổng trừ phần đã vào truyện, thư và quán, ra số âm là gian lận | `bep`, `di-lui` |
+| `trai.bep.biet` | Công thức đã tìm lại, đúng thứ tự trong `MON`, mỗi chặng chương sáu nhiều nhất một trang | `bep` |
+| `trai.quan` | Tuần gần nhất đã gửi món cho quán và số suất từng món, mỗi tuần một lần | `quan` |
+| `trai.xuong` | Đồ giỡn đã đóng, mỗi ngày nhiều nhất ba món | `xuong` |
+| `trai.tau` | Thùng quà theo tàu, mỗi tuần một thùng, mở từ chặng 38 | `tau` |
+| `trai.dem.nl`, `nau`, `nhuom`, `dong`, `quan`, `rong` | Sổ đếm mẻ nguyên liệu, món nấu, mẻ nhuộm, đồ đóng, tuần gửi quán, bữa của bé rồng | |
+
+27 món mới có trường `goc` là mẫu cũ sơn màu khác, giá 0, không mua bán: 15 món `ky: 'hog'` (quà truyện và thư, mỗi món một cái, `mon-hog`; `bepkeo` theo tuần quán, `quan`) và 12 món `ky: 'xuong'`. Không phần nào trả Sickle. Thử: `node thu/namluat.mjs` (đi trọn 42 chặng, lần lưu nào cũng qua máy chủ soi, 11 kiểu gian lận bị bắt).
+
+## Sinh vật huyền bí (2026-12-31)
+
+Bảy con vật lạ về trại ở sau chương ba. Luật nằm trọn ở `src/thula.js`, chép nguyên tệp; `src/kiem.js` đã gọi `kiemThu` và `tangThu`, `src/chuyenngay.js` đổi theo.
+
+- **Bản lưu mới:** `s.sv = { ngay, con: { <id>: [số bữa, ngày ăn gần nhất, số cảnh đã xem] } }`. Trại cũ chưa có thì để trống.
+- **Lúc tới:** Arnold cấp 7; Na Uy sau khi nghe mẩu `trung4`; bé rồng cấp 11; Buckbeak cấp 13; Niffler khi xong ba chặng đám cưới; vong mã cấp 17; kỳ lân khi mở khu `rung`. Mỗi ngày nhiều nhất một con mới.
+- **Cho ăn:** mỗi con mỗi ngày một bữa, trừ hàng trong kho, không trả Sickle. Hai bữa thì có cảnh hai, năm bữa thì có cảnh ba. Cảnh ba của Buckbeak và Niffler đợi xong chín chặng đám cưới.
+- **Quà:** chỉ là đồ bày sân đã có (hoa, bồn hoa, rào trắng, đèn, đường gạch, ghế, bí khắc), nhận ở cảnh hai và cảnh ba.
+- **Máy chủ chặn** (mã `sinh-vat`, `di-lui`): con chưa tới lúc, số bữa tăng nhanh hơn số ngày, xem cảnh khi chưa đủ bữa, quà nhiều hơn số cảnh đã xem.
+- Bốn mẩu chuyện `trung1` tới `trung4` nay kể liền từ cấp 7, thêm sáu mẩu `vat1` tới `vat6`. HPVN phải chép cùng lúc `thula.js`, `chuyenngay.js`, `kiem.js`.
+
+## Đợt sửa 2027-01-01 (sau lượt chấm của nhà làm game)
+
+Phần máy chủ (bản lưu đầu, thư lặp, bản dự phòng, trần tiền theo vị trí đơn, vé ván, `archive`) đã ghi ở các mục *Chống gian lận trong `save`*, *Vé ván chơi*, *Số đo hiện nay*. Ngoài ra `src/rules.js` đổi bốn chỗ nhỏ; HPVN chép cùng lúc `rules.js`, `kiem.js`, `may-chu/trangtrai.js`, `may-chu/firestore.js`:
+
+- **Món của truyện vào khay khi sân kín:** `s.co` nay có thể có `vac`, `chuongcuu`, `que`, mỗi món nhiều nhất 1 (`datHoacCat`). Trước đây sân kín thì món không được đặt và cũng không vào khay. `kiem()` không phải đổi: đã thử lát kín sân rồi giao việc mở vạc, đặt lại vạc từ khay, không mã lỗi nào.
+- **Việc gọi mưa:** `nangChoBac` giữ trời nắng tới khi trả xong việc `mua`, không chỉ tới lúc niệm bùa.
+- **`moTrai`:** trại đã qua cảnh mở đầu (`story >= 1`) thì kim bác Molly về nhà.
+- Lời của việc `arthur` ghi "hái 2 rổ đậu" (chỉ đổi chữ).
+- Sickle mỗi ngày không đổi: `thu/thunhap.mjs` vẫn ra 54.324 cho máy cày 24 giờ.
+
+## Đợt kinh tế 2027-01-01: trần đơn 300 và bảng giá cân lại
+
+Chủ game duyệt 2027-01-01. Số đo và lý do nằm ở `docs/de-xuat-kinh-te-2027-01.md` trong gốc kho. Máy chủ chép lại `src/rules.js` và `src/nhomlang.js` như mọi lần; `src/kiem.js` không đổi dòng nào.
+
+- **Trần đơn.** `CU_NGHI = 300`, `CU_MET = [[CU_NGHI, 0], [100, 0.1], [60, 0.3], [30, 0.6]]`. 300 đơn đầu trong ngày game có Sickle; từ đơn thứ 301, `tien()` và `tienLon()` trả 0. Đơn chính và đơn chờ đếm chung `hom.don`. Việc của truyện (đơn có `id`) giữ giá. `cuNghi(s)` cho biết cú đã nghỉ chưa; game báo ngay trong bảng đơn. `kiem()` đọc `CU_MET` nên tự siết theo: mức lọt qua từ 269.151 còn 65.650 Sickle một ngày game.
+- **Bảng giá.** `GIA` mới: lúa mì 11, hoa kèn 21, dâu tây 30, đậu 41, mận bay 49, củ nhảy 62, bí đỏ 76, nhân sâm 128; sữa 61, trứng 12, táo 14, len 34; bánh mì 38, bánh bí 164, bánh táo 70, áo len 136, kẹo kèn 117, nước mận bay 126, súp củ nhảy 179. Công thức ghi ở chú thích ngay trên bảng. Đơn cú từ 90 tới 500 Sickle, trung bình 236 (trước 224). Việc của truyện giữ nguyên số `xu` đã nhập.
+- **Trại cũ.** `moTrai()` tính lại giá các đơn đang treo theo bảng hiện hành, nay kể cả đơn nhỏ. Bản lưu trên máy chủ không phải sửa; số Sickle đang có không đổi.
+- **Nhóm giúp làng.** `CONG` suy ra từ `GIA` nên mười món đổi phần công: bí đỏ 4 thành 5, mận bay 2 thành 4, hoa kèn 1 thành 2, củ nhảy 3 thành 4, nhân sâm 7 thành 9, bánh mì 4 thành 3, bánh bí 11 thành 12, bánh táo 6 thành 5, nước mận bay 7 thành 9, súp củ nhảy 9 thành 13. `GOP_IT` vẫn là 12 công. Nhóm chưa bật ở HPVN nên không có sổ cũ phải đổi.
+- **Bài kiểm.** `thu/gio.mjs` thêm phần cú nghỉ, trại cũ và công thức giá. `thu/giocho.mjs` lấy dấu `gia` mới và soi thêm mốc 299, 300, 5.000. `thu/than.mjs` nới khung giá món kèm từ 40 tới 170 thành 35 tới 180 (một ổ bánh mì nay 38, một bát súp 179; công làm ra không đổi). `thu/nhom.mjs` góp bốn ổ bánh thay vì ba cho đủ 12 công.
+- **Số đo sau khi sửa:** xem Số đo hiện nay trong mục Kinh tế. Ở phép đo 90 ngày, người chơi ít, đều, nhiều tăng 6%, 2% và 3%; máy cày 24 giờ giảm 19%. Ở phép đo chỉ giao đơn, tuần thứ tư người chơi ít và đều lệch dưới 1%, máy cày giảm 63%; riêng tuần đầu người chơi đều tăng 9%.
+- **Chưa làm:** chỗ tiêu mới (tu bổ có danh tiếng, món quý theo tháng) và việc nhà bán lại nửa giá; chờ chủ game quyết.

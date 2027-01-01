@@ -1,6 +1,7 @@
 // Luật thăm trại bạn: xem được gì, giúp được gì, quà gì. Hàm thuần, máy chủ chép dùng chung.
 // Không chuyển Sickle hay hàng giữa hai người, nên lập nhiều tài khoản cũng không lợi gì.
 import { sachAo } from './ao.js';
+import { MOC, NAM, THIEP_TET, mocCao } from './lichtet.js';
 import { CROPS, ITEMS, canPut, daMo, denGio, hopMua, newGame, ngayThat, nhanQua, quaPhan, seasonOf, water, xongChuong, MAX_PLOTS } from './rules.js';
 
 export const GIUP_NGAY = 3, QUA_GIUP = 2, quaGiup = (s) => quaPhan(s, QUA_GIUP, { hoa: 1 }); // mỗi ngày giúp ba trại có quà: hai phân bón, kho đủ phân rồi thì một khóm hoa
@@ -9,6 +10,8 @@ export const THIEP = {
   chao: 'Mình ghé chơi mà bạn đi vắng. Trại đẹp quá!', bi: 'Bí nhà bạn to thật, bác Hagrid mà thấy thì mê.', cuc: 'Mình vuốt đầu bò Cúc rồi. Nó đòi thêm đậu.', lun: 'Mình thấy một thần lùn núp sau giếng đó, coi chừng!',
   hoa: 'Vườn hoa của bạn thơm tới tận lò sưởi.', choi: 'Hôm nào thi bay chổi với mình nhé!', banh: 'Ngửi thấy mùi bánh mà không dám ăn vụng.', ngu: 'Cú nhà bạn ngủ gật kìa. Để nó nghỉ một chút nhé.',
 };
+/** Mọi tấm thiệp máy chủ nhận: thiệp thường và tám tấm chúc Tết. */
+export const MOI_THIEP = { ...THIEP, ...THIEP_TET };
 /** Mốc tình bạn: tổng số lần giúp. Quà là đồ bày trong sân. */
 export const MOC_BAN = [[1, { co: { hoa: 3 } }], [6, { mon: 'chongchong' }], [15, { bag: { phan: 8 } }], [30, { mon: 'xichdu' }], [60, { co: { bon: 4 } }], [120, { mon: 'leutrai' }]];
 
@@ -46,20 +49,22 @@ const O_XEM = ['v', 'gia4', 'nhip2', 'seed', 'day', 't', 'weather', 'next', 'sto
 export function traiXem(s) {
   const o = {}; for (const k of O_XEM) if (s[k] !== undefined) o[k] = structuredClone(s[k]); if (o.cuoi) o.cuoi = { b: o.cuoi.b }; const ao = sachAo(s.ao, true); if (ao) o.ao = ao;
   o.plots = s.plots.map(({ i, j, crop, g, wet, soil, last, hurt, giong }) => ({ i, j, crop, g, wet, soil, last, hurt, cu: 1, ...(giong ? { giong } : {}) })); o.do = s.do.map(({ k, i, j, r }) => ({ k, i, j, r, cu: 1 }));
-  o.lon = Object.fromEntries(Object.entries(s.lon ?? {}).map(([k, v]) => [k, { bac: v.bac ?? 0, tu: v.tu ?? 0 }])); if (s.nang) o.nang = structuredClone(s.nang); if (s.cuu) o.cuu = { len: s.cuu.len ? 1 : 0 }; if (s.that) o.that = { ...s.that }; return o;
+  o.lon = Object.fromEntries(Object.entries(s.lon ?? {}).map(([k, v]) => [k, { bac: v.bac ?? 0, tu: v.tu ?? 0 }])); if (s.nang) o.nang = structuredClone(s.nang); if (s.cuu) o.cuu = { len: s.cuu.len ? 1 : 0 }; if (s.that) o.that = { ...s.that }; const tet = sachTet(s.tet && { ...s.tet, moc: mocCao(s) }); if (tet) o.tet = tet; return o;
 }
+/** Phần Tết cho khách xem: cây nêu cao tới bậc nào, cả nhà có đang mặc áo Tết không. het: khách không chơi hội ở trại này. */
+const sachTet = (T) => (NAM[T?.nam] ? { nam: T.nam, b: 0, moc: Math.min(MOC.length, Math.max(0, T.moc | 0)), het: 1, ...(T.mac ? { mac: 1 } : {}) } : null);
 /** Dựng lại thành trại đầy đủ để vẽ. Ô thiếu lấy theo trại mới, ô lạ bỏ đi. */
 export function moXem(x) {
   const g = newGame(1), s = { ...g, ...Object.fromEntries(Object.entries(x ?? {}).filter(([k]) => O_XEM.includes(k) || ['plots', 'do', 'lon', 'nang', 'that'].includes(k))) };
   s.do = (Array.isArray(s.do) ? s.do : g.do).filter((o) => Object.hasOwn(ITEMS, o?.k) && Number.isFinite(o.i) && Number.isFinite(o.j)).map((o) => ({ k: o.k, i: o.i, j: o.j, r: o.r | 0, cu: 1 })); for (const q of g.do) if (ITEMS[q.k].nha && !s.do.some((o) => o.k === q.k)) s.do.push(q);
   s.plots = (Array.isArray(s.plots) ? s.plots : g.plots).filter((p) => Number.isFinite(p?.i) && Number.isFinite(p?.j)).map((p) => ({ cu: 1, last: null, hurt: false, ...p, crop: Object.hasOwn(CROPS, p.crop) ? p.crop : null, g: Math.min(1, Math.max(0, +p.g || 0)), wet: Math.min(1, Math.max(0, +p.wet || 0)), soil: Math.min(3, Math.max(0, p.soil | 0)) }));
-  if (s.weather === 'mua') for (const p of s.plots) p.wet = 1; /* trời đang mưa thì ruộng không khát */ const ao = sachAo(x?.ao, true); if (ao) s.ao = ao; s.xu = 0; s.co = {}; s.cho = []; if (x?.cuu) s.cuu = { len: x.cuu.len ? 1 : 0, p: 0 }; return s;
+  if (s.weather === 'mua') for (const p of s.plots) p.wet = 1; /* trời đang mưa thì ruộng không khát */ const ao = sachAo(x?.ao, true); if (ao) s.ao = ao; s.xu = 0; s.co = {}; s.cho = []; if (x?.cuu) s.cuu = { len: x.cuu.len ? 1 : 0, p: 0 }; const tet = sachTet(x?.tet); if (tet) s.tet = tet; return s;
 }
 /** Luống nào ở trại đang xem cần tưới. */
 export const canTuoi = (s) => (s.weather === 'mua' ? [] : s.plots).flatMap((p, i) => (p.crop && p.g < 1 && p.wet <= 0.35 ? [i] : []));
 
 /** Máy chủ dùng: ghi lần giúp vào hộp thư của chủ trại. luong chỉ nhận số luống, tối đa MAX_PLOTS. */
-export const thuGiup = (ten, nha, d) => ({ kind: 'giup', ...(d.uid ? { uid: d.uid } : {}), ten: String(ten ?? '').slice(0, 40), nha, viec: d.viec === 'tuoi' ? 'tuoi' : 'thiep', ...(d.viec === 'tuoi' ? { luong: [...new Set((Array.isArray(d.luong) ? d.luong : []).filter((i) => Number.isInteger(i) && i >= 0 && i < MAX_PLOTS))] } : { thiep: Object.hasOwn(THIEP, d.thiep) ? d.thiep : 'chao' }), luc: d.luc });
+export const thuGiup = (ten, nha, d) => ({ kind: 'giup', ...(d.uid ? { uid: d.uid } : {}), ten: String(ten ?? '').slice(0, 40), nha, viec: d.viec === 'tuoi' ? 'tuoi' : 'thiep', ...(d.viec === 'tuoi' ? { luong: [...new Set((Array.isArray(d.luong) ? d.luong : []).filter((i) => Number.isInteger(i) && i >= 0 && i < MAX_PLOTS))] } : { thiep: Object.hasOwn(MOI_THIEP, d.thiep) ? d.thiep : 'chao' }), luc: d.luc });
 /** Thư ngắn giữa hai người quen: xin kết bạn, đã nhận lời, cảm ơn. Không có chữ tự do. */
 export const thuBan = (uid, ten, nha, viec, luc) => ({ kind: 'ban', uid, ten: String(ten ?? '').slice(0, 40), nha, viec, luc });
 const VIEC_BAN = ['xin', 'nhan', 'camon'];
@@ -68,7 +73,7 @@ export function nhanGiup(s, L, nay) {
   const ds = L.filter((e) => e?.kind === 'giup' || (e?.kind === 'ban' && VIEC_BAN.includes(e.viec))).sort((a, b) => (a.luc ?? 0) - (b.luc ?? 0)), ra = []; if (!ds.length) return { ra, ev: [] }; const chua = !s.ban && !daMo(s, 'floo'); /* trại còn nhỏ, chưa có lò sưởi: vẫn được tưới giùm, chỉ chưa ghi sổ khách */ s.ban ??= { ngay: -1, giup: [], n: 0, moc: 0, ai: {}, so: [] }; const ev = [];
   for (const e of ds) {
     const o = { ten: String(e.ten ?? 'Một người bạn').slice(0, 40), nha: e.nha ?? null, viec: e.viec, luc: e.luc ?? nay, ...(typeof e.uid === 'string' && e.uid.length <= 128 ? { uid: e.uid } : {}) };
-    if (e.viec === 'tuoi') { if (e.luc > (s.luc ?? nay) && e.luc <= nay) ev.push(...denGio(s, e.luc)); o.n = 0; for (const i of e.luong ?? []) { const p = s.plots[i]; if (p?.crop && p.g < 1 && water(s, i)) { o.n += 1; o.o ??= i; } } } else if (e.kind === 'giup') o.thiep = Object.hasOwn(THIEP, e.thiep) ? e.thiep : 'chao';
+    if (e.viec === 'tuoi') { if (e.luc > (s.luc ?? nay) && e.luc <= nay) ev.push(...denGio(s, e.luc)); o.n = 0; for (const i of e.luong ?? []) { const p = s.plots[i]; if (p?.crop && p.g < 1 && water(s, i)) { o.n += 1; o.o ??= i; } } } else if (e.kind === 'giup') o.thiep = Object.hasOwn(MOI_THIEP, e.thiep) ? e.thiep : 'chao';
     ra.push(o); s.ban.so.unshift(o);
   }
   if (chua) { delete s.ban; return { ra, ev }; } s.ban.so.length = Math.min(s.ban.so.length, 20); s.ban.moi = (s.ban.moi ?? 0) + ra.length; return { ra, ev };
@@ -81,7 +86,7 @@ export const daCamOn = (s, uid) => { for (const o of s.ban?.so ?? []) if (o.uid 
 /** Dấu khách trong sân: bốn lượt tưới và ba tấm thiệp mới nhất chưa được cảm ơn. o: luống đã tưới. */
 export const dauKhach = (s, nay) => { const L = (s.ban?.so ?? []).filter((o) => !o.on && nay - o.luc < DAU_LAU), co = new Set(); return [...L.filter((o) => o.viec === 'tuoi' && o.n && s.plots[o.o] && !co.has(o.o) && co.add(o.o)).slice(0, 4), ...L.filter((o) => o.viec === 'thiep').slice(0, 3)]; };
 const LOI_BAN = { xin: 'muốn kết bạn với bạn', nhan: 'giờ có tên trong danh bạ của bạn', camon: 'cảm ơn bạn đã ghé giúp' };
-export const loiGiup = (o) => LOI_BAN[o.viec] ?? (o.viec === 'tuoi' ? (o.n ? `tưới giúp ${o.n} luống` : 'ghé tưới, mà ruộng còn ướt') : `để lại thiệp: “${THIEP[o.thiep]}”`);
+export const loiGiup = (o) => LOI_BAN[o.viec] ?? (o.viec === 'tuoi' ? (o.n ? `tưới giúp ${o.n} luống` : 'ghé tưới, mà ruộng còn ướt') : `để lại thiệp: “${MOI_THIEP[o.thiep]}”`);
 
 /* ---- trại bạn học do máy dựng, chỉ dùng ở bản thử chưa nối HPVN ---- */
 const ngauTu = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -116,6 +121,6 @@ export function traiThu(b, ngay, chu) {
 }
 /** Bạn học thỉnh thoảng cũng sang giúp lại: mỗi ngày nhiều nhất một lần, chỉ người mình đã giúp. */
 export function banGiupLai(s, nay) {
-  const n = s.that ? ngayThat(nay) : s.day, b = s.ban; if (!b || b.lai === n) return null; b.lai = n; const quen = BAN_THU.filter((x) => b.ai[x.uid]); if (!quen.length) return null; const r = ngauTu(n * 97 + b.n), x = quen[Math.floor(r() * quen.length)], kho = canTuoi(s), tuoi = kho.length && r() < 0.6;
-  return thuGiup(x.ten, x.nha, tuoi ? { uid: x.uid, viec: 'tuoi', luong: kho.slice(0, 2), luc: nay } : { uid: x.uid, viec: 'thiep', thiep: Object.keys(THIEP)[Math.floor(r() * Object.keys(THIEP).length)], luc: nay });
+  const n = s.that ? ngayThat(nay) : s.day, b = s.ban; if (!b || b.lai === n) return null; b.lai = n; const quen = BAN_THU.filter((x) => b.ai[x.uid]), bo = Object.keys(s.tet && !s.tet.het ? THIEP_TET : THIEP); if (!quen.length) return null; const r = ngauTu(n * 97 + b.n), x = quen[Math.floor(r() * quen.length)], kho = canTuoi(s), tuoi = kho.length && r() < 0.6;
+  return thuGiup(x.ten, x.nha, tuoi ? { uid: x.uid, viec: 'tuoi', luong: kho.slice(0, 2), luc: nay } : { uid: x.uid, viec: 'thiep', thiep: bo[Math.floor(r() * bo.length)], luc: nay });
 }

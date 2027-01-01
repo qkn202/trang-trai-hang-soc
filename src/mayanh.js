@@ -15,7 +15,9 @@ export class MayAnh {
   /** Cất ảnh nhỏ trên máy này. Hết chỗ thì bỏ tấm cũ nhất. */
   cat(ds, anh) { const K = this.kho(); for (const id of ds) { delete K[id]; K[id] = anh; } for (let i = 0; i < 12; i++) try { localStorage.setItem(this.g.khoa, JSON.stringify(K)); return; } catch { const cu = Object.keys(K)[0]; if (!cu) return; delete K[cu]; } }
   khung() { const r = this.ngam.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, c: r.width }; }
-  mo() { if (this.on) return; this.on = true; this.e.hidden = false; document.body.classList.add('chupAnh'); this.g.mo(); this.t = 0; const n = anhNho(this.g.S); this.p.textContent = n && !n.xong ? `Hôm nay bác Arthur nhờ chụp: ${ANH[n.id][1]}.` : 'Kéo để ngắm, chụm hai ngón để tới gần.'; this.cho = 2.4; this.e.animate([{ opacity: 0 }, { opacity: 1 }], 200); }
+  /** dich: { o: [x, y, z], loi, ten, tinh() } là thứ phải có trong ảnh nhưng không thuộc album, như cây nêu ngày Tết. Máy tự ngắm vào đó trong hai giây đầu, chạm tay là thôi. */
+  mo(dich = null) { if (this.on) return; this.on = true; this.dich = dich; this.nhamT = dich ? 2 : 0; this.e.hidden = false; document.body.classList.add('chupAnh'); this.g.mo(); this.t = 0; const n = anhNho(this.g.S); this.p.textContent = n && !n.xong ? `Hôm nay bác Arthur nhờ chụp: ${ANH[n.id][1]}.` : 'Kéo để ngắm, chụm hai ngón để tới gần.'; this.cho = 2.4; this.e.animate([{ opacity: 0 }, { opacity: 1 }], 200); }
+  coDich(k = this.khung()) { if (!this.dich) return false; const [x, y] = this.g.diem(this.dich.o); return Math.max(Math.abs(x - k.x), Math.abs(y - k.y)) < k.c * 0.45; }
   dong() { if (!this.on) return; this.on = false; this.e.hidden = true; document.body.classList.remove('chupAnh'); this.g.dong(); }
   /** Những thứ nằm trong khung, nhiều sao trước; tối đa ba thứ một tấm. */
   thay() {
@@ -23,23 +25,23 @@ export class MayAnh {
     const best = {}; for (const v of L) if (!best[v.id] || best[v.id].sao < v.sao || (best[v.id].sao === v.sao && best[v.id].lech > v.lech)) best[v.id] = v; return Object.values(best).sort((a, b) => b.sao - a.sao || a.lech - b.lech).slice(0, 3);
   }
   update(dt) {
-    if (!this.on || (this.t -= dt) > 0) return; this.t = 0.16; if ((this.cho -= 0.16) > 0) return; const [v] = this.thay(), h = v ? `${v.id}${v.sao}${v.che ? 'c' : ''}` : ''; if (h === this.h) return; this.h = h; this.ngam.classList.toggle('trung', !!v);
-    if (!v) this.p.textContent = 'Đưa một ai đó hoặc một thứ gì đó vào giữa khung.'; else this.p.innerHTML = `<b>${ANH[v.id][1]}</b> ${SAO(v.sao, 18)}${v.sao < 3 ? `<small>${v.che ? 'Có người đứng che mất rồi' : v.sao < 2 ? 'Tới gần thêm và để vào giữa' : `Ba sao: ${ANH[v.id][2]}`}</small>` : '<small>Đẹp quá, bấm chụp đi!</small>'}`;
+    if (!this.on || (this.t -= dt) > 0) return; this.t = 0.16; if (this.nhamT > 0) { this.nhamT -= 0.16; const k = this.khung(); this.g.nham(this.dich.o, k.x, k.y); } if ((this.cho -= 0.16) > 0) return; const [v] = this.thay(), d = !v && this.coDich(), h = v ? `${v.id}${v.sao}${v.che ? 'c' : ''}` : d ? 'dich' : ''; if (h === this.h) return; this.h = h; this.ngam.classList.toggle('trung', !!v || d);
+    if (d) this.p.textContent = this.dich.loi; else if (!v) this.p.textContent = 'Đưa một ai đó hoặc một thứ gì đó vào giữa khung.'; else this.p.innerHTML = `<b>${ANH[v.id][1]}</b> ${SAO(v.sao, 18)}${v.sao < 3 ? `<small>${v.che ? 'Có người đứng che mất rồi' : v.sao < 2 ? 'Tới gần thêm và để vào giữa' : `Ba sao: ${ANH[v.id][2]}`}</small>` : '<small>Đẹp quá, bấm chụp đi!</small>'}`;
   }
   chup() {
     if (this.dangIn) return; const g = this.g, ds = this.thay(), k = this.khung(); g.snd.start(); g.snd.chup?.(); this.e.querySelector('.chop').animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     g.ve(); const c = g.canvas, r = c.width / innerWidth, a = document.createElement('canvas'); a.width = a.height = 640; a.getContext('2d').drawImage(c, (k.x - k.c / 2) * r, (k.y - k.c / 2) * r, k.c * r, k.c * r, 0, 0, 640, 640);
-    const n = document.createElement('canvas'); n.width = n.height = 220; n.getContext('2d').drawImage(a, 0, 0, 220, 220); const kq = catAnh(g.S, ds); if (ds.length) { this.cat([...kq.moi, ...kq.hon, ...ds.map((d) => d.id).filter((id) => !this.kho()[id])], n.toDataURL('image/jpeg', 0.74)); g.luu(); }
+    const n = document.createElement('canvas'); n.width = n.height = 220; n.getContext('2d').drawImage(a, 0, 0, 220, 220); const kq = catAnh(g.S, ds); kq.dich = this.coDich(k) ? this.dich.ten : ''; if (kq.dich && !ds.length) this.dich.tinh(); if (ds.length) { this.cat([...kq.moi, ...kq.hon, ...ds.map((d) => d.id).filter((id) => !this.kho()[id])], n.toDataURL('image/jpeg', 0.74)); g.luu(); }
     this.in(a, ds, kq);
   }
   /** Tấm ảnh giấy: ảnh vuông, viền trắng, dòng chữ dưới chân. */
-  to(a, ds) {
+  to(a, ds, ten = '') {
     const c = document.createElement('canvas'); c.width = 720; c.height = 830; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 720, 830); x.drawImage(a, 40, 40); x.strokeStyle = 'rgba(90,47,20,.25)'; x.lineWidth = 2; x.strokeRect(40, 40, 640, 640);
-    x.fillStyle = '#4a2a14'; x.textAlign = 'center'; x.font = '800 38px "Be Vietnam Pro", sans-serif'; x.fillText(ds.length ? ANH[ds[0].id][1] : 'Một góc Hang Sóc', 360, 742, 640); x.font = '600 24px "Be Vietnam Pro", sans-serif'; x.fillStyle = '#8a5a34'; x.fillText(this.g.ngay(), 360, 786, 640); return c;
+    x.fillStyle = '#4a2a14'; x.textAlign = 'center'; x.font = '800 38px "Be Vietnam Pro", sans-serif'; x.fillText(ten || (ds.length ? ANH[ds[0].id][1] : 'Một góc Hang Sóc'), 360, 742, 640); x.font = '600 24px "Be Vietnam Pro", sans-serif'; x.fillStyle = '#8a5a34'; x.fillText(this.g.ngay(), 360, 786, 640); return c;
   }
   in(a, ds, kq) {
-    const g = this.g, c = this.to(a, ds), b = document.createElement('div'); this.dangIn = true; b.className = 'tamAnh'; const quaChu = kq.qua.map(([n, q]) => (q.mon ? g.tenMon(q.mon) : tenQua(q))).join(' và ');
-    b.innerHTML = `<div class="giay"></div><div class="kq">${ds.map((d) => `<p><b>${ANH[d.id][1]}</b>${SAO(d.sao, 20)}<em>${kq.moi.includes(d.id) ? 'Mới' : kq.hon.includes(d.id) ? 'Đẹp hơn' : ''}</em></p>`).join('') || '<p>Chưa rõ là chụp gì, nhưng trông cũng hay.</p>'}${kq.nho ? `<p class="qua">Bác Arthur thích lắm! Nhận ${tenQua(kq.nho)}.</p>` : ''}${quaChu ? `<p class="qua">Album đủ ${kq.qua.at(-1)[0]} thứ, nhận ${quaChu}.</p>` : ''}</div><nav><button class="plain luu">Lưu về máy</button><button class="go">Chụp tiếp</button></nav>`;
+    const g = this.g, c = this.to(a, ds, kq.dich), b = document.createElement('div'); this.dangIn = true; b.className = 'tamAnh'; const quaChu = kq.qua.map(([n, q]) => (q.mon ? g.tenMon(q.mon) : tenQua(q))).join(' và ');
+    b.innerHTML = `<div class="giay"></div><div class="kq">${ds.map((d) => `<p><b>${ANH[d.id][1]}</b>${SAO(d.sao, 20)}<em>${kq.moi.includes(d.id) ? 'Mới' : kq.hon.includes(d.id) ? 'Đẹp hơn' : ''}</em></p>`).join('') || `<p>${kq.dich ? `<b>${kq.dich}</b>` : 'Chưa rõ là chụp gì, nhưng trông cũng hay.'}</p>`}${kq.nho ? `<p class="qua">Bác Arthur thích lắm! Nhận ${tenQua(kq.nho)}.</p>` : ''}${quaChu ? `<p class="qua">Album đủ ${kq.qua.at(-1)[0]} thứ, nhận ${quaChu}.</p>` : ''}</div><nav><button class="plain luu">Lưu về máy</button><button class="go">Chụp tiếp</button></nav>`;
     b.querySelector('.giay').append(c); this.e.append(b); c.animate([{ transform: 'translateY(70%) rotate(-7deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,1.2,.4,1)' }); if (kq.moi.length || kq.qua.length) g.snd.win(); else g.snd.pop();
     b.querySelector('.go').onclick = () => { b.remove(); this.dangIn = false; this.h = null; }; b.querySelector('.luu').onclick = () => this.luuVe(c); b.querySelector('.go').focus();
   }

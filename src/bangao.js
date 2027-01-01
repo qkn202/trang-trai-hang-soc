@@ -17,7 +17,7 @@ export class BangAo {
     this.chac = false;
     const { S, snd } = this.g, { cho, loai } = this; if (coAo(S, loai, id)) { this.thu = null; macAo(S, cho, loai, id); this.g.luu(); snd.pop(); } else { this.thu = { cho, loai, id }; snd.tick(); } this.g.mac(this.thu); this.ve();
   }
-  mua() { const t = this.thu, { S, snd } = this.g; if (!t) return snd.no(); if (giaAo(t.loai, t.id) >= HOI_LAI && S.xu >= giaAo(t.loai, t.id) && !this.chac) { this.chac = true; snd.tick(); return this.ve(); } this.chac = false; if (!muaAo(S, t.cho, t.loai, t.id)) return snd.no(); this.thu = null; this.g.luu(); this.g.mac(null); this.g.mung(t.cho); this.ve(); }
+  mua() { const t = this.thu, { S, snd } = this.g; if (!t) return snd.no(); if (giaAo(t.loai, t.id) >= HOI_LAI && S.xu >= giaAo(t.loai, t.id) && !this.chac) { this.chac = true; snd.tick(); return this.ve(); } const tra = () => { this.chac = false; if (!muaAo(S, t.cho, t.loai, t.id)) return snd.no(); this.thu = null; this.g.luu(); this.g.mac(null); this.g.mung(t.cho); this.ve(); }; if (giaAo(t.loai, t.id) >= HOI_LAI) return tra(); /* món đắt đã hỏi bằng lần bấm thứ hai ở trên */ this.g.hoiTra(`Mua ${tenAo(t.loai, t.id).replace(/^./, (c) => c.toLowerCase())}`, giaAo(t.loai, t.id), tra); }
   doiLoai(l) { if (l === this.loai) return; this.loai = l; this.chac = false; if (this.thu) { this.thu = null; this.g.mac(null); } this.g.snd.tick(); this.ve(true); }
   /** dau: kéo khay về món đang mặc. */
   ve(dau) {
