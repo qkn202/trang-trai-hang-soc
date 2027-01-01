@@ -1,13 +1,18 @@
-// Chương tám "Tiếng hú ở Lều Hét", chương chín "Trận cầu của làng", chương mười "Đêm thắp đèn": chữ của 21 chặng, trang cuối Sổ năm và lời về bé rồng. Chỉ có chữ, cùng khuôn với LOI5 trong hogtruyen.js; con số ở hogchuong.js.
-// Phần tử thứ ba của một câu là hiệu ứng chạy ngay trước câu đó. Hiệu ứng 'bay' cho người thứ hai trong ai cưỡi chổi, nên hai cảnh có 'bay' đều xếp Ginny đứng thứ hai.
-// Mẹ của bé rồng (ngủ bên kia đồi, xem thulachu.js) đã về Romania trước khi chương tám mở: có vậy bé rồng mới ở lại một mình, và lúc nó đi là đi về với mẹ.
+// Chương tám "Tiếng hú ở Lều Hét", chương chín "Trận cầu của làng", chương mười "Đêm thắp đèn": chữ của 21 chặng, trang
+// cuối Sổ năm và lời về bé rồng. Chỉ có chữ, cùng khuôn với LOI5 trong hogtruyen.js; con số ở hogchuong.js.
+// Phần tử thứ ba của một câu là hiệu ứng chạy ngay trước câu đó. Hiệu ứng 'bay' cho người thứ hai trong ai cưỡi chổi,
+// nên hai cảnh có 'bay' đều xếp Ginny đứng thứ hai.
+// Mẹ của bé rồng (ngủ bên kia đồi, xem thulachu.js) đã về Romania trước khi chương tám mở: có vậy bé rồng mới ở lại một
+// mình, và lúc nó đi là đi về với mẹ.
 
 export const LOI8 = {
   /* ---- chương tám ---- */
   lonqua: {
-    ten: 'Cái thùng tắm chật', say: 'Bé rồng lớn nhanh quá em ơi, giờ nó ăn một bữa bằng cả tuần hồi mới về. Em góp giúp anh 24 quả bí đỏ với 14 bình sữa nhé. Rồi em cho nó ăn một bữa, để anh đo xem nó dài tới đâu.',
+    ten: 'Cái thùng tắm chật',
+    say: 'Bé rồng lớn nhanh quá em ơi, giờ nó ăn một bữa bằng cả tuần hồi mới về. Em góp giúp anh 24 quả bí đỏ với 14 bình sữa nhé. Rồi em cho nó ăn một bữa, để anh đo xem nó dài tới đâu.',
     tin: 'Đã gỡ được cái thùng tắm ra khỏi đuôi bé rồng. Bé rồng thì không sao.',
-    o: 'trai', ai: ['charlie', 'molly', 'ron'],
+    o: 'trai',
+    ai: ['charlie', 'molly', 'ron'],
     canh: [
       ['molly', 'Charlie, cái thùng tắm của mẹ đâu rồi?'],
       ['charlie', 'Dạ… nó đang tự đi ra đây ạ.', 'rong'],
@@ -24,9 +29,11 @@ export const LOI8 = {
     ],
   },
   leuhet: {
-    ten: 'Nửa đêm dắt rồng', say: 'Đêm nay bác với Charlie dắt bé rồng sang Lều Hét, chỗ ấy bỏ không lâu lắm rồi. Cháu góp giúp bác 36 bó lúa mì lót ổ cho nó nhé. Thêm 6 túi bột mì để bác nướng bánh đi đường.',
+    ten: 'Nửa đêm dắt rồng',
+    say: 'Đêm nay bác với Charlie dắt bé rồng sang Lều Hét, chỗ ấy bỏ không lâu lắm rồi. Cháu góp giúp bác 36 bó lúa mì lót ổ cho nó nhé. Thêm 6 túi bột mì để bác nướng bánh đi đường.',
     tin: 'Bé rồng đã sang Lều Hét. Cả làng chỉ hỏi nhau đêm qua có động đất không.',
-    o: 'trai', ai: ['charlie', 'hagrid'],
+    o: 'trai',
+    ai: ['charlie', 'hagrid'],
     canh: [
       ['hagrid', 'Suỵt. Bác đang đi nhón chân, cháu nghe có êm không?'],
       ['charlie', 'Êm lắm bác. Trong bếp mới rơi có hai cái bát thôi.'],
@@ -37,7 +44,9 @@ export const LOI8 = {
       ['hagrid', 'Nó ngoái lại nhìn chuồng bò ba lần rồi đấy.'],
       ['charlie', 'Mình đi thôi bác. Nó ngoái lần nữa là cháu cho nó ở lại mất.'],
     ],
-    o2: 'pho', noi2: 'leu', ai2: ['charlie', 'hagrid', 'ginny'],
+    o2: 'pho',
+    noi2: 'leu',
+    ai2: ['charlie', 'hagrid', 'ginny'],
     canh2: [
       ['ginny', 'Anh Charlie, chờ em với! Em mang đèn đây.'],
       ['charlie', 'Sao em biết bọn anh ra tận đây?'],
@@ -52,9 +61,12 @@ export const LOI8 = {
     ],
   },
   tienghu: {
-    ten: 'Tiếng hú trong đêm', say: 'Đêm nào nó cũng hú, cả làng đồn Lều Hét lại có ma rồi. Cháu cho nó ăn giúp bác 2 bữa nhé, ngửi thấy hơi cháu là nó dịu ngay. Với 6 cái bánh bí và 4 cốc bia bơ nữa, đêm nay bác ngồi canh.',
+    ten: 'Tiếng hú trong đêm',
+    say: 'Đêm nào nó cũng hú, cả làng đồn Lều Hét lại có ma rồi. Cháu cho nó ăn giúp bác 2 bữa nhé, ngửi thấy hơi cháu là nó dịu ngay. Với 6 cái bánh bí và 4 cốc bia bơ nữa, đêm nay bác ngồi canh.',
     tin: 'Đêm qua Lều Hét hú hai lần. Bác Hagrid bảo lần thứ hai là bác hát.',
-    o: 'pho', noi: 'leu', ai: ['hagrid', 'charlie', 'harry'],
+    o: 'pho',
+    noi: 'leu',
+    ai: ['hagrid', 'charlie', 'harry'],
     canh: [
       ['harry', 'Ở quán Ba Cây Chổi cũng nghe thấy bác ạ. Bác Rosmerta đánh rơi cả khay.', 'hu'],
       ['hagrid', 'Nó ăn no rồi, chăn cũng đắp rồi. Mà cứ tối xuống là nó hú.'],
@@ -72,9 +84,12 @@ export const LOI8 = {
     ],
   },
   khachtomo: {
-    ten: 'Con ma đắt khách', say: 'Nghe tin có ma, khách kéo về kín cả làng em ạ! Quán hết sạch đồ ăn rồi, em góp giúp anh 12 ổ bánh mì với 3 cái nhà bánh gừng nhé. Bưu cục cũng ngập thư, em trả lời đủ 19 lá, tính cả mấy lá trước, cho Percy còn thở.',
+    ten: 'Con ma đắt khách',
+    say: 'Nghe tin có ma, khách kéo về kín cả làng em ạ! Quán hết sạch đồ ăn rồi, em góp giúp anh 12 ổ bánh mì với 3 cái nhà bánh gừng nhé. Bưu cục cũng ngập thư, em trả lời đủ 19 lá, tính cả mấy lá trước, cho Percy còn thở.',
     tin: 'Quán Ba Cây Chổi kín chỗ ba tối liền. Con ma chưa xin nghỉ hôm nào.',
-    o: 'pho', noi: 'bacaychoi', ai: ['charlie', 'percy', 'bill'],
+    o: 'pho',
+    noi: 'bacaychoi',
+    ai: ['charlie', 'percy', 'bill'],
     canh: [
       ['charlie', 'Percy, sao người ta xếp hàng dài thế này?'],
       ['percy', 'Khách tới nghe ma. Tôi phát vé rồi, có đánh số thứ tự.'],
@@ -92,9 +107,12 @@ export const LOI8 = {
     ],
   },
   luna: {
-    ten: 'Luna sang chơi nhà', say: 'Tớ định vào Lều Hét hỏi thăm bạn ấy. Sang nhà người ta thì phải có quà, cậu góp giúp tớ 24 chùm mận bay với 4 bình nước táo ấm nhé. Cậu chụp thêm 2 tấm ảnh nữa, tớ mang sang cho bạn ấy xem đỡ nhớ.',
+    ten: 'Luna sang chơi nhà',
+    say: 'Tớ định vào Lều Hét hỏi thăm bạn ấy. Sang nhà người ta thì phải có quà, cậu góp giúp tớ 24 chùm mận bay với 4 bình nước táo ấm nhé. Cậu chụp thêm 2 tấm ảnh nữa, tớ mang sang cho bạn ấy xem đỡ nhớ.',
     tin: 'Bé rồng không sợ gì cả. Nó ngứa cánh.',
-    o: 'pho', noi: 'leu', ai: ['luna', 'charlie', 'ginny'],
+    o: 'pho',
+    noi: 'leu',
+    ai: ['luna', 'charlie', 'ginny'],
     canh: [
       ['charlie', 'Khoan đã Luna, để anh vào trước! Gặp người lạ là nó hắt hơi đấy.'],
       ['luna', 'Em gõ cửa rồi ạ. Bạn ấy bảo cứ vào, nhà hơi bừa.', 'rong'],
@@ -111,9 +129,11 @@ export const LOI8 = {
     ],
   },
   thuromania: {
-    ten: 'Lá thư đọc hai lần', say: 'Trại rồng ở Romania trả lời thư anh rồi, mà anh chưa dám đọc cho bác Hagrid nghe. Em góp giúp anh 8 bát súp củ nhảy với 4 cái bánh khúc củi, bác no bụng thì dễ nói chuyện hơn. Em cho bé rồng ăn thêm 2 bữa nữa nhé, nó cần khỏe để bay.',
+    ten: 'Lá thư đọc hai lần',
+    say: 'Trại rồng ở Romania trả lời thư anh rồi, mà anh chưa dám đọc cho bác Hagrid nghe. Em góp giúp anh 8 bát súp củ nhảy với 4 cái bánh khúc củi, bác no bụng thì dễ nói chuyện hơn. Em cho bé rồng ăn thêm 2 bữa nữa nhé, nó cần khỏe để bay.',
     tin: 'Bác Hagrid đã nghe hết lá thư. Bác xin giữ cái phong bì.',
-    o: 'trai', ai: ['charlie', 'hagrid', 'fleur'],
+    o: 'trai',
+    ai: ['charlie', 'hagrid', 'fleur'],
     canh: [
       ['charlie', '"Ở đây có hai quả núi bỏ trống, một cái hồ, với sáu đứa trạc tuổi nó."'],
       ['hagrid', 'Gió to quá. Bác nghe không rõ.'],
@@ -130,9 +150,12 @@ export const LOI8 = {
     ],
   },
   thaday: {
-    ten: 'Thả dây', say: 'Hôm nay bé rồng bay về với mẹ, em ạ. Đường xa lắm, em góp giúp anh 30 quả bí đỏ với 5 cái pudding lửa xanh cho nó ăn no rồi hẵng đi. Em ra tiễn nó nhé. Không thấy em là nó không chịu cất cánh đâu.',
+    ten: 'Thả dây',
+    say: 'Hôm nay bé rồng bay về với mẹ, em ạ. Đường xa lắm, em góp giúp anh 30 quả bí đỏ với 5 cái pudding lửa xanh cho nó ăn no rồi hẵng đi. Em ra tiễn nó nhé. Không thấy em là nó không chịu cất cánh đâu.',
     tin: 'Bé rồng về tới Romania rồi. Charlie bảo cứ ba hôm nó lại ghé trại một lần.',
-    o: 'pho', noi: 'leu', ai: ['charlie', 'hagrid', 'ron', 'ginny'],
+    o: 'pho',
+    noi: 'leu',
+    ai: ['charlie', 'hagrid', 'ron', 'ginny'],
     canh: [
       ['charlie', 'Ra đây nào nhóc. Trời quang, gió cũng vừa đẹp.', 'rong'],
       ['ron', 'Nó vừa ăn hết ba mươi quả bí. Liệu có nhấc mình lên nổi không?'],
@@ -151,9 +174,12 @@ export const LOI8 = {
   },
   /* ---- chương chín ---- */
   loithach: {
-    ten: 'Lời thách trên khăn giấy', say: 'Làng Hogsmeade thách Hang Sóc một trận Quidditch, viết hẳn hoi lên khăn giấy cơ! Tớ phải sang quán trả lời, mà đi tay không thì kém oai quá. Cậu góp giúp tớ 6 cái bánh táo với 14 bình sữa nhé.',
+    ten: 'Lời thách trên khăn giấy',
+    say: 'Làng Hogsmeade thách Hang Sóc một trận Quidditch, viết hẳn hoi lên khăn giấy cơ! Tớ phải sang quán trả lời, mà đi tay không thì kém oai quá. Cậu góp giúp tớ 6 cái bánh táo với 14 bình sữa nhé.',
     tin: 'Hang Sóc nhận lời, đội trưởng là Ginny. Bà Rosmerta đang chọn chảo.',
-    o: 'pho', noi: 'bacaychoi', ai: ['ginny', 'ron', 'harry'],
+    o: 'pho',
+    noi: 'bacaychoi',
+    ai: ['ginny', 'ron', 'harry'],
     canh: [
       ['rosmerta', 'Đọc chưa mấy đứa? Đội làng bác mười năm nay chưa thua trận nào đâu!'],
       ['ron', 'Nhưng mười năm nay đội làng có đấu trận nào đâu ạ?'],
@@ -171,9 +197,12 @@ export const LOI8 = {
     ],
   },
   maudo: {
-    ten: 'Áo nửa đan nửa may', say: 'Chị mở lại tiệm áo Giẻ Vui rồi em ạ, việc đầu tiên là làm áo cho đội mình! Em góp giúp chị 24 bó hoa kèn với 4 cuộn len nhuộm nhé. Em nhuộm thêm 2 mẻ len nữa, đỏ thì phải ra đỏ, đừng để thành hồng.',
+    ten: 'Áo nửa đan nửa may',
+    say: 'Chị mở lại tiệm áo Giẻ Vui rồi em ạ, việc đầu tiên là làm áo cho đội mình! Em góp giúp chị 24 bó hoa kèn với 4 cuộn len nhuộm nhé. Em nhuộm thêm 2 mẻ len nữa, đỏ thì phải ra đỏ, đừng để thành hồng.',
     tin: 'Tiệm áo Giẻ Vui sáng đèn. Kim của Fleur cũng trỏ sang chỗ trống.',
-    o: 'pho', noi: 'gievui', ai: ['fleur', 'ginny', 'molly'],
+    o: 'pho',
+    noi: 'gievui',
+    ai: ['fleur', 'ginny', 'molly'],
     canh: [
       ['fleur', 'Con mời mẹ vào ạ! Từ hôm nay tiệm này có người trông rồi.', 'sanggie'],
       ['molly', 'Áo đội thì phải đan con ạ. Trên cao gió lạnh, đan mới ấm.'],
@@ -191,9 +220,11 @@ export const LOI8 = {
     ],
   },
   hlv: {
-    ten: 'Huấn luyện viên nói nhỏ', say: 'Ginny rủ tớ vào đội, mà tớ chỉ xin làm huấn luyện viên thôi. Bài đầu tiên là ôm trứng bay mà không làm vỡ. Cậu góp giúp tớ 16 quả trứng, với 4 cốc bia bơ cho lúc vỡ hết nhé.',
+    ten: 'Huấn luyện viên nói nhỏ',
+    say: 'Ginny rủ tớ vào đội, mà tớ chỉ xin làm huấn luyện viên thôi. Bài đầu tiên là ôm trứng bay mà không làm vỡ. Cậu góp giúp tớ 16 quả trứng, với 4 cốc bia bơ cho lúc vỡ hết nhé.',
     tin: 'Mười sáu quả trứng còn nguyên ba quả. Harry bảo thế là tiến bộ rồi.',
-    o: 'trai', ai: ['harry', 'ginny', 'george'],
+    o: 'trai',
+    ai: ['harry', 'ginny', 'george'],
     canh: [
       ['harry', 'Ờ… mọi người bay thấp xuống một chút thì tốt.'],
       ['george', 'Huấn luyện viên bảo: ai bay cao hơn ngọn cây thì nhịn tráng miệng!'],
@@ -210,9 +241,11 @@ export const LOI8 = {
     ],
   },
   neville: {
-    ten: 'Bảy cái cờ nhỏ', say: 'Tớ nhận chăm cỏ sân đấu. Cỏ dày thì ngã mới êm, mà chuyện ngã thì tớ rành lắm. Cậu góp giúp tớ 30 rổ đậu để ủ gốc với 16 củ nhảy cho đất tơi. Thư tớ hỏi giống cỏ cũng đang kẹt, cậu trả lời đủ 24 lá, tính cả mấy lá trước, là tới lượt nó.',
+    ten: 'Bảy cái cờ nhỏ',
+    say: 'Tớ nhận chăm cỏ sân đấu. Cỏ dày thì ngã mới êm, mà chuyện ngã thì tớ rành lắm. Cậu góp giúp tớ 30 rổ đậu để ủ gốc với 16 củ nhảy cho đất tơi. Thư tớ hỏi giống cỏ cũng đang kẹt, cậu trả lời đủ 24 lá, tính cả mấy lá trước, là tới lượt nó.',
     tin: 'Cỏ sân đấu dày thêm một đốt tay. Neville đã ngã thử đủ bảy chỗ.',
-    o: 'trai', ai: ['neville', 'hermione', 'ginny'],
+    o: 'trai',
+    ai: ['neville', 'hermione', 'ginny'],
     canh: [
       ['hermione', 'Neville, cậu cắm bảy cái cờ nhỏ ngoài sân để làm gì thế?'],
       ['neville', 'Chỗ mọi người sẽ ngã đấy. Mấy chỗ đó tớ trồng cỏ dày hơn.'],
@@ -229,9 +262,11 @@ export const LOI8 = {
     ],
   },
   mua: {
-    ten: 'Bùn ở khuỷu tay', say: 'Sắp đấu rồi, mưa thì mưa tớ vẫn phải tập. Cậu đừng kể với ai nhé. Cậu góp giúp tớ 8 bát súp củ nhảy với 5 bình nước táo ấm, rồi nhuộm giúp tớ 2 mẻ len. Áo tập của tớ phai hết màu rồi.',
+    ten: 'Bùn ở khuỷu tay',
+    say: 'Sắp đấu rồi, mưa thì mưa tớ vẫn phải tập. Cậu đừng kể với ai nhé. Cậu góp giúp tớ 8 bát súp củ nhảy với 5 bình nước táo ấm, rồi nhuộm giúp tớ 2 mẻ len. Áo tập của tớ phai hết màu rồi.',
     tin: 'Sáng ra cái áo tập đã giặt sạch, phơi ngoài hiên. Hỏi ai giặt thì Harry nhìn đi chỗ khác.',
-    o: 'trai', ai: ['ginny', 'harry', 'luna'],
+    o: 'trai',
+    ai: ['ginny', 'harry', 'luna'],
     canh: [
       ['luna', 'Ginny tập từ lúc trời chưa mưa. Cậu mang ô ra cho cậu ấy à?'],
       ['harry', 'Ừ. Còn cậu, sao cậu không che ô?'],
@@ -249,9 +284,11 @@ export const LOI8 = {
     ],
   },
   dem: {
-    ten: 'Đêm trước trận', say: 'Mai đấu rồi mà cả nhà chẳng ai chịu ngủ. Cậu góp giúp tớ 8 mẻ kẹo kèn cho khán giả thổi, với 5 cái bánh nhân mứt để dỗ Ron. Cậu chụp thêm 2 tấm ảnh nữa nhé, mấy hôm nay vui quá, tớ muốn giữ lại.',
+    ten: 'Đêm trước trận',
+    say: 'Mai đấu rồi mà cả nhà chẳng ai chịu ngủ. Cậu góp giúp tớ 8 mẻ kẹo kèn cho khán giả thổi, với 5 cái bánh nhân mứt để dỗ Ron. Cậu chụp thêm 2 tấm ảnh nữa nhé, mấy hôm nay vui quá, tớ muốn giữ lại.',
     tin: 'Cả đội ngủ rồi. Ron nói mê, toàn tên các loại chảo.',
-    o: 'trai', ai: ['harry', 'ginny', 'ron'],
+    o: 'trai',
+    ai: ['harry', 'ginny', 'ron'],
     canh: [
       ['ron', 'Tớ vừa chợp mắt đã thấy bà Rosmerta cầm bảy cái chảo. Cái nào cũng cười.'],
       ['harry', 'Cậu ăn cái bánh đi rồi ngủ tiếp.'],
@@ -268,9 +305,12 @@ export const LOI8 = {
     ],
   },
   trancau: {
-    ten: 'Trận cầu của làng', say: 'Hôm nay đấu rồi! Cậu góp giúp tớ 6 cuộn len nhuộm để kết cờ, 5 con ếch sô-cô-la cho cả đội lấy sức, với 5 cốc bia bơ mời đội bạn. Đủ là tớ dẫn đội ra sân. Cậu ngồi chỗ nào tớ nhìn thấy được nhé.',
+    ten: 'Trận cầu của làng',
+    say: 'Hôm nay đấu rồi! Cậu góp giúp tớ 6 cuộn len nhuộm để kết cờ, 5 con ếch sô-cô-la cho cả đội lấy sức, với 5 cốc bia bơ mời đội bạn. Đủ là tớ dẫn đội ra sân. Cậu ngồi chỗ nào tớ nhìn thấy được nhé.',
     tin: 'Hai đội hòa nhau về áo bẩn. Kim của Ginny trỏ sang chỗ trống, không hề run.',
-    o: 'pho', noi: 'san', ai: ['harry', 'ginny', 'fred', 'george'],
+    o: 'pho',
+    noi: 'san',
+    ai: ['harry', 'ginny', 'fred', 'george'],
     canh: [
       ['george', 'Kính thưa bà con! Làng Hogsmeade gặp Hang Sóc, trời đẹp, trọng tài ngủ gật!'],
       ['fred', 'Tớ mới vào sân ba phút đã bị bà Rosmerta gõ chảo trúng chổi!'],
@@ -288,9 +328,12 @@ export const LOI8 = {
   },
   /* ---- chương mười ---- */
   tauve: {
-    ten: 'Tàu ngày thường', say: 'Làng đông lại rồi, nên từ nay tàu chạy cả ngày thường cháu ạ! Bác muốn ra ga, để chuyến đầu tiên có người đón. Cháu góp giúp bác 40 bó lúa mì trải ghế chờ cho êm, với 8 ly nước mận bay mời khách đi đường xa nhé.',
+    ten: 'Tàu ngày thường',
+    say: 'Làng đông lại rồi, nên từ nay tàu chạy cả ngày thường cháu ạ! Bác muốn ra ga, để chuyến đầu tiên có người đón. Cháu góp giúp bác 40 bó lúa mì trải ghế chờ cho êm, với 8 ly nước mận bay mời khách đi đường xa nhé.',
     tin: 'Chuyến tàu ngày thường đầu tiên đã vào ga, sớm bốn phút.',
-    o: 'pho', noi: 'ga', ai: ['arthur', 'percy', 'ron'],
+    o: 'pho',
+    noi: 'ga',
+    ai: ['arthur', 'percy', 'ron'],
     canh: [
       ['percy', 'Mười giờ mười tàu mới tới. Giờ mới mười giờ sáu, mời cả nhà ngồi chờ.'],
       ['ron', 'Anh Percy, có cái gì đang xì khói ở khúc cua kìa.'],
@@ -308,9 +351,12 @@ export const LOI8 = {
     ],
   },
   denhieu: {
-    ten: 'Bật lên hay bật xuống', say: 'Cây đèn hiệu ở ga tắt lâu quá rồi, tàu tới ban đêm toàn phải đoán. Để bác sửa cho! Cháu góp giúp bác 24 quả bí đỏ khoét đèn dùng tạm, với 4 cái bánh khúc củi cho thợ. Cháu chụp 1 tấm ảnh trước khi bác tháo ra nhé, kẻo bác quên cách lắp lại.',
+    ten: 'Bật lên hay bật xuống',
+    say: 'Cây đèn hiệu ở ga tắt lâu quá rồi, tàu tới ban đêm toàn phải đoán. Để bác sửa cho! Cháu góp giúp bác 24 quả bí đỏ khoét đèn dùng tạm, với 4 cái bánh khúc củi cho thợ. Cháu chụp 1 tấm ảnh trước khi bác tháo ra nhé, kẻo bác quên cách lắp lại.',
     tin: 'Đèn hiệu nhà ga sáng lại. Lắp xong bác Arthur còn thừa ba con ốc.',
-    o: 'pho', noi: 'ga', ai: ['arthur', 'harry', 'hermione'],
+    o: 'pho',
+    noi: 'ga',
+    ai: ['arthur', 'harry', 'hermione'],
     canh: [
       ['arthur', 'Harry, chuyện hệ trọng đây. Công tắc Muggle bật lên hay bật xuống thì sáng?'],
       ['harry', 'Dạ, ở nhà dì cháu thì bật xuống ạ.'],
@@ -328,9 +374,12 @@ export const LOI8 = {
     ],
   },
   thungdau: {
-    ten: 'Sáu thùng một chuyến', say: 'Sắp có quà gửi theo tàu, việc này phải đúng quy trình. Bạn góp 16 quả trứng với 5 cái bánh nhân mứt để tôi gói quà gửi lại người ta. Bạn trả lời đủ 28 lá thư, tính từ đầu tới giờ, là tôi yên tâm ra ga.',
+    ten: 'Sáu thùng một chuyến',
+    say: 'Sắp có quà gửi theo tàu, việc này phải đúng quy trình. Bạn góp 16 quả trứng với 5 cái bánh nhân mứt để tôi gói quà gửi lại người ta. Bạn trả lời đủ 28 lá thư, tính từ đầu tới giờ, là tôi yên tâm ra ga.',
     tin: 'Từ nay tuần nào tàu cũng chở về một thùng quà.',
-    o: 'pho', noi: 'ga', ai: ['percy', 'fleur', 'ron'],
+    o: 'pho',
+    noi: 'ga',
+    ai: ['percy', 'fleur', 'ron'],
     canh: [
       ['percy', 'Sáu thùng tất cả. Mỗi thùng ký nhận ba chỗ, xin đừng ký bằng mứt.', 'tau'],
       ['ron', 'Thùng này cứ lơ lửng, em phải ngồi lên. Của ông Lovegood chứ ai.'],
@@ -348,9 +397,12 @@ export const LOI8 = {
     ],
   },
   dauheo: {
-    ten: 'Hai cái ghế', say: 'Bữa tiệc thắp đèn phải có cả cụ Aberforth ở quán Đầu Heo chứ. Khổ nỗi cả năm nay cụ chỉ nói chuyện với con dê. Cháu góp giúp bác 18 bình sữa làm quà cho dê, với 6 cốc bia bơ để bác uống lấy can đảm vào mời.',
+    ten: 'Hai cái ghế',
+    say: 'Bữa tiệc thắp đèn phải có cả cụ Aberforth ở quán Đầu Heo chứ. Khổ nỗi cả năm nay cụ chỉ nói chuyện với con dê. Cháu góp giúp bác 18 bình sữa làm quà cho dê, với 6 cốc bia bơ để bác uống lấy can đảm vào mời.',
     tin: 'Cụ Aberforth nhận lời dự tiệc. Con dê nhận lời trước.',
-    o: 'pho', noi: 'dauheo', ai: ['hagrid', 'ginny', 'luna'],
+    o: 'pho',
+    noi: 'dauheo',
+    ai: ['hagrid', 'ginny', 'luna'],
     canh: [
       ['hagrid', 'Cụ Aberforth ơi! Làng sắp bày tiệc, mời cụ ra chơi với bà con!'],
       ['ginny', 'Cụ có trả lời không bác?'],
@@ -367,9 +419,11 @@ export const LOI8 = {
     ],
   },
   kimtrong: {
-    ten: 'Chín chiếc kim', say: 'Sáng nay bác nhìn lên đồng hồ mà giật cả mình, cháu ạ. Cháu góp giúp bác 6 cái bánh bí với 4 cái nhà bánh gừng nhé. Rồi cháu nấu giúp bác 6 món nữa, bếp có tiếng lạch cạch thì bác mới nghĩ ra được.',
+    ten: 'Chín chiếc kim',
+    say: 'Sáng nay bác nhìn lên đồng hồ mà giật cả mình, cháu ạ. Cháu góp giúp bác 6 cái bánh bí với 4 cái nhà bánh gừng nhé. Rồi cháu nấu giúp bác 6 món nữa, bếp có tiếng lạch cạch thì bác mới nghĩ ra được.',
     tin: 'Chín chiếc kim cùng trỏ vào chỗ trống. Tối về ăn cơm đủ cả.',
-    o: 'trai', ai: ['molly', 'arthur', 'bill'],
+    o: 'trai',
+    ai: ['molly', 'arthur', 'bill'],
     canh: [
       ['molly', 'Arthur, anh ra đây xem này. Chín chiếc kim cùng trỏ vào chỗ trống.'],
       ['arthur', 'Chà, chật quá. Kim của Ron đang nằm đè lên kim của Fred.'],
@@ -385,9 +439,12 @@ export const LOI8 = {
     ],
   },
   baytiec: {
-    ten: 'Bàn dài hết phố', say: 'Cả phố sắp ăn chung một bàn, bác lo tới mức đếm thìa trong mơ cháu ạ. Cháu góp giúp bác 4 cái bánh nhân mứt, 4 cái pudding lửa xanh với 4 bình nước táo ấm nhé. Cháu đóng thêm 2 món ở xưởng nữa, tiệc thì phải có trò mà nghịch.',
+    ten: 'Bàn dài hết phố',
+    say: 'Cả phố sắp ăn chung một bàn, bác lo tới mức đếm thìa trong mơ cháu ạ. Cháu góp giúp bác 4 cái bánh nhân mứt, 4 cái pudding lửa xanh với 4 bình nước táo ấm nhé. Cháu đóng thêm 2 món ở xưởng nữa, tiệc thì phải có trò mà nghịch.',
     tin: 'Bàn tiệc đã kê xong, dài từ bưu cục vào tận trong quán Ba Cây Chổi.',
-    o: 'pho', noi: 'pho', ai: ['molly', 'fred', 'hermione', 'hagrid'],
+    o: 'pho',
+    noi: 'pho',
+    ai: ['molly', 'fred', 'hermione', 'hagrid'],
     canh: [
       ['molly', 'Kê thêm cái nữa đi! Hagrid, đỡ giúp tôi đầu kia với!', 'bayban'],
       ['hagrid', 'Hết phố rồi chị Molly ạ. Kê nữa là ra tới đường tàu.'],
@@ -404,9 +461,12 @@ export const LOI8 = {
     ],
   },
   thapden: {
-    ten: 'Đêm thắp đèn', say: 'Tối nay thắp đèn rồi, cháu ạ. Cháu góp giúp bác lần cuối trong năm nhé: 4 cái bánh khúc củi, 4 cái nhà bánh gừng, 4 cốc bia bơ với 4 con ếch sô-cô-la. Cây cọ với lọ sơn bác để sẵn từ dạo ấy, tối nay bác mang theo.',
+    ten: 'Đêm thắp đèn',
+    say: 'Tối nay thắp đèn rồi, cháu ạ. Cháu góp giúp bác lần cuối trong năm nhé: 4 cái bánh khúc củi, 4 cái nhà bánh gừng, 4 cốc bia bơ với 4 con ếch sô-cô-la. Cây cọ với lọ sơn bác để sẵn từ dạo ấy, tối nay bác mang theo.',
     tin: 'Chỗ trống trên mặt đồng hồ đã có chữ.',
-    o: 'pho', noi: 'pho', ai: ['arthur', 'molly', 'percy', 'ginny'],
+    o: 'pho',
+    noi: 'pho',
+    ai: ['arthur', 'molly', 'percy', 'ginny'],
     canh: [
       ['percy', 'Đèn đủ, bấc đủ. Trễ hai phút, nhưng tối nay con không ghi đâu ạ.'],
       ['arthur', 'Vậy bố châm nhé.'],
@@ -419,7 +479,8 @@ export const LOI8 = {
       ['percy', '"Ở làng." Dạ… không sai chỗ nào ạ.'],
       ['molly', 'Cả năm trời, hóa ra nó chỉ thiếu có hai chữ.', 'phaohoa'],
     ],
-    o2: 'trai', ai2: ['molly', 'arthur', 'ron', 'charlie'],
+    o2: 'trai',
+    ai2: ['molly', 'arthur', 'ron', 'charlie'],
     canh2: [
       ['ron', 'Con về rồi đây. Con no quá, mai con mới ăn tiếp được.'],
       ['arthur', 'Kim của Ron về "Ở nhà" rồi. Bill với Fleur cũng vừa về.'],

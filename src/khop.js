@@ -1,4 +1,5 @@
-// Tự sinh bởi ve/khop.py: khớp cổ [x, y, giữa đầu, nửa rộng đầu, biên độ] và mắt [x1, y1, x2, y2, rx, ry, màu da] của từng dáng người.
+// Tự sinh bởi ve/khop.py: khớp cổ [x, y, giữa đầu, nửa rộng đầu, biên độ] và mắt [x1, y1, x2, y2, rx, ry, màu da] của
+// từng dáng người.
 export const KHOP = {
   'di-arthur': [0.5, 0.68, 0.43, 0.28, 1, 0.4432, 0.8038, 0.6109, 0.8136, 0.0391, 0.0187, 0.855, 0.4233, 0.2747],
   'di-fred': [0.5, 0.675, 0.5, 0.45, 1, 0.3639, 0.7952, 0.5341, 0.7944, 0.0427, 0.0198, 0.8963, 0.4564, 0.2831],

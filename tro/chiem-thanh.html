@@ -1359,6 +1359,21 @@
         }
       }
 
+      const KET_GIAY = 12;
+      /** Mỗi thành của máy mở một đường tới thành dễ lấy nhất, không phải của nó. */
+      function phaKet(state, faction) {
+        for (const from of state.towers) {
+          if (from.owner !== faction || from.stunTimer > 0) continue;
+          let muc = null, gia = Infinity;
+          for (const t of state.towers) {
+            if (t.owner === faction) continue;
+            const g = t.troops * ARCHETYPE_META[t.archetype].defMult + dist(from.x, from.y, t.x, t.y) * 0.1;
+            if (g < gia) { gia = g; muc = t; }
+          }
+          if (muc) addOrToggleLane(state, from.id, muc.id, faction, { allowReplace: true });
+        }
+      }
+
       function computeStars(state) {
         if (state.status !== 'won') return 0;
         if (state.elapsed <= state.parTime * 0.85) return 3;
@@ -1563,6 +1578,10 @@
         const ef = state.enemyFaction;
         // Ba màn đầu: quân địch đứng yên tới khi người chơi vạch đường đầu tiên (đợi nhiều nhất 25 giây), để còn kịp đọc luật
         const cho = state.stageNum <= 3 && state.stats.troopsSent === 0 && state.elapsed < 25;
+        /* Thế kẹt: máy có thành đầy mà không đạo quân nào đang đi đánh thì sau 12 giây máy phải đánh. */
+        const full = !cho && state.towers.some((t) => t.owner === ef && t.troops >= t.maxTroops) && state.troops.every((u) => state.towers[u.toId].owner === ef); // quân máy chỉ chuyển qua lại giữa nhà mình cũng là kẹt
+        state.ketT = full ? (state.ketT || 0) + dt : 0;
+        if (state.ketT >= KET_GIAY) { state.ketT = 0; state.giaiKet = (state.giaiKet || 0) + 1; phaKet(state, ef); }
         if (!cho) state.aiTimers[ef] = (state.aiTimers[ef] ?? state.aiInterval) - dt;
         if (!cho && state.aiTimers[ef] <= 0) {
           state.rngState = (Math.imul(state.rngState || 1, 1664525) + 1013904223) >>> 0;

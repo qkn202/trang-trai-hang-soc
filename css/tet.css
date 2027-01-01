@@ -1,0 +1,298 @@
+/* Hội Tết */
+/* Tết Hang Sóc: nút, bảng, thư, nồi bánh, màn gói bánh */
+#tet {
+  background: #c8281e;
+  color: #fff4da;
+}
+#tet img {
+  width: 34px;
+  height: 34px;
+}
+#tet.qua::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.ngayTet {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 3px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ngayTet i {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--o);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ngayTet .sau i {
+  color: var(--soft);
+}
+.ngayTet .xong i {
+  background: var(--brick);
+  color: #fff;
+}
+.ngayTet .nay i {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--gold);
+}
+@media (max-width: 520px) {
+  .ngayTet {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+}
+.viecTet {
+  margin-top: 12px;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: #fff6dc;
+  box-shadow: inset 0 0 0 2px var(--paper2);
+}
+.viecTet h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.viecTet p {
+  margin: 4px 0 0;
+}
+.viecTet .go.wide {
+  margin-top: 12px;
+}
+.viecTet .bu {
+  display: block;
+  margin-top: 8px;
+  color: var(--soft);
+}
+.viecTet .plain {
+  min-height: 44px;
+  margin-top: 2px;
+}
+.canTet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.locTet {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 14px;
+}
+.locTet b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.locTet b img {
+  width: 32px;
+  height: 32px;
+}
+.locTet .vach {
+  width: 100%;
+  height: 12px;
+}
+.locTet small {
+  grid-column: 1/-1;
+  color: var(--soft);
+}
+.row > svg {
+  flex: none;
+  width: 54px;
+  height: 54px;
+}
+.mocTet {
+  margin-top: 12px;
+}
+.mocTet summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mocTet summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin-left: 10px;
+  border: solid var(--soft);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.mocTet[open] summary::after {
+  transform: rotate(225deg);
+}
+.mocTet ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mocTet li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mocTet li img,
+.mocTet li svg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.mocTet li span {
+  flex: 1;
+}
+.mocTet li em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.mocTet li.co em {
+  color: var(--leaf);
+}
+.mocTet p {
+  margin: 8px 0 0;
+  color: var(--soft);
+}
+.thuTet {
+  margin: 4px 0 0;
+  padding: 18px 20px 16px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow:
+    0 2px 0 rgba(58, 34, 20, 0.16),
+    inset 0 0 0 2px #ecd9b0,
+    inset 0 6px 0 2px #c8281e;
+}
+.thuTet small {
+  color: var(--soft);
+}
+.thuTet h2 {
+  margin: 2px 0 8px;
+  padding: 0;
+}
+.thuTet p {
+  margin: 0 0 10px;
+  line-height: 1.55;
+}
+.thuTet b {
+  display: block;
+  text-align: right;
+}
+.speaker.noiTet img {
+  background: none;
+}
+.chinTet {
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 12px;
+}
+.banhCo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+.banhCo svg {
+  width: 38px;
+  height: 38px;
+}
+.banhCo span {
+  font-weight: 800;
+  margin-left: 4px;
+}
+.ghiTet {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--soft);
+}
+.goiB {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.goiB .khuon {
+  width: min(62vw, 250px);
+  max-height: 42vh;
+}
+.goiB .khay {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.goiB .khay i {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--o);
+}
+.goiB .khay .nay {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.goiB .khay svg {
+  width: 46px;
+  height: 46px;
+}
+.goiB .buoc {
+  min-height: 66px;
+  margin: 0;
+  text-align: center;
+}
+.goiB .buoc b {
+  display: block;
+  font-size: 18px;
+}
+.goiB [data-lat] {
+  cursor: pointer;
+}
+.goiB .go.wide {
+  margin-top: 0;
+  min-height: 56px;
+}
+@media (max-height: 520px) {
+  #tet {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+  }
+  #tet img {
+    width: 26px;
+    height: 26px;
+  }
+  .goiB {
+    grid-template-columns: auto 1fr;
+    justify-items: stretch;
+  }
+  .goiB .khuon {
+    grid-row: 1/5;
+    width: min(38vw, 210px);
+    max-height: 62vh;
+  }
+}

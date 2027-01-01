@@ -1,0 +1,290 @@
+/* Khung hẹp, chất liệu giấy, gỗ, nút nổi */
+/* khung vừa thấp vừa hẹp (điện thoại nhỏ có thanh địa chỉ): xếp như màn dọc, không thì khay hạt bị hai cụm nút ép dẹp */
+@media (max-height: 520px) and (max-width: 479px) {
+  footer {
+    left: 10px;
+    right: 10px;
+  }
+  #tray {
+    max-width: none;
+  }
+  #tray.dai {
+    width: calc(100% + 20px);
+    margin: -18px -10px -8px;
+    padding: 18px 10px 8px;
+  }
+  nav {
+    bottom: calc(var(--b) + max(100px, var(--chan, 0px) + 8px));
+  }
+  #cotTrai,
+  #cotPhai {
+    display: grid;
+    width: auto;
+    bottom: calc(var(--b) + max(100px, var(--chan, 0px) + 8px));
+  }
+  #cotPhai {
+    justify-items: end;
+  }
+  body:not(.tham):not(.xay) #hint,
+  body:not(.tham):not(.xay) #hint.on {
+    left: 50%;
+    top: calc(var(--duoi, 0px) + 6px);
+    max-width: calc(100vw - 154px);
+    padding: 6px 10px;
+    font-size: 13px;
+    text-align: center;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---- chất liệu ----
+   Thẻ là giấy da dày: mép trên bắt sáng, mép dưới có bề dày, viền nâu mảnh. Bảng lớn đóng khung gỗ bịt đồng. Nút đỏ là gỗ sơn có gờ.
+   Ba tấm hình nhỏ (blender/giao.py) chỉ tải khi trại đã mở: lúc đó body có lớp "chat". */
+:root {
+  --go:
+    inset 0 0 0 1.5px rgba(140, 86, 40, 0.42), inset 0 2.5px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -3px 0 rgba(164, 104, 48, 0.24);
+  --vien:
+    inset 0 0 0 1.5px rgba(140, 86, 40, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(164, 104, 48, 0.18);
+  --son:
+    inset 0 2px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1.5px rgba(74, 20, 6, 0.28),
+    inset 0 -6px 10px rgba(74, 20, 6, 0.18);
+}
+#date,
+#xu,
+.round,
+#order,
+.good,
+.seed,
+.mon,
+#tay,
+.pin,
+#loi,
+#thoai,
+#tran,
+#thoiPhep {
+  box-shadow: var(--go), var(--shade);
+}
+.row,
+.homNay,
+.canNha,
+.theHang,
+.bon > div,
+.chuyen,
+.hoi,
+.quaCap > div,
+.bang li,
+.chang li:not(.nay),
+.chon button:not([aria-pressed='true']) {
+  box-shadow: var(--vien);
+}
+.dt em,
+.chonCd {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(140, 86, 40, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+.vach {
+  box-shadow: inset 0 1.5px 2px rgba(90, 50, 16, 0.35);
+}
+#give,
+.doiDon,
+.x,
+#tay button,
+#tran button,
+.gianHang button {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(140, 86, 40, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    0 2px 0 rgba(120, 72, 32, 0.3);
+}
+.go,
+.ready #give,
+#tay .go {
+  background-image: linear-gradient(rgba(255, 214, 150, 0.26), rgba(255, 214, 150, 0) 46%, rgba(90, 20, 4, 0.14));
+  box-shadow:
+    var(--son),
+    0 3px 0 var(--brick2),
+    0 5px 10px rgba(58, 34, 20, 0.22);
+  text-shadow: 0 1.5px 0 rgba(90, 24, 6, 0.55);
+}
+.go:active {
+  box-shadow: var(--son);
+}
+.go:disabled,
+#tay .go:disabled {
+  background-image: none;
+  box-shadow: var(--vien);
+  text-shadow: none;
+}
+nav button {
+  box-shadow: var(--go), var(--shade);
+}
+#xay,
+#cuaHang,
+#dua,
+#sleep {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 44%, rgba(0, 0, 0, 0.13));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 226, 160, 0.42),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.16),
+    0 0 0 1.5px rgba(58, 34, 20, 0.45),
+    var(--shade);
+}
+#kimBtn {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%);
+}
+#face,
+.speaker img,
+.don > img {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.5),
+    0 0 0 2px #b98146,
+    0 2px 0 rgba(58, 34, 20, 0.3);
+}
+.seed[aria-pressed='true'],
+.mon[aria-pressed='true'] {
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -3px 0 rgba(176, 96, 10, 0.4),
+    0 0 0 3px var(--brick),
+    var(--shade);
+}
+.mon.ky {
+  box-shadow:
+    var(--go),
+    0 0 0 2px var(--gold),
+    var(--shade);
+}
+.seed i {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    0 1.5px 0 rgba(30, 52, 16, 0.45);
+}
+.vuaGiao {
+  animation: vuaGiao 0.55s ease-out;
+}
+@keyframes vuaGiao {
+  0% {
+    box-shadow:
+      0 0 0 3px var(--gold),
+      var(--vien);
+    transform: scale(0.985);
+  }
+  35% {
+    background: var(--gold);
+    transform: scale(1.015);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vuaGiao {
+    animation: none;
+  }
+}
+@media (max-width: 350px) {
+  #theXay {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  #theXay button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+.chat
+  :is(
+    #date,
+    #xu,
+    .round,
+    #order,
+    .good,
+    .seed:not(.off),
+    .mon:not(.ky),
+    #tay,
+    #theXay button:not([aria-selected='true']),
+    .pin,
+    #loi,
+    #thoai,
+    #tran,
+    #thoiPhep,
+    .row,
+    .homNay,
+    .canNha,
+    .theHang,
+    .bon > div,
+    .chuyen,
+    .hoi,
+    .quaCap > div,
+    .bang li,
+    .chang li,
+    dialog,
+    .gianHang
+  ) {
+  background-image: url(../assets/giao/giay.webp);
+  background-blend-mode: multiply;
+  background-size: 256px;
+}
+.chat {
+  --o: #fff3d8;
+}
+.chat .x {
+  top: 6px;
+  right: 5px;
+}
+.chat dialog {
+  border: 10px solid transparent;
+  border-image: url(../assets/giao/khung.webp) 84/28px round;
+  background-clip: padding-box;
+  padding: 11px 9px calc(var(--b) + 4px);
+}
+.chat .gianHang {
+  top: -11px;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.chuTo.chuTo .chat .gianHang {
+  top: -9.5px;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.chuRatTo.chuRatTo .chat .gianHang {
+  top: -8.5px;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.chat #tro header {
+  background: #4a2c18 url(../assets/giao/go.webp) 0 100%/288px 96px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 150, 0.25),
+    inset 0 -3px 0 rgba(30, 14, 4, 0.5);
+}
+@media (max-width: 759px) {
+  .chat dialog {
+    border-bottom: 0;
+    border-image-width: 28px 28px 0;
+  }
+}
+@media (min-width: 760px) {
+  .chat dialog {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 759px), (max-height: 520px) {
+  .good,
+  .chat .good:not(.off) {
+    box-shadow: none;
+    background-image: none;
+  }
+  #goods {
+    box-shadow: var(--go), var(--shade);
+  }
+  .chat #goods {
+    background-image: url(../assets/giao/giay.webp);
+    background-blend-mode: multiply;
+    background-size: 256px;
+  }
+}

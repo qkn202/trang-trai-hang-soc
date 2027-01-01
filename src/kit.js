@@ -16,8 +16,16 @@ export const U = {
   uNight: { value: 0 },
   uTint: { value: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)) },
   uPush: { value: new THREE.Vector3(0, 0, 0) }, // xz: chỗ ngón tay, y: lực đè
-  uBrush: { get value() { return brush(); } }, // vết cọ
-  uLa: { get value() { return tamLa(); } }, // chùm lá, hoa, cành thông (lacay.js)
+  uBrush: {
+    get value() {
+      return brush();
+    },
+  }, // vết cọ
+  uLa: {
+    get value() {
+      return tamLa();
+    },
+  }, // chùm lá, hoa, cành thông (lacay.js)
   uInk: { value: 0.0105 }, // độ dày viền nâu mảnh kiểu Style A, tính theo điểm ảnh
   uSite: { value: null }, // bản đồ quanh trại: R gần đường mòn, G bóng dưới chân, B có đồ đè lên cỏ, A cấm dựng
   uBongXa: { value: null }, // bóng rừng thông ngoài tầm bóng đổ: khung x -42..42, z -40..24 (world.js bongThong)
@@ -42,40 +50,92 @@ export const U = {
  * la: khối có chùm lá (hàm the trong foliage.js): aT.w từ 10 tới 13 là số ô trong tấm uLa, aT.xz là chỗ trên ô đó.
  * soil: ô đất trồng, tuyết chỉ bám đỉnh luống để vẫn thấy chỗ gieo.
  */
-const bang3 = (ten, L) => `const vec3 ${ten}[${L.length}] = vec3[${L.length}](${L.map((q) => `vec3(${q.slice(0, 3).map((v) => v.toFixed(3)).join(',')})`).join(', ')});`;
-export function mat({ crop = false, double = false, water = false, ground = false, ink = false, soil = false, che = false, la = false, metal = false } = {}) {
+const bang3 = (ten, L) =>
+  `const vec3 ${ten}[${L.length}] = vec3[${L.length}](${L.map(
+    (q) =>
+      `vec3(${q
+        .slice(0, 3)
+        .map((v) => v.toFixed(3))
+        .join(',')})`,
+  ).join(', ')});`;
+export function mat({
+  crop = false,
+  double = false,
+  water = false,
+  ground = false,
+  ink = false,
+  soil = false,
+  che = false,
+  la = false,
+  metal = false,
+} = {}) {
   const stdOpts = {
-    vertexColors: true, side: ink ? THREE.BackSide : double ? THREE.DoubleSide : THREE.FrontSide,
-    transparent: water, opacity: water ? 0.90 : 1,
+    vertexColors: true,
+    side: ink ? THREE.BackSide : double ? THREE.DoubleSide : THREE.FrontSide,
+    transparent: water,
+    opacity: water ? 0.9 : 1,
   };
   const isMatte = ink || ground || soil || la;
   const m = isMatte
     ? new THREE.MeshLambertMaterial(stdOpts)
-    : new THREE.MeshStandardMaterial({ ...stdOpts, roughness: 1.0, metalness: 1.0, envMapIntensity: water ? 1.50 : metal ? 1.45 : crop ? 0.65 : 0.55 });
+    : new THREE.MeshStandardMaterial({
+        ...stdOpts,
+        roughness: 1.0,
+        metalness: 1.0,
+        envMapIntensity: water ? 1.5 : metal ? 1.45 : crop ? 0.65 : 0.55,
+      });
   /* mép lá chỉ dùng độ đục để chọn mẫu; khung hình phải giữ độ đục 1, không thì Safari ghép với nền trang ra chấm đen */
-  if (la) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.la = la;
+  if (la)
+    Object.assign(m, {
+      alphaToCoverage: true,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.ZeroFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    });
+  m.la = la;
   m.u = { ...U, uMul: { value: new THREE.Color(1, 1, 1) }, uGray: { value: 0 }, uGlow: { value: 1 } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>
-        ${ground || water ? '#define aSway 0.' : `attribute vec4 aMau, aT, aO;
-        #define aSway (aMau.w*4.)`}
+      .replace(
+        '#include <common>',
+        `#include <common>
+        ${
+          ground || water
+            ? '#define aSway 0.'
+            : `attribute vec4 aMau, aT, aO;
+        #define aSway (aMau.w*4.)`
+        }
         ${che ? 'uniform sampler2D uSite; attribute vec3 aTam;' : ''}
         ${ink ? 'uniform float uInk, uSnow;' : ''}
         ${crop ? 'attribute vec3 aRipe; attribute vec4 aFruit, aTint; attribute vec2 aGrow;' : ''}
         uniform float uTime, uWind; uniform vec3 uPush;
-        varying float vKind; varying vec3 vW; varying float vGust; varying vec4 vT; ${crop ? 'varying float vChin;' : ''}`)
-      .replace('#include <color_vertex>', `${water ? '#include <color_vertex>' : `vColor = vec4(1.);
+        varying float vKind; varying vec3 vW; varying float vGust; varying vec4 vT; ${crop ? 'varying float vChin;' : ''}`,
+      )
+      .replace(
+        '#include <color_vertex>',
+        `${
+          water
+            ? '#include <color_vertex>'
+            : `vColor = vec4(1.);
         #ifdef USE_INSTANCING_COLOR
         vColor.rgb *= instanceColor.rgb;
-        #endif`}
+        #endif`
+        }
         ${ground || water ? 'vKind = 0.; vT = vec4(0.);' : 'vec3 mauGoc = aMau.rgb*2.; vColor.rgb *= mauGoc; vKind = aO.w*8.; vT = aT*16.;'}
-        ${crop ? '/* giống lạ: chỉ phần quả đổi màu; w là phần giữ lại màu gốc, nên khối không có ô này thì không đổi */ float tn = (1. - aTint.w) * aFruit.w; vColor.rgb = mix(mix(mauGoc, aTint.rgb * (.35 + dot(mauGoc, vec3(.3,.5,.2))), tn * .4), mix(aRipe, aTint.rgb * (.62 + .75 * dot(aRipe, vec3(.3,.5,.2))), tn), smoothstep(.62, 1., aGrow.x + aGrow.y)); vChin = smoothstep(.96, 1., aGrow.x);' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${crop ? '/* giống lạ: chỉ phần quả đổi màu; w là phần giữ lại màu gốc, nên khối không có ô này thì không đổi */ float tn = (1. - aTint.w) * aFruit.w; vColor.rgb = mix(mix(mauGoc, aTint.rgb * (.35 + dot(mauGoc, vec3(.3,.5,.2))), tn * .4), mix(aRipe, aTint.rgb * (.62 + .75 * dot(aRipe, vec3(.3,.5,.2))), tn), smoothstep(.62, 1., aGrow.x + aGrow.y)); vChin = smoothstep(.96, 1., aGrow.x);' : ''}`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
         ${ink ? 'transformed += aO.xyz * 2. * uInk * (1. - uSnow*.3);' : ''}
-        ${crop ? 'transformed = mix(transformed, mix(aFruit.xyz, transformed, smoothstep(.45,.95,aGrow.x)), aFruit.w);' : ''}`)
-      .replace('#include <project_vertex>', `
+        ${crop ? 'transformed = mix(transformed, mix(aFruit.xyz, transformed, smoothstep(.45,.95,aGrow.x)), aFruit.w);' : ''}`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `
         vec4 wp = vec4(transformed, 1.);
         #ifdef USE_INSTANCING
           wp = instanceMatrix * wp;
@@ -92,9 +152,13 @@ export function mat({ crop = false, double = false, water = false, ground = fals
         wp.xz += normalize(dp+vec2(1e-3))*ps*.45; wp.y -= ps*.22;
         vW = wp.xyz;
         vec4 mvPosition = viewMatrix * wp;
-        gl_Position = projectionMatrix * mvPosition;`);
-    const paint = ink ? `
-        diffuseColor.rgb = mix(mix(base*.34, vec3(.2,.092,.042), .66), vec3(.3,.31,.4), uSnow*.55);` : ground ? `
+        gl_Position = projectionMatrix * mvPosition;`,
+      );
+    const paint = ink
+      ? `
+        diffuseColor.rgb = mix(mix(base*.34, vec3(.2,.092,.042), .66), vec3(.3,.31,.4), uSnow*.55);`
+      : ground
+        ? `
         vec2 q = vW.xz;
         vec4 site = texture2D(uSite, q/32. + .5); float inside = step(max(abs(q.x), abs(q.y)), 15.8); site.rg *= inside;
         float big = texture2D(uBrush, q*.045).g, wash = texture2D(uBrush, q*.13 + .37).g, dab = texture2D(uBrush, q*vec2(.34,.27)).b, ba = texture2D(uBrush, q*.071 + .53).g;
@@ -144,7 +208,9 @@ export function mat({ crop = false, double = false, water = false, ground = fals
           float dv = length(q - uVong.xy) - uVong.z; if (uVong.z > 0.) base = mix(base, vec3(1.,.86,.35), uLuoi*((1. - smoothstep(.0,.09, abs(dv)))*.8 + step(dv, 0.)*.1));
         }
         { vec2 dh = q - uAm.xy; float am = clamp(uAm.w, 0., 1.)*exp(-dot(dh,dh)*.045); base = mix(base, vec3(dot(base, vec3(.3,.5,.2)))*vec3(1.42,.92,.5), am*.8); }
-        diffuseColor.rgb = base;` : water ? `
+        diffuseColor.rgb = base;`
+        : water
+          ? `
         float edge = abs(vColor.r), sl = uTime*.045;
         float along = vW.z - (-6.5 + sin(vW.x*.32)*.75 + vW.x*.1), zp = cos(vW.x*.32)*.24 + .1; // uốn theo dòng suối
         vec2 oAo = (vW.xz - vec2(8.1,-.9))*vec2(1.,1.3); float lAo = length(oAo), ao = step(lAo, 2.6); vec2 u = mix(vec2(vW.x, along), oAo*vec2(.8,.85), ao); sl *= 1. - ao*.8;
@@ -192,7 +258,8 @@ export function mat({ crop = false, double = false, water = false, ground = fals
         base = mix(base, base*vec3(1.1,.92,.95) + vec3(.40,.17,.13)*(.22 + net*.8 + smoothstep(.45,.7, w3)*.75)*(1. - soiB*.6), uChieu);
         if (uSnow > .01) { /* băng: mảng trong mảng đục, vết nứt mảnh, tuyết dồn vào sát bờ */ float b1 = texture2D(uBrush, vW.xz*.085 + .2).g, b2 = texture2D(uBrush, vW.xz*vec2(.24,.31)).g; vec2 vg = vW.xz*.85 + (vec2(b1, b2) - .5)*.9, vo = floor(vg), vf = fract(vg); float f1 = 9., f2 = 9.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(i, j), h = fract(sin(vec2(dot(vo + o, vec2(127.1,311.7)), dot(vo + o, vec2(269.5,183.3))))*43758.55); float d = length(o + h - vf); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
           float nut = 1. - smoothstep(.012,.012 + max(fwidth(f2 - f1), .022), f2 - f1); vec3 bang = mix(vec3(.36,.57,.72), vec3(.70,.84,.93), smoothstep(.34,.64, b1*.7 + b2*.3)); bang = mix(bang, vec3(.90,.96,.99), nut*.6*smoothstep(.40,.60, b2 + .06)); bang = mix(bang, vec3(.88,.92,.98), smoothstep(.66,.94, mep + (b2-.5)*.7 + (b1-.5)*.5)); base = mix(base, bang, uSnow*.94); }
-        diffuseColor.rgb = base; diffuseColor.a *= wA;` : `
+        diffuseColor.rgb = base; diffuseColor.a *= wA;`
+          : `
         float curved = step(8., vT.y);
         vec2 g = vec2(vT.x, vT.z) + seed*vec2(41.3, 17.9);
         float st = texture2D(uBrush, g*vec2(.24,.62)).r, wash = texture2D(uBrush, vW.xz*.16 + vec2(vW.y*.13, vW.y*.21) + seed).g;
@@ -214,76 +281,165 @@ export function mat({ crop = false, double = false, water = false, ground = fals
         base = mix(base, mix(vec3(.68,.77,.94), vec3(.9,.93,.98), smoothstep(.35,.62, wash*.6+st*.4)), kd==5 ? 0. : kd==3 && vT.w < 9.5 ? cover*.12 : cover);
         diffuseColor.rgb = base;`;
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>
+      .replace(
+        '#include <common>',
+        `#include <common>
         uniform vec3 uTint[6]; uniform vec3 uMul; uniform float uSnow, uNight, uGray, uGlow, uTime, uMua, uChieu; uniform sampler2D uBrush; ${la ? 'uniform sampler2D uLa;' : ''} ${ground ? 'uniform sampler2D uSite, uBongXa, uDat; uniform float uLuoi, uOk, uBongDam, uDatK, uThu; uniform vec4 uO, uVong, uAm;' : ''} ${ground || soil ? 'uniform vec3 uDen[8];' : ''} ${water ? `uniform sampler2D uDat; uniform float uDatK; ${bang3('DA_SUOI', DA_SUOI)} ${bang3('LA_SUNG', LA_SUNG)}` : ''}
-        varying float vKind; varying vec3 vW; varying float vGust; varying vec4 vT; ${crop ? 'varying float vChin;' : ''}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+        varying float vKind; varying vec3 vW; varying float vGust; varying vec4 vT; ${crop ? 'varying float vChin;' : ''}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
         int kd = int(floor(vKind + .02)); float seed = fract(vKind + .02);
         vec3 wn = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz); float sn = uSnow > .001 ? texture2D(uBrush, vW.xz*.19 + .11).g : .5;
         vec3 base = diffuseColor.rgb * uMul;
-        ${la ? `float laO = floor(vT.w - 9.5); vec2 laU = clamp(vec2(vT.x, vT.z), .004, .996)*.5; vec4 laM = texture2D(uLa, laU + vec2(mod(laO, 2.), floor(laO*.5))*.5); float laA = 1.;
-        if (laO > -.5) { /* nhìn xa thì hạ ngưỡng, để tán không thưa dần */ float xa = clamp(log2(max(1e-4, length(fwidth(laU))*512.))*.25, 0., 1.), ng = mix(.5, .3, xa); laA = clamp((laM.g - ng)/max(fwidth(laM.g), .04) + .5, 0., 1.); if (laA < .3) discard; base *= .4 + laM.r*1.2; base = mix(base, vec3(.95,.62,.12), laM.b); }` : ''}
+        ${
+          la
+            ? `float laO = floor(vT.w - 9.5); vec2 laU = clamp(vec2(vT.x, vT.z), .004, .996)*.5; vec4 laM = texture2D(uLa, laU + vec2(mod(laO, 2.), floor(laO*.5))*.5); float laA = 1.;
+        if (laO > -.5) { /* nhìn xa thì hạ ngưỡng, để tán không thưa dần */ float xa = clamp(log2(max(1e-4, length(fwidth(laU))*512.))*.25, 0., 1.), ng = mix(.5, .3, xa); laA = clamp((laM.g - ng)/max(fwidth(laM.g), .04) + .5, 0., 1.); if (laA < .3) discard; base *= .4 + laM.r*1.2; base = mix(base, vec3(.95,.62,.12), laM.b); }`
+            : ''
+        }
         if (kd > 0 && kd < 5) base *= uTint[kd];
         base *= 1. + vGust*.35;
         base = mix(base, vec3(dot(base, vec3(.3,.5,.2)))*vec3(.92,.95,.9), uGray);
         ${soil ? 'base = mix(base, vec3(dot(base, vec3(.4,.45,.15)))*vec3(1.0,.80,.66), uSnow*.75); base *= mix(vec3(1.), vec3(.68,.66,.68), uMua);' : crop ? 'base = mix(base, vec3(dot(base, vec3(.3,.5,.2)))*vec3(.98,1.,.74), uSnow*.7*smoothstep(.0,.06, base.g - max(base.r, base.b))); base = mix(base, mix(base, vec3(dot(base, vec3(.3,.5,.2))), .10)*vec3(.75,.74,.89), uMua)*mix(1., mix(.24,.68,vChin), smoothstep(.35,1.,uNight));' : ''}${la ? 'if (laO > 1.5 && laO < 2.5) base = mix(base, uTint[1]*(.35 + laM.r*.5), uSnow); /* mùa đông bụi hoa chỉ còn lá */' : ''}
-        ${paint}${la ? '\n        diffuseColor.a = laA;' : ''}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${paint}${la ? '\n        diffuseColor.a = laA;' : ''}`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
         ${ground || soil ? 'float hat = 0.; if (uNight > .01) for (int i = 0; i < 8; i++) { vec2 dq = vW.xz - uDen[i].xy; float d2 = dot(dq,dq); hat += uDen[i].z*(.62*exp(-d2*1.5) + .4*exp(-d2*.27)); } float lx = dot(diffuseColor.rgb, vec3(.3,.5,.2)); /* ánh đèn át màu cỏ, không thì cam trộn xanh ra vàng chanh */ totalEmissiveRadiance += mix(diffuseColor.rgb*vec3(.5), vec3(lx), .78)*vec3(2.1,.98,.3)*min(hat, 1.3)*uNight*1.35;' : ''}
         ${crop ? 'totalEmissiveRadiance += diffuseColor.rgb*vec3(1.26,1.,.72)*smoothstep(.35,1.,uNight)*(.002 + vChin*.072);' : ''}
-        ${ink ? '' : 'if (kd == 5) totalEmissiveRadiance += vColor.rgb*vec3(1.5,1.05,.55)*uGlow*(.12+uNight*1.5);'}`)
-      .replace('#include <roughnessmap_fragment>', isMatte ? '#include <roughnessmap_fragment>' : `#include <roughnessmap_fragment>
-        roughnessFactor = ${water ? 'mix(0.06, 0.28, uSnow)' : metal ? '0.22' : ground ? 'mix(0.86, 0.90, uSnow)' : soil ? 'mix(0.78, 0.90, uSnow)' : crop ? 'kd == 6 ? .94 : .36' : /* 6: vỏ củ nhám, không bóng như quả mọng */ la ? '0.68' : '0.58'};`)
-      .replace('#include <metalnessmap_fragment>', isMatte ? '#include <metalnessmap_fragment>' : `#include <metalnessmap_fragment>
-        metalnessFactor = ${water ? 'mix(0.14, 0.02, uSnow)' : metal ? '0.92' : '0.0'};`)
-      .replace('#include <lights_fragment_maps>', isMatte
-        ? '#include <lights_fragment_maps>\niblIrradiance *= 0.0;'
-        : `#include <lights_fragment_maps>\niblIrradiance *= 0.05;\nradiance *= ${water ? '1.25' : metal ? '1.35' : crop ? '0.45' : '0.32'};`)
-      .replace('#include <opaque_fragment>', `
+        ${ink ? '' : 'if (kd == 5) totalEmissiveRadiance += vColor.rgb*vec3(1.5,1.05,.55)*uGlow*(.12+uNight*1.5);'}`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        isMatte
+          ? '#include <roughnessmap_fragment>'
+          : `#include <roughnessmap_fragment>
+        roughnessFactor = ${water ? 'mix(0.06, 0.28, uSnow)' : metal ? '0.22' : ground ? 'mix(0.86, 0.90, uSnow)' : soil ? 'mix(0.78, 0.90, uSnow)' : crop ? 'kd == 6 ? .94 : .36' : /* 6: vỏ củ nhám, không bóng như quả mọng */ la ? '0.68' : '0.58'};`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        isMatte
+          ? '#include <metalnessmap_fragment>'
+          : `#include <metalnessmap_fragment>
+        metalnessFactor = ${water ? 'mix(0.14, 0.02, uSnow)' : metal ? '0.92' : '0.0'};`,
+      )
+      .replace(
+        '#include <lights_fragment_maps>',
+        isMatte
+          ? '#include <lights_fragment_maps>\niblIrradiance *= 0.0;'
+          : `#include <lights_fragment_maps>\niblIrradiance *= 0.05;\nradiance *= ${water ? '1.25' : metal ? '1.35' : crop ? '0.45' : '0.32'};`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
         /* chỗ sáng ngả ấm, chỗ râm ngả lạnh, giống cách tô của nhân vật */
         float lit = dot(outgoingLight, vec3(.34)) / max(dot(diffuseColor.rgb, vec3(.34)), .02);
         outgoingLight *= mix(vec3(.98,.94,1.04), vec3(1.04,1.,.93), smoothstep(.4,1.35,lit));
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>`,
+      );
   };
   m.customProgramCacheKey = () => `kit-${crop}-${water}-${ground}-${ink}-${soil}-${che}-${la}-${metal}`;
   return m;
 }
 /** Chất liệu chung cho mọi khối có chùm lá. */
-let laMat; export const laOf = () => (laMat ??= mat({ la: true }));
-let inkMat; export const inkOf = () => (inkMat ??= mat({ ink: true }));
+let laMat;
+export const laOf = () => (laMat ??= mat({ la: true }));
+let inkMat;
+export const inkOf = () => (inkMat ??= mat({ ink: true }));
 
-const M = new THREE.Matrix4(), N = new THREE.Matrix3(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-const C = new THREE.Color(), C2 = new THREE.Color();
+const M = new THREE.Matrix4(),
+  N = new THREE.Matrix3(),
+  V = new THREE.Vector3(),
+  Q = new THREE.Quaternion(),
+  E = new THREE.Euler();
+const C = new THREE.Color(),
+  C2 = new THREE.Color();
 
 /* ---- mức chi tiết theo khoảng cách nhìn ---- */
 /** Khối có phần chỉ vẽ khi nhìn xa (xa) hoặc khi nhìn gần (gan). Chỉ số xếp [xa][chung][gần], nên đổi mức chỉ là đổi đoạn được vẽ. */
-const MUC = new Set(); let dangGan = true;
-const chonMuc = (g) => { const [xa, chung, gan] = g.muc3; if (dangGan) g.setDrawRange(xa, chung + gan); else g.setDrawRange(0, xa + chung); };
-export function nhinGan(gan) { if (gan === dangGan) return; dangGan = gan; MUC.forEach(chonMuc); }
+const MUC = new Set();
+let dangGan = true;
+const chonMuc = (g) => {
+  const [xa, chung, gan] = g.muc3;
+  if (dangGan) g.setDrawRange(xa, chung + gan);
+  else g.setDrawRange(0, xa + chung);
+};
+export function nhinGan(gan) {
+  if (gan === dangGan) return;
+  dangGan = gan;
+  MUC.forEach(chonMuc);
+}
 
 /** Gộp đỉnh trùng của khối không có chỉ số: trả về đỉnh nào giữ lại và chỉ số mới. sm: pháp tuyến lấy theo vị trí nên không cần so. */
 const DA_GOP = new Map();
 function gop(geo, sm) {
   if (geo.index) return { lay: null, ix: geo.index.array, goc: geo.index.count };
-  const key = geo.parameters?.detail === undefined ? '' : `${geo.type}${geo.parameters.detail}${!!sm}`; if (key && DA_GOP.has(key)) return DA_GOP.get(key);
-  const P = geo.attributes.position, L = geo.attributes.normal, n = P.count, m = new Map(), lay = [], ix = new Uint16Array(n), q = 4096 / (geo.parameters?.radius ?? 1), r = Math.round;
-  for (let i = 0; i < n; i++) { const k = `${r(P.getX(i) * q)},${r(P.getY(i) * q)},${r(P.getZ(i) * q)}${sm ? '' : `,${r(L.getX(i) * 50)},${r(L.getY(i) * 50)},${r(L.getZ(i) * 50)}`}`; let j = m.get(k); if (j === undefined) { m.set(k, (j = lay.length)); lay.push(i); } ix[i] = j; }
-  const ra = { lay, ix, goc: n }; if (key) DA_GOP.set(key, ra); return ra;
+  const key = geo.parameters?.detail === undefined ? '' : `${geo.type}${geo.parameters.detail}${!!sm}`;
+  if (key && DA_GOP.has(key)) return DA_GOP.get(key);
+  const P = geo.attributes.position,
+    L = geo.attributes.normal,
+    n = P.count,
+    m = new Map(),
+    lay = [],
+    ix = new Uint16Array(n),
+    q = 4096 / (geo.parameters?.radius ?? 1),
+    r = Math.round;
+  for (let i = 0; i < n; i++) {
+    const k = `${r(P.getX(i) * q)},${r(P.getY(i) * q)},${r(P.getZ(i) * q)}${sm ? '' : `,${r(L.getX(i) * 50)},${r(L.getY(i) * 50)},${r(L.getZ(i) * 50)}`}`;
+    let j = m.get(k);
+    if (j === undefined) {
+      m.set(k, (j = lay.length));
+      lay.push(i);
+    }
+    ix[i] = j;
+  }
+  const ra = { lay, ix, goc: n };
+  if (key) DA_GOP.set(key, ra);
+  return ra;
 }
-const I16 = (a, k) => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const v = a[i] * k * 32767; o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v); } return o; };
+const I16 = (a, k) => {
+  const o = new Int16Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i] * k * 32767;
+    o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v);
+  }
+  return o;
+};
 
 export class Kit {
   /** Vẽ hình nhỏ thì mặt cong được chia mịn hơn, vì hình phóng to hơn trong trại nhiều. */
   static min = false;
   /* mau: rgb và độ đung đưa. vien: hướng phồng của viền nâu và loại bề mặt. dem: số đỉnh đếm theo tam giác rời, dùng làm hạt giống nên thêm bớt đỉnh không làm đổi màu. */
-  constructor() { this.tam = null; this.a = { position: [], normal: [], mau: [], aT: [], vien: [], aRipe: [], aFruit: [] }; this.ix = [[], [], []]; this.ink = []; this.dem = 0; this.stack = [new THREE.Matrix4()]; }
-  get dinh() { return this.a.mau.length / 4; }
+  constructor() {
+    this.tam = null;
+    this.a = { position: [], normal: [], mau: [], aT: [], vien: [], aRipe: [], aFruit: [] };
+    this.ix = [[], [], []];
+    this.ink = [];
+    this.dem = 0;
+    this.stack = [new THREE.Matrix4()];
+  }
+  get dinh() {
+    return this.a.mau.length / 4;
+  }
   /** Mọi thứ dựng trong fn là một vật (viên đá, khóm cỏ) tâm x, z, bán kính R: có đồ đè lên thì ẩn cả vật. Dùng với mat({ che: true }). */
-  vat(x, z, R, fn) { const n = this.dinh; this.tam ??= []; fn(); for (let i = n; i < this.dinh; i++) this.tam[i] = [x, z, R]; return this; }
+  vat(x, z, R, fn) {
+    const n = this.dinh;
+    this.tam ??= [];
+    fn();
+    for (let i = n; i < this.dinh; i++) this.tam[i] = [x, z, R];
+    return this;
+  }
 
   /** Dựng phần con tại một vị trí. */
   at(x, y, z, ry, fn, s = 1) {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s));
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)),
+      new THREE.Vector3(s, s, s),
+    );
     this.stack.push(this.stack.at(-1).clone().multiply(m));
     fn();
     this.stack.pop();
@@ -294,68 +450,180 @@ export class Kit {
   static edges(geo, type, i, uv, x, y, z, s) {
     const q = geo.parameters ?? {};
     if (type === 'BoxGeometry') {
-      const f = i >> 3, W = f === 0 ? q.depth * s[2] : q.width * s[0], H = f === 1 ? q.depth * s[2] : q.height * s[1], a = uv.getX(i) * W, b = uv.getY(i) * H; // mỗi mặt hộp bốn đỉnh, hai mặt một chiều
+      const f = i >> 3,
+        W = f === 0 ? q.depth * s[2] : q.width * s[0],
+        H = f === 1 ? q.depth * s[2] : q.height * s[1],
+        a = uv.getX(i) * W,
+        b = uv.getY(i) * H; // mỗi mặt hộp bốn đỉnh, hai mặt một chiều
       return W >= H ? [a, W - a, b, H - b] : [b, H - b, a, W - a];
     }
-    if (type === 'CylinderGeometry' || type === 'ConeGeometry') { const h = q.height * s[1], R = ((q.radiusTop ?? 0) + (q.radiusBottom ?? q.radius ?? 0)) * 0.5 * s[0], a = uv.getY(i) * h, b = uv.getX(i) * 6.283 * R; return h > R * 1.2 ? [a, 9, b, 9] : [b, 9, a, 9]; }
+    if (type === 'CylinderGeometry' || type === 'ConeGeometry') {
+      const h = q.height * s[1],
+        R = ((q.radiusTop ?? 0) + (q.radiusBottom ?? q.radius ?? 0)) * 0.5 * s[0],
+        a = uv.getY(i) * h,
+        b = uv.getX(i) * 6.283 * R;
+      return h > R * 1.2 ? [a, 9, b, 9] : [b, 9, a, 9];
+    }
     return [x * s[0] * 0.9 + z * s[2] * 0.4, 9, y * s[1] + z * s[2] * 0.3, 9];
   }
 
   /** o: p vị trí, r góc xoay, s cỡ, k loại, sway, jit độ méo, ao tối dần xuống chân, cf hàm màu, ripe màu khi chín (rf hàm màu khi chín), fruit [x,y,z] tâm quả, muc: 0 chỉ vẽ khi xa, 2 chỉ vẽ khi gần. */
   add(g, color, o = {}) {
-    const type = g.type, uv = g.attributes.uv, seed = hash(this.dem, 5) * 0.9, S3 = Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1, o.s ?? 1], [sx, sy, sz] = S3;
-    const pos = g.attributes.position, nor = g.attributes.normal, a = this.a, { lay, ix, goc } = gop(g, o.sm), n = lay ? lay.length : pos.count, dau = this.dinh;
-    M.compose(V.set(...(o.p ?? [0, 0, 0])), Q.setFromEuler(E.set(...(o.r ?? [0, 0, 0]))), new THREE.Vector3(sx, sy, sz));
+    const type = g.type,
+      uv = g.attributes.uv,
+      seed = hash(this.dem, 5) * 0.9,
+      S3 = Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1, o.s ?? 1],
+      [sx, sy, sz] = S3;
+    const pos = g.attributes.position,
+      nor = g.attributes.normal,
+      a = this.a,
+      { lay, ix, goc } = gop(g, o.sm),
+      n = lay ? lay.length : pos.count,
+      dau = this.dinh;
+    M.compose(
+      V.set(...(o.p ?? [0, 0, 0])),
+      Q.setFromEuler(E.set(...(o.r ?? [0, 0, 0]))),
+      new THREE.Vector3(sx, sy, sz),
+    );
     M.premultiply(this.stack.at(-1));
     N.getNormalMatrix(M);
     g.computeBoundingBox();
-    const y0 = g.boundingBox.min.y, yh = Math.max(1e-4, g.boundingBox.max.y - y0), ao = o.ao ?? 0.22;
+    const y0 = g.boundingBox.min.y,
+      yh = Math.max(1e-4, g.boundingBox.max.y - y0),
+      ao = o.ao ?? 0.22;
     C.set(color);
-    if (o.ripe !== undefined) C2.set(o.ripe); else C2.copy(C);
+    if (o.ripe !== undefined) C2.set(o.ripe);
+    else C2.copy(C);
     for (let j = 0; j < n; j++) {
-      const i = lay ? lay[j] : j; let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const t = (y - y0) / yh, sh = 1 - ao + ao * 1.25 * t;
-      if (o.jit) { const h = hash(Math.round(x * 90), Math.round(y * 90), Math.round(z * 90)) - 0.5, f = 1 + h * o.jit; x *= f; y *= f; z *= f; }
-      const c = o.cf ? C.set(o.cf(x, y, z)) : C; if (o.rf) C2.set(o.rf(x, y, z));
-      V.set(x, y, z).applyMatrix4(M); a.position.push(V.x, V.y, V.z);
-      const sway = typeof o.sway === 'function' ? o.sway(V.y) : o.sway ?? 0;
-      if (o.sm) V.set(pos.getX(i), pos.getY(i), pos.getZ(i)); else V.set(nor.getX(i), nor.getY(i), nor.getZ(i));
-      V.applyMatrix3(N).normalize(); a.normal.push(V.x, V.y, V.z, 0);
+      const i = lay ? lay[j] : j;
+      let x = pos.getX(i),
+        y = pos.getY(i),
+        z = pos.getZ(i);
+      const t = (y - y0) / yh,
+        sh = 1 - ao + ao * 1.25 * t;
+      if (o.jit) {
+        const h = hash(Math.round(x * 90), Math.round(y * 90), Math.round(z * 90)) - 0.5,
+          f = 1 + h * o.jit;
+        x *= f;
+        y *= f;
+        z *= f;
+      }
+      const c = o.cf ? C.set(o.cf(x, y, z)) : C;
+      if (o.rf) C2.set(o.rf(x, y, z));
+      V.set(x, y, z).applyMatrix4(M);
+      a.position.push(V.x, V.y, V.z);
+      const sway = typeof o.sway === 'function' ? o.sway(V.y) : (o.sway ?? 0);
+      if (o.sm) V.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+      else V.set(nor.getX(i), nor.getY(i), nor.getZ(i));
+      V.applyMatrix3(N).normalize();
+      a.normal.push(V.x, V.y, V.z, 0);
       const kd = (o.k ?? 0) + seed;
-      if (o.ink === false) a.vien.push(0, 0, 0, kd / 4); else { if (type === 'BoxGeometry') V.set(Math.sign(pos.getX(i)), Math.sign(pos.getY(i)), Math.sign(pos.getZ(i))).applyMatrix3(N).normalize().multiplyScalar(1.5); a.vien.push(V.x, V.y, V.z, kd / 4); }
+      if (o.ink === false) a.vien.push(0, 0, 0, kd / 4);
+      else {
+        if (type === 'BoxGeometry')
+          V.set(Math.sign(pos.getX(i)), Math.sign(pos.getY(i)), Math.sign(pos.getZ(i)))
+            .applyMatrix3(N)
+            .normalize()
+            .multiplyScalar(1.5);
+        a.vien.push(V.x, V.y, V.z, kd / 4);
+      }
       a.aT.push(...Kit.edges(g, type, i, uv, x, y, z, S3));
       a.mau.push(c.r * sh, c.g * sh, c.b * sh, sway / 2);
       a.aRipe.push(C2.r * sh, C2.g * sh, C2.b * sh);
-      if (o.fruit) a.aFruit.push(...o.fruit, 1); else a.aFruit.push(0, 0, 0, 0);
+      if (o.fruit) a.aFruit.push(...o.fruit, 1);
+      else a.aFruit.push(0, 0, 0, 0);
     }
-    const D = this.ix[o.muc ?? 1]; for (let i = 0; i < ix.length; i++) D.push(ix[i] + dau);
+    const D = this.ix[o.muc ?? 1];
+    for (let i = 0; i < ix.length; i++) D.push(ix[i] + dau);
     if (o.ink !== false && o.muc !== 2) for (let i = 0; i < ix.length; i++) this.ink.push(ix[i] + dau);
     this.dem += goc;
     return this;
   }
 
-  box(w, h, d, c, o) { return this.add(new THREE.BoxGeometry(w, h, d), c, o); }
-  cyl(r1, r2, h, n, c, o) { const R = Math.max(r1, r2); if (!(o?.jit > 0.1)) n = Math.max(n, Kit.min ? (R > 0.28 ? 26 : R > 0.12 ? 16 : R > 0.05 ? 8 : n) : R > 0.6 ? 22 : R > 0.28 ? 16 : R > 0.12 ? 11 : R > 0.05 ? 7 : n); return this.add(new THREE.CylinderGeometry(r1, r2, h, n, 1, R < 0.02 && h > R * 6), c, o); } // cọng mảnh thì bỏ hai nắp, không ai thấy
-  ball(r, c, o = {}) { const d = o.d ?? (r > 0.3 ? 3 : r > 0.1 ? 2 : 1); return this.add(new THREE.IcosahedronGeometry(r, d), c, o); }
+  box(w, h, d, c, o) {
+    return this.add(new THREE.BoxGeometry(w, h, d), c, o);
+  }
+  cyl(r1, r2, h, n, c, o) {
+    const R = Math.max(r1, r2);
+    if (!(o?.jit > 0.1))
+      n = Math.max(
+        n,
+        Kit.min
+          ? R > 0.28
+            ? 26
+            : R > 0.12
+              ? 16
+              : R > 0.05
+                ? 8
+                : n
+          : R > 0.6
+            ? 22
+            : R > 0.28
+              ? 16
+              : R > 0.12
+                ? 11
+                : R > 0.05
+                  ? 7
+                  : n,
+      );
+    return this.add(new THREE.CylinderGeometry(r1, r2, h, n, 1, R < 0.02 && h > R * 6), c, o);
+  } // cọng mảnh thì bỏ hai nắp, không ai thấy
+  ball(r, c, o = {}) {
+    const d = o.d ?? (r > 0.3 ? 3 : r > 0.1 ? 2 : 1);
+    return this.add(new THREE.IcosahedronGeometry(r, d), c, o);
+  }
   /** Quả nhỏ treo hàng chục trái: nhìn xa hai mươi mặt là tròn, nhìn gần mới cần nhiều hơn. */
-  qua(r, c, o = {}) { this.add(new THREE.IcosahedronGeometry(r * 1.07, 0), c, { ...o, sm: true, muc: 0 }); return this.add(new THREE.IcosahedronGeometry(r, 1), c, { ...o, muc: 2 }); }
-  cone(r, h, n, c, o) { if (n > 5 && !o?.tho) n = Math.max(n, Kit.min ? (r > 0.28 ? 24 : 12) : r > 0.6 ? 20 : r > 0.28 ? 14 : 8); return this.add(new THREE.ConeGeometry(r, h, n), c, o); }
+  qua(r, c, o = {}) {
+    this.add(new THREE.IcosahedronGeometry(r * 1.07, 0), c, { ...o, sm: true, muc: 0 });
+    return this.add(new THREE.IcosahedronGeometry(r, 1), c, { ...o, muc: 2 });
+  }
+  cone(r, h, n, c, o) {
+    if (n > 5 && !o?.tho) n = Math.max(n, Kit.min ? (r > 0.28 ? 24 : 12) : r > 0.6 ? 20 : r > 0.28 ? 14 : 8);
+    return this.add(new THREE.ConeGeometry(r, h, n), c, o);
+  }
 
   geometry(crop = false) {
-    const g = new THREE.BufferGeometry(), a = this.a, n = this.dinh, so = (L) => new THREE.BufferAttribute(n > 65535 ? new Uint32Array(L) : new Uint16Array(L), 1), nor = new Int8Array(n * 4); for (let i = 0; i < nor.length; i++) nor[i] = Math.round(a.normal[i] * 127);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-    g.setAttribute('aMau', new THREE.BufferAttribute(I16(a.mau, 0.5), 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(I16(a.aT, 1 / 16), 4, true)); g.setAttribute('aO', new THREE.BufferAttribute(I16(a.vien, 0.5), 4, true));
-    if (crop) { g.setAttribute('aRipe', new THREE.Float32BufferAttribute(a.aRipe, 3)); g.setAttribute('aFruit', new THREE.Float32BufferAttribute(a.aFruit, 4)); }
-    if (this.tam) { const t = new Float32Array(n * 3); for (let i = 0; i < n; i++) t.set(this.tam[i] ?? [a.position[i * 3], a.position[i * 3 + 2], 0], i * 3); g.setAttribute('aTam', new THREE.BufferAttribute(t, 3)); }
-    g.setIndex(so(this.ix.length === 3 && !this.ix[0].length && !this.ix[2].length ? this.ix[1] : this.ix.flat())); g.computeBoundingSphere();
-    if (this.ix[0].length || this.ix[2].length) { g.muc3 = this.ix.map((L) => L.length); MUC.add(g); chonMuc(g); }
-    if (this.ink.length) { const v = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'aMau', 'aT', 'aO']) v.setAttribute(k, g.attributes[k]); v.setIndex(this.ink.length === this.ix[1].length ? g.index : so(this.ink)); v.boundingSphere = g.boundingSphere; g.muc = v; }
+    const g = new THREE.BufferGeometry(),
+      a = this.a,
+      n = this.dinh,
+      so = (L) => new THREE.BufferAttribute(n > 65535 ? new Uint32Array(L) : new Uint16Array(L), 1),
+      nor = new Int8Array(n * 4);
+    for (let i = 0; i < nor.length; i++) nor[i] = Math.round(a.normal[i] * 127);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+    g.setAttribute('aMau', new THREE.BufferAttribute(I16(a.mau, 0.5), 4, true));
+    g.setAttribute('aT', new THREE.BufferAttribute(I16(a.aT, 1 / 16), 4, true));
+    g.setAttribute('aO', new THREE.BufferAttribute(I16(a.vien, 0.5), 4, true));
+    if (crop) {
+      g.setAttribute('aRipe', new THREE.Float32BufferAttribute(a.aRipe, 3));
+      g.setAttribute('aFruit', new THREE.Float32BufferAttribute(a.aFruit, 4));
+    }
+    if (this.tam) {
+      const t = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) t.set(this.tam[i] ?? [a.position[i * 3], a.position[i * 3 + 2], 0], i * 3);
+      g.setAttribute('aTam', new THREE.BufferAttribute(t, 3));
+    }
+    g.setIndex(so(this.ix.length === 3 && !this.ix[0].length && !this.ix[2].length ? this.ix[1] : this.ix.flat()));
+    g.computeBoundingSphere();
+    if (this.ix[0].length || this.ix[2].length) {
+      g.muc3 = this.ix.map((L) => L.length);
+      MUC.add(g);
+      chonMuc(g);
+    }
+    if (this.ink.length) {
+      const v = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'aMau', 'aT', 'aO']) v.setAttribute(k, g.attributes[k]);
+      v.setIndex(this.ink.length === this.ix[1].length ? g.index : so(this.ink));
+      v.boundingSphere = g.boundingSphere;
+      g.muc = v;
+    }
     return g;
   }
 
   mesh(material, { cast = true, receive = true, ink = true } = {}) {
     const m = new THREE.Mesh(this.geometry(), material);
-    m.castShadow = cast; m.receiveShadow = receive;
+    m.castShadow = cast;
+    m.receiveShadow = receive;
     if (ink && m.geometry.muc) m.add(new THREE.Mesh(m.geometry.muc, inkOf())); // viền nâu: chính khối đó phồng ra một chút, chỉ vẽ mặt sau, bỏ hẳn những phần không có viền
     return m;
   }

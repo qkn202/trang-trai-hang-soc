@@ -22,24 +22,78 @@
    * Chỉ bù cho chuột: màn cảm ứng cũng phát mousedown, mouseup sau khi đã nhấc ngón tay, không được tính là mất.
    */
   function buChuot() {
-    let giu = false, loai = '', so = 1, bat = null;
-    const nghe = (ten, viec) => root.addEventListener(ten, (ev) => { if (ev.isTrusted) viec(ev); }, true);
+    let giu = false,
+      loai = '',
+      so = 1,
+      bat = null;
+    const nghe = (ten, viec) =>
+      root.addEventListener(
+        ten,
+        (ev) => {
+          if (ev.isTrusted) viec(ev);
+        },
+        true,
+      );
     const phat = (ten, ev) => {
       const noi = (bat?.isConnected && bat) || root.document.elementFromPoint(ev.clientX, ev.clientY) || ev.target;
-      noi.dispatchEvent(new PointerEvent(ten, { bubbles: true, cancelable: true, composed: true, view: root, pointerId: so, pointerType: 'mouse', isPrimary: true, button: 0, buttons: ten === 'pointerdown' ? 1 : 0, clientX: ev.clientX, clientY: ev.clientY, screenX: ev.screenX, screenY: ev.screenY, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, altKey: ev.altKey, metaKey: ev.metaKey }));
+      noi.dispatchEvent(
+        new PointerEvent(ten, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          view: root,
+          pointerId: so,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          buttons: ten === 'pointerdown' ? 1 : 0,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          screenX: ev.screenX,
+          screenY: ev.screenY,
+          shiftKey: ev.shiftKey,
+          ctrlKey: ev.ctrlKey,
+          altKey: ev.altKey,
+          metaKey: ev.metaKey,
+        }),
+      );
     };
-    const nho = (ev) => { loai = ev.pointerType; so = ev.pointerId; };
+    const nho = (ev) => {
+      loai = ev.pointerType;
+      so = ev.pointerId;
+    };
     nghe('pointermove', nho);
-    nghe('pointerdown', (ev) => { nho(ev); giu = true; });
-    nghe('pointerup', (ev) => { nho(ev); giu = false; });
-    nghe('pointercancel', () => { giu = false; });
-    nghe('gotpointercapture', (ev) => { bat = ev.target; });
-    nghe('lostpointercapture', () => { bat = null; });
-    nghe('mousedown', (ev) => { if (ev.button || loai !== 'mouse' || giu) return; giu = true; phat('pointerdown', ev); });
+    nghe('pointerdown', (ev) => {
+      nho(ev);
+      giu = true;
+    });
+    nghe('pointerup', (ev) => {
+      nho(ev);
+      giu = false;
+    });
+    nghe('pointercancel', () => {
+      giu = false;
+    });
+    nghe('gotpointercapture', (ev) => {
+      bat = ev.target;
+    });
+    nghe('lostpointercapture', () => {
+      bat = null;
+    });
+    nghe('mousedown', (ev) => {
+      if (ev.button || loai !== 'mouse' || giu) return;
+      giu = true;
+      phat('pointerdown', ev);
+    });
     nghe('mouseup', (ev) => {
       if (ev.button || loai !== 'mouse' || !giu) return;
-      giu = false; phat('pointerup', ev);
-      try { bat?.releasePointerCapture(so); } catch { /* trò đã tự nhả */ }
+      giu = false;
+      phat('pointerup', ev);
+      try {
+        bat?.releasePointerCapture(so);
+      } catch {
+        /* trò đã tự nhả */
+      }
       bat = null;
     });
   }
@@ -49,11 +103,22 @@
   const MAX_STAGE = 150;
   const MAX_CT = 99999;
   const TOP_LEVEL = 777;
-  const CAO_THU = ['screw_jam', 'hogwarts_conquest', 'block_blast', 'pvz', 'sudoku', 'blocks', 'goods_sort', 'minesweeper', 'fish_shooter'];
+  const CAO_THU = [
+    'screw_jam',
+    'hogwarts_conquest',
+    'block_blast',
+    'pvz',
+    'sudoku',
+    'blocks',
+    'goods_sort',
+    'minesweeper',
+    'fish_shooter',
+  ];
   // Trong mỗi chặng 10 màn: vào nhẹ, màn 5 căng, nghỉ một nhịp rồi lên màn trùm.
   const WAVE = [0.82, 0.86, 0.9, 0.94, 1, 0.88, 0.92, 0.96, 1, 1.08];
   const DAU = [1, 2, 3, 4, 6, 8, 10, 12, 15, 18]; // mười màn đầu: mỗi màn thêm một chút, luật mới vào lần lượt
-  // Màn gốc của chặng Cao Thủ (101..150): tách màn trùm (chia hết cho 10) và hai nửa chẵn/lẻ để 10 màn liền nhau luôn đủ khác nhau.
+  // Màn gốc của chặng Cao Thủ (101..150): tách màn trùm (chia hết cho 10) và hai nửa chẵn/lẻ để 10 màn liền nhau luôn
+  // đủ khác nhau.
   const CT_TRUM = [110, 120, 130, 140, 150];
   const CT_THUONG = [];
   for (let m = 101; m <= MAX_STAGE; m++) if (m % 10 !== 0) CT_THUONG.push(m);
@@ -66,8 +131,12 @@
     return n / (n + 120);
   }
 
-  /** Cặp [màn gốc, số hiệu] của Gỡ Ấn ở màn Cao Thủ n theo bảng tro/go-an-ct.js. Sau 300, mỗi chặng 100 màn đi hết 100 bàn khó nhất (T[200..299]) theo thứ tự xáo tất định, không trùng hai màn liền kể cả chỗ nối hai chặng. */
-  let ctGaVong = -1, ctGaDs = null;
+  /**
+   * Cặp [màn gốc, số hiệu] của Gỡ Ấn ở màn Cao Thủ n theo bảng tro/go-an-ct.js. Sau 300, mỗi chặng 100 màn đi hết 100
+   * bàn khó nhất (T[200..299]) theo thứ tự xáo tất định, không trùng hai màn liền kể cả chỗ nối hai chặng.
+   */
+  let ctGaVong = -1,
+    ctGaDs = null;
   function goAnCT(rawN) {
     const T = root.GO_AN_CT || (typeof globalThis !== 'undefined' && globalThis.GO_AN_CT);
     if (!Array.isArray(T) || !T.length) return null;
@@ -82,13 +151,16 @@
       const xao = (a) => {
         for (let i = a.length - 1; i > 0; i--) {
           const j = Math.floor(r() * (i + 1));
-          const t = a[i]; a[i] = a[j]; a[j] = t;
+          const t = a[i];
+          a[i] = a[j];
+          a[j] = t;
         }
         return a;
       };
       const bien = goc + Math.floor((9 * nua) / 10);
       const nhom = Array.from({ length: 10 }, (_, b) => {
-        const lo = Math.floor((b * nua) / 10), hi = Math.floor(((b + 1) * nua) / 10);
+        const lo = Math.floor((b * nua) / 10),
+          hi = Math.floor(((b + 1) * nua) / 10);
         return xao(Array.from({ length: hi - lo }, (_, k) => goc + lo + k));
       });
       const ds = [];
@@ -98,11 +170,19 @@
         xao(khoi);
         if (k === 0 && khoi[0] >= bien) {
           const j = khoi.findIndex((x) => x < bien);
-          if (j > 0) { const t = khoi[0]; khoi[0] = khoi[j]; khoi[j] = t; }
+          if (j > 0) {
+            const t = khoi[0];
+            khoi[0] = khoi[j];
+            khoi[j] = t;
+          }
         }
         if (k === 9) {
           const j = khoi.findIndex((x) => x >= bien);
-          if (j >= 0 && j < khoi.length - 1) { const t = khoi[khoi.length - 1]; khoi[khoi.length - 1] = khoi[j]; khoi[j] = t; }
+          if (j >= 0 && j < khoi.length - 1) {
+            const t = khoi[khoi.length - 1];
+            khoi[khoi.length - 1] = khoi[j];
+            khoi[j] = t;
+          }
         }
         ds.push(...khoi);
       }
@@ -112,7 +192,10 @@
     return T[ctGaDs[vi]];
   }
 
-  /** Màn gốc (101..150) của màn Cao Thủ n: tất định, hai màn liền không trùng, mười màn liền ít nhất tám gốc khác nhau, n lớn nghiêng về 150, trùm rơi vào n chia hết cho 10. Riêng Gỡ Ấn lấy theo bảng đã đo sẵn. */
+  /**
+   * Màn gốc (101..150) của màn Cao Thủ n: tất định, hai màn liền không trùng, mười màn liền ít nhất tám gốc khác nhau,
+   * n lớn nghiêng về 150, trùm rơi vào n chia hết cho 10. Riêng Gỡ Ấn lấy theo bảng đã đo sẵn.
+   */
   function gocCaoThu(id, rawN) {
     const n = Math.max(1, Math.floor(Number(rawN) || 1));
     const key = String(id || '');
@@ -152,7 +235,10 @@
     return chon[pos];
   }
 
-  /** Bàn biến thể cố định của màn Cao Thủ n (> 9973, không đổi theo ngày). Riêng Gỡ Ấn lấy số hiệu từ bảng tro/go-an-ct.js. */
+  /**
+   * Bàn biến thể cố định của màn Cao Thủ n (> 9973, không đổi theo ngày). Riêng Gỡ Ấn lấy số hiệu từ bảng
+   * tro/go-an-ct.js.
+   */
   function banCaoThu(id, rawN) {
     const n = Math.max(1, Math.floor(Number(rawN) || 1));
     if (String(id || '') === 'screw_jam') {
@@ -169,7 +255,18 @@
     'kham-ngoc': (v, k) => (v > 0 ? Math.max(12, Math.round(v * (1.1 - 0.33 * k))) : 0),
     'sinh-vat': (v, k) => Math.max(20, Math.round(v * (0.85 - 0.25 * Math.pow(k, 0.65)))),
     'sinh-vat-huyt': (v, k) => Math.max(1, Math.round(v * (1 - 0.75 * Math.pow(k, 0.5)))),
-    'xep-ke': (v, k, n) => Math.max(2, Math.min(v, Math.floor(2 + Math.max(0, v - 2) * Math.min(1, 1.08 * Math.pow(Math.max(0, 1 - k / 0.72), 1.65)) + (((n * 7) % 10) + 0.5) / 10))),
+    'xep-ke': (v, k, n) =>
+      Math.max(
+        2,
+        Math.min(
+          v,
+          Math.floor(
+            2 +
+              Math.max(0, v - 2) * Math.min(1, 1.08 * Math.pow(Math.max(0, 1 - k / 0.72), 1.65)) +
+              (((n * 7) % 10) + 0.5) / 10,
+          ),
+        ),
+      ),
     'ban-ca': (v, k) => Math.max(25, Math.round(v * (0.95 - 0.36 * k))),
     'do-min': (v, k, n, s) => Math.min(Math.floor((s % 10 === 5 ? 136 : 140) * 0.29), Math.round(v * (1.02 + 0.1 * k))),
     'do-min-goi': (v, k, n) => (n >= 15 ? 0 : v),
@@ -200,7 +297,10 @@
     return Math.max(18, Math.min(TOP_LEVEL, Math.round(base * WAVE[(s - 1) % 10])));
   }
 
-  /** Số riêng của một màn trong muc.js (giây, số lượt, sức địch...). Khi đang ở Cao Thủ (hoặc truyền caoThu > 0) thì tự áp bảng SIET. */
+  /**
+   * Số riêng của một màn trong muc.js (giây, số lượt, sức địch...). Khi đang ở Cao Thủ (hoặc truyền caoThu > 0) thì tự
+   * áp bảng SIET.
+   */
   function muc(id, stage, macDinh, caoThu) {
     const s = clampStage(stage);
     const raw = root.MUC && root.MUC[id] ? root.MUC[id][s - 1] : undefined;
@@ -240,7 +340,26 @@
     return parts.join(' · ');
   }
 
-  const api = { CHANNEL, MAX_STAGE, MAX_CT, CAO_THU, SIET, clampStage, difficultyLevel, doSiet, goAnCT, gocCaoThu, banCaoThu, datCaoThu, muc, mulberry32, hashText, pictureIndex, formatReward, create };
+  const api = {
+    CHANNEL,
+    MAX_STAGE,
+    MAX_CT,
+    CAO_THU,
+    SIET,
+    clampStage,
+    difficultyLevel,
+    doSiet,
+    goAnCT,
+    gocCaoThu,
+    banCaoThu,
+    datCaoThu,
+    muc,
+    mulberry32,
+    hashText,
+    pictureIndex,
+    formatReward,
+    create,
+  };
   root.HSKit = api;
 
   function create(game) {
@@ -282,7 +401,10 @@
         return;
       }
       try {
-        root.parent.postMessage(Object.assign({}, extra, { channel: CHANNEL, gameId: game.id, token, type }), targetOrigin());
+        root.parent.postMessage(
+          Object.assign({}, extra, { channel: CHANNEL, gameId: game.id, token, type }),
+          targetOrigin(),
+        );
       } catch {
         // Khung cha đã đóng.
       }
@@ -337,7 +459,8 @@
       start,
     };
 
-    // ---- Đồng hồ ván: chỉ cộng lúc người chơi thật sự đang chơi ------------------------------------------------------
+    // ---- Đồng hồ ván: chỉ cộng lúc người chơi thật sự đang chơi
+    // ------------------------------------------------------
     let playedMs = 0;
     let runningSince = 0;
     let farmPaused = false;
@@ -369,7 +492,10 @@
     let started = false;
     const manThuc = () => (kit.caoThu > 0 ? MAX_STAGE + kit.caoThu : kit.stage);
 
-    /** Bàn của màn: màn chưa qua thì cố định, màn đã qua thì mỗi ngày một bàn mới, Cao Thủ thì bàn riêng cố định theo n (> 9973). */
+    /**
+     * Bàn của màn: màn chưa qua thì cố định, màn đã qua thì mỗi ngày một bàn mới, Cao Thủ thì bàn riêng cố định theo n
+     * (> 9973).
+     */
     function variant(stage) {
       if (kit.caoThu > 0) return banCaoThu(game.id, kit.caoThu);
       const s = clampStage(stage === undefined ? kit.stage : stage);
@@ -377,7 +503,8 @@
       return cleared && dayKey ? 1 + (hashText(dayKey + ':' + game.id + ':' + s) % 9973) : 0;
     }
 
-    // ---- Thua ba ván liền ở một màn thì ván sau nhẹ đi một nấc, tối đa ba nấc. Qua màn là về lại như thường. ----------
+    // ---- Thua ba ván liền ở một màn thì ván sau nhẹ đi một nấc, tối đa ba nấc. Qua màn là về lại như thường.
+    // ----------
     let truot = [0, 0]; // màn, số ván thua liền
     /** Nấc giúp của ván này: 0 là không giúp. Mỗi trò tự đổi ra thêm giờ, thêm lượt hay địch yếu hơn. */
     function giup() {
@@ -424,7 +551,10 @@
       const s = String(d || '');
       if (runState === 'playing' && s.length <= DO_DAI) post('do', { stage: manThuc(), d: s, ms: elapsedMs() });
     }
-    /** Trò có hàm goi() (gói ván đang chơi thành chuỗi, null là chưa có gì để giữ) thì khung tự giữ: ba giây một lần, và ngay lúc bấm về trại. */
+    /**
+     * Trò có hàm goi() (gói ván đang chơi thành chuỗi, null là chưa có gì để giữ) thì khung tự giữ: ba giây một lần, và
+     * ngay lúc bấm về trại.
+     */
     function tuGiu() {
       if (!game.goi || !embedded || runState !== 'playing') return;
       const d = game.goi();
@@ -432,7 +562,9 @@
       daGiu = d;
       giu(d);
     }
-    /** Gọi ngay sau begin(): trả lại bàn dở của đúng màn này và cho đồng hồ chạy tiếp từ chỗ cũ. Chỉ dùng được một lần. */
+    /**
+     * Gọi ngay sau begin(): trả lại bàn dở của đúng màn này và cho đồng hồ chạy tiếp từ chỗ cũ. Chỉ dùng được một lần.
+     */
     function dangDo() {
       const v = vanDo;
       vanDo = null;
@@ -545,13 +677,17 @@
 
     // ---- Theo dõi bàn phím / trỏ chuột để viền focus chỉ hiện khi dùng bàn phím -----------------------------------
     let dungPhim = false;
-    doc.addEventListener('keydown', (ev) => {
-      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === 'Tab' || ev.key === 'Enter' || ev.key === ' ' || (ev.key && ev.key.indexOf('Arrow') === 0)) {
-        dungPhim = true;
-        doc.body.classList.add('dung-phim');
-      }
-    }, true);
+    doc.addEventListener(
+      'keydown',
+      (ev) => {
+        if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        if (ev.key === 'Tab' || ev.key === 'Enter' || ev.key === ' ' || (ev.key && ev.key.indexOf('Arrow') === 0)) {
+          dungPhim = true;
+          doc.body.classList.add('dung-phim');
+        }
+      },
+      true,
+    );
     const tatPhim = () => {
       dungPhim = false;
       doc.body.classList.remove('dung-phim');
@@ -590,23 +726,32 @@
       if (!embedded) root.location.href = '../index.html';
     }
 
-    // ---- Ba sao: qua màn được một, mỗi mục tiêu riêng của trò (game.sao) thêm một ---------------------------------------
+    // ---- Ba sao: qua màn được một, mỗi mục tiêu riêng của trò (game.sao) thêm một
+    // ---------------------------------------
     const nhanSao = () => (typeof game.sao === 'function' ? game.sao(kit.stage) : game.sao) || [];
     let sao = 0;
     let saoCu = 0;
     let mucSao = [];
-    const HINH_SAO = 'M24 3.600l6.100 12.700 14 1.900-10.200 9.700 2.500 13.900L24 35l-12.400 6.800 2.500-13.900L3.900 18.200l14-1.900z';
+    const HINH_SAO =
+      'M24 3.600l6.100 12.700 14 1.900-10.200 9.700 2.500 13.900L24 35l-12.400 6.800 2.500-13.900L3.900 18.200l14-1.900z';
     function hangSao() {
       const hang = el('ul', 'hsk-sao');
       let nhip = 0;
       mucSao.forEach(([dat, ten]) => {
         const o = el('li', dat ? 'dat' : '');
-        o.innerHTML = '<svg viewBox="0 0 48 46" aria-hidden="true"><path class="lo" d="' + HINH_SAO + '"/><path class="sang" d="' + HINH_SAO + '"/><path class="bong" d="M24 8.500l4.600 9.700-9.700 1.200z"/></svg>';
+        o.innerHTML =
+          '<svg viewBox="0 0 48 46" aria-hidden="true"><path class="lo" d="' +
+          HINH_SAO +
+          '"/><path class="sang" d="' +
+          HINH_SAO +
+          '"/><path class="bong" d="M24 8.500l4.600 9.700-9.700 1.200z"/></svg>';
         if (dat && !kit.reducedMotion) {
           const vun = el('span', 'hsk-vun');
           vun.setAttribute('aria-hidden', 'true');
           for (let k = 0; k < 8; k++) {
-            const h = el('i'), goc = (k / 8) * Math.PI * 2 + 0.2, xa = k % 2 ? 25 : 33;
+            const h = el('i'),
+              goc = (k / 8) * Math.PI * 2 + 0.2,
+              xa = k % 2 ? 25 : 33;
             h.style.setProperty('--dx', Math.round(Math.cos(goc) * xa) + 'px');
             h.style.setProperty('--dy', Math.round(Math.sin(goc) * xa) + 'px');
             vun.append(h);
@@ -621,12 +766,15 @@
           o.style.setProperty('--tre', tre + 'ms');
           const cua = card;
           henSao.push(
-            root.setTimeout(() => {
-              if (card === cua && root.HSFoley && root.HSFoley.play) {
-                if (root.HSFoley.unlock) root.HSFoley.unlock();
-                root.HSFoley.play('coin_chime', { gain: 0.52, rate: 1 + bac * 0.2, jitter: 0, highPriority: true });
-              }
-            }, kit.reducedMotion ? 0 : tre + 210)
+            root.setTimeout(
+              () => {
+                if (card === cua && root.HSFoley && root.HSFoley.play) {
+                  if (root.HSFoley.unlock) root.HSFoley.unlock();
+                  root.HSFoley.play('coin_chime', { gain: 0.52, rate: 1 + bac * 0.2, jitter: 0, highPriority: true });
+                }
+              },
+              kit.reducedMotion ? 0 : tre + 210,
+            ),
           );
           nhip += 1;
         }
@@ -649,21 +797,55 @@
         const xoay = (i % 2 ? 1 : -1) * (150 + (i % 5) * 55);
         const tre = Math.round((i / n) * 320);
         const dai = 1600 - tre;
-        g.style.cssText = 'background:' + mau[i % mau.length] + ';left:' + trai + '%;width:' + (7.5 + (i % 3) * 2.5) + 'px;height:' + (i % 3 ? 13 : 8.5) + 'px;border-radius:' + (i % 3 ? 2.5 : 9) + 'px';
+        g.style.cssText =
+          'background:' +
+          mau[i % mau.length] +
+          ';left:' +
+          trai +
+          '%;width:' +
+          (7.5 + (i % 3) * 2.5) +
+          'px;height:' +
+          (i % 3 ? 13 : 8.5) +
+          'px;border-radius:' +
+          (i % 3 ? 2.5 : 9) +
+          'px';
         lop.append(g);
         g.animate(
           [
             { transform: 'translate(0,-16px) rotate(0deg)', opacity: 0 },
-            { transform: 'translate(' + (lech * 0.35).toFixed(1) + 'px,' + Math.round(roi * 0.28) + 'px) rotate(' + Math.round(xoay * 0.3) + 'deg)', opacity: 0.92, offset: 0.22 },
-            { transform: 'translate(' + (lech * 0.8).toFixed(1) + 'px,' + Math.round(roi * 0.76) + 'px) rotate(' + Math.round(xoay * 0.75) + 'deg)', opacity: 0.86, offset: 0.78 },
+            {
+              transform:
+                'translate(' +
+                (lech * 0.35).toFixed(1) +
+                'px,' +
+                Math.round(roi * 0.28) +
+                'px) rotate(' +
+                Math.round(xoay * 0.3) +
+                'deg)',
+              opacity: 0.92,
+              offset: 0.22,
+            },
+            {
+              transform:
+                'translate(' +
+                (lech * 0.8).toFixed(1) +
+                'px,' +
+                Math.round(roi * 0.76) +
+                'px) rotate(' +
+                Math.round(xoay * 0.75) +
+                'deg)',
+              opacity: 0.86,
+              offset: 0.78,
+            },
             { transform: 'translate(' + lech.toFixed(1) + 'px,' + roi + 'px) rotate(' + xoay + 'deg)', opacity: 0 },
           ],
-          { duration: dai, delay: tre, easing: 'ease-out', fill: 'both' }
+          { duration: dai, delay: tre, easing: 'ease-out', fill: 'both' },
         );
       }
     }
 
-    // ---- Đề thi tuần: trang trại gửi mười màn thi kèm số sao đã có; thắng xong thì đi tiếp màn thi còn thiếu ------------------------
+    // ---- Đề thi tuần: trang trại gửi mười màn thi kèm số sao đã có; thắng xong thì đi tiếp màn thi còn thiếu
+    // ------------------------
     let deThi = null; // [{ man, sao }]
     const soThi = () => (!kit.caoThu && deThi ? deThi.findIndex((q) => q.man === kit.stage) + 1 : 0);
     /** Màn thi nên chơi kế tiếp: màn chưa thắng trước, rồi tới màn chưa đủ ba sao. */
@@ -691,7 +873,11 @@
       };
       bang.addEventListener('pointerdown', () => (cham = !som()), true);
       bang.addEventListener('click', (ev) => ev.isTrusted && (som() || (ev.detail > 0 && !cham)) && bo(ev), true);
-      bang.addEventListener('keydown', (ev) => ev.isTrusted && (som() || ev.repeat) && ev.key !== 'Tab' && bo(ev), true);
+      bang.addEventListener(
+        'keydown',
+        (ev) => ev.isTrusted && (som() || ev.repeat) && ev.key !== 'Tab' && bo(ev),
+        true,
+      );
       bang.addEventListener('cancel', (ev) => ev.isTrusted && som() && bo(ev), true);
     }
     function openCard(won, result) {
@@ -710,7 +896,23 @@
       }
       const cauThi = soThi();
       const last = won && !ct && kit.stage >= MAX_STAGE;
-      const title = el('h2', 'hsk-title', ct ? (won ? 'Xong màn Cao Thủ ' + ct : 'Chưa qua màn Cao Thủ ' + ct) : cauThi ? (won ? 'Xong màn thi ' + cauThi : result.title || 'Chưa qua màn thi ' + cauThi) : last ? 'Trọn ' + MAX_STAGE + ' màn!' : won ? 'Xong màn ' + kit.stage : result.title || 'Chưa qua màn ' + kit.stage);
+      const title = el(
+        'h2',
+        'hsk-title',
+        ct
+          ? won
+            ? 'Xong màn Cao Thủ ' + ct
+            : 'Chưa qua màn Cao Thủ ' + ct
+          : cauThi
+            ? won
+              ? 'Xong màn thi ' + cauThi
+              : result.title || 'Chưa qua màn thi ' + cauThi
+            : last
+              ? 'Trọn ' + MAX_STAGE + ' màn!'
+              : won
+                ? 'Xong màn ' + kit.stage
+                : result.title || 'Chưa qua màn ' + kit.stage,
+      );
       title.id = 'hskCardTitle';
       nguoiEl = null;
       if (won && nguoi && nguoi.anh) {
@@ -730,7 +932,16 @@
         const mat = el('img');
         mat.src = nguoi.mat;
         mat.alt = nguoi.ten;
-        nguoiEl.append(mat, el('p', '', won ? (nguoi.thang || ['Hay lắm!'])[(ct || kit.stage) % (nguoi.thang || [1]).length] : (nguoi.thua || [''])[runCount % (nguoi.thua || [1]).length]));
+        nguoiEl.append(
+          mat,
+          el(
+            'p',
+            '',
+            won
+              ? (nguoi.thang || ['Hay lắm!'])[(ct || kit.stage) % (nguoi.thang || [1]).length]
+              : (nguoi.thua || [''])[runCount % (nguoi.thua || [1]).length],
+          ),
+        );
         card.append(nguoiEl);
       }
       if (result.art) {
@@ -746,7 +957,16 @@
       }
       if (result.note) card.append(el('p', 'hsk-note', result.note));
       // còn quyền hồi sinh thì ván này chưa ghi là thua, nên tính thêm nó vào
-      if (!won && (truot[0] === cur ? truot[1] : 0) + (defeatSent ? 0 : 1) > 2) card.append(el('p', 'hsk-note hsk-giup', result.revive ? 'Màn này khó thật. Chơi lại thì ván sau nhẹ hơn một chút.' : 'Màn này khó thật. Ván sau nhẹ hơn một chút.'));
+      if (!won && (truot[0] === cur ? truot[1] : 0) + (defeatSent ? 0 : 1) > 2)
+        card.append(
+          el(
+            'p',
+            'hsk-note hsk-giup',
+            result.revive
+              ? 'Màn này khó thật. Chơi lại thì ván sau nhẹ hơn một chút.'
+              : 'Màn này khó thật. Ván sau nhẹ hơn một chút.',
+          ),
+        );
       const stats = el('dl', 'hsk-stats');
       for (const [label, value] of result.stats || []) {
         const cell = el('div');
@@ -761,7 +981,10 @@
         actions.append(button('Màn Cao Thủ ' + (ct + 1), () => go(MAX_STAGE + ct + 1), true));
       } else if (won && cauThi) {
         const thieu = sao < 3 && mucSao.length > 1;
-        if (ke) actions.append(button((ke.sao ? 'Thi lại màn thi ' : 'Màn thi ') + (deThi.indexOf(ke) + 1), () => go(ke.man), true));
+        if (ke)
+          actions.append(
+            button((ke.sao ? 'Thi lại màn thi ' : 'Màn thi ') + (deThi.indexOf(ke) + 1), () => go(ke.man), true),
+          );
         if (thieu || !ke) actions.append(button(thieu ? 'Chơi lại lấy đủ sao' : 'Chơi lại', restart, !ke && thieu));
       } else if (won && kit.stage < MAX_STAGE) {
         actions.append(button('Màn ' + (kit.stage + 1), () => go(kit.stage + 1), true));
@@ -782,8 +1005,8 @@
                 tickClock(true);
                 result.revive.run();
               },
-              true
-            )
+              true,
+            ),
           );
         }
         actions.append(button('Chơi lại', restart, !result.revive));
@@ -793,7 +1016,7 @@
           button(extra.label, () => {
             hideCard();
             extra.run();
-          })
+          }),
         );
       }
       const nutVe = button('Về trại', veTrai);
@@ -828,7 +1051,11 @@
         const sao3Dat = !ct && (Boolean(mucSao[2] && mucSao[2][0]) || sao >= 3);
         tungGiay(sao3Dat ? 44 : 22, nguoiEl && nguoiEl.classList.contains('hsk-canh') ? nguoiEl : card);
       }
-      announce(title.textContent + (won && !ct && mucSao.length > 1 ? '. ' + sao + ' sao' : '') + (result.note ? '. ' + result.note : ''));
+      announce(
+        title.textContent +
+          (won && !ct && mucSao.length > 1 ? '. ' + sao + ' sao' : '') +
+          (result.note ? '. ' + result.note : ''),
+      );
     }
 
     function closeCard() {
@@ -872,7 +1099,16 @@
       }
       if (game.sao) {
         const li = el('li');
-        li.append(el('strong', '', 'Ba sao.'), doc.createTextNode(' Qua màn được một sao. Thêm một sao nếu ' + nhanSao().map((t) => t.charAt(0).toLowerCase() + t.slice(1)).join(', thêm một nếu ') + '.'));
+        li.append(
+          el('strong', '', 'Ba sao.'),
+          doc.createTextNode(
+            ' Qua màn được một sao. Thêm một sao nếu ' +
+              nhanSao()
+                .map((t) => t.charAt(0).toLowerCase() + t.slice(1))
+                .join(', thêm một nếu ') +
+              '.',
+          ),
+        );
         list.append(li);
       }
       const actions = el('div', 'hsk-actions');
@@ -920,7 +1156,8 @@
       if (!record || typeof record !== 'object') return;
       kit.unlocked = Math.max(kit.unlocked, clampStage(record.unlockedStage));
       finished = finished || Number(record.clearedStages) >= MAX_STAGE;
-      if (coCaoThu && Number.isFinite(Number(record.ct))) caoThuXong = Math.max(caoThuXong, Math.max(0, Math.min(MAX_CT, Math.floor(Number(record.ct)))));
+      if (coCaoThu && Number.isFinite(Number(record.ct)))
+        caoThuXong = Math.max(caoThuXong, Math.max(0, Math.min(MAX_CT, Math.floor(Number(record.ct)))));
       if (typeof record.sao === 'string') kit.saoMan = record.sao.slice(0, MAX_STAGE);
       kit.best = Math.max(kit.best, Math.floor(Number(record.bestScore) || 0));
       kit.bestCombo = Math.max(kit.bestCombo, Math.floor(Number(record.bestCombo) || 0));
@@ -935,9 +1172,14 @@
         case 'init':
           applyRecord(data.record || data.state);
           if (data.nguoi) nguoi = data.nguoi;
-          if (Array.isArray(data.deThi) && data.deThi.length) deThi = data.deThi.map((q) => ({ man: clampStage(q.man), sao: Math.max(0, Math.min(3, Math.floor(Number(q.sao)) || 0)) }));
+          if (Array.isArray(data.deThi) && data.deThi.length)
+            deThi = data.deThi.map((q) => ({
+              man: clampStage(q.man),
+              sao: Math.max(0, Math.min(3, Math.floor(Number(q.sao)) || 0)),
+            }));
           if (data.vanDo && typeof data.vanDo === 'object') vanDo = data.vanDo;
-          if (Array.isArray(data.truot)) truot = [chuanMan(data.truot[0]), Math.max(0, Math.min(99, Math.floor(Number(data.truot[1])) || 0))];
+          if (Array.isArray(data.truot))
+            truot = [chuanMan(data.truot[0]), Math.max(0, Math.min(99, Math.floor(Number(data.truot[1])) || 0))];
           if (typeof data.dayKey === 'string') dayKey = data.dayKey.slice(0, 16);
           if (typeof data.reducedMotion === 'boolean') kit.reducedMotion = kit.reducedMotion || data.reducedMotion;
           if (game.setReducedMotion) game.setReducedMotion(kit.reducedMotion);
@@ -980,7 +1222,9 @@
         }
         case 'victory-result': {
           if (runState !== 'won' || Number(data.stage) !== manThuc()) break;
-          const text = data.quaVi || formatReward(Math.floor(Number(data.sickleEarned) || 0), Math.floor(Number(data.starsEarned) || 0));
+          const text =
+            data.quaVi ||
+            formatReward(Math.floor(Number(data.sickleEarned) || 0), Math.floor(Number(data.starsEarned) || 0));
           rewardText = text;
           if (data.loiVi && nguoiEl) nguoiEl.querySelector('p').textContent = data.loiVi;
           if (rewardEl) rewardEl.classList.toggle('co-qua', Boolean(data.coQua));
@@ -1011,7 +1255,12 @@
       started = true;
       const wanted = chuanMan(stage || kit.unlocked);
       if (embedded) {
-        const ok = wanted <= MAX_STAGE ? Math.min(wanted, kit.unlocked) : coCaoThu && finished && wanted === MAX_STAGE + caoThuXong + 1 ? wanted : kit.unlocked;
+        const ok =
+          wanted <= MAX_STAGE
+            ? Math.min(wanted, kit.unlocked)
+            : coCaoThu && finished && wanted === MAX_STAGE + caoThuXong + 1
+              ? wanted
+              : kit.unlocked;
         mo(ok);
       } else {
         mo(wanted);

@@ -1,0 +1,292 @@
+/* Chế độ xây và đổi mái */
+/* xây tự do */
+.moPhai {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.moTrai {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px);
+  mask-image: linear-gradient(90deg, transparent, #000 24px);
+}
+.moTrai.moPhai {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+#xayDung {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  gap: 10px;
+  padding: 0 0 var(--b);
+  pointer-events: none;
+}
+.xay #xayDung {
+  display: grid;
+}
+.xay #order,
+.xay footer,
+.xay nav,
+.xay #pins {
+  display: none;
+}
+#khay {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 12px;
+  margin-bottom: -4px;
+  padding: 8px 12px 8px;
+  pointer-events: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#theXay {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  margin-bottom: -4px;
+  pointer-events: auto;
+}
+#theXay[hidden] {
+  display: none;
+}
+#theXay button {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--go), var(--shade);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#theXay [aria-selected='true'] {
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2.5px var(--brick),
+    var(--shade);
+}
+.mon.can {
+  box-shadow:
+    var(--go),
+    0 0 0 3px var(--gold),
+    var(--shade);
+}
+.mon small.can {
+  color: var(--brick2);
+  font-weight: 800;
+}
+#khay::-webkit-scrollbar {
+  display: none;
+}
+.mon {
+  flex: none;
+  scroll-snap-align: start;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  min-width: calc((100% - 12px) / 3.33);
+  padding: 6px 9px 8px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  touch-action: pan-x;
+}
+.mon img {
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+.mon:is([data-hang], [data-son]) {
+  align-content: start;
+}
+.mon:is([data-hang], [data-son]) img {
+  margin-bottom: 6px;
+}
+.mon b {
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.mon small {
+  white-space: nowrap;
+}
+.mon.ky {
+  background: linear-gradient(#fff3cf, var(--paper) 62%);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    var(--shade);
+}
+.mon.ky {
+  width: calc((100% - 12px) / 3.33);
+}
+.mon.ky b {
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+}
+.mon.het {
+  filter: saturate(0.35);
+  opacity: 0.72;
+}
+.mon[aria-pressed='true'] {
+  background: var(--gold);
+  box-shadow:
+    0 0 0 3px var(--brick),
+    var(--shade);
+}
+.mon[aria-pressed='true'] small {
+  color: var(--ink);
+}
+#tay {
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 20px);
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  pointer-events: auto;
+}
+#tay[hidden] {
+  display: none;
+}
+#tay p {
+  flex: 1 0 100%;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.2;
+}
+#tay button {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--paper2);
+  font-weight: 800;
+}
+#tay .go {
+  background: var(--brick);
+  color: #fff;
+}
+#tay .go:disabled {
+  background: #dcc49a;
+  color: #75522f;
+}
+#xongXay {
+  position: fixed;
+  right: 12px;
+  top: calc(var(--t) + 65px);
+  pointer-events: auto;
+  min-width: 110px;
+}
+/* chọn kiểu mái và màu */
+.mon.ao {
+  width: calc((100% - 12px) / 3.33);
+}
+.mon.ao b {
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+}
+.mau {
+  width: 52px;
+  height: 52px;
+  margin: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), transparent 46%), var(--c);
+  box-shadow:
+    inset 0 -5px 9px rgba(58, 34, 20, 0.28),
+    0 0 0 3px #fffaf0,
+    0 0 0 4px rgba(58, 34, 20, 0.22);
+}
+.theAo {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: center;
+  gap: 6px;
+}
+#tay .theAo button {
+  min-width: 0;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#tay .theAo [aria-selected='true'] {
+  background: var(--ink);
+  color: #fff4da;
+}
+#tay .mua {
+  flex: 1 1 auto;
+}
+#tay .mua.cho {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+}
+#tay .go.chac {
+  background: var(--leaf);
+}
+.xay.son #hint {
+  opacity: 0 !important;
+}
+@media (max-width: 430px) {
+  .theAo {
+    gap: 4px;
+  }
+  #tay .theAo button {
+    padding: 0 9px;
+    font-size: 13.5px;
+    letter-spacing: -0.2px;
+  }
+}
+@media (max-width: 379px) {
+  .theAo {
+    gap: 3px;
+  }
+  #tay .theAo button {
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
+}
+@media (min-width: 600px) {
+  .theAo {
+    flex: 0 1 auto;
+  }
+  #tay .mua,
+  #tay .mua.cho {
+    flex: 0 0 330px;
+  }
+}
+#tay,
+#khay,
+#theXay {
+  transition:
+    opacity 0.16s,
+    transform 0.2s;
+}
+.dangkeo #tay {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.dangkeo #khay,
+.dangkeo #theXay {
+  opacity: 0.35;
+}

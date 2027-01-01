@@ -1,12 +1,18 @@
-// Chương sáu "Công thức thất lạc" và chương bảy "Tiệm của hai anh em": chữ của 14 chặng, cùng khuôn với LOI5 ở hogtruyen.js. Chỉ có chữ; số lượng ở hogchuong.js, luật ở hogluat.js và bepluat.js.
-// Ông Flume chỉ là tiếng nói sau khe ván. Phần tử thứ ba của câu là hiệu ứng, chạy ngay trước khi câu đó hiện, nên câu ấy luôn là lời của người vừa nhìn thấy nó.
-// Vài sợi chỉ nối các chặng, sửa một đầu thì nhớ đầu kia: dòng "Mai mở cửa nhé" (so, motieng); tấm biển mới có chữ "Tiệm" (nhakho, chuyentham, khaitruong); tiếng cười của cái mũ (mucuoi, khaitruong); hai cái ghế (melo, khaitruong).
+// Chương sáu "Công thức thất lạc" và chương bảy "Tiệm của hai anh em": chữ của 14 chặng, cùng khuôn với LOI5 ở
+// hogtruyen.js. Chỉ có chữ; số lượng ở hogchuong.js, luật ở hogluat.js và bepluat.js.
+// Ông Flume chỉ là tiếng nói sau khe ván. Phần tử thứ ba của câu là hiệu ứng, chạy ngay trước khi câu đó hiện, nên câu
+// ấy luôn là lời của người vừa nhìn thấy nó.
+// Vài sợi chỉ nối các chặng, sửa một đầu thì nhớ đầu kia: dòng "Mai mở cửa nhé" (so, motieng); tấm biển mới có chữ
+// "Tiệm" (nhakho, chuyentham, khaitruong); tiếng cười của cái mũ (mucuoi, khaitruong); hai cái ghế (melo, khaitruong).
 export const LOI6 = {
   /* ---- chương sáu ---- */
   so: {
-    ten: 'Cuốn sổ ngấm nước', say: 'Mùi đường cháy hôm nọ là từ Công tước Mật bay ra, tớ chắc luôn. Cậu góp 8 mẻ kẹo kèn với 12 bình sữa nhé, mình bày trước cửa tiệm. Ai trốn trong đó mà ngửi thấy thì thế nào cũng phải hé cửa.',
+    ten: 'Cuốn sổ ngấm nước',
+    say: 'Mùi đường cháy hôm nọ là từ Công tước Mật bay ra, tớ chắc luôn. Cậu góp 8 mẻ kẹo kèn với 12 bình sữa nhé, mình bày trước cửa tiệm. Ai trốn trong đó mà ngửi thấy thì thế nào cũng phải hé cửa.',
     tin: 'Cuốn sổ nhòe về nằm cạnh lò, chạn bếp của bác Molly mở cửa.',
-    o: 'pho', noi: 'keo', ai: ['ron', 'hermione', 'molly'],
+    o: 'pho',
+    noi: 'keo',
+    ai: ['ron', 'hermione', 'molly'],
     canh: [
       ['ron', 'Đúng chỗ này rồi. Mùi đường cháy, mà cháy bên trái nồi.'],
       ['hermione', 'Cậu ngửi ra được cả bên trái nồi á?'],
@@ -24,9 +30,11 @@ export const LOI6 = {
     ],
   },
   thu1: {
-    ten: 'Đúng một nửa', say: 'Trang đầu là bánh nhân mứt, mà chữ thì trôi sạch rồi. Cậu góp 24 bó lúa mì để xay dần, rồi nấu thử cho ra 2 cái bánh nhân mứt nhé. Hermione cân, tớ nếm. Cái nào hỏng thì cũng tớ nếm.',
+    ten: 'Đúng một nửa',
+    say: 'Trang đầu là bánh nhân mứt, mà chữ thì trôi sạch rồi. Cậu góp 24 bó lúa mì để xay dần, rồi nấu thử cho ra 2 cái bánh nhân mứt nhé. Hermione cân, tớ nếm. Cái nào hỏng thì cũng tớ nếm.',
     tin: 'Trang đầu có chữ trở lại: hai thìa rưỡi mứt, và vui.',
-    o: 'trai', ai: ['ron', 'hermione', 'fred'],
+    o: 'trai',
+    ai: ['ron', 'hermione', 'fred'],
     canh: [
       ['hermione', 'Bột, hai trăm mười hai gam. Ron, bỏ cái thìa xuống.'],
       ['ron', 'Suỵt, tớ đang nhắm mắt. Nhắm mắt thì lưỡi mới nghe rõ.'],
@@ -44,9 +52,12 @@ export const LOI6 = {
     ],
   },
   candem: {
-    ten: 'Cuốn sách ngáy', say: 'Sát bên Công tước Mật là tiệm sách bỏ không, biết đâu còn sách dạy làm kẹo. Cậu góp 12 quả trứng cho bữa khuya, với 2 con ếch sô-cô-la để tớ rủ được Ron đi cùng nhé. Mình đi buổi tối thôi, chứ đi từ sáng là tớ đọc quên giờ về.',
+    ten: 'Cuốn sách ngáy',
+    say: 'Sát bên Công tước Mật là tiệm sách bỏ không, biết đâu còn sách dạy làm kẹo. Cậu góp 12 quả trứng cho bữa khuya, với 2 con ếch sô-cô-la để tớ rủ được Ron đi cùng nhé. Mình đi buổi tối thôi, chứ đi từ sáng là tớ đọc quên giờ về.',
     tin: 'Cuốn sách ngáy lại ngủ tiếp rồi, sau khi gửi về trại một cây đèn đọc sách.',
-    o: 'pho', noi: 'sach', ai: ['hermione', 'ron', 'percy'],
+    o: 'pho',
+    noi: 'sach',
+    ai: ['hermione', 'ron', 'percy'],
     canh: [
       ['percy', 'Cửa không khóa. Anh chỉ đi theo làm chứng thôi đấy.'],
       ['ron', 'Có ai đang ngáy trong này!'],
@@ -64,9 +75,11 @@ export const LOI6 = {
     ],
   },
   lomat: {
-    ten: 'Nước táo ngày ốm', say: 'Trang này thơm mùi nước táo ấm, y như mẹ nấu hồi tớ ốm. Cậu góp 18 quả táo cho tớ tập, rồi nấu ra 3 bình nước táo ấm nhé. Đừng nói với mẹ tớ vội, lỡ không giống thì ngượng lắm.',
+    ten: 'Nước táo ngày ốm',
+    say: 'Trang này thơm mùi nước táo ấm, y như mẹ nấu hồi tớ ốm. Cậu góp 18 quả táo cho tớ tập, rồi nấu ra 3 bình nước táo ấm nhé. Đừng nói với mẹ tớ vội, lỡ không giống thì ngượng lắm.',
     tin: 'Nước táo ấm về đúng trang của nó, thêm một dòng: đun hai lần.',
-    o: 'trai', ai: ['ron', 'ginny', 'molly'],
+    o: 'trai',
+    ai: ['ron', 'ginny', 'molly'],
     canh: [
       ['ginny', 'Anh Ron, sao anh quấn chăn ngồi bếp? Anh có ốm đâu.'],
       ['ron', 'Phải giống hôm ốm thì mới nhớ đúng vị. Đưa anh cái khăn len.'],
@@ -84,9 +97,11 @@ export const LOI6 = {
     ],
   },
   caunhau: {
-    ten: 'Harry đứng giữa', say: 'Tớ với Ron đang cãi nhau vì bia bơ, và lần này tớ đúng. Cậu góp 16 quả bí đỏ để khoét làm cốc, rồi nấu 3 cốc bia bơ cho Harry chấm nhé. Trong lúc chờ nguội, cậu trả lời thư cho đủ 12 lá, tính từ đầu tới giờ.',
+    ten: 'Harry đứng giữa',
+    say: 'Tớ với Ron đang cãi nhau vì bia bơ, và lần này tớ đúng. Cậu góp 16 quả bí đỏ để khoét làm cốc, rồi nấu 3 cốc bia bơ cho Harry chấm nhé. Trong lúc chờ nguội, cậu trả lời thư cho đủ 12 lá, tính từ đầu tới giờ.',
     tin: 'Bia bơ xong rồi. Thứ gì vào nồi trước thì vẫn chưa ai chịu ai.',
-    o: 'trai', ai: ['ron', 'harry', 'hermione'],
+    o: 'trai',
+    ai: ['ron', 'harry', 'hermione'],
     canh: [
       ['hermione', 'Bơ phải vào trước. Sách nào cũng viết thế.'],
       ['ron', 'Táo vào trước! Lưỡi nào cũng bảo thế.'],
@@ -104,9 +119,12 @@ export const LOI6 = {
     ],
   },
   sachngay: {
-    ten: 'Chín giờ bảy phút', say: 'Từ nay cuối tuần nào tớ cũng trông tiệm sách! Cậu góp 24 rổ đậu đãi mấy người khiêng kệ, với 3 phần pudding lửa xanh đãi khách đầu tiên nhé. Cậu nấu cho đủ 4 món, tính cả pudding, để tớ bấm giờ rồi chép vào sổ công thức.',
+    ten: 'Chín giờ bảy phút',
+    say: 'Từ nay cuối tuần nào tớ cũng trông tiệm sách! Cậu góp 24 rổ đậu đãi mấy người khiêng kệ, với 3 phần pudding lửa xanh đãi khách đầu tiên nhé. Cậu nấu cho đủ 4 món, tính cả pudding, để tớ bấm giờ rồi chép vào sổ công thức.',
     tin: 'Tiệm sách sáng đèn trước cả tiệm kẹo. Có người chờ là mở sớm.',
-    o: 'pho', noi: 'sach', ai: ['hermione', 'ron', 'luna'],
+    o: 'pho',
+    noi: 'sach',
+    ai: ['hermione', 'ron', 'luna'],
     canh: [
       ['ron', '"Mở cửa lúc chín giờ bảy phút". Sao lại có bảy phút?'],
       ['hermione', 'Năm phút tìm chìa, hai phút để hồi hộp.'],
@@ -123,9 +141,12 @@ export const LOI6 = {
     ],
   },
   motieng: {
-    ten: 'Hôm nay mở cửa', say: 'Ông Flume chịu mở cửa rồi cậu ơi! Cậu nấu giúp 3 cái bánh nhân mứt, 3 con ếch sô-cô-la với 3 cái bánh khúc củi để bày tủ kính nhé. Tớ đứng canh tủ cho. Canh thật, không ăn.',
+    ten: 'Hôm nay mở cửa',
+    say: 'Ông Flume chịu mở cửa rồi cậu ơi! Cậu nấu giúp 3 cái bánh nhân mứt, 3 con ếch sô-cô-la với 3 cái bánh khúc củi để bày tủ kính nhé. Tớ đứng canh tủ cho. Canh thật, không ăn.',
     tin: 'Công tước Mật mở cửa lại. Kim của Ron trỏ vào chỗ trống, cạnh kim Percy.',
-    o: 'pho', noi: 'keo', ai: ['ron', 'hermione', 'molly'],
+    o: 'pho',
+    noi: 'keo',
+    ai: ['ron', 'hermione', 'molly'],
     canh: [
       ['hermione', 'Kính sạch rồi ạ. Còn dòng "Mai mở cửa nhé" thì cháu lau luôn hả ông?'],
       ['flume', 'Từ từ đã cháu. Ba năm nhìn quen rồi, lau đi ông thấy trống.'],
@@ -144,9 +165,12 @@ export const LOI6 = {
   },
   /* ---- chương bảy ---- */
   giaykhai: {
-    ten: 'Lần này không đùa', say: 'Tiệm Giỡn ở Hogsmeade bỏ không, mà anh với George thì thừa cả rổ ý tưởng. Em góp 10 ổ bánh mì với 6 ly nước mận bay nhé, để bọn anh mời anh Percy đọc hộ luật thuê tiệm. Anh ấy đọc luật thì lâu lắm, phải có cái mà nhai.',
+    ten: 'Lần này không đùa',
+    say: 'Tiệm Giỡn ở Hogsmeade bỏ không, mà anh với George thì thừa cả rổ ý tưởng. Em góp 10 ổ bánh mì với 6 ly nước mận bay nhé, để bọn anh mời anh Percy đọc hộ luật thuê tiệm. Anh ấy đọc luật thì lâu lắm, phải có cái mà nhai.',
     tin: 'Tiệm Giỡn có người muốn thuê. Chỉ còn thiếu một chữ ký.',
-    o: 'pho', noi: 'gion', ai: ['fred', 'percy', 'george'],
+    o: 'pho',
+    noi: 'gion',
+    ai: ['fred', 'percy', 'george'],
     canh: [
       ['george', '"Đóng cửa rồi. Lần này không đùa." Đọc mà xót hết cả ruột.'],
       ['percy', 'Hai đứa gọi anh ra đây chỉ để đọc tờ giấy này à?'],
@@ -164,9 +188,11 @@ export const LOI6 = {
     ],
   },
   nhakho: {
-    ten: 'Nhà kho vắng tanh', say: 'Bọn anh mở xưởng trong nhà kho rồi, em nói khẽ thôi nhé. Góp cho anh 30 bó lúa mì để chèn vách cho đỡ vang, với 2 cái nhà bánh gừng để mời ai lỡ nhìn thấy. Rồi em vào đóng thử 2 món đồ giỡn với bọn anh.',
+    ten: 'Nhà kho vắng tanh',
+    say: 'Bọn anh mở xưởng trong nhà kho rồi, em nói khẽ thôi nhé. Góp cho anh 30 bó lúa mì để chèn vách cho đỡ vang, với 2 cái nhà bánh gừng để mời ai lỡ nhìn thấy. Rồi em vào đóng thử 2 món đồ giỡn với bọn anh.',
     tin: 'Xưởng trong nhà kho đã mở. Bác Arthur không nhìn thấy gì hết.',
-    o: 'trai', ai: ['george', 'fred', 'arthur'],
+    o: 'trai',
+    ai: ['george', 'fred', 'arthur'],
     canh: [
       ['fred', 'Gõ nhẹ thôi. Trong nhà kho này cái gì cũng thích kêu.'],
       ['george', 'Có người tới! Đứng im, giả làm đồ cũ đi!'],
@@ -184,9 +210,11 @@ export const LOI6 = {
     ],
   },
   mucuoi: {
-    ten: 'Cái mũ không chịu nín', say: 'Hàng thử đầu tiên là cái mũ biết cười, mà cười một lúc thì nó hụt hơi. Em góp 20 bó hoa kèn cho nó lấy hơi, với 3 con ếch sô-cô-la mời Ginny đội thử. Rồi em đóng thêm 3 món ở xưởng nhé, tranh thủ lúc mẹ anh bận giặt chăn.',
+    ten: 'Cái mũ không chịu nín',
+    say: 'Hàng thử đầu tiên là cái mũ biết cười, mà cười một lúc thì nó hụt hơi. Em góp 20 bó hoa kèn cho nó lấy hơi, với 3 con ếch sô-cô-la mời Ginny đội thử. Rồi em đóng thêm 3 món ở xưởng nhé, tranh thủ lúc mẹ anh bận giặt chăn.',
     tin: 'Cái mũ vẫn chưa nín. Bác Molly hỏi hôm nay đứa nào mà vui thế.',
-    o: 'trai', ai: ['fred', 'ginny', 'george'],
+    o: 'trai',
+    ai: ['fred', 'ginny', 'george'],
     canh: [
       ['fred', 'Đội thử đi Ginny. Cái mũ này gặp chuyện vui là cười.'],
       ['ginny', 'Nó cười sẵn rồi này. Đã có chuyện gì đâu anh?'],
@@ -204,9 +232,12 @@ export const LOI6 = {
     ],
   },
   thubo: {
-    ten: 'Hai phong bì của Bộ', say: 'Bộ gửi thư cho Fred và George, mà người phải giao lại là tôi. Nhờ bạn góp 6 cái bánh táo với 3 cốc bia bơ cho đỡ trang trọng. Bạn trả lời thư cho đủ 15 lá, tính từ đầu tới giờ, thì hôm đó tôi mới dám đóng cửa sớm mười phút.',
+    ten: 'Hai phong bì của Bộ',
+    say: 'Bộ gửi thư cho Fred và George, mà người phải giao lại là tôi. Nhờ bạn góp 6 cái bánh táo với 3 cốc bia bơ cho đỡ trang trọng. Bạn trả lời thư cho đủ 15 lá, tính từ đầu tới giờ, thì hôm đó tôi mới dám đóng cửa sớm mười phút.',
     tin: 'Hai anh em nhận một lúc hai lá thư. Lá thứ hai còn trống một dòng.',
-    o: 'pho', noi: 'buucuc', ai: ['fred', 'percy', 'george'],
+    o: 'pho',
+    noi: 'buucuc',
+    ai: ['fred', 'percy', 'george'],
     canh: [
       ['percy', 'Thư bảo đảm. Người nhận: Fred Weasley và George Weasley.'],
       ['fred', 'Anh ơi, mình vừa ăn sáng chung xong mà.'],
@@ -224,9 +255,11 @@ export const LOI6 = {
     ],
   },
   melo: {
-    ten: 'Mẹ không mắng', say: 'Mẹ biết chuyện cái xưởng rồi em ạ, mà mẹ không mắng câu nào, thế mới lo. Em góp 24 chùm mận bay với 4 bình nước táo ấm cho mẹ nhẹ người nhé. Chụp giúp anh 2 tấm ảnh nữa, chứ anh định nói chuyện nghiêm túc mà cứ mở miệng ra là lại đùa.',
+    ten: 'Mẹ không mắng',
+    say: 'Mẹ biết chuyện cái xưởng rồi em ạ, mà mẹ không mắng câu nào, thế mới lo. Em góp 24 chùm mận bay với 4 bình nước táo ấm cho mẹ nhẹ người nhé. Chụp giúp anh 2 tấm ảnh nữa, chứ anh định nói chuyện nghiêm túc mà cứ mở miệng ra là lại đùa.',
     tin: 'Mấy tấm ảnh cái xưởng nằm ở góc bàn bếp, úp rồi lại ngửa.',
-    o: 'trai', ai: ['george', 'molly', 'fleur'],
+    o: 'trai',
+    ai: ['george', 'molly', 'fleur'],
     canh: [
       ['george', 'Mẹ nghe con giải thích đã. Con có sẵn mười một cách giải thích.'],
       ['molly', 'Tối qua ở trong nhà kho, hai đứa ăn gì?'],
@@ -244,9 +277,11 @@ export const LOI6 = {
     ],
   },
   chuyentham: {
-    ten: 'Bếp lúc nửa đêm', say: 'Hai đêm nay bác gái không ngủ, cứ ngồi dưới bếp một mình. Cháu góp 30 rổ đậu cho bác ấy có việc mà nhặt, với 3 cái bánh khúc củi để bác có cớ xuống ngồi cùng. Còn ở xưởng thì cháu cứ đóng thêm 3 món nữa, đừng để hai đứa nó nản.',
+    ten: 'Bếp lúc nửa đêm',
+    say: 'Hai đêm nay bác gái không ngủ, cứ ngồi dưới bếp một mình. Cháu góp 30 rổ đậu cho bác ấy có việc mà nhặt, với 3 cái bánh khúc củi để bác có cớ xuống ngồi cùng. Còn ở xưởng thì cháu cứ đóng thêm 3 món nữa, đừng để hai đứa nó nản.',
     tin: 'Đèn bếp tắt lúc gần sáng. Cây bút của bác Arthur dính đầy bột mì.',
-    o: 'trai', ai: ['arthur', 'molly'],
+    o: 'trai',
+    ai: ['arthur', 'molly'],
     canh: [
       ['arthur', 'Mình ơi, rổ đậu này em nhặt tới lần thứ ba rồi đấy.'],
       ['molly', 'Kệ em. Tay em nó muốn có việc.'],
@@ -264,9 +299,12 @@ export const LOI6 = {
     ],
   },
   khaitruong: {
-    ten: 'Khách đầu tiên', say: 'Sáng nay trước cửa nhà kho có hai cái ghế, trên ghế là tờ đơn đã ký, còn dính bột mì. Tối nay khai trương em ơi! Góp cho bọn anh 10 mẻ kẹo kèn, 4 phần pudding lửa xanh với 4 con ếch sô-cô-la để đãi khách nhé. Còn khách thì… bọn anh đang đợi.',
+    ten: 'Khách đầu tiên',
+    say: 'Sáng nay trước cửa nhà kho có hai cái ghế, trên ghế là tờ đơn đã ký, còn dính bột mì. Tối nay khai trương em ơi! Góp cho bọn anh 10 mẻ kẹo kèn, 4 phần pudding lửa xanh với 4 con ếch sô-cô-la để đãi khách nhé. Còn khách thì… bọn anh đang đợi.',
     tin: 'Tiệm Giỡn sáng đèn. Kim của Fred và George cùng nhảy sang chỗ trống.',
-    o: 'pho', noi: 'gion', ai: ['fred', 'george', 'molly', 'arthur'],
+    o: 'pho',
+    noi: 'gion',
+    ai: ['fred', 'george', 'molly', 'arthur'],
     canh: [
       ['fred', 'Đèn sáng, kệ đầy, cửa mở. Giờ chỉ còn thiếu khách.', 'sanggion'],
       ['george', 'Tại mưa đấy. Chắc khách còn đang tìm ô.'],
@@ -285,15 +323,39 @@ export const LOI6 = {
   },
 };
 
-/** Gợi ý trên trang còn nhòe chữ, [Ron, Hermione]. Ron tả vị, Hermione tả con số và màu; phải ghép cả hai câu mới chọn đúng được các thứ trong `nau` của món đó (bepluat.js). */
+/**
+ * Gợi ý trên trang còn nhòe chữ, [Ron, Hermione]. Ron tả vị, Hermione tả con số và màu; phải ghép cả hai câu mới chọn
+ * đúng được các thứ trong `nau` của món đó (bepluat.js).
+ */
 export const GOI_Y = {
-  banhmut: ['Vỏ giòn, rắc bụi trắng. Cắn một miếng là nhân ngọt chảy xuống tận cằm.', 'Chỉ có hai thứ thôi. Một thứ trắng đựng trong túi, một thứ đỏ sẫm đựng trong hũ.'],
-  ech: ['Béo ngậy, tan ngay trên lưỡi. Nuốt xong rồi mà bụng tớ còn kêu te te.', 'Ba thứ. Trắng thì rót, vàng thì cắt miếng, còn thứ thứ ba thì Ron vừa nghe thấy đấy.'],
-  taoam: ['Ngọt hai lớp. Lớp trên mát như ngoài vườn, lớp dưới sánh lại, phải lấy thìa vét.', 'Hai thứ, cùng màu đỏ. Một thứ hái trên cây, một thứ múc trong hũ.'],
-  biabo: ['Béo trước, chua nhẹ theo sau. Rồi tự nhiên cái lưỡi nhảy lên hai cái.', 'Ba thứ. Một miếng vàng, một quả đỏ hái trên cây, thứ cuối thì phải giữ chặt nắp vung.'],
-  pudding: ['Giống bánh nhân mứt, mà mềm rung rinh. Chắc có ai rót thêm cái gì vào bột.', 'Ba thứ, hai trắng một đỏ. Hai thứ trắng thì một đựng trong túi, một đựng trong bình.'],
-  khucui: ['Xốp, béo, không có tí mứt nào. Ăn cứ như bữa sáng cuộn tròn lại.', 'Ba thứ, một trắng hai vàng. Vàng thứ nhất cắt miếng, vàng thứ hai phải đập vỏ mới thấy.'],
-  nhabanh: ['Tường giòn, chỗ dán thì ngọt dính răng. Tớ cắn mái nhà, nó kêu te một tiếng.', 'Ba thứ. Một túi trắng để dựng tường, một hũ đỏ để dán, một mẻ gì đó để lợp mái.'],
+  banhmut: [
+    'Vỏ giòn, rắc bụi trắng. Cắn một miếng là nhân ngọt chảy xuống tận cằm.',
+    'Chỉ có hai thứ thôi. Một thứ trắng đựng trong túi, một thứ đỏ sẫm đựng trong hũ.',
+  ],
+  ech: [
+    'Béo ngậy, tan ngay trên lưỡi. Nuốt xong rồi mà bụng tớ còn kêu te te.',
+    'Ba thứ. Trắng thì rót, vàng thì cắt miếng, còn thứ thứ ba thì Ron vừa nghe thấy đấy.',
+  ],
+  taoam: [
+    'Ngọt hai lớp. Lớp trên mát như ngoài vườn, lớp dưới sánh lại, phải lấy thìa vét.',
+    'Hai thứ, cùng màu đỏ. Một thứ hái trên cây, một thứ múc trong hũ.',
+  ],
+  biabo: [
+    'Béo trước, chua nhẹ theo sau. Rồi tự nhiên cái lưỡi nhảy lên hai cái.',
+    'Ba thứ. Một miếng vàng, một quả đỏ hái trên cây, thứ cuối thì phải giữ chặt nắp vung.',
+  ],
+  pudding: [
+    'Giống bánh nhân mứt, mà mềm rung rinh. Chắc có ai rót thêm cái gì vào bột.',
+    'Ba thứ, hai trắng một đỏ. Hai thứ trắng thì một đựng trong túi, một đựng trong bình.',
+  ],
+  khucui: [
+    'Xốp, béo, không có tí mứt nào. Ăn cứ như bữa sáng cuộn tròn lại.',
+    'Ba thứ, một trắng hai vàng. Vàng thứ nhất cắt miếng, vàng thứ hai phải đập vỏ mới thấy.',
+  ],
+  nhabanh: [
+    'Tường giòn, chỗ dán thì ngọt dính răng. Tớ cắn mái nhà, nó kêu te một tiếng.',
+    'Ba thứ. Một túi trắng để dựng tường, một hũ đỏ để dán, một mẻ gì đó để lợp mái.',
+  ],
 };
 
 /** Ron nói lúc nấu thử. Sai thì không mất gì, nên câu nào cũng phải làm người ta muốn thử lại. */
@@ -315,7 +377,9 @@ export const NEM = {
   moi: 'Trang này nhòe hết chữ, nhưng vẫn còn thơm. Để tớ ngửi, cậu bỏ đồ vào nồi nhé.',
 };
 
-/** Fred và George giới thiệu từng món đồ giỡn, mỗi món một câu, đúng với trò của nó khi chạm vào (`tro` trong XUONG). */
+/**
+ * Fred và George giới thiệu từng món đồ giỡn, mỗi món một câu, đúng với trò của nó khi chạm vào (`tro` trong XUONG).
+ */
 export const DO_GION = {
   gx_bunhin: 'Quạ vẫn bay tới, nhưng là để xem nó nhảy cho hết bài.',
   gx_rao: 'Chạm một thanh là cả hàng gợn theo, đứng xa cứ tưởng nhà mình ở cạnh biển.',

@@ -1,5 +1,9 @@
-// Chương sáu tới chương mười của truyện một năm "Mặt đồng hồ mới": 35 chặng nối tiếp bảy chặng của chương năm, và hai mươi lá thư nữa. Chỉ có id và con số; hogluat.js ghép vào danh sách chung, chữ ở hogtruyen6.js, hogtruyen8.js và hogthu2.js.
-// Cột giống CHANG5. ch: chương mấy. need có thể gồm cả nguyên liệu và món trong chạn bếp (bepluat.js). viec: việc tay đếm từ lúc vào chặng: nau (nấu món), dong (đóng đồ ở xưởng), rong (cho bé rồng ăn), nhuom (nhuộm len), chup (chụp ảnh).
+// Chương sáu tới chương mười của truyện một năm "Mặt đồng hồ mới": 35 chặng nối tiếp bảy chặng của chương năm, và hai
+// mươi lá thư nữa. Chỉ có id và con số; hogluat.js ghép vào danh sách chung, chữ ở hogtruyen6.js, hogtruyen8.js và
+// hogthu2.js.
+// Cột giống CHANG5. ch: chương mấy. need có thể gồm cả nguyên liệu và món trong chạn bếp (bepluat.js). viec: việc tay
+// đếm từ lúc vào chặng: nau (nấu món), dong (đóng đồ ở xưởng), rong (cho bé rồng ăn), nhuom (nhuộm len), chup (chụp
+// ảnh).
 export const CHANG_SAU = [
   /* 6. Công thức thất lạc: Ron và Hermione dựng lại sổ công thức của ông Flume */
   { ch: 6, id: 'so', who: 'ron', nghi: 4, need: { keo: 8, sua: 12 } },
@@ -40,7 +44,14 @@ export const CHANG_SAU = [
   { ch: 10, id: 'dauheo', who: 'hagrid', nghi: 4, need: { sua: 18, biabo: 6 } },
   { ch: 10, id: 'kimtrong', who: 'molly', nghi: 3, need: { banhbi: 6, nhabanh: 4 }, viec: ['nau', 6] },
   { ch: 10, id: 'baytiec', who: 'molly', nghi: 3, need: { banhmut: 4, pudding: 4, taoam: 4 }, viec: ['dong', 2] },
-  { ch: 10, id: 'thapden', who: 'arthur', nghi: 4, need: { khucui: 4, nhabanh: 4, biabo: 4, ech: 4 }, qua: 'dongholang' },
+  {
+    ch: 10,
+    id: 'thapden',
+    who: 'arthur',
+    nghi: 4,
+    need: { khucui: 4, nhabanh: 4, biabo: 4, ech: 4 },
+    qua: 'dongholang',
+  },
 ];
 /** Hai mươi lá nữa, theo CHUYEN_THU ở dưới. Mỗi lá xin ít nhất một món trong chạn, trừ hai lá đầu của mỗi chuyến. */
 export const THU_SAU = [
@@ -65,7 +76,27 @@ export const THU_SAU = [
   { id: 'r5', ai: 'romania', xin: { pudding: 2, nhabanh: 1, banhbi: 2 } },
   { id: 'c5', ai: 'mai', xin: { nhabanh: 2, taoam: 2, ken: 6 } },
 ];
-export const NGUOI_SAU = { lovegood: { qua: 'chongbay' }, sprout: { qua: 'bonngay' }, romania: { qua: 'trungrong' }, mai: { qua: 'maivang' } };
-/** Các chuyến thư: [xong mấy chặng thì mở, chuyến có mấy lá]. Chuyến đầu do bưu cục mở. Chuyến cuối đợi bé rồng về Romania, vì lá r5 kể chuyện nó tới nơi. */
-export const CHUYEN_THU = [[2, 10], [9, 10], [25, 8], [28, 2]];
-export const TEN_CHUONG = { 5: 'Con cú lạc', 6: 'Công thức thất lạc', 7: 'Tiệm của hai anh em', 8: 'Tiếng hú ở Lều Hét', 9: 'Trận cầu của làng', 10: 'Đêm thắp đèn' };
+export const NGUOI_SAU = {
+  lovegood: { qua: 'chongbay' },
+  sprout: { qua: 'bonngay' },
+  romania: { qua: 'trungrong' },
+  mai: { qua: 'maivang' },
+};
+/**
+ * Các chuyến thư: [xong mấy chặng thì mở, chuyến có mấy lá]. Chuyến đầu do bưu cục mở. Chuyến cuối đợi bé rồng về
+ * Romania, vì lá r5 kể chuyện nó tới nơi.
+ */
+export const CHUYEN_THU = [
+  [2, 10],
+  [9, 10],
+  [25, 8],
+  [28, 2],
+];
+export const TEN_CHUONG = {
+  5: 'Con cú lạc',
+  6: 'Công thức thất lạc',
+  7: 'Tiệm của hai anh em',
+  8: 'Tiếng hú ở Lều Hét',
+  9: 'Trận cầu của làng',
+  10: 'Đêm thắp đèn',
+};

@@ -1,0 +1,168 @@
+/* Lời nhờ riêng, việc ở phố, ba mùa lễ */
+/* lời nhờ riêng của bạn thân (bảng ở than2bang.js) và việc ở phố */
+.dauNho {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -50px 0 0 -22px;
+  padding: 6px;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+  filter: drop-shadow(0 2px 2px rgba(40, 24, 8, 0.35));
+}
+.dauNho svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+.dauNho.du svg {
+  animation: dauNhun 1.3s ease-in-out infinite;
+}
+@keyframes dauNhun {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.nhoDau {
+  align-items: flex-start;
+}
+.nhoDau .mat2 img {
+  width: 64px;
+  height: 64px;
+}
+.nhoDau small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.nhoDau h2 {
+  padding: 0 40px 0 0;
+}
+.nhoDau p {
+  line-height: 1.45;
+}
+.nhoMo {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff6dc;
+}
+.nhoMau {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 3px;
+}
+.row > .mat2 {
+  flex: none;
+}
+.row.gop .vach + small {
+  display: block;
+  margin-top: 3px;
+}
+.phoGiay {
+  margin-bottom: 10px;
+}
+.phoHai p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.phoHai b {
+  color: var(--brick2);
+}
+.phoSo summary img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.phoSo summary small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.phoSo h3 {
+  margin: 10px 0 4px;
+  font-size: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dauNho.du svg {
+    animation: none;
+  }
+}
+
+/* ba mùa lễ trong năm (nút, bảng, quà) và chuyện của hội mùa */
+#le {
+  background: #23533f;
+  color: #fff4da;
+}
+#le[data-le='tutruong'] {
+  background: #2d5aa6;
+}
+#le[data-le='halloween'] {
+  background: #7a3a12;
+}
+#le img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+#le span {
+  white-space: nowrap;
+}
+.ngayTet.ngayLe {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.quaLe {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quaLe li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.quaLe li img,
+.quaLe li svg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+}
+.quaLe li span {
+  flex: 1;
+}
+.quaLe li em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.quaLe li.co em {
+  color: var(--leaf);
+}
+.row > .go.nhat {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  width: auto;
+}
+@media (max-height: 520px) {
+  #le {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+  }
+  #le img {
+    width: 24px;
+    height: 24px;
+  }
+}

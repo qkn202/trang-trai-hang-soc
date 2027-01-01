@@ -1,7 +1,8 @@
 // Chương năm "Con cú lạc": chữ của làng Hogsmeade. Chỉ có chữ, không có luật; luật ở hogluat.js, cảnh ở hogcanh.js.
-// Bà Rosmerta chỉ là tiếng nói sau quầy, bóng sau cửa kính và thư. Dì Muriel với Gabrielle chỉ có thư. Mỗi câu thoại tối đa hai câu ngắn, giống chuyen.js.
-// say: lời nhờ. tin: dòng tin sau khi xong. o: nơi diễn (trai, pho). ai: người đứng trong cảnh. canh: [[ai, câu]...]. o2, ai2, canh2: phần hai, chỉ chặng đầu có.
-export const TEN5 = 'Con cú lạc';
+// Bà Rosmerta chỉ là tiếng nói sau quầy, bóng sau cửa kính và thư. Dì Muriel với Gabrielle chỉ có thư. Mỗi câu thoại
+// tối đa hai câu ngắn, giống chuyen.js.
+// say: lời nhờ. tin: dòng tin sau khi xong. o: nơi diễn (trai, pho). ai: người đứng trong cảnh. canh: [[ai, câu]...].
+// o2, ai2, canh2: phần hai, chỉ chặng đầu có.
 export const NGUOI_HOG = {
   rosmerta: { ten: 'Bà Rosmerta' },
   muriel: { ten: 'Dì Muriel', gioi: 'Bà dì khó tính nhất họ. Chê thứ gì là dùng hết thứ đó.' },
@@ -19,9 +20,11 @@ export const THU_MO = {
 
 export const LOI5 = {
   cu: {
-    ten: 'Con cú lạc', say: 'Bà Rosmerta là bạn cũ của bác, mà quán bà ấy hết cả bánh mời khách rồi. Cháu góp giúp bác 30 bó lúa mì với 8 ổ bánh mì nhé. Đủ là mình theo lò sưởi sang Hogsmeade.',
+    ten: 'Con cú lạc',
+    say: 'Bà Rosmerta là bạn cũ của bác, mà quán bà ấy hết cả bánh mời khách rồi. Cháu góp giúp bác 30 bó lúa mì với 8 ổ bánh mì nhé. Đủ là mình theo lò sưởi sang Hogsmeade.',
     tin: 'Lò sưởi đã thông sang làng Hogsmeade.',
-    o: 'trai', ai: ['molly', 'arthur', 'ron'],
+    o: 'trai',
+    ai: ['molly', 'arthur', 'ron'],
     canh: [
       ['molly', 'Con cú ăn hết nửa ổ bánh rồi mà vẫn chưa chịu bay về.'],
       ['arthur', 'Nó có biết đường đâu mà về, mình ơi. Nó lạc ba ngày mới tới được đây.'],
@@ -33,7 +36,8 @@ export const LOI5 = {
       ['molly', 'Percy chờ sẵn ngoài đó rồi. Nó bắt xếp hàng, dù chỉ có ba người đi.'],
       ['ron', 'Mẹ ơi, con cú trèo vào giỏ bánh rồi. Chắc nó xin đi nhờ về.'],
     ],
-    o2: 'pho', ai2: ['molly', 'percy'],
+    o2: 'pho',
+    ai2: ['molly', 'percy'],
     canh2: [
       ['percy', 'Con đếm rồi. Bốn tiệm đóng ván, không một bóng người.'],
       ['molly', 'Hồi xưa, thứ Bảy nào ở đây cũng phải lách mới đi được.'],
@@ -51,9 +55,11 @@ export const LOI5 = {
     ],
   },
   buucuc: {
-    ten: 'Bưu cục bỏ không', say: 'Bưu cục bỏ không ba năm, trái mười một điều luật. Tôi cần 30 bó lúa mì lót ổ với 12 quả trứng cho cú ăn. Rồi bạn sang làng xếp giúp tôi 12 lá thư kẹt nhé.',
+    ten: 'Bưu cục bỏ không',
+    say: 'Bưu cục bỏ không ba năm, trái mười một điều luật. Tôi cần 30 bó lúa mì lót ổ với 12 quả trứng cho cú ăn. Rồi bạn sang làng xếp giúp tôi 12 lá thư kẹt nhé.',
     tin: 'Bưu cục cú mở cửa lại, bên trong có thư đang chờ người trả lời.',
-    o: 'pho', ai: ['percy', 'ginny', 'hermione'],
+    o: 'pho',
+    ai: ['percy', 'ginny', 'hermione'],
     canh: [
       ['percy', 'Thư chất tới trần. Không theo vần, không theo ngày, không theo cái gì cả.'],
       ['ginny', 'Có một ngăn đề là "Để mai tính" này anh.'],
@@ -70,9 +76,11 @@ export const LOI5 = {
     ],
   },
   ket: {
-    ten: 'Thư kẹt ba năm', say: 'Thư trễ ba năm thì phải tới xin lỗi từng nhà. Cho tôi 14 bình sữa với 6 cái bánh bí để mời người nhận. Phần bạn, trả lời giúp tôi đủ 2 lá thư nhé.',
+    ten: 'Thư kẹt ba năm',
+    say: 'Thư trễ ba năm thì phải tới xin lỗi từng nhà. Cho tôi 14 bình sữa với 6 cái bánh bí để mời người nhận. Phần bạn, trả lời giúp tôi đủ 2 lá thư nhé.',
     tin: 'Một lá thư trễ ba năm đã tới đúng tay người nhận.',
-    o: 'trai', ai: ['percy', 'molly', 'arthur'],
+    o: 'trai',
+    ai: ['percy', 'molly', 'arthur'],
     canh: [
       ['percy', 'Mẹ ơi. Có một lá gửi cho mẹ, trễ ba năm.'],
       ['molly', 'Cho mẹ à? Ai gửi thế con?'],
@@ -91,9 +99,11 @@ export const LOI5 = {
     ],
   },
   quan: {
-    ten: 'Quán chỉ còn một món', say: 'Quán của bà Rosmerta giờ có mỗi một món, mà món đó là khoai luộc. Cháu góp 8 bát súp củ nhảy với 6 bình nước mận bay, rồi khuấy vạc giúp bác một lượt nhé. Còn lại để hai bác lo.',
+    ten: 'Quán chỉ còn một món',
+    say: 'Quán của bà Rosmerta giờ có mỗi một món, mà món đó là khoai luộc. Cháu góp 8 bát súp củ nhảy với 6 bình nước mận bay, rồi khuấy vạc giúp bác một lượt nhé. Còn lại để hai bác lo.',
     tin: 'Thực đơn quán Ba Cây Chổi dài thêm hai dòng.',
-    o: 'pho', ai: ['molly', 'ron', 'harry'],
+    o: 'pho',
+    ai: ['molly', 'ron', 'harry'],
     canh: [
       ['rosmerta', 'Món hôm nay là khoai luộc. Món hôm qua cũng là khoai luộc.'],
       ['ron', 'Thế còn ngày mai ạ?'],
@@ -111,9 +121,11 @@ export const LOI5 = {
     ],
   },
   tapsu: {
-    ten: 'Cả nhà tập sự', say: 'Anh Percy bắt cả nhà tập sự đưa thư, phát cả mũ nữa! Cho tớ 8 mẻ kẹo kèn để dỗ cú, với 30 rổ đậu để dỗ tớ. Cậu trả lời đủ 5 lá thư, tính cả mấy lá trước, thì anh ấy mới cho nghỉ.',
+    ten: 'Cả nhà tập sự',
+    say: 'Anh Percy bắt cả nhà tập sự đưa thư, phát cả mũ nữa! Cho tớ 8 mẻ kẹo kèn để dỗ cú, với 30 rổ đậu để dỗ tớ. Cậu trả lời đủ 5 lá thư, tính cả mấy lá trước, thì anh ấy mới cho nghỉ.',
     tin: 'Bưu cục có biển hiệu mới do Fred và George sơn.',
-    o: 'pho', ai: ['percy', 'ron', 'fred', 'george'],
+    o: 'pho',
+    ai: ['percy', 'ron', 'fred', 'george'],
     canh: [
       ['percy', 'Nội quy tập sự có hai mươi ba điều. Điều một: không được ăn thư.'],
       ['ron', 'Sao anh lại nhìn em?'],
@@ -132,9 +144,11 @@ export const LOI5 = {
     ],
   },
   kimpercy: {
-    ten: 'Chỗ trống trên mặt đồng hồ', say: 'Cháu ơi, kim của Percy trỏ vào một chỗ chưa có chữ nào! Góp giúp bác 24 chùm mận bay để nhấc đồng hồ xuống xem, với 6 cái bánh táo đãi cả nhà. Cháu chụp thêm 2 tấm ảnh nhé, kẻo không ai tin bác.',
+    ten: 'Chỗ trống trên mặt đồng hồ',
+    say: 'Cháu ơi, kim của Percy trỏ vào một chỗ chưa có chữ nào! Góp giúp bác 24 chùm mận bay để nhấc đồng hồ xuống xem, với 6 cái bánh táo đãi cả nhà. Cháu chụp thêm 2 tấm ảnh nhé, kẻo không ai tin bác.',
     tin: 'Kim của Percy vẫn trỏ vào chỗ trống, và không hề run.',
-    o: 'trai', ai: ['arthur', 'molly', 'percy', 'ginny'],
+    o: 'trai',
+    ai: ['arthur', 'molly', 'percy', 'ginny'],
     canh: [
       ['arthur', 'Anh lau rồi, gõ rồi, hỏi nhẹ nhàng cũng rồi. Nó vẫn trỏ vào chỗ trống.'],
       ['molly', 'Chỗ đó xưa nay làm gì có chữ. Hay là nó hỏng?'],
@@ -153,9 +167,11 @@ export const LOI5 = {
     ],
   },
   den: {
-    ten: 'Đèn bưu cục', say: 'Tôi sắp thắp lại đèn bưu cục, lần đầu sau ba năm. Cho tôi 14 ổ bánh mì với 14 bình sữa để mời cả phố, thêm 20 bó hoa kèn để báo giờ mở cửa. Tính từ đầu tới giờ, bạn trả lời đủ 8 lá thư là tôi châm lửa.',
+    ten: 'Đèn bưu cục',
+    say: 'Tôi sắp thắp lại đèn bưu cục, lần đầu sau ba năm. Cho tôi 14 ổ bánh mì với 14 bình sữa để mời cả phố, thêm 20 bó hoa kèn để báo giờ mở cửa. Tính từ đầu tới giờ, bạn trả lời đủ 8 lá thư là tôi châm lửa.',
     tin: 'Đèn bưu cục sáng lại sau ba năm. Trên phố thoảng mùi đường cháy.',
-    o: 'pho', ai: ['percy', 'ron', 'molly', 'luna'],
+    o: 'pho',
+    ai: ['percy', 'ron', 'molly', 'luna'],
     canh: [
       ['percy', 'Sổ đã ghi, cú đã ăn, bấc đã cắt. Xin phép được châm đèn.'],
       ['ron', 'Anh xin phép ai thế?'],
@@ -182,97 +198,180 @@ export const LOI5 = {
 export const LOI_THU = {
   m1: {
     ten: 'Đơn khiếu nại',
-    loi: ['Gửi người trông bưu cục, nếu có ai trông. Tôi là Muriel, và tôi có mười điều cần khiếu nại. Điều thứ nhất: bánh mì tiệm gần nhà tôi cứng tới mức tôi đang dùng một ổ để chặn cửa.',
-      'Nghe nói Hang Sóc nướng bánh ăn được. Gửi cho tôi ba ổ bánh mì với bốn quả táo, để tôi xem có đúng thế không. Chín điều còn lại tôi viết sau.'],
-    camon: ['Thư tôi gửi ba năm trước, hôm nay bánh mới tới. Tôi đã ăn hết, để khỏi phí thôi, đừng tưởng bở.',
-      'Có một quả táo méo. Tôi đặt nó lên bậu cửa sổ rồi. Trông cũng được.'], tem: 'Ấm trà sứt vòi',
+    loi: [
+      'Gửi người trông bưu cục, nếu có ai trông. Tôi là Muriel, và tôi có mười điều cần khiếu nại. Điều thứ nhất: bánh mì tiệm gần nhà tôi cứng tới mức tôi đang dùng một ổ để chặn cửa.',
+      'Nghe nói Hang Sóc nướng bánh ăn được. Gửi cho tôi ba ổ bánh mì với bốn quả táo, để tôi xem có đúng thế không. Chín điều còn lại tôi viết sau.',
+    ],
+    camon: [
+      'Thư tôi gửi ba năm trước, hôm nay bánh mới tới. Tôi đã ăn hết, để khỏi phí thôi, đừng tưởng bở.',
+      'Có một quả táo méo. Tôi đặt nó lên bậu cửa sổ rồi. Trông cũng được.',
+    ],
+    tem: 'Ấm trà sứt vòi',
   },
   g1: {
     ten: 'Bonjour bếp Hang Sóc',
-    loi: ['Bonjour cả nhà! Em là Gabrielle, em gái chị Fleur, em mười một tuổi. Em gửi thư qua Hogsmeade vì nghe nói bưu cục ở đó to nhất, mà chờ mãi chưa thấy ai trả lời.',
-      'Em muốn học nấu ăn để sau này nấu cho chị với gia đình mới của chị. Nhà mình cho em bốn bình sữa với bốn quả trứng nhé, em tập làm kem trứng trước. Cái đầu tiên em làm nảy được như bóng.'],
-    camon: ['Merci cả nhà! Kem trứng lần này mềm lắm, chỉ hơi đen một góc. Bố em ăn góc đó, bố bảo bố thích nhất là góc đen.',
-      'Em ghi vào sổ rồi: lần sau không được vừa nấu vừa đọc thư của chị.'], tem: 'Quả trứng đội mũ',
+    loi: [
+      'Bonjour cả nhà! Em là Gabrielle, em gái chị Fleur, em mười một tuổi. Em gửi thư qua Hogsmeade vì nghe nói bưu cục ở đó to nhất, mà chờ mãi chưa thấy ai trả lời.',
+      'Em muốn học nấu ăn để sau này nấu cho chị với gia đình mới của chị. Nhà mình cho em bốn bình sữa với bốn quả trứng nhé, em tập làm kem trứng trước. Cái đầu tiên em làm nảy được như bóng.',
+    ],
+    camon: [
+      'Merci cả nhà! Kem trứng lần này mềm lắm, chỉ hơi đen một góc. Bố em ăn góc đó, bố bảo bố thích nhất là góc đen.',
+      'Em ghi vào sổ rồi: lần sau không được vừa nấu vừa đọc thư của chị.',
+    ],
+    tem: 'Quả trứng đội mũ',
   },
   m2: {
     ten: 'Con mèo không phải của tôi',
-    loi: ['Lại là Muriel. Thư trước không ai trả lời, chắc tại các người viết chữ xấu nên ngại. Gửi cho tôi hai cái bánh táo. Hai cái, vì mua một cái thì người ta tưởng tôi ăn một mình.',
-      'Thêm bốn bình sữa cho con mèo. Nó không phải mèo của tôi. Nó chỉ tới lúc bốn giờ mỗi ngày, và tôi cũng chỉ tình cờ mở cửa lúc bốn giờ mỗi ngày.'],
-    camon: ['Bánh táo hơi ngọt. Tôi ăn một cái, cái kia để phần khách. Không có khách nên hôm sau tôi ăn nốt.',
-      'Con mèo uống sữa xong thì lăn ra ngủ trong cái mũ đắt nhất của tôi. Tôi chưa đuổi, vì tôi đang bận.'], tem: 'Mèo trong mũ',
+    loi: [
+      'Lại là Muriel. Thư trước không ai trả lời, chắc tại các người viết chữ xấu nên ngại. Gửi cho tôi hai cái bánh táo. Hai cái, vì mua một cái thì người ta tưởng tôi ăn một mình.',
+      'Thêm bốn bình sữa cho con mèo. Nó không phải mèo của tôi. Nó chỉ tới lúc bốn giờ mỗi ngày, và tôi cũng chỉ tình cờ mở cửa lúc bốn giờ mỗi ngày.',
+    ],
+    camon: [
+      'Bánh táo hơi ngọt. Tôi ăn một cái, cái kia để phần khách. Không có khách nên hôm sau tôi ăn nốt.',
+      'Con mèo uống sữa xong thì lăn ra ngủ trong cái mũ đắt nhất của tôi. Tôi chưa đuổi, vì tôi đang bận.',
+    ],
+    tem: 'Mèo trong mũ',
   },
   g2: {
     ten: 'Không ai tin em',
-    loi: ['Lại là em, Gabrielle đây ạ! Chị Fleur kể ở Hang Sóc có thứ kẹo biết kêu với thứ mận biết bay. Em kể lại cho cả lớp nghe, mà không ai tin em.',
-      'Nhà mình gửi cho em ba mẻ kẹo kèn với bốn chùm mận bay được không ạ? Em sẽ làm một món tráng miệng rồi mang tới lớp. Em hứa đậy nắp thật chặt.'],
-    camon: ['Cả lớp tin rồi ạ! Em vừa mở nắp là cái bánh bay thẳng lên trần, kêu te te một hồi mới chịu xuống.',
-      'Cô giáo bắt em lau trần nhà. Nhưng lau xong thì cô xin công thức, nên chắc cô không giận lắm đâu.'], tem: 'Cái bánh biết bay',
+    loi: [
+      'Lại là em, Gabrielle đây ạ! Chị Fleur kể ở Hang Sóc có thứ kẹo biết kêu với thứ mận biết bay. Em kể lại cho cả lớp nghe, mà không ai tin em.',
+      'Nhà mình gửi cho em ba mẻ kẹo kèn với bốn chùm mận bay được không ạ? Em sẽ làm một món tráng miệng rồi mang tới lớp. Em hứa đậy nắp thật chặt.',
+    ],
+    camon: [
+      'Cả lớp tin rồi ạ! Em vừa mở nắp là cái bánh bay thẳng lên trần, kêu te te một hồi mới chịu xuống.',
+      'Cô giáo bắt em lau trần nhà. Nhưng lau xong thì cô xin công thức, nên chắc cô không giận lắm đâu.',
+    ],
+    tem: 'Cái bánh biết bay',
   },
   m3: {
     ten: 'Viết cho khỏi quên chữ',
-    loi: ['Muriel đây. Thư này tôi không chờ ai trả lời, tôi viết cho khỏi quên chữ thôi. Gửi cho tôi hai bát súp củ nhảy. Đồ đạc trong nhà tôi dạo này cái gì cũng đứng yên quá.',
-      'Với sáu rổ đậu để rải cho lũ bồ câu trước cửa. Chúng nó ồn, tôi không ưa. Sáng nay chúng nó không tới, tôi cũng không ưa.'],
-    camon: ['Súp của các người nhảy khỏi bàn, tôi phải đuổi nó ba vòng quanh phòng khách. Ở tuổi tôi! Lâu lắm rồi tôi mới chạy như thế.',
-      'Lũ bồ câu quay lại rồi, còn dắt thêm họ hàng. Các người vừa lòng chưa?'], tem: 'Bồ câu gõ cửa',
+    loi: [
+      'Muriel đây. Thư này tôi không chờ ai trả lời, tôi viết cho khỏi quên chữ thôi. Gửi cho tôi hai bát súp củ nhảy. Đồ đạc trong nhà tôi dạo này cái gì cũng đứng yên quá.',
+      'Với sáu rổ đậu để rải cho lũ bồ câu trước cửa. Chúng nó ồn, tôi không ưa. Sáng nay chúng nó không tới, tôi cũng không ưa.',
+    ],
+    camon: [
+      'Súp của các người nhảy khỏi bàn, tôi phải đuổi nó ba vòng quanh phòng khách. Ở tuổi tôi! Lâu lắm rồi tôi mới chạy như thế.',
+      'Lũ bồ câu quay lại rồi, còn dắt thêm họ hàng. Các người vừa lòng chưa?',
+    ],
+    tem: 'Bồ câu gõ cửa',
   },
   g3: {
     ten: 'Bữa tối yên quá',
-    loi: ['Bonjour cả nhà! Dạo này bữa tối nhà em yên lắm. Mẹ em cứ quen tay bày thừa một cái đĩa ở chỗ chị Fleur.',
-      'Chị viết là ở Hang Sóc phải hét lên mới xin được lọ muối. Cho em hai cái bánh bí để em nếm rồi đoán công thức nhé. Thêm sáu bó hoa kèn nữa, để bàn ăn nhà em đỡ yên.'],
-    camon: ['Hoa kèn thổi to tới mức bố em phải hét lên mới xin được lọ muối! Mẹ em cười mãi, lâu rồi em mới nghe mẹ cười to thế.',
-      'Bánh bí thì em đoán ra bí, lúa mì với sữa, còn một thứ nữa em chịu. Em viết thư hỏi chị, chị bảo thứ đó là đông người.'], tem: 'Lọ muối đi lạc',
+    loi: [
+      'Bonjour cả nhà! Dạo này bữa tối nhà em yên lắm. Mẹ em cứ quen tay bày thừa một cái đĩa ở chỗ chị Fleur.',
+      'Chị viết là ở Hang Sóc phải hét lên mới xin được lọ muối. Cho em hai cái bánh bí để em nếm rồi đoán công thức nhé. Thêm sáu bó hoa kèn nữa, để bàn ăn nhà em đỡ yên.',
+    ],
+    camon: [
+      'Hoa kèn thổi to tới mức bố em phải hét lên mới xin được lọ muối! Mẹ em cười mãi, lâu rồi em mới nghe mẹ cười to thế.',
+      'Bánh bí thì em đoán ra bí, lúa mì với sữa, còn một thứ nữa em chịu. Em viết thư hỏi chị, chị bảo thứ đó là đông người.',
+    ],
+    tem: 'Lọ muối đi lạc',
   },
   m4: {
     ten: 'Lũ trẻ dưới cửa sổ',
-    loi: ['Dạo này thư của tôi có người trả lời. Phiền thật, sáng nào tôi cũng phải ra cửa sổ ngóng cú. Lần này gửi cho tôi hai cái bánh bí, đừng nướng già quá.',
-      'Thêm hai mẻ kẹo kèn cho lũ trẻ hàng xóm. Chiều nào chúng nó cũng thổi inh ỏi dưới cửa sổ nhà tôi. Hết kẹo thì chúng nó không tới nữa, nên gửi cho nhanh vào.'],
-    camon: ['Lũ trẻ phong tôi làm nhạc trưởng. Tôi gõ gậy xuống sàn bảo chúng nó im, thế mà chúng nó tưởng tôi bắt nhịp.',
-      'Giờ chiều nào cũng tập, đúng năm giờ. Tôi đã phàn nàn rồi. Tôi phàn nàn là năm giờ thì muộn quá.'], tem: 'Cây gậy bắt nhịp',
+    loi: [
+      'Dạo này thư của tôi có người trả lời. Phiền thật, sáng nào tôi cũng phải ra cửa sổ ngóng cú. Lần này gửi cho tôi hai cái bánh bí, đừng nướng già quá.',
+      'Thêm hai mẻ kẹo kèn cho lũ trẻ hàng xóm. Chiều nào chúng nó cũng thổi inh ỏi dưới cửa sổ nhà tôi. Hết kẹo thì chúng nó không tới nữa, nên gửi cho nhanh vào.',
+    ],
+    camon: [
+      'Lũ trẻ phong tôi làm nhạc trưởng. Tôi gõ gậy xuống sàn bảo chúng nó im, thế mà chúng nó tưởng tôi bắt nhịp.',
+      'Giờ chiều nào cũng tập, đúng năm giờ. Tôi đã phàn nàn rồi. Tôi phàn nàn là năm giờ thì muộn quá.',
+    ],
+    tem: 'Cây gậy bắt nhịp',
   },
   g4: {
     ten: 'Nhà hàng một bàn',
-    loi: ['Em mở nhà hàng ở trong bếp rồi ạ! Nhà hàng có một bàn với ba lượt khách, lượt nào cũng là bà em.',
-      'Hôm nay em làm món bánh của riêng em. Nhà mình cho em sáu quả táo với ba bình nước mận bay để mời khách nhé. Em sẽ dặn bà uống từng ngụm nhỏ thôi.'],
-    camon: ['Em lỡ tay úp ngược cái bánh! Táo nằm hết lên trên, vàng óng, bà bảo từ nay cứ úp ngược mà làm.',
-      'Bà uống hơi nhanh nên phải ăn tráng miệng ở gần trần nhà. Lúc xuống, bà đặt bàn luôn cho tuần sau. Merci cả nhà!'], tem: 'Bánh táo úp ngược',
+    loi: [
+      'Em mở nhà hàng ở trong bếp rồi ạ! Nhà hàng có một bàn với ba lượt khách, lượt nào cũng là bà em.',
+      'Hôm nay em làm món bánh của riêng em. Nhà mình cho em sáu quả táo với ba bình nước mận bay để mời khách nhé. Em sẽ dặn bà uống từng ngụm nhỏ thôi.',
+    ],
+    camon: [
+      'Em lỡ tay úp ngược cái bánh! Táo nằm hết lên trên, vàng óng, bà bảo từ nay cứ úp ngược mà làm.',
+      'Bà uống hơi nhanh nên phải ăn tráng miệng ở gần trần nhà. Lúc xuống, bà đặt bàn luôn cho tuần sau. Merci cả nhà!',
+    ],
+    tem: 'Bánh táo úp ngược',
   },
   m5: {
     ten: 'Sáu cái tách',
-    loi: ['Chủ nhật này nhà tôi có khách. Không phải tôi thích khách, chỉ là bộ tách có sáu cái, năm cái kia để không thì bám bụi.',
-      'Gửi cho tôi ba cái bánh táo, hai bình nước mận bay với sáu quả trứng. Đứa nào uống xong mà bay lên trần thì tự xuống, tôi không bắc thang đâu. Thang tôi để sẵn sau cửa.'],
-    camon: ['Khách tới đủ. Ồn, vụn bánh đầy thảm, còn làm vỡ một cái tách. Chủ nhật tuần sau chúng nó lại tới, tôi mua tách mới rồi.',
-      'Tôi đang cho gửi cái ghế bành của tôi sang Hang Sóc. Hôm nào tôi ghé thì phải có chỗ ngồi cho ra hồn. Đừng để ai ngồi vào đó, trừ lúc cháu mệt.'], tem: 'Hai tách trà',
+    loi: [
+      'Chủ nhật này nhà tôi có khách. Không phải tôi thích khách, chỉ là bộ tách có sáu cái, năm cái kia để không thì bám bụi.',
+      'Gửi cho tôi ba cái bánh táo, hai bình nước mận bay với sáu quả trứng. Đứa nào uống xong mà bay lên trần thì tự xuống, tôi không bắc thang đâu. Thang tôi để sẵn sau cửa.',
+    ],
+    camon: [
+      'Khách tới đủ. Ồn, vụn bánh đầy thảm, còn làm vỡ một cái tách. Chủ nhật tuần sau chúng nó lại tới, tôi mua tách mới rồi.',
+      'Tôi đang cho gửi cái ghế bành của tôi sang Hang Sóc. Hôm nào tôi ghé thì phải có chỗ ngồi cho ra hồn. Đừng để ai ngồi vào đó, trừ lúc cháu mệt.',
+    ],
+    tem: 'Hai tách trà',
   },
   g5: {
     ten: 'Cái bánh nghiêng',
-    loi: ['Em nghĩ ra một cái bánh để tặng gia đình mới của chị Fleur! Nó có ba tầng, và nó nghiêng. Nghiêng là em cố ý đấy ạ.',
-      'Nhà mình cho em hai cái bánh táo để làm tầng dưới, sáu bình sữa để đánh kem, với ba mẻ kẹo kèn rắc lên trên nhé. Chị bảo ở Hang Sóc cái gì cũng nghiêng mà vẫn đứng được.'],
-    camon: ['Cái bánh đứng được từ trưa tới tối luôn ạ! Em đặt tên nó là bánh Hang Sóc. Công thức em chép ở mặt sau, nhờ mọi người đưa bác Molly giúp em.',
-      'Em đang dán một cái đèn giấy để gửi sang. Bà em bảo treo đèn trước cửa thì người ở xa biết đường mà tới. Merci cả nhà! Gabrielle, đầu bếp.'], tem: 'Đèn giấy trước cửa',
+    loi: [
+      'Em nghĩ ra một cái bánh để tặng gia đình mới của chị Fleur! Nó có ba tầng, và nó nghiêng. Nghiêng là em cố ý đấy ạ.',
+      'Nhà mình cho em hai cái bánh táo để làm tầng dưới, sáu bình sữa để đánh kem, với ba mẻ kẹo kèn rắc lên trên nhé. Chị bảo ở Hang Sóc cái gì cũng nghiêng mà vẫn đứng được.',
+    ],
+    camon: [
+      'Cái bánh đứng được từ trưa tới tối luôn ạ! Em đặt tên nó là bánh Hang Sóc. Công thức em chép ở mặt sau, nhờ mọi người đưa bác Molly giúp em.',
+      'Em đang dán một cái đèn giấy để gửi sang. Bà em bảo treo đèn trước cửa thì người ở xa biết đường mà tới. Merci cả nhà! Gabrielle, đầu bếp.',
+    ],
+    tem: 'Đèn giấy trước cửa',
   },
 };
 
-/** Chạm vào từng nơi trên phố. dong: thấy gì khi còn đóng. ten của bốn tiệm đóng ván là phần chữ còn đọc được trên biển. */
+/**
+ * Chạm vào từng nơi trên phố. dong: thấy gì khi còn đóng. ten của bốn tiệm đóng ván là phần chữ còn đọc được trên biển.
+ */
 export const TIEM = {
-  bacaychoi: { ten: 'Quán Ba Cây Chổi', loi: [
-    'Vào đi cháu! Khỏi lau chân, cái sàn nó quen rồi.',
-    'Bác đang dở tay sau quầy. Cháu cứ ngồi, ghế nào không kêu là ghế tốt.',
-    'Hôm có tàu thì quán đông. Hôm không có tàu thì bác nói chuyện với cái lò.',
-    'Bia bơ còn nóng đấy. Thổi ba cái rồi hẵng uống nhé.',
-    'Cháu nhắn Molly giùm bác: muối thì bỏ lúc nào chẳng được. Bà ấy khắc hiểu.',
-    'Ba cây chổi trên biển thì có hai cây bay được. Đừng hỏi bác cây nào.',
-  ] },
-  buucuc: { ten: 'Bưu cục cú', dong: 'Cửa đóng ván, thư chất tới trần. Trong bóng tối có rất nhiều đôi mắt tròn.', loi: [
-    'Thư gửi trước năm giờ thì bay trong ngày. Gửi sau năm giờ thì vẫn bay, nhưng tôi sẽ thở dài.',
-    'Ngăn "Để mai tính" đã bị bãi bỏ. Tôi tự tay ký.',
-    'Xin đừng đặt tên cho cú. Có người gọi con số mười bốn là Bông, giờ nó đòi ăn trước.',
-    'Hôm nay có ba người tới gửi thư, một người vào trú gió. Tôi ghi sổ cả bốn.',
-    'Tem thì dán ở góc phải, phía trên. Đời cũng cần vài thứ chắc chắn.',
-    'Tôi vừa cười với một con cú. Mong bạn đừng kể lại.',
-  ] },
-  tiem1: { ten: 'Công t… Mật', loi: ['Ván đóng kín, mà ghé sát khe cửa vẫn còn thơm mùi đường.', 'Trên kính có dòng chữ viết bằng ngón tay: "Mai mở cửa nhé".'] },
-  tiem2: { ten: 'Tiệm Giỡn …', loi: ['Tay nắm cửa là một con gà cao su. Bóp vào, nó kêu nghe buồn lắm.', 'Trên ván có tờ giấy: "Đóng cửa rồi. Lần này không đùa."'] },
-  tiem3: { ten: 'Sách c… và mới', loi: ['Nhìn qua khe ván thấy một cái thang tựa vào kệ trống.', 'Còn sót một cuốn sách trên bậu cửa sổ. Hình như nó đang ngáy.'] },
-  tiem4: { ten: 'Áo chùng …ẻ Vui', loi: ['Hình nộm trong tủ kính vẫn giơ tay chào. Áo của nó phai hết màu rồi.', 'Có một chiếc tất kẻ sọc kẹt ở khe cửa. Chắc nó định trốn ra ngoài.'] },
+  bacaychoi: {
+    ten: 'Quán Ba Cây Chổi',
+    loi: [
+      'Vào đi cháu! Khỏi lau chân, cái sàn nó quen rồi.',
+      'Bác đang dở tay sau quầy. Cháu cứ ngồi, ghế nào không kêu là ghế tốt.',
+      'Hôm có tàu thì quán đông. Hôm không có tàu thì bác nói chuyện với cái lò.',
+      'Bia bơ còn nóng đấy. Thổi ba cái rồi hẵng uống nhé.',
+      'Cháu nhắn Molly giùm bác: muối thì bỏ lúc nào chẳng được. Bà ấy khắc hiểu.',
+      'Ba cây chổi trên biển thì có hai cây bay được. Đừng hỏi bác cây nào.',
+    ],
+  },
+  buucuc: {
+    ten: 'Bưu cục cú',
+    dong: 'Cửa đóng ván, thư chất tới trần. Trong bóng tối có rất nhiều đôi mắt tròn.',
+    loi: [
+      'Thư gửi trước năm giờ thì bay trong ngày. Gửi sau năm giờ thì vẫn bay, nhưng tôi sẽ thở dài.',
+      'Ngăn "Để mai tính" đã bị bãi bỏ. Tôi tự tay ký.',
+      'Xin đừng đặt tên cho cú. Có người gọi con số mười bốn là Bông, giờ nó đòi ăn trước.',
+      'Hôm nay có ba người tới gửi thư, một người vào trú gió. Tôi ghi sổ cả bốn.',
+      'Tem thì dán ở góc phải, phía trên. Đời cũng cần vài thứ chắc chắn.',
+      'Tôi vừa cười với một con cú. Mong bạn đừng kể lại.',
+    ],
+  },
+  tiem1: {
+    ten: 'Công t… Mật',
+    loi: [
+      'Ván đóng kín, mà ghé sát khe cửa vẫn còn thơm mùi đường.',
+      'Trên kính có dòng chữ viết bằng ngón tay: "Mai mở cửa nhé".',
+    ],
+  },
+  tiem2: {
+    ten: 'Tiệm Giỡn …',
+    loi: [
+      'Tay nắm cửa là một con gà cao su. Bóp vào, nó kêu nghe buồn lắm.',
+      'Trên ván có tờ giấy: "Đóng cửa rồi. Lần này không đùa."',
+    ],
+  },
+  tiem3: {
+    ten: 'Sách c… và mới',
+    loi: [
+      'Nhìn qua khe ván thấy một cái thang tựa vào kệ trống.',
+      'Còn sót một cuốn sách trên bậu cửa sổ. Hình như nó đang ngáy.',
+    ],
+  },
+  tiem4: {
+    ten: 'Áo chùng …ẻ Vui',
+    loi: [
+      'Hình nộm trong tủ kính vẫn giơ tay chào. Áo của nó phai hết màu rồi.',
+      'Có một chiếc tất kẻ sọc kẹt ở khe cửa. Chắc nó định trốn ra ngoài.',
+    ],
+  },
   lo: { ten: 'Lò sưởi của làng', loi: 'Lửa xanh vẫn cháy đều. Bước vào là về tới Hang Sóc.' },
 };

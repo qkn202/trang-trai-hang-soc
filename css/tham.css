@@ -1,0 +1,243 @@
+/* Việc lúc đi thăm, lời nhắc */
+/* việc lúc đi thăm */
+#tham .viecT {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--b) + 78px);
+  display: none;
+  justify-content: center;
+  gap: 7px;
+}
+.coViec #tham .viecT {
+  display: flex;
+}
+.coViec.tham #hint {
+  bottom: calc(var(--b) + 146px);
+}
+.viecT button {
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  flex: 0 1 84px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 5px 3px 6px;
+  border-radius: 17px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shade);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.viecT button[hidden] {
+  display: none;
+}
+.viecT img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.viecT [aria-pressed='true'] {
+  background: var(--gold);
+}
+.viecT .xong img {
+  opacity: 0.55;
+}
+.viecT .xong::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--leaf)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10.500 3.500 3.500L15 7' fill='none' stroke='%23fff' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/100%;
+}
+.speaker + .phu {
+  margin-top: 10px;
+}
+#tham .huyT {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-right: -10px;
+}
+.huyT svg,
+.huyCo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.huyCo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0;
+}
+.huyCo svg {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.dauT {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+.dauT > * {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-height: 84px;
+  padding: 8px 3px;
+  border-radius: 15px;
+  background: var(--o);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.dauT img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.dauT b {
+  max-width: 100%;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.dauT .vuaCo {
+  box-shadow: inset 0 0 0 3px var(--gold);
+}
+.dauT .chua {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--paper2);
+  color: var(--soft);
+}
+.dauT .chua i {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  font:
+    800 24px/1 'Be Vietnam Pro',
+    sans-serif;
+  opacity: 0.7;
+}
+.soT > div {
+  box-shadow: inset 0 0 0 2.5px var(--c);
+}
+.soT small {
+  font-size: 12px;
+}
+.keT:empty {
+  display: none;
+}
+.vatMoi {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.vatMoi img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+}
+.vatMoi h2 {
+  padding: 0 40px;
+}
+.mauT {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #dd5a9b;
+  box-shadow: inset 0 0 0 3px rgba(58, 34, 20, 0.3);
+}
+.haiNut {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.haiNut button {
+  flex: 1;
+  min-height: 50px;
+  margin: 0;
+}
+@media (max-width: 350px) {
+  .viecT button {
+    font-size: 12px;
+  }
+  #tham .viecT {
+    gap: 5px;
+  }
+  .dauT {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 520px) {
+  #tham .viecT {
+    left: auto;
+    right: 16px;
+    bottom: 78px;
+  }
+  .viecT button {
+    flex: 0 0 82px;
+  }
+  .coViec.tham #hint {
+    bottom: 14px;
+  }
+}
+#doMay {
+  position: fixed;
+  left: 8px;
+  top: calc(var(--t) + 4px);
+  z-index: 60;
+  width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shade);
+  font-size: 14px;
+}
+#doMay pre {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    600 13.5px/1.45 'Be Vietnam Pro',
+    sans-serif;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#doMay p {
+  margin: 0 0 6px;
+  color: var(--brick2);
+}
+#doMay p:empty {
+  display: none;
+}
+#doMay div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#doMay button {
+  flex: 1 1 auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 14px;
+}

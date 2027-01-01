@@ -1,0 +1,128 @@
+/* Hội cân tuần và quà chọn một trong ba */
+/* hội cân hằng tuần và quà chọn một trong ba */
+.thangHuy {
+  display: block;
+  position: relative;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--leaf) var(--k), #e6cd97 0);
+}
+.thangHuy::before,
+.thangHuy::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--paper);
+}
+.thangHuy::before {
+  left: 47%;
+}
+.thangHuy::after {
+  left: 76.5%;
+}
+.yBac {
+  margin: 10px 2px 0;
+}
+.mocCan,
+.chamCan,
+.daiHuy {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mocCan {
+  display: grid;
+  gap: 6px;
+}
+.mocCan li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 15px;
+  background: var(--o);
+}
+.mocCan li.co {
+  background: #e3efc0;
+}
+.mocCan svg {
+  flex: none;
+  width: 28px;
+  height: 36px;
+}
+.mocCan span {
+  display: grid;
+  gap: 1px;
+}
+.mocCan small {
+  color: var(--soft);
+}
+.chamMau {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--paper);
+  vertical-align: -2px;
+}
+.chamCan li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 2px;
+  border-bottom: 1px solid rgba(58, 34, 20, 0.12);
+}
+.chamCan b {
+  font-variant-numeric: tabular-nums;
+}
+.chamCan .y {
+  font-weight: 800;
+}
+.chamCan + p {
+  margin: 8px 0 0;
+}
+.daiHuy {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+.daiHuy li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.daiHuy span {
+  display: grid;
+  place-items: center;
+  height: 42px;
+}
+.daiHuy svg {
+  width: 32px;
+  height: 40px;
+}
+.daiHuy img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.daiHuy small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.trongHuy {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px dashed #dcc491;
+}
+@media (min-width: 640px) {
+  .daiHuy {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}

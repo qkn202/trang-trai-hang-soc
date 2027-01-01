@@ -50,12 +50,7 @@
     'fruit_merge_juicy',
   ]);
 
-  const HIGH_PRIORITY_CUES = new Set([
-    'fanfare_win',
-    'build_complete',
-    'talisman_blast',
-    'arcade_win_chime',
-  ]);
+  const HIGH_PRIORITY_CUES = new Set(['fanfare_win', 'build_complete', 'talisman_blast', 'arcade_win_chime']);
 
   let ctx = null;
   let compNode = null;
@@ -72,9 +67,7 @@
   const voiceStamps = [];
 
   function nowMs() {
-    return typeof performance !== 'undefined' && typeof performance.now === 'function'
-      ? performance.now()
-      : Date.now();
+    return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
   }
 
   function ensureContext() {
@@ -238,18 +231,12 @@
 
     const baseRate = Number.isFinite(options.rate) ? options.rate : 1.0;
     const defaultJitter = PITCHED_CUES.has(cueName) ? 0 : 0.038;
-    const jitter = Number.isFinite(options.jitter)
-      ? Math.max(0, Math.min(0.15, options.jitter))
-      : defaultJitter;
+    const jitter = Number.isFinite(options.jitter) ? Math.max(0, Math.min(0.15, options.jitter)) : defaultJitter;
     const rateFactor = jitter > 0 ? 1 + (Math.random() * 2 - 1) * jitter : 1;
     const finalRate = Math.max(0.5, Math.min(2.2, baseRate * rateFactor));
-    const gainVal = Number.isFinite(options.gain)
-      ? Math.max(0.001, Math.min(1.0, options.gain))
-      : 0.42;
+    const gainVal = Number.isFinite(options.gain) ? Math.max(0.001, Math.min(1.0, options.gain)) : 0.42;
     const delaySec = Number.isFinite(options.delay) ? Math.max(0, options.delay) : 0;
-    const panVal = Number.isFinite(options.pan)
-      ? Math.max(-0.85, Math.min(0.85, options.pan))
-      : 0;
+    const panVal = Number.isFinite(options.pan) ? Math.max(-0.85, Math.min(0.85, options.pan)) : 0;
 
     try {
       const startAt = ctx.currentTime + delaySec;

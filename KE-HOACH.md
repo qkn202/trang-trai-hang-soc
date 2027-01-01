@@ -636,3 +636,58 @@ Chủ game duyệt "làm cả gói" sau khi xem bảng đề xuất `docs/de-xua
 - [ ] `homnay dt` hỏng chập chờn từ trước đợt này: chạy tám lượt thì bản chưa sửa hỏng ba, bản đã sửa hỏng một, cùng một chỗ. Ở màn điện thoại, bấm vào lò đôi khi mở bảng đơn của người đang đứng che lò. Chưa sửa.
 - [ ] Chỗ tiêu mới và nhà bán lại nửa giá: chờ chủ game quyết.
 - [ ] HPVN chép lại `src/rules.js`, `src/nhomlang.js`; xem mục cuối `MAY-CHU.md`.
+
+## Trả giờ chờ về như cũ (chủ game giao 2027-01-01)
+
+- [x] `NHIP` về bảng giờ trước 2026-12-31, lại có mức chờ một nửa tới khi mở đủ mười một trò, và câu báo lúc trại về nhịp thường. Thay mục "chờ ngắn cho mọi trại".
+- [x] Bảng giá tính lại theo giờ chín mới: hệ số 4 thay vì 11. Đã đo ba hệ số 4, 5 và bảng giá cũ.
+- [x] Trần đơn 300, ngày nghỉ giữa các chặng, mốc cấp chương bốn giữ nguyên.
+- [x] Bảng Cúp Nhà: kiểm lại, đủ Nông trại và mười một trò.
+- [x] Con dê ngày Tết đứng sau cây táo chín: chạm vào là xua dê, không hái táo nữa (`tapThing` trong `src/main.js`).
+- [x] Bài kiểm theo giờ mới: `gio`, `giocho`, `than`, `sauviec`, `demgio`, `mang`, `hog`, `bep`. `hog` và `bep` nay lấy giờ thật, vì tối thứ Sáu đã sang tuần Cúp mới mà bài cũ còn giả giờ trưa.
+- [x] Đề xuất nâng cấp sau lượt chấm cả game: `docs/de-xuat-nang-cap-2027-01.md` ở gốc kho. Chủ game duyệt hết cùng ngày, xem hai mục dưới.
+- [ ] GitHub và HPVN còn bản giờ ngắn; đẩy lên phải được chủ game bảo. HPVN chép luật theo mục cuối `MAY-CHU.md`.
+
+## Hai mươi đề xuất nâng cấp (chủ game duyệt hết 2027-01-01)
+
+Tám thợ làm trên tám bản sao, Claude duyệt từng phần rồi ghép. Cách hoạt động của từng phần ở `README.md`, mục *Đợt nâng cấp 2027-01*; phần máy chủ ở `MAY-CHU.md`, mục cùng tên.
+
+- [x] **Nghề nông** (1 tới 4): món có hạn chia hai nhóm nên ruộng có giá trị trở lại; bảng giá mới, tiền nền mỗi đơn 27, cú mệt muộn hơn; đơn có hai cách trả; hội cân hằng tuần; quà chọn một trong ba thay quà phân bón.
+  - Đủ luống nay hơn sáu luống 53% (trước thì thua), chăm đủ hơn không tưới không bón 77%.
+  - Sickle mỗi ngày, 200 ngày, ba hạt giống, làm cả việc mới: chơi ít 3.735 thành 3.928, đều 7.101 thành 7.014, nhiều 17.340 thành 15.922. Người chơi ít không tặng tim thì 3.838 thành 4.128 (+8%).
+  - Còn lệch: không mở khu đất nào vẫn kiếm hơn mở hết đất 8% (trước là 20%).
+- [x] **Nội dung sau tháng thứ ba** (5 tới 8): việc ở phố mỗi tuần, ba bộ giỏ cho mỗi mùa, ba mùa lễ (Tựu trường 28/8, Halloween 25/10, Giáng Sinh 19/12), lời nhờ riêng của bạn thân.
+- [x] **Bày trại** (9 tới 12): khay Xây dạng lưới, hoàn tác, dời cả cụm, lưu bố cục, bộ đồ theo chủ đề, việc để làm lúc thăm trại.
+- [x] **Biết phải làm gì** (13 tới 17): bảng Hôm nay ba ngăn, ghim mục tiêu, gặt hết và gieo lại, mỗi lần về trại một bảng tự mở, xem lại cảnh cũ, câu hẹn lúc rời trại. Chuông báo thật chờ HPVN.
+- [x] Chín lỗi nhỏ ở cuối bản đề xuất, và chỗ kẹt 99 quân ở Chiếm Thành màn 2.
+- [ ] **Trước khi mở cho mọi người** (18 tới 20), chỉ chủ game và HPVN làm được. Đã soạn sẵn: `DANH-SACH-NOI.md` và bài soát `thu/soatnoi.mjs`; bảng đo máy mở bằng `?do=1`; kế hoạch một tuần ở `CHOI-THU.md`.
+
+## Chọn Sickle hay nguyên liệu (chủ game giao 2027-01-01)
+
+Lời giao: xong một nhiệm vụ bất kỳ thì được chọn lấy Sickle hoặc nguyên liệu, là toàn bộ nguyên liệu để chơi chứ không chỉ vài món.
+
+- [x] Luật `src/laynl.js`, khay chọn trong tờ đơn, soi gian lận ở `src/kiem.js`. Cách tính ở `README.md`, mục *Đợt nâng cấp 2027-01*.
+- [x] Chủ game chốt thêm cùng ngày: mỗi việc chỉ bày **ba món ngẫu nhiên**, chọn một. Ba món đứng yên tới lúc giao.
+- [x] Đo Sickle mỗi ngày trên bảng giờ mới, 60 ngày, sáu hạt: người tính từng đơn (chỉ đổi khi nhờ vậy giao ngay được đơn đắt hơn) chơi ít 3.580 thành 3.724 (+4%), đều 6.498 thành 6.565 (+1%).
+- [x] Bài kiểm `thu/chonqua.mjs`: luật, khai khống, bấm thật ở bốn cỡ màn.
+
+## Bảng giờ chờ mới (chủ game duyệt 2027-01-01: "Áp bảng giờ mới")
+
+- [x] Nghiên cứu, bảng giờ và số đo ở `docs/de-xuat-gio-cho-2027-01.md` ở gốc kho. Đã áp: giờ cây, giờ con vật, đất khô 50%, mùa đông 70%, giá nông sản tính lại.
+- [x] Sickle mỗi ngày, 90 ngày, ba hạt, trước và sau: ít 3.734 và 3.678, đều 6.535 và 6.701, nhiều 15.399 và 14.326.
+- [x] Kiểm: 53 bài luật đạt cả; 236 bài chơi thật đạt 228 ở lượt chung, tám bài còn lại đã sửa và chạy riêng thì đạt (ba bài còn theo luật cũ, một bài tìm câu chữ ở tệp đã chia, bốn bài bấm món ngày lễ trượt).
+- [x] Con dê Tết hay món ngày lễ nấp sau cây táo chín: bong bóng táo cất đi, bấm vào là trúng dê chứ không hái táo.
+- [x] Hai chỗ ăn theo con số mùa đông cũ: hầm bác Hagrid (`hangHam`) và nhãn "Lớn chậm" ở khay hạt, nay đọc `CHAM_DONG`.
+- [ ] Mức chờ một nửa tăng dần theo số trò đã mở: chủ game chưa cho làm.
+
+## Dọn mã (chủ game giao 2027-01-01)
+
+Chơi vẫn y như cũ, chỉ đổi cách xếp. Bản đồ ở `SO-DO-MA.md`.
+
+- [x] Mỗi câu lệnh một dòng, dài nhất 120 ký tự, theo `.prettierrc.json`. Đã so: 357 tệp rút gọn ra mã giống hệt trước và sau.
+- [x] `src/main.js` (10.344 dòng sau khi sắp) chia thành 39 phần trong `src/trai/`; `src/rules.js` (3.260 dòng) chia thành 18 phần trong `src/luat/`; `style.css` (8.396 dòng) chia thành 19 tệp trong `css/`. Nơi khác vẫn nhập từ `rules.js` như cũ.
+- [x] Vòng lặp mỗi khung hình chia thành mười hai bước có tên.
+- [x] Bỏ 37 khai báo không ai dùng, đóng 69 hàm chỉ dùng trong một tệp.
+- [x] `thu/soatma.mjs` giữ cho mã không rối lại; `may-chu/chep.mjs` chép đúng những tệp máy chủ cần.
+- [x] Bản gói kẹt ở màn chờ vì `NHA_MUA` tính trước khi `ITEMS` có (bản chạy thẳng không bị): đã dời về cạnh `ITEMS`, thêm bài `thu/thutunap.mjs` để bắt lỗi kiểu này.
+- [ ] Còn to: `tro/vuon-luat.js`, `tro/khung.js`, `src/vuon.js`, `src/crops.js`. Mỗi tệp chỉ lo một việc nên để sau.

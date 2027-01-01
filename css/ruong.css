@@ -1,0 +1,221 @@
+/* Chạm ruộng, giờ chờ, mua và xây, nút Gặt hết */
+/* chạm ruộng */
+#muiLun {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#muiLun[hidden] {
+  display: none;
+}
+#muiLun i {
+  position: absolute;
+  left: -19px;
+  top: -40px;
+  width: 38px;
+  height: 36px;
+  background: var(--brick);
+  clip-path: polygon(32% 0, 68% 0, 68% 42%, 100% 42%, 50% 100%, 0 42%, 32% 42%);
+  animation: muiLun 0.7s ease-in-out infinite alternate;
+}
+#muiLun {
+  filter: drop-shadow(0 0 2px var(--paper)) drop-shadow(0 0 2px var(--paper))
+    drop-shadow(0 2px 3px rgba(58, 34, 20, 0.5));
+}
+@keyframes muiLun {
+  to {
+    transform: translateY(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #muiLun i {
+    animation: none;
+  }
+}
+/* giờ chờ */
+.gioNho.duocGiup {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 2px 4px rgba(40, 24, 8, 0.25);
+}
+.gioNho.duocGiup::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-right: -2px;
+  background: var(--brick);
+  clip-path: polygon(50% 0, 63% 34%, 100% 36%, 71% 59%, 81% 95%, 50% 75%, 19% 95%, 29% 59%, 0 36%, 37% 34%);
+}
+.row.cong b + small.duocGiup {
+  display: block;
+  margin: 1px 0 2px;
+  opacity: 1;
+  color: var(--brick2);
+  font-weight: 700;
+}
+.choLau {
+  display: block;
+  flex-basis: 100%;
+  color: var(--soft);
+  font-weight: 700;
+}
+
+/* mua và xây */
+/* đang cầm một món: khay ẩn (vẫn nằm đó để cú kéo từ khay không bị đứt), còn đúng một hàng nút sát đáy, lời báo nổi ngay trên hàng nút và không chắn cú chạm */
+body.dangdat #khay,
+body.dangdat #theXay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+body.dangdat #xayDung {
+  padding-bottom: max(var(--b), var(--host-inset-bottom, 0px), var(--hpvn-bottom, 0px));
+}
+body.dangdat #tay {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: min(560px, calc(100vw - 16px));
+  max-width: none;
+  padding: 6px;
+}
+body.dangdat #tay p {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  pointer-events: none;
+}
+body.dangdat #tay button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+/* nút Gặt hết, giỏ trên nút hạt, hỏi trước khi góp sạp, thanh cuộn bảng */
+.an {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.seed i svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+#gatNut {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#gatNut[hidden] {
+  display: none;
+}
+#gatNut .gatChinh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0 7px;
+  min-height: 46px;
+  padding: 4px 18px;
+  line-height: 1.15;
+}
+#gatNut .gatChinh svg {
+  width: 20px;
+  height: 20px;
+}
+#gatNut .gatChinh:has(small) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+#gatNut .gatChinh small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+#gatNut .gatThoi {
+  flex: none;
+  color: var(--ink);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  font-size: 24px;
+  line-height: 1;
+}
+#gatNut .gatThoi[hidden] {
+  display: none;
+}
+.xay #gatNut {
+  display: none;
+}
+.sap div.hoiGop {
+  flex-wrap: wrap;
+}
+.sap div.hoiGop p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.sap div.hoiGop .go {
+  flex: 1;
+  min-height: 44px;
+}
+dialog {
+  scrollbar-width: thin;
+  scrollbar-color: #c9a56a transparent;
+}
+/* kéo bảng xuống thì đầu bảng là một dải giấy liền, nút đóng không còn đè dở lên dòng phía dưới */
+dialog.cuon:not(:has(.theSo, .gianHang, .camOn))::before {
+  content: '';
+  display: block;
+  position: sticky;
+  top: -18px;
+  z-index: 5;
+  height: 60px;
+  margin: -18px -18px -47px;
+  background: var(--paper);
+  -webkit-mask-image: linear-gradient(180deg, #000 52px, transparent);
+  mask-image: linear-gradient(180deg, #000 52px, transparent);
+}
+dialog {
+  scroll-padding-top: 60px;
+}
+.chat dialog.cuon:not(:has(.theSo, .gianHang, .camOn))::before {
+  background: var(--paper) url(../assets/giao/giay.webp) 0 0/256px;
+  background-blend-mode: multiply;
+}
+.chat dialog.cuon:not(:has(.theSo, .gianHang, .camOn))::before {
+  top: -11px;
+  margin: -11px -9px -54px;
+}
