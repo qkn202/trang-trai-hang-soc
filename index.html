@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Trang Trại Hang Sóc</title>
-<meta name="claude:search" content="Bản mẫu 15 phút của Trang Trại Hang Sóc, game nông trại ở nhà Weasley, chơi trên điện thoại hoặc máy tính. Chương một: đưa bác Arthur, Ron và Ginny về nhà theo chiếc đồng hồ chín kim. Quét ngón tay để gặt, tưới, gieo; nướng bánh bí, vắt sữa bò, vẽ nét đũa để gọi mưa, tự do dời và xây trại trên lưới ô. Nhân vật vẽ tay nhiều dáng trong cảnh 3D dựng bằng Blender, đủ bốn mùa, mưa, tuyết, ngày và đêm.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f3bd4e%27/%3E%3Cpath d=%27M16 27V12M16 16l-5-5M16 16l5-5M16 21l-5-5M16 21l5-5M16 11V5%27 stroke=%27%237c2f14%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style-ad55bfdf.css">
+<link rel="stylesheet" href="style-63fc748a.css">
 <link rel="preload" as="fetch" href="assets/nha/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/nha/mat.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mau.webp" crossorigin><link rel="preload" as="fetch" href="assets/vuon/mat.webp" crossorigin>
-<link rel="modulepreload" href="src/k-E27EJXC4.js"><link rel="modulepreload" href="src/k-5MP43ARO.js"><link rel="modulepreload" href="src/k-LMLNI7JE.js"><link rel="modulepreload" href="src/k-WC4LRJ2W.js"><link rel="modulepreload" href="src/k-T2LZWZ3W.js"><link rel="modulepreload" href="src/k-CLISEVVJ.js"></head>
+<link rel="modulepreload" href="src/k-YLODGAMW.js"><link rel="modulepreload" href="src/k-44NFLXTP.js"><link rel="modulepreload" href="src/k-HGY7LXNO.js"><link rel="modulepreload" href="src/k-J2EHIEJZ.js"><link rel="modulepreload" href="src/k-WHYNGMZJ.js"><link rel="modulepreload" href="src/k-EXNNANYL.js"><link rel="modulepreload" href="src/k-55ET4WKF.js"><link rel="modulepreload" href="src/k-YZTQKU73.js"><link rel="modulepreload" href="src/k-4PVGY36Q.js"><link rel="modulepreload" href="src/k-UZQOY3TB.js"><link rel="modulepreload" href="src/k-JSZPYTAK.js"><link rel="modulepreload" href="src/k-BNC2HK32.js"><link rel="modulepreload" href="src/k-5CDIPXQR.js"><link rel="modulepreload" href="src/k-GVYVUBBU.js"><link rel="modulepreload" href="src/k-5QB7KVSK.js"><link rel="modulepreload" href="src/k-IUCOHWAI.js"><link rel="modulepreload" href="src/k-WC4LRJ2W.js"><link rel="modulepreload" href="src/k-T2LZWZ3W.js"><link rel="modulepreload" href="src/k-CLISEVVJ.js"></head>
 <body>
 <canvas id="view" aria-label="Trang trại Hang Sóc"></canvas>
 <div id="boot"><img src="assets/molly-nau.webp" crossorigin alt="" width="190" height="260"><h1>Hang Sóc</h1><p>Đang dựng cảnh</p><i></i></div>
@@ -19,10 +18,10 @@
 <span><b id="dayText"></b><small id="nextText"></small></span>
 </button>
 <button id="xu" aria-label="Két Gringotts"><img alt="Sickle" id="xuIcon"><b id="xuText">0</b></button>
-<button id="laBan" class="round" aria-label="Trả góc nhìn về như cũ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#c8472f" d="M12 2 16 12H8Z"/><path fill="#8d745c" d="M12 22 8 12h8Z"/><circle cx="12" cy="12" r="1.8" fill="#fff4dc"/></svg></button>
+<button id="laBan" class="round" aria-label="Về giữa trại" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#c8472f" d="M12 2 16 12H8Z"/><path fill="#8d745c" d="M12 22 8 12h8Z"/><circle cx="12" cy="12" r="1.8" fill="#fff4dc"/></svg></button>
 <button id="caiDat" class="round" aria-label="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m10.200 2-.5 2.600c-.6.2-1.200.5-1.700.9L5.500 4.600 3.700 7.700l2 1.700a7.600 7.600 0 0 0 0 2l-2 1.700 1.800 3.100 2.500-.9c.5.4 1.100.7 1.700.9l.5 2.600h3.600l.5-2.600c.6-.2 1.200-.5 1.700-.9l2.500.9 1.800-3.100-2-1.700a7.600 7.600 0 0 0 0-2l2-1.700-1.800-3.100-2.500.9c-.5-.4-1.100-.7-1.700-.9L13.800 2Zm1.800 5.400a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" transform="translate(0 1.600)"/></svg></button>
 </header>
-<button id="order"><img alt="" id="face"><span class="talk"><b id="who">Bác Molly cần</b><span id="needs"></span></span><span id="give">Xem</span></button>
+<button id="order"><img alt="" id="face"><span class="talk"><b id="who">Bác Molly cần</b><span id="needs"></span><small id="truyen" hidden></small></span><span id="give">Xem</span></button>
 <div id="demGio" aria-hidden="true"></div>
 <div id="pins"></div>
 <div id="hint" role="status"></div>
@@ -31,6 +30,7 @@
 <div id="tray" role="group" aria-label="Hạt giống"></div>
 </footer>
 <nav id="cotTrai" aria-label="Đồng hồ và xây dựng">
+<button id="tet" hidden aria-label="Tết Hang Sóc"><img src="assets/mon/tet-bao.webp" alt="" loading="lazy"><span>Tết</span></button>
 <button id="kimBtn" aria-label="Đồng hồ chín kim"><svg id="kimVe" viewBox="0 0 48 48" aria-hidden="true"></svg><span id="kimSo">0/9</span></button>
 <button id="xay" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.600 3.300c2.600-.6 5.500.2 7.400 2.600l-2.600 2.600-1.600-.5-2 2 7 7-2.800 2.800-7-7-7.200 7.200-2.300-2.300 7.200-7.200-1.300-1.300 1-4.200c1.500-1 2.700-1.500 4.200-1.700Z"/></svg><span>Xây</span></button>
 <button id="cuaHang" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16l1.600 5.200a3 3 0 0 1-1.600 3.300V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-8.500a3 3 0 0 1-1.600-3.300L4 3Zm2.300 9v3.200h2V12a3.200 3.200 0 0 1-2 0Z"/></svg><span>Cửa hàng</span></button>
@@ -54,6 +54,6 @@
 <div id="tro" role="dialog" aria-label="Trò chơi" hidden></div>
 <div id="chan" role="alertdialog" aria-modal="true" aria-labelledby="chanTen" hidden><section><h2 id="chanTen"></h2><p></p><div></div></section></div>
 <dialog id="sheet"><div id="sheetBody"></div></dialog>
-<script type="module" src="src/main-HTHOHPGT.js"></script>
+<script type="module" src="src/main-UOQEOODH.js"></script>
 </body>
 </html>
