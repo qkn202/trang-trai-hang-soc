@@ -1,0 +1,1 @@
+import{Na as g,oa as r,qa as f}from"./k-H2JSA4H6.js";var s=["luong","rao","da","hoa","den","bon","ghe","cay","gieng","bunhin"];function m(o,i,c,h=[],l=8){let t=new Set,n=e=>{for(let a of e)i.includes(a)&&t.add(a)};return n(c),o.plots.length<Math.min(r,f(o))&&n(["luong"]),n(h.slice(0,8)),n(i.filter(e=>g(o,e)>0)),t.size<l&&n(s),[...t]}export{m as a};
