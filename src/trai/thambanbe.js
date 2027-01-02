@@ -130,6 +130,7 @@ const banMay = {
       ten: b.ten,
       nha: b.nha,
       cap: b.cap,
+      hieu: b.hieu,
       loi: b.loi,
       giay: b.giay,
       khat: BB.canTuoi(traiMay(b)).length,

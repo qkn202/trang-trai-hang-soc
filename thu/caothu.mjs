@@ -891,6 +891,7 @@ if (PHAN === 'trang') {
         R.dungCup(S);
         trai.applyStage?.(false);
         await trai.layCup?.(true);
+        S.cup.dk = Date.now(); // từ tuần 2027-W02 phải ghi tên mới tính điểm
       },
       { extra },
     );

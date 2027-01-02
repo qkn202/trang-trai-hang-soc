@@ -247,7 +247,7 @@ export class ThamBan {
     const hang = ([x, i]) => {
       const da = daGiup(s, x.uid),
         n = x.khat ?? 0;
-      return `<button class="row dt" data-sang="${i}">${dauNha(x)}<span><b>${sach(x.ten)} ${timVe(timBan(s, x.uid))}</b><small>${da ? 'Hôm nay giúp rồi' : n ? `${n} luống đang khát` : 'Ruộng còn ướt, để lại thiệp cũng vui'}${x.cap ? `, trại cấp ${x.cap}` : ''}</small></span><em>Sang</em></button>`;
+      return `<button class="row dt" data-sang="${i}">${dauNha(x)}<span><b>${sach(x.ten)} ${timVe(timBan(s, x.uid))}</b>${x.hieu ? `<i class="danhNho">${sach(x.hieu)}</i>` : ''}<small>${da ? 'Hôm nay giúp rồi' : n ? `${n} luống đang khát` : 'Ruộng còn ướt, để lại thiệp cũng vui'}${x.cap ? `, trại cấp ${x.cap}` : ''}</small></span><em>Sang</em></button>`;
     };
     const Q = this.ds.map((x, i) => [x, i]).sort((a, c) => this.canGhe(c[0]) - this.canGhe(a[0])),
       ban = Q.filter(([x]) => x.quen),
@@ -497,9 +497,9 @@ export class ThamBan {
       };
     e.querySelector('header i').outerHTML = dauNha(k.b);
     e.querySelector('b').textContent = `Trại của ${k.b.ten}`;
-    e.querySelector('small').textContent = [NHA[k.b.nha] && `Nhà ${NHA[k.b.nha].vi}`, k.b.cap && `cấp ${k.b.cap}`]
-      .filter(Boolean)
-      .join(', ');
+    /* có danh hiệu thì hiện thay dòng nhà và cấp: huy hiệu nhà đã nằm cạnh tên, thêm nữa thì thanh dài quá */
+    e.querySelector('small').textContent =
+      k.b.hieu || [NHA[k.b.nha] && `Nhà ${NHA[k.b.nha].vi}`, k.b.cap && `cấp ${k.b.cap}`].filter(Boolean).join(', ');
     e.querySelector('p').textContent = n
       ? `${n} luống đang khát. Quét tay qua để tưới giúp.`
       : k.tuoi.size

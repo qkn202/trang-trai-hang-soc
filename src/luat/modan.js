@@ -29,10 +29,22 @@ export const CHUONG1 = 6,
 /**
  * Chương hai mở dần: mỗi việc của cốt truyện chỉ thêm một hai thứ mới, để không dồn cả chục thứ vào vài phút đầu. Số là việc thứ mấy (s.story).
  * Mỗi việc chỉ mở một thứ, có thẻ giới thiệu riêng (GIOI trong main.js). Chương hai chỉ mở phần lõi của trại, phần vui thêm để sang chương ba (chủ game quyết 2026-12-31).
- * luong: bác Arthur nhắc cày thêm. so: Sổ trại và cấp. nang: sửa sang nhà. homnay: ba việc và lời nhờ sáng nay. vun: vun gốc. hoi: hội mùa, sạp làng, tuyết. can: hội cân. anh: máy ảnh. floo: lò sưởi thăm bạn.
+ * luong: bác Arthur nhắc cày thêm. so: Sổ trại và cấp. nang: sửa sang nhà. homnay: ba việc và lời nhờ sáng nay. vun: vun gốc. hoi: hội mùa, sạp làng, tuyết. tt: tủ huy chương. can: hội cân. anh: máy ảnh. floo: lò sưởi thăm bạn.
  * Trại đã có thứ đó từ trước thì vẫn giữ.
  */
-export const MO_DAN = { luong: 7, tet: 7, so: 8, nang: 9, homnay: 10, vun: 11, hoi: 14, can: 16, anh: 17, floo: 18 };
+export const MO_DAN = {
+  luong: 7,
+  tet: 7,
+  so: 8,
+  nang: 9,
+  homnay: 10,
+  vun: 11,
+  hoi: 14,
+  tt: 15,
+  can: 16,
+  anh: 17,
+  floo: 18,
+};
 export const nangMo = (s) => s.story >= MO_DAN.nang || Object.values(s.nang ?? {}).some(Boolean);
 export const daMo = (s, k, co = false) => s.story >= MO_DAN[k] || (s.story >= CHUONG1 && !!co);
 /** Kho đã có chừng này bao phân thì quà phân được đổi thành món bày sân. Trả về { bag } hoặc { co }. */

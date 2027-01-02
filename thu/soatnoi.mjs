@@ -400,7 +400,7 @@ else {
     ],
   });
   dat(r.kq?.so === 0, 'remind: bỏ mốc đã qua và mã lạ', r);
-  const luc = Math.ceil(Date.now() / 864e5 + 1) * 864e5 + 4 * 36e5;
+  const luc = (Math.floor(Date.now() / 864e5) + 1) * 864e5 + 4 * 36e5; // 11 giờ sáng mai hoặc hôm nay, luôn trong hai ngày
   r = await hoi('a', 'remind', { moc: [{ luc, ma: 'cay' }] });
   dat(r.kq?.so === 1, 'remind: cất một mốc ban ngày', r);
   r = await hoi('a', 'remind', { moc: [] });

@@ -691,3 +691,12 @@ Chơi vẫn y như cũ, chỉ đổi cách xếp. Bản đồ ở `SO-DO-MA.md`.
 - [x] `thu/soatma.mjs` giữ cho mã không rối lại; `may-chu/chep.mjs` chép đúng những tệp máy chủ cần.
 - [x] Bản gói kẹt ở màn chờ vì `NHA_MUA` tính trước khi `ITEMS` có (bản chạy thẳng không bị): đã dời về cạnh `ITEMS`, thêm bài `thu/thutunap.mjs` để bắt lỗi kiểu này.
 - [ ] Còn to: `tro/vuon-luat.js`, `tro/khung.js`, `src/vuon.js`, `src/crops.js`. Mỗi tệp chỉ lo một việc nên để sau.
+
+## Thành tựu và ghi tên thi Cúp Nhà (chủ game giao 2027-01-02)
+
+- [x] Thành tựu: 53 cái ba bậc, bảy chuyện bí mật, mười hai mốc quà, danh hiệu cho bạn bè thấy. Không có Sickle.
+- [x] Ghi tên thi: thứ Sáu 16:40 tới 23:50, chỉ người đã mở đủ mười một trò; không ghi tên thì chơi như thường, không tính điểm tuần. Lần đầu thứ Sáu 8/1/2027, tuần đang chạy giữ như cũ.
+- [x] Mẫu máy chủ và `CUP-NHA.md`, `MAY-CHU.md`.
+- [x] Soát trước khi đưa lên mạng, cùng ngày. Đã sửa: màu sơn thưởng bị mất khi tải lại trang; thẻ giới thiệu tủ huy chương hiện lại mãi sau khi bấm Để sau; thẻ báo huy chương đã nhận rồi; "Hội nào cũng có mặt" đếm theo món nhặt thay vì việc xong (mốc nay là 3, 14, 30); đóng bảng mời thì một giờ thật sau mới hỏi lại; 16:00 tới 16:40 thứ Sáu nói nhầm là không thi; lời ở bảng trò và sau ván khi sổ còn mở; máy chủ phạt đúng tuần của bản lưu tới muộn; ô `farmScore` không có điểm tuần của người không ghi tên.
+- [ ] HPVN chép luật mới trước 16:40 thứ Sáu 8/1/2027.
+- [ ] Ngày HPVN bật bản 3D, trại chuyển từ bản cũ chỉ mở sẵn tám trò nên chưa ai ghi tên được: chủ game chọn lại tuần đầu (`DK_TU`).

@@ -6,7 +6,7 @@ const G = new URL('../', import.meta.url).pathname,
   RA = process.argv[2] && path.resolve(process.argv[2]),
   DAU = '.hang-soc-may-chu',
   VAO = ['may-chu/trangtrai.js', 'may-chu/cupnha.js', 'may-chu/firestore.js', 'src/kiem.js', 'src/doitrai.js'];
-if (!RA) {
+if (!RA || process.argv[2].startsWith('-')) {
   console.error('Thiếu thư mục đích. Ví dụ: node may-chu/chep.mjs ../functions/hang-soc');
   process.exit(1);
 }

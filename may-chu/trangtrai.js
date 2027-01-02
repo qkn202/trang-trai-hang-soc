@@ -12,7 +12,8 @@ import { LOI_NHAC, locMoc } from '../src/nhacviec.js';
 import { kiem, kiemDoi } from '../src/kiem.js';
 import { doiTrai } from '../src/doitrai.js';
 import { capTrai } from '../src/cap.js';
-import { choMayChu, chuKy } from '../src/cup.js';
+import { choMayChu, chuKy, giuTen } from '../src/cup.js';
+import { danhHieu } from '../src/thanhtuu.js';
 import { tetCua } from '../src/lichtet.js';
 
 /**
@@ -48,7 +49,8 @@ export const GIOI = {
  * Người này tuần này có được tính điểm Cúp Nhà không. h: hồ sơ trong kho, ms: giờ máy chủ. Thiếu vé chỉ mất điểm Cúp
  * của tuần đó, không khoá đổi tiền.
  */
-export const duocCup = (h, ms) => !h?.nghi && !(h?.veThieu?.tuan === chuKy(ms).khoa && h.veThieu.n > GIOI.veThieu);
+export const duocCup = (h, ms) =>
+  !h?.nghi && h?.dkSai !== chuKy(ms).khoa && !(h?.veThieu?.tuan === chuKy(ms).khoa && h.veThieu.n > GIOI.veThieu);
 /** Cấp ghi ở ngoài bản lưu. Máy chủ tự tính, không tin số game gửi lên (quầy Gringotts mở theo số này). */
 export const capLuu = (s) => Math.max(s.story + 1, s.cu?.cap ?? 0, s.story >= 9 ? Math.min(120, capTrai(s)) : 0);
 const GIO = 3_600_000,
@@ -243,7 +245,14 @@ export function taoTrangTrai({
   const the = async (uid, h) => {
     const [n, s] = [await nguoi(uid), nay(h)];
     return n && s
-      ? anToan(() => ({ uid, ten: chu(n.ten, 40), nha: n.nha, cap: capTrai(s), khat: BB.canTuoi(s).length }))
+      ? anToan(() => ({
+          uid,
+          ten: chu(n.ten, 40),
+          nha: n.nha,
+          cap: capTrai(s),
+          hieu: danhHieu(s),
+          khat: BB.canTuoi(s).length,
+        }))
       : null;
   };
   const laUid = (u) => typeof u === 'string' && u.length > 0 && u.length <= 128 && !u.includes(':'),
@@ -641,7 +650,12 @@ export function taoTrangTrai({
             : h.mong
               ? kiemDoi(h.mong, moi.trai, h.moLuc, t, rieng, ve, nhanTien)
               : kiem(R.newGame(0), moi.trai, h.nhan ?? h.taoLuc ?? t, t, ve, nhanTien, rieng, nhom);
-        const la = k.loi.filter((x) => !x.startsWith('ve-') && (cu || h.mong || !/^(di-lui|gio)/.test(x)));
+        const la = k.loi.filter(
+          (x) => !x.startsWith('ve-') && x !== 'cup-dk' && (cu || h.mong || !/^(di-lui|gio)/.test(x)),
+        );
+        /* tên ghi muộn hay điểm không có tên: bỏ điểm Cúp tuần này, không khoá đổi tiền vì có thể chỉ do mất mạng */
+        if (k.loi.includes('cup-dk'))
+          h.dkSai = moi.trai.cup?.khoa ?? chuKy(t).khoa; /* bản lưu tới muộn thì phạt đúng tuần của nó */
         if (VT.saiVat(moi.trai, h.vat))
           la.push('vat-giau'); /* món giấu chỉ tính khi chính máy chủ đã trao lúc tìm ra */
         if (la.length) {
@@ -698,6 +712,7 @@ export function taoTrangTrai({
           const con = dangGiu(o).xu - da;
           if (con < 0) return loi('Bản này cũ hơn lần đổi Sickle gần nhất', 'SPENT');
           o.trai.xu = con;
+          giuTen(doc1(h.save)?.trai, o.trai, gio()); /* đã ghi tên thi tuần này thì mở bản cũ vẫn còn tên */
         }
         h.hong = h.save;
         h.save = o?.game ? goiLai(o, gio()) : c.save;

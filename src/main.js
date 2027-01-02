@@ -15,6 +15,7 @@ import './trai/vangmat.js'; // Trại chạy theo giờ máy chủ và lời k�
 import './trai/nhasoc.js'; // Hang Sóc lớn lên theo truyện, đổi kiểu nhà
 import './trai/diencanh.js'; // Diễn cảnh truyện, lời thoại, giới thiệu thứ vừa mở, hàng đợi bảng tự mở
 import './trai/trochoi.js'; // Mở mười một trò và trả quà khi về trại
+import './trai/thanhtuu.js'; // Huy chương mới, sổ đăng ký thi Cúp Nhà tối thứ Sáu
 import './trai/socan.js'; // Hội cân của bác Hagrid, sổ cân, sổ chuyện đã qua
 import './trai/giaodon.js'; // Đơn cú chờ thêm, đơn lớn, giao đẹp, lấy quà thay Sickle, thân thiết
 import './trai/suasang.js'; // Hỏi lại khi trả nhiều tiền, sửa sang nhà, báo giờ được giúp

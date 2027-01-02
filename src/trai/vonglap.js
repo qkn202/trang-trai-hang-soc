@@ -64,6 +64,7 @@ import { pic, hint, datKhung, drawHud } from './giaodien.js';
 import { O_LUONG, doMat, cho2, dauTrong, cayGan, pin, xongPin, sheet } from './bongbong.js';
 import { nhacKhay, demGio } from './bang.js';
 import { viecCup } from './cupnha.js';
+import { viecTt } from './thanhtuu.js';
 import { moDongDon, openOrder } from './bangdon.js';
 import { chayLo, openMill } from './banglo.js';
 import { canTay, veMuiLun, soiTay, openHoi } from './banghoi.js';
@@ -337,7 +338,10 @@ function canhSong(dt, night, playing) {
     soiTay();
     lun.nhanh = canTay('lun');
   }
-  if (playing && chung.san) viecCup(dt);
+  if (playing && chung.san) {
+    viecCup(dt);
+    viecTt(dt);
+  }
   dua.update(dt);
   hens.update(dt, chung.clock, night, sunDir);
   owl.update(dt, chung.clock, sunDir);

@@ -1,4 +1,5 @@
 // Bảng Cúp Nhà: bốn đồng hồ cát, hai liên minh kéo co, phần của người chơi ở từng môn, bảng từng môn và lễ trao cúp.
+import { loiDk } from './dangky.js';
 import {
   DIEM_THI,
   HAN,
@@ -15,6 +16,7 @@ import {
   soCup,
   soVu,
   canMoc,
+  daDk,
   diemMan,
   laTuanTet,
   vanNhieu,
@@ -50,7 +52,7 @@ const coTet =
 
 export class BangCup {
   /**
-   * g: { S, open, sheet, snd, gio() giờ hiện tại, lay() lấy bảng tổng, bang(id) lấy bảng một môn, moi(id) mời chơi,
+   * g: { S, open, sheet, snd, dangKy() mở sổ đăng ký thi, gio() giờ hiện tại, lay() lấy bảng tổng, bang(id) lấy bảng một môn, moi(id) mời chơi,
    * phao() pháo giấy, luu() }
    */
   constructor(g) {
@@ -77,6 +79,8 @@ export class BangCup {
       v = vanNhieu(S, ms),
       van = Math.max(v.van, T?.van ?? 0),
       tet = c && laTuanTet(c.khoa),
+      dk = loiDk(S, ms),
+      thi = daDk(S, ms),
       xep = [...NHA4].sort((x, y) => (c?.tong[y] ?? 0) - (c?.tong[x] ?? 0));
     open(
       `<div class="cup"><h2>${tet ? 'Cúp Nhà tuần Tết' : 'Cúp Nhà tuần này'}</h2><p>${!c ? 'Chưa lấy được bảng của các nhà. Điểm của bạn vẫn được ghi trong trại.' : c.pha === 'nghi' ? `Đang chốt điểm. Tuần mới mở lúc 17 giờ hôm nay.` : `Còn ${doDai(con)}, chốt lúc 16 giờ thứ Sáu.${tet ? ' Tuần này là Đề thi Khai Bút, nhà nào đang dẫn đầu thì có cờ Tết. Điểm tính như mọi tuần.' : ''}`}</p>
@@ -86,7 +90,8 @@ export class BangCup {
       <div class="keo"><div><b>${a.ten}</b><b>${b.ten}</b></div><i style="--k:${Math.round(q * 100)}%;--a:${NHA[a.nha[0]].mau};--a2:${NHA[a.nha[1]].mau};--b:${NHA[b.nha[1]].mau};--b2:${NHA[b.nha[0]].mau}"></i><div><small>${a.nha.map((h) => NHA[h].vi).join(' và ')}, ${so(a.diem)}</small><small>${b.nha.map((h) => NHA[h].vi).join(' và ')}, ${so(b.diem)}</small></div></div>`
           : ''
       }
-      <h3>Tuần này bạn góp ${so(gop.tong)} điểm${gop.tong >= TRAN ? ', đủ mức tối đa' : ''}</h3><p>${gop.tong >= TRAN ? `Mỗi người góp cho Nhà nhiều nhất ${so(TRAN)} điểm một tuần. Chơi thêm vẫn được màn, sao và tên trên bảng từng trò.` : `Mỗi trò tính ${HAN} màn một tuần. Nhà được cộng ${TOP} trò cao điểm nhất của bạn và nông trại, nhiều nhất ${so(TRAN)} điểm.`}</p>
+      <${dk.nut ? 'button data-dk' : 'div'} class="row hangDk dk-${dk.tt}"><span><b>${dk.ten}</b><small>${dk.nho}</small></span>${dk.nut ? `<em>${dk.nut}</em>` : ''}</${dk.nut ? 'button' : 'div'}>
+      <h3>${thi ? `Tuần này bạn góp ${so(gop.tong)} điểm${gop.tong >= TRAN ? ', đủ mức tối đa' : ''}` : 'Các môn thi'}</h3><p>${gop.tong >= TRAN ? `Mỗi người góp cho Nhà nhiều nhất ${so(TRAN)} điểm một tuần. Chơi thêm vẫn được màn, sao và tên trên bảng từng trò.` : `Mỗi trò tính ${HAN} màn một tuần. Nhà được cộng ${TOP} trò cao điểm nhất của bạn và nông trại, nhiều nhất ${so(TRAN)} điểm.`}</p>
       ${MON.map((id) => {
         const m = phanCua(S, id, ms),
           mo = id === 'farm' || moDuoc(S, id),
@@ -95,12 +100,14 @@ export class BangCup {
           dang = farm ? 'mốc' : deCua(S, id, ms).length ? 'màn thi' : 'màn';
         return `<button class="row mon1 ${mo ? '' : 'khoa'} ${du ? 'du' : ''}" data-id="${id}"><img src="${matMon(id)}" alt=""><span><b>${tenMon(id)}</b><small>${!mo ? choMo(id) : `${m.man}/${HAN} ${dang}${m.diem ? `, ${so(m.diem)} điểm${du ? '' : ', chưa cộng'}` : ''}`}</small></span><span class="nam">${Array.from({ length: HAN }, (_, i) => `<i class="${i < m.man ? 'on' : ''}"></i>`).join('')}</span></button>`;
       }).join('')}
-      ${T && !c.thu ? `<div class="row"><span><b>Quỹ ${so(T.quy)} Galleon cho liên minh hạng nhất</b><small>${van >= T.can ? 'Bạn đã đủ điều kiện chia thưởng.' : `Thắng ${T.can} ván của cùng một trò để được chia. Nhiều nhất hiện là ${van} ván.`}${cua ? ` Liên minh của bạn: ${cua.ten}.` : ''}</small></span></div>` : ''}
+      ${T && !c.thu ? `<div class="row"><span><b>Quỹ ${so(T.quy)} Galleon cho liên minh hạng nhất</b><small>${!thi ? 'Có tên trong sổ thi tuần này mới được chia thưởng.' : van >= T.can ? 'Bạn đã đủ điều kiện chia thưởng.' : `Thắng ${T.can} ván của cùng một trò để được chia. Nhiều nhất hiện là ${van} ván.`}${cua ? ` Liên minh của bạn: ${cua.ten}.` : ''}</small></span></div>` : ''}
       ${S.cup?.tuan ? `<p>Bạn đã góp điểm ${S.cup.tuan} tuần liền trước tuần này.</p>` : ''}
       ${c?.thu ? `<h3>Bản thử</h3><p>Chưa nối HPVN nên các bạn học ở đây do máy dựng, và không có giải thưởng thật. Chọn nhà để xem thử:</p><div class="chon">${NHA4.map((h) => `<button data-nha="${h}" aria-pressed="${h === nha}">${khien(h)}<small>${NHA[h].vi}</small></button>`).join('')}</div>` : nha || !c ? '' : '<p>Bạn chưa vào Nhà nào trên HPVN nên chưa góp được điểm.</p>'}
       <button class="go wide" data-dong>Đóng</button></div>`,
       (e) => {
         e.querySelector('[data-dong]').onclick = () => this.g.sheet.close();
+        const d = e.querySelector('[data-dk]');
+        if (d) d.onclick = () => this.g.dangKy();
         e.querySelectorAll('[data-id]').forEach((x) => {
           x.onclick = () => this.mon(x.dataset.id);
         });
@@ -141,7 +148,7 @@ export class BangCup {
     open(
       `<div class="cup"><div class="speaker"><img src="${matMon(id)}" alt=""><div><h2>${tenMon(id)}</h2><p>${farm ? `Mốc vụ mùa ${v.moc}` : `Đã qua ${xong} trên ${MAN} màn`}</p></div></div>
       ${farm ? `<div class="row"><span><b>Tới mốc ${v.moc + 1}</b><small>${v.xp}/${canMoc(v.moc + 1)} điểm việc nhà nông. Hôm nay ${v.hom}/${TRAN_NGAY}.</small></span><i class="vach" style="--k:${(v.xp / canMoc(v.moc + 1)) * 100}%"></i></div><div class="viec">${viec.map(([k, t]) => `<span><b>+${VIEC[k]}</b>${t}</span>`).join('')}</div>` : ''}
-      <div class="row"><span><b>Tuần này: ${m.man}/${HAN} ${farm ? 'mốc' : de.length ? 'màn thi' : 'màn'}, ${so(m.diem)} điểm</b><small>${de.length ? `Màn thi thắng được ${DIEM_THI[1]} điểm, đủ ba sao được ${DIEM_THI[3]}.` : m.man >= HAN ? `Đã đủ ${HAN} ${farm ? 'mốc' : 'màn'} tính điểm. Tuần mới mở lúc 17 giờ thứ Sáu.` : `${farm ? 'Mốc' : 'Màn'} kế tiếp được ${diemMan(xong + 1)} điểm. Càng lên cao càng nhiều.`}${m.diem && !tinh ? ` Trò này chưa vào ${TOP} trò cao nhất của bạn nên chưa cộng cho Nhà.` : gop.tong >= TRAN ? ` Bạn đã góp đủ ${so(TRAN)} điểm cho Nhà tuần này.` : ''}</small></span></div>
+      <div class="row"><span><b>${daDk(S, ms) ? `Tuần này: ${m.man}/${HAN} ${farm ? 'mốc' : de.length ? 'màn thi' : 'màn'}, ${so(m.diem)} điểm` : 'Tuần này bạn không tính điểm'}</b><small>${!daDk(S, ms) ? `${loiDk(S, ms).nho}` : de.length ? `Màn thi thắng được ${DIEM_THI[1]} điểm, đủ ba sao được ${DIEM_THI[3]}.` : m.man >= HAN ? `Đã đủ ${HAN} ${farm ? 'mốc' : 'màn'} tính điểm. Tuần mới mở lúc 17 giờ thứ Sáu.` : `${farm ? 'Mốc' : 'Màn'} kế tiếp được ${diemMan(xong + 1)} điểm. Càng lên cao càng nhiều.`}${m.diem && !tinh ? ` Trò này chưa vào ${TOP} trò cao nhất của bạn nên chưa cộng cho Nhà.` : gop.tong >= TRAN ? ` Bạn đã góp đủ ${so(TRAN)} điểm cho Nhà tuần này.` : ''}</small></span></div>
       <h3>Cao nhất tuần</h3><ol class="bang" aria-live="polite"><li>Đang lấy bảng…</li></ol>
       ${farm ? '' : `<button class="go wide" ${mo ? '' : 'disabled'} data-choi>${mo ? 'Vào chơi' : choMo(id)}</button>`}<button class="plain" data-ve>Về bảng Cúp Nhà</button></div>`,
       (e) => {
@@ -150,7 +157,7 @@ export class BangCup {
         if (p) p.onclick = () => this.g.moi(id);
       },
     );
-    const c0 = () => !m.diem && (this.g.cup?.nha ?? null),
+    const c0 = () => !m.diem && daDk(S, ms) && (this.g.cup?.nha ?? null),
       o = document.querySelector('#sheetBody .bang'),
       L = await this.g.bang(id).catch(() => null);
     if (!o?.isConnected) return;

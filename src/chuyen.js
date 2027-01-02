@@ -291,7 +291,7 @@ export const CANH = {
     await g.doi(0.7);
     await g.noi(
       'hermione',
-      'Bọn tớ mang đồng hồ cát Cúp Nhà về đây. Cậu gặt lúa hay chơi trò nào, Nhà cậu cũng có thêm ngọc.',
+      'Bọn tớ mang đồng hồ cát Cúp Nhà về đây. Ghi tên thi rồi thì Nhà cậu sẽ có thêm ngọc.',
     );
     await g.cup();
     g.het();

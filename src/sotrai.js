@@ -17,6 +17,7 @@ import {
   coKhu,
   coMon,
   conUom,
+  daMo,
   demVang,
   doDai,
   duCho,
@@ -126,15 +127,20 @@ import {
 } from './bepluat.js';
 import { daNgheThan, soChuyenThan, thanMo } from './than.js';
 import { THU, duAn, soThu, thuMo } from './thula.js';
+import { coNhanTt, danhHieu, khungTt, moTt } from './thanhtuu.js';
 
 const so = (n) => Math.round(n).toLocaleString('vi-VN'),
   thuong = (t) => t.replace(/^./, (c) => c.toLowerCase());
-/** Huy hiệu cấp: khiên gỗ viền vàng, vòng ngoài là phần đã đi được tới cấp kế. */
-export const huyCap = (cap, k, to = '') =>
-  `<svg class="huyCap ${to}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e2c48b" stroke-width="4.500"/><circle cx="24" cy="24" r="21" fill="none" stroke="#4d8b3a" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="${(k * 131.95).toFixed(1)} 132" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="17" fill="#c9742c"/><circle cx="24" cy="24" r="17" fill="none" stroke="#8a4418" stroke-width="1.500"/><text x="24" y="${cap > 99 ? 29.5 : 30.5}" text-anchor="middle" fill="#fff4da" font-size="${cap > 99 ? 15 : 19}" font-weight="800">${cap}</text></svg>`;
+/**
+ * Huy hiệu cấp: khiên gỗ viền vàng, vòng ngoài là phần đã đi được tới cấp kế. khung: 1 đồng, 2 bạc, 3 vàng, quà mốc
+ * huy chương.
+ */
+export const huyCap = (cap, k, to = '', khung = 0) =>
+  `<svg class="huyCap ${to}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e2c48b" stroke-width="4.500"/><circle cx="24" cy="24" r="21" fill="none" stroke="#4d8b3a" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="${(k * 131.95).toFixed(1)} 132" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="17" fill="#c9742c"/><circle cx="24" cy="24" r="17" fill="none" stroke="#8a4418" stroke-width="1.500"/><text x="24" y="${cap > 99 ? 29.5 : 30.5}" text-anchor="middle" fill="#fff4da" font-size="${cap > 99 ? 15 : 19}" font-weight="800">${cap}</text>${khung ? `<circle class="khungHuy k${khung}" cx="24" cy="24" r="22.2"/>` : ''}</svg>`;
 const HINH = { ao: 'dautay', doi: 'x-cuu', sau: 'x-luong', rung: 'sam' },
   LOAI_MAU = { m: 'màu mái', t: 'màu tường', g: 'màu khung' };
-const THE_SO = { nay: 'Hôm nay', suu: 'Sưu tầm', dat: 'Đất và món lớn' };
+const THE_SO = { nay: 'Hôm nay', suu: 'Sưu tầm', tt: 'Thành tựu', dat: 'Đất và món lớn' };
+let bangTt = null; // thanhtuuve.js, nạp lúc mở thẻ Thành tựu lần đầu
 const CHO_LAM = 3; // ngăn Làm ngay chứa nhiều nhất mấy hàng, kể cả hàng chọn quà và hàng đang chờ ngoài trại
 const CHOM_SAO = [
   'Chòm Sư Tử',
@@ -238,6 +244,7 @@ export class SoTrai {
         else hangCua(t)?.mo(this, k);
       };
     });
+    if (this.the === 'tt') bangTt?.noiTt(b, this);
     const u = b.querySelector('[data-uom]');
     if (u)
       u.onclick = () => {
@@ -274,6 +281,7 @@ export class SoTrai {
         Object.keys(GIONG).some(
           (id) => !daCo(s, id) && (s.lai?.phan?.[id] ?? 0) >= GIONG[id][4] && !s.plots.some((p) => p.giong === id),
         ),
+      tt: !!s.tt && coNhanTt(s),
       dat:
         Object.keys(DAT_MO).some((k) => moDuoc(s, k)) ||
         Object.keys(LON).some((k) => xayDuoc(s, k)) ||
@@ -289,19 +297,41 @@ export class SoTrai {
       t = s.tho,
       do_ = this.chamDo(s);
     this.g.chuan();
-    if (the && THE_SO[the]) this.the = the;
+    const coTt = daMo(s, 'tt', s.tt);
+    if (the && THE_SO[the] && (the !== 'tt' || coTt)) this.the = the;
     else if (!this.the) this.the = Object.keys(THE_SO).find((k) => do_[k]) ?? 'nay';
     const theHtml = `<div class="theSo" role="tablist" aria-label="Sổ trại">${Object.entries(THE_SO)
+      .filter(([k]) => k !== 'tt' || coTt)
       .map(
         ([k, ten]) =>
           `<button role="tab" data-the="${k}" aria-selected="${this.the === k}">${ten}${do_[k] ? '<i class="chamDo" aria-hidden="true"></i>' : ''}</button>`,
       )
       .join('')}</div>`;
-    const than = this.the === 'nay' ? this.theNay(s, c) : this.the === 'suu' ? this.theSuu(s, c) : this.theDat(s, m, t);
+    const than =
+      this.the === 'nay'
+        ? this.theNay(s, c)
+        : this.the === 'suu'
+          ? this.theSuu(s, c)
+          : this.the === 'tt'
+            ? this.theTt(s)
+            : this.theDat(s, m, t);
     this.g.open(
-      `<div class="dauSo">${huyCap(c.cap, c.co / c.can, 'to')}<div><h2>Trại cấp ${c.cap}</h2><p>${hangTrai(c.cap)}. Đi được ${Math.floor((c.co / c.can) * 100)}% tới cấp ${c.cap + 1}.</p><i class="vach" style="--k:${((c.co / c.can) * 100).toFixed(0)}%"></i></div></div>${theHtml}<div class="thanSo" role="tabpanel">${than}</div>`,
+      `<div class="dauSo">${huyCap(c.cap, c.co / c.can, 'to', khungTt(s))}<div><h2>Trại cấp ${c.cap}</h2>${danhHieu(s) ? `<em class="danhHieu">${danhHieu(s)}</em>` : ''}<p>${hangTrai(c.cap)}. Đi được ${Math.floor((c.co / c.can) * 100)}% tới cấp ${c.cap + 1}.</p><i class="vach" style="--k:${((c.co / c.can) * 100).toFixed(0)}%"></i></div></div>${theHtml}<div class="thanSo" role="tabpanel">${than}</div>`,
       (b) => this.bam(b),
     );
+  }
+  /** Thẻ Thành tựu: bảng nằm ở thanhtuuve.js, chưa về thì hiện một dòng rồi vẽ lại. */
+  theTt(s) {
+    if (moTt(s)) this.g.luu();
+    if (bangTt) return bangTt.theTt(this);
+    import('./thanhtuuve.js').then(
+      (m) => {
+        bangTt = m;
+        if (this.g.sheet.open && this.g.sheet.querySelector('.choTt')) this.mo('tt');
+      },
+      () => this.g.hint('Chưa mở được tủ huy chương, bạn thử lại sau nhé.', 3),
+    );
+    return '<p class="phu choTt" role="status">Đang mở tủ huy chương…</p>';
   }
   /** Hàng do các phần khác góp vào, xem ngan.js. */
   hangThem(h, v, du) {

@@ -60,6 +60,7 @@ await song(
       }
       /* đủ các thứ mở dần ở chương hai */
       Object.assign(s.bag, { lua: 80, dau: 40 });
+      s.tt = { nhan: {}, moc: 0, deo: '', bm: [], cao: 0 }; /* đã xem thẻ giới thiệu tủ huy chương */
       hpvn.chep(s);
       void hpvn.mo();
     });

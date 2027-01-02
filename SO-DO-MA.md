@@ -75,7 +75,7 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 | `src/trai/cupnha.js` | 150 | Cúp Nhà trong trại |
 | `src/trai/damcuoi.js` | 100 | Đám cưới Bill và Fleur, chuyện giữa chương, làng bên |
 | `src/trai/datdai.js` | 250 | Mục tiêu đang ghim, mở khu đất, xây món lớn |
-| `src/trai/diencanh.js` | 700 | Diễn cảnh truyện, lời thoại, giới thiệu thứ vừa mở, hàng đợi bảng tự mở |
+| `src/trai/diencanh.js` | 750 | Diễn cảnh truyện, lời thoại, giới thiệu thứ vừa mở, hàng đợi bảng tự mở |
 | `src/trai/giaodien.js` | 550 | Thẻ đơn, khay hạt, kho, lời nhắc, số bay |
 | `src/trai/giaodon.js` | 350 | Đơn cú chờ thêm, đơn lớn, giao đẹp, lấy quà thay Sickle, thân thiết |
 | `src/trai/giaoviec.js` | 150 | Giao việc chính, lời cảm ơn, cảnh kết |
@@ -94,6 +94,7 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 | `src/trai/suasang.js` | 200 | Hỏi lại khi trả nhiều tiền, sửa sang nhà, báo giờ được giúp |
 | `src/trai/taycam.js` | 250 | Trại đứng vào chỗ lần đầu, và tay cầm window.trai cho bài thử |
 | `src/trai/thambanbe.js` | 400 | Sang thăm trại bạn, nhóm giúp làng, dấu khách |
+| `src/trai/thanhtuu.js` | 150 | Thành tựu và sổ đăng ký thi Cúp Nhà trong trại: báo huy chương mới, tự mời ghi tên tối thứ Sáu |
 | `src/trai/trangthai.js` | 150 | Trạng thái trại: đọc, lưu, nhiều thẻ cùng mở, nhịp giờ |
 | `src/trai/trochoi.js` | 150 | Mở mười một trò và trả quà khi về trại |
 | `src/trai/vangmat.js` | 100 | Trại chạy theo giờ máy chủ và lời kể lúc đi vắng về |
@@ -130,7 +131,7 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 |---|---|---|
 | `src/actors.js` | 1100 | Bò Cúc, nhà Weasley và bạn bè, đàn gà, thần lùn vườn, cú đưa thư, xe bay. |
 | `src/albumanh.js` | 200 | Album ảnh: năm mươi thứ trong trại để chụp bằng máy ảnh Muggle của bác Arthur. |
-| `src/ao.js` | 300 | Áo của Hang Sóc, nhà kho và năm căn nhà mua ở cửa hàng: kiểu mái, màu mái, màu tường, màu khung gỗ. |
+| `src/ao.js` | 350 | Áo của Hang Sóc, nhà kho và năm căn nhà mua ở cửa hàng: kiểu mái, màu mái, màu tường, màu khung gỗ. |
 | `src/aonha.js` | 150 | Mặc áo cho Hang Sóc, nhà kho và năm căn nhà mua ở cửa hàng: đổi màu từng vùng trên tấm hình đã nướng, thay phần lợp mái bằng bộ mái khác. |
 | `src/audio.js` | 500 | Tiếng động tổng hợp ngay trên máy; nhạc và tiếng thiên nhiên ở nhac.js. |
 | `src/baked.js` | 550 | Nhà cửa dựng trong Blender: lưới gọn cộng ba tấm ảnh đã nướng (màu, độ gồ ghề, bóng khe kẽ). |
@@ -166,8 +167,9 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 | `src/cuahang.js` | 350 | Cửa hàng Hẻm Xéo: mọi món bày được trong trại ở một chỗ, chia bốn gian. |
 | `src/cuaso.js` | 250 | Ô kính chín cánh Bill lắp trên đầu hồi, và bóng rồng lướt qua sân lúc Charlie về. |
 | `src/cumxay.js` | 150 | Dời, xoay, cất cả cụm đồ. |
-| `src/cup.js` | 450 | Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, Đề thi tuần, mốc vụ mùa của nông trại, bảng tổng. |
+| `src/cup.js` | 550 | Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, Đề thi tuần, mốc vụ mùa của nông trại, bảng tổng. |
 | `src/cup3d.js` | 250 | Bốn đồng hồ cát Cúp Nhà trong trại: ngọc rơi từ bầu trên xuống bầu dưới theo điểm của từng nhà, cờ của liên minh thắng tuần trước bay phía trên. |
+| `src/dangky.js` | 100 | Sổ đăng ký thi Cúp Nhà: bảng mời ghi tên tối thứ Sáu, hàng ở Hôm nay và dòng trạng thái trong bảng Cúp. |
 | `src/dat.js` | 350 | Bản đồ trại theo ô: đất nào dựng được, ô nào đã có đồ, đi đường nào cho khỏi đụng. |
 | `src/datmoi.js` | 1050 | Cảnh của phần chơi dài hạn: bốn khu đất hoang và lúc phát quang, đàn cừu, que đan, món lớn đang xây và phần quay của chúng, xe hàng cuối tuần. |
 | `src/dauban.js` | 50 | Mấy mảnh nhỏ dùng chung cho các bảng có tên người chơi khác: dấu đầu người theo màu nhà, tim thân thiết, giờ ghé. |
@@ -267,6 +269,8 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 | `src/than2.js` | 450 | Lời nhờ của bạn thân: ai đã đủ mười lăm tim thì thỉnh thoảng nhờ riêng một việc hợp tính người đó. |
 | `src/than2bang.js` | 150 | Bảng lời nhờ riêng của bạn thân: nghe lời nhờ, làm việc, nghe chuyện, đọc lại. |
 | `src/than2chu.js` | 1350 | Chữ của lời nhờ riêng: mười bốn người, mỗi người năm lời, mỗi lời kể hai lần (lần đầu và lần quay lại). |
+| `src/thanhtuu.js` | 650 | Thành tựu của trại: thành tựu ba bậc Đồng, Bạc, Vàng, mấy thành tựu bí mật, mốc quà và danh hiệu. |
+| `src/thanhtuuve.js` | 150 | Thẻ Thành tựu trong Sổ trại: đường mốc quà, danh hiệu, mấy việc sắp đạt, rồi từng nhóm thành tựu. |
 | `src/theghim.js` | 150 | Nút ghim trên các hàng và bảng, và thẻ mục tiêu đang ghim ở cột trái màn hình chính. |
 | `src/thula.js` | 250 | Sinh vật huyền bí tới trại ở: con nào cũng bước ra từ một chuyện đã kể từ trước. |
 | `src/thula3d.js` | 550 | Bảy con vật lạ đi lại trong trại: mỗi con một dáng đi, một chỗ quen và một cách đáp lại khi được vuốt. |
@@ -328,5 +332,6 @@ Cách sắp dòng theo `.prettierrc.json`: mỗi câu lệnh một dòng, dài n
 | `css/sotrai.css` | 650 | Bảng Hôm nay ba ngăn, thẻ ghim, chuyện đã qua, hai cách trả |
 | `css/tet.css` | 300 | Hội Tết |
 | `css/tham.css` | 250 | Việc lúc đi thăm, lời nhắc |
+| `css/thanhtuu.css` | 400 | Thẻ Thành tựu, thẻ báo huy chương mới, sổ đăng ký thi Cúp Nhà |
 | `css/xay.css` | 300 | Chế độ xây và đổi mái |
 | `hog.css` | 1300 | Các bảng của làng Hogsmeade và tiếng nói của bà Rosmerta. |

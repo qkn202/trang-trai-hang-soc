@@ -36,6 +36,7 @@ await song(
       R.dungCup(S);
       trai.bay();
       await trai.layCup(true);
+      S.cup.dk = Date.now(); // từ tuần 2027-W02 phải ghi tên mới tính điểm
       S.t = 0.3;
     });
     await p.waitForTimeout(1500);

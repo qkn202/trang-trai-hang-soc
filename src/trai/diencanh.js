@@ -13,6 +13,7 @@ import { bakedMat } from '../baked.js';
 import { DongHo } from '../dongho.js';
 import { CANH } from '../chuyen.js';
 import { dangMo } from '../luattro.js';
+import { nenMoi } from '../cup.js';
 import { chung, goi } from './chung.js';
 import { $, S, cuaMinh, save, doiNhip } from './trangthai.js';
 import {
@@ -37,12 +38,14 @@ import {
   sinh,
   snd,
   bay,
+  gioNay,
 } from './canh.js';
 import { view, shake, quay, thaMay, toScreen } from './mayquay.js';
 import { pic, hint, TEN } from './giaodien.js';
 import { sheet } from './bongbong.js';
 import { open } from './bang.js';
 import { dungGia } from './cupnha.js';
+import { moTt } from '../thanhtuu.js';
 import { openHoi } from './banghoi.js';
 import { rising, applyStage, doiNha } from './nhasoc.js';
 
@@ -454,6 +457,14 @@ export const GIOI = {
     'Vun gốc',
     () => 'Thấy mầm xanh nổi lên giữa luống thì cháu quét tay qua. Đất tơi ra là cây lớn nhanh hơn.',
   ],
+  tt: [
+    'percy',
+    'Tủ huy chương',
+    () =>
+      'Tôi đóng xong cái tủ cho huy chương của cậu rồi. Gặt lúa, giao đơn, chơi với cả nhà, việc gì cũng có huy chương riêng.',
+    'Mở tủ',
+    () => goi.soTrai.mo('tt'),
+  ],
   hoi: [
     'luna',
     'Hội mùa',
@@ -519,6 +530,7 @@ export function gioiThieu(k) {
   const g = GIOI[k];
   if (!g) return false;
   const [ai, ten, loi, nut, lam] = g;
+  if (k === 'tt' && moTt(S)) save(); /* đã kể rồi thì bấm Để sau cũng không kể lại */
   snd.pop();
   open(
     `<div class="speaker">${pic(ai, TEN[ai])}<div><h2>${ten}<em class="the">Mới mở</em></h2><p>${loi()}</p></div></div>${nut ? `<button class="go wide">${nut}</button><button class="plain">Để sau</button>` : '<button class="go wide">Nhớ rồi</button>'}`,
@@ -537,6 +549,7 @@ export function gioiThieu(k) {
  * Bảng tự mở: mỗi lần về trại một bảng (hangdoi.js). Tên và người kể của bảng đang chờ hiện thành một hàng đầu Sổ trại.
  */
 export const TEN_BANG = {
+  thi: ['percy', 'Sổ đăng ký thi Cúp Nhà'],
   het: ['molly', 'Hết một chương rồi'],
   luong: ['arthur', 'Cày thêm luống'],
   vang: ['molly', 'Lúc cháu đi vắng'],
@@ -557,7 +570,11 @@ export const hangDoi = new HangDoi({
       ? S.plots.length < goi.LUONG_NHO
       : k === 'het'
         ? [R.CHUONG1, R.CHUONG2, R.STORY.length].includes(S.story)
-        : true,
+        : k === 'thi'
+          ? !!chung.thuThi || nenMoi(S, gioNay())
+          : k === 'tt'
+            ? !cuaMinh().tt
+            : true,
   mo: (k) => (k === 'het' ? goi.ending() : k === 'gio' ? goi.noiGioThuong() : gioiThieu(k)),
 });
 /** Chấm đỏ cho bảng còn chờ: cày luống thì ở nút Xây, còn lại ở Sổ trại. */

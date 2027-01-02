@@ -15,6 +15,20 @@ export const moTrinhDuyet = async () => {
   b.newContext = async (o) => {
     const c = await moi(o);
     await c.routeWebSocket(/^wss?:\/\/localhost:\d+\//, () => {});
+    /* LECH_NGAY=8 node <bài> : chạy bài thử như thể hôm nay là tám ngày nữa, để biết bài nào hỏng theo lịch */
+    if (+process.env.LECH_NGAY)
+      await c.addInitScript((ms) => {
+        const D = Date;
+        window.Date = class extends D {
+          constructor(...a) {
+            if (a.length) super(...a);
+            else super(D.now() + ms);
+          }
+          static now() {
+            return D.now() + ms;
+          }
+        };
+      }, +process.env.LECH_NGAY * 86_400_000);
     return c;
   };
   return b;

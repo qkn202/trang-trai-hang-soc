@@ -9,7 +9,7 @@ import { MON, NHA4 } from '../src/cup.js';
 export function soGop(save, nguoi, cu = null) {
   const o = typeof save === 'string' ? JSON.parse(save) : save,
     t = o?.cupTuan;
-  if (!t || nguoi.nghi || !NHA4.includes(nguoi.nha)) return null;
+  if (!t || t.thi === false || nguoi.nghi || !NHA4.includes(nguoi.nha)) return null; // thi: tuần này có ghi tên không
   return {
     uid: nguoi.uid,
     ten: nguoi.ten,

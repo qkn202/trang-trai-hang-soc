@@ -20,6 +20,7 @@ Tài liệu này dành cho người giữ máy chủ HPVN. Phần trong game đ�
 | Đổi ra điểm Nhà | Theo hạng trong bảng: 100, 80, 65, 50, 35, 20 | Bỏ hạng, cộng thẳng số điểm của từng người |
 | Số môn được cộng mỗi người | Mọi môn | 4 trò cao điểm nhất, cộng nông trại |
 | Mức tối đa mỗi người mỗi tuần | Không có | 1.000 điểm cho Nhà |
+| Ai được tính điểm | Mọi người | Chỉ người đã ghi tên tuần đó, xem mục Ghi tên thi |
 | Lịch tuần, liên minh, hệ số cân quân số | 17 giờ thứ Sáu tới 16 giờ thứ Sáu sau | Giữ nguyên |
 | Quỹ thưởng tuần và điều kiện 5 ván | 200.000 Galleon | Giữ nguyên |
 
@@ -37,6 +38,18 @@ Bốn trò và nông trại cộng lại có thể tới 1.750 điểm, nhưng m
 - Mức tối đa mỗi người vẫn là bốn trò và 1.000 điểm, nên có thêm môn thì người chơi có thêm lựa chọn chứ không có thêm điểm.
 - Máy chủ phải nhận ba tên môn này ở thao tác `cup` và `board`. Khi chưa thêm, game vẫn chạy: bảng của ba trò báo chưa lấy được, điểm của ba trò chưa vào tổng của Nhà trên máy chủ.
 - `HouseCupDisciplineId` trong `src/hpvn/houseCup.ts` của game đang chạy chưa có ba tên này, và chưa bị sửa.
+
+### Ghi tên thi
+
+Chủ game chốt ngày 2027-01-02. Chỉ ai ghi tên mới được tính điểm tuần. Không ghi tên thì vẫn chơi đủ mười một trò, vẫn có sao, quà và qua màn, chỉ không có điểm Cúp và không có tên trong bảng.
+
+- **Ai ghi được:** người đã mở đủ mười một trò.
+- **Giờ mở sổ:** thứ Sáu hằng tuần, từ 16:40 tới 23:50 giờ Việt Nam, cho tuần thi bắt đầu lúc 17:00 hôm đó. Trong giờ này game tự hiện bảng mời. Ai chọn không thi vẫn đổi ý được tới 23:50.
+- **Điểm tính từ lúc ghi tên.** Màn thắng trước đó không được cộng lại. Quá 23:50 thì chờ thứ Sáu sau.
+- **Tuần đầu áp dụng:** `2027-W02`, sổ mở lần đầu thứ Sáu 8/1/2027. Các tuần trước đó giữ như cũ, để không ai mất điểm đang có. Mốc này là `DK_TU` trong `src/cup.js`; Trại chuyển từ bản cũ sang chỉ mở sẵn tám trò, phải đi tới chương bốn mới đủ mười một, nên ngày HPVN bật bản 3D chưa ai ghi tên được. Khi biết ngày bật, chủ game cần chọn lại `DK_TU` cho muộn hơn để mấy tuần đầu vẫn có người thi; đổi một dòng này là đủ.
+- **Trại chưa mở đủ trò** không ghi tên được nên không có điểm Cúp, kể cả điểm nông trại.
+
+Mọi giờ trên tính ở `soDk()` trong `src/cup.js`. Máy chủ không phải tự mở hay đóng sổ.
 
 ### Đề thi tuần
 
@@ -73,9 +86,9 @@ Mã viết sẵn nằm ở `may-chu/cupnha.js` và `src/cup.js`, đều là hàm
 2. **Cộng điểm cho Nhà.** Sau khi lưu, gọi `soGop(bản vừa cất, { uid, ten, nha, nghi }, sổ trước)` và giữ sổ này trong hồ sơ người chơi. `nghi` ở đây là `!duocCup(hồ sơ, giờ máy chủ)`, hàm nằm trong `may-chu/trangtrai.js`. `chenhLech(sổ trước, sổ mới)` cho biết phải cộng bao nhiêu vào nhà nào, môn nào. Số âm là bình thường: một trò vừa bị trò khác đẩy khỏi bốn trò cao nhất, hoặc người đó đã chạm mức 1.000 nên điểm của các môn được chia lại. Tổng của một người không bao giờ giảm trong tuần.
 3. **Trả lời thao tác `cup`.** `houses` là tổng điểm cộng thẳng, `disciplines` là phần của từng môn. `tongCup(mọi sổ, mã tuần)` tính cả hai và nên chạy mỗi ngày một lần để đối soát với số cộng dồn.
 4. **Trả lời thao tác `board`**, kể cả cho `goods_sort`, `minesweeper` và `fish_shooter`. `bangMon(mọi sổ, mã tuần, trò)` xếp theo `weeklyScore`. Ai có điểm thì có tên, không cần đủ 5 màn.
-5. **Bỏ hai phần cũ:** bảng điểm theo hạng và điều kiện 5 màn mới mỗi môn. Trong `src/hpvn/houseCup.ts` đó là các bậc `HouseCupRankPointTier`.
+5. **Bỏ hai phần cũ:** bảng điểm theo hạng và điều kiện 5 màn mới mỗi môn. Trong `src/hpvn/houseCup.ts` đó là các bậc `HouseCupRankPointTier`. **Cũng thôi tính điểm tuần từ `puzzleArcade`, `bonusArcade` và `farmScore`:** số màn trong mấy ô đó vẫn tăng khi người không ghi tên thắng ván, nên lấy điểm từ đó là tính cả người không thi. Điểm tuần chỉ lấy từ `cupTuan`.
 6. **Xét người nhận thưởng tuần** như cũ: ít nhất 5 ván thắng ở một trò. `vanNhieuNhat(sổ)` cho số ván này, đếm cả ván chơi lại.
-7. **Trại không được tính điểm** thì `soGop` trả `null`, tức là không có điểm và không có tên trong bảng. `duocCup` trả `false` trong hai trường hợp: trại đang bị giữ vì sai luật (`nghi`), hoặc tuần này có quá 5 ván thắng không có vé (`veThieu`). Trường hợp sau chỉ mất điểm Cúp của tuần đó, không khoá đổi tiền. Người mất quyền giữa tuần vẫn còn điểm cũ trong số cộng dồn, vì `chenhLech(sổ cũ, null)` không trừ: điểm đó chỉ hết khi đối soát bằng `tongCup`, nên phải đối soát trước khi trao Cúp.
+7. **Trại không được tính điểm** thì `soGop` trả `null`, tức là không có điểm và không có tên trong bảng. Người chưa ghi tên (`cupTuan.thi` là `false`) cũng vậy. `duocCup` trả `false` trong ba trường hợp: sổ đăng ký tuần này không hợp lệ (`dkSai`), trại đang bị giữ vì sai luật (`nghi`), hoặc tuần này có quá 5 ván thắng không có vé (`veThieu`). Trường hợp sau chỉ mất điểm Cúp của tuần đó, không khoá đổi tiền. Người mất quyền giữa tuần vẫn còn điểm cũ trong số cộng dồn, vì `chenhLech(sổ cũ, null)` không trừ: điểm đó chỉ hết khi đối soát bằng `tongCup`, nên phải đối soát trước khi trao Cúp.
 
 ### Ô dữ liệu
 
@@ -83,18 +96,21 @@ Trong `trai.cup`, do game ghi:
 
 | Ô | Nghĩa |
 |---|---|
-| `khoa` | Mã tuần, ví dụ `2026-W53`. Sang tuần mới thì `mon` về rỗng |
+| `khoa` | Mã tuần, ví dụ `2026-W53`. Sang tuần mới thì `mon` về rỗng, `dk` và `thoi` bị xoá |
+| `dk` | Giờ ghi tên, mili giây theo giờ máy chủ. Không có ô này là chưa ghi tên |
+| `thoi` | Bằng 1 khi người chơi chọn tuần này không thi. Chỉ để thôi hỏi lại |
 | `mon[trò].dau`, `.moi` | Màn mới đầu tiên được tính trong tuần và số màn mới liền nhau từ đó, tối đa 10 |
 | `mon[trò].thi` | Mỗi chữ số là số sao của một màn thi, theo thứ tự trong đề: 0 là chưa thắng, 1 tới 3 là số sao |
 | `mon[trò].van` | Số ván thắng trong tuần, để xét thưởng |
 
 Bản lưu không ghi điểm. Điểm luôn tính lại từ bốn ô trên. Sổ ghi theo kiểu cũ (`man`, `diem`) vẫn đọc được và chỉ lấy nhiều nhất 10 màn.
 
-Trong `cupTuan`, do máy chủ tính. `mon` là điểm thật của từng môn, dùng cho bảng từng trò. `gop` là phần được cộng cho Nhà, đã qua mức tối đa 1.000:
+Trong `cupTuan`, do máy chủ tính. `thi` cho biết tuần này người đó có được tính điểm theo sổ đăng ký không. `mon` là điểm thật của từng môn, dùng cho bảng từng trò. `gop` là phần được cộng cho Nhà, đã qua mức tối đa 1.000:
 
 ```json
 {
-  "khoa": "2026-W53",
+  "khoa": "2027-W02",
+  "thi": true,
   "mon": { "pvz": { "man": 10, "diem": 250, "van": 13 } },
   "gop": { "mon": { "pvz": 250 }, "tong": 250 }
 }
@@ -104,13 +120,14 @@ Ván đang chơi dở của Đề thi có thêm ô `rec[trò].do.thi` là mã tu
 
 ## Chống gian lận
 
-`kiem()` đã gọi `kiemCup()` ở mỗi lần lưu. Sai luật thì trại vẫn được cất, chỉ bị khoá đổi tiền và không cộng Cúp Nhà, như các lỗi khác. Riêng thiếu vé (`ve-<trò>`) thì không khoá đổi tiền.
+`kiem()` đã gọi `kiemCup()` ở mỗi lần lưu. Sai luật thì trại vẫn được cất, chỉ bị khoá đổi tiền và không cộng Cúp Nhà, như các lỗi khác. Riêng thiếu vé (`ve-<trò>`) và sổ đăng ký sai (`cup-dk`) thì không khoá đổi tiền.
 
 | Mã | Khi nào |
 |---|---|
 | `cup` | Mã tuần ở tương lai hoặc lùi lại, trò lạ, sai khuôn, quá 10 màn |
 | `cup-moi` | Khai màn mới chưa qua, đã qua từ trước, hoặc số màn tụt xuống |
 | `cup-thi` | Có điểm thi khi chưa xong 150 màn, hoặc số sao thi tụt xuống |
+| `cup-dk` | Có điểm mà không có tên, ghi tên ngoài giờ, chưa mở đủ trò, sửa giờ đã ghi, hoặc tên tới máy chủ quá 2 giờ sau khi đóng sổ. Không gắn `nghi`, chỉ mất điểm Cúp tuần đó (`dkSai`), vì có thể chỉ do mất mạng |
 | `man-<trò>` | Màn mới cộng màn thi nhanh hơn mức có thể |
 | `ve-<trò>` | Màn mới cộng màn thi nhiều hơn số vé ván thắng. Không gắn `nghi`, chỉ đếm vào `veThieu`; hợp đồng vé ở mục Vé ván chơi trong `MAY-CHU.md` |
 
@@ -118,6 +135,7 @@ Ván đang chơi dở của Đề thi có thêm ô `rec[trò].do.thi` là mã tu
 
 ## Ngày bắt đầu
 
+- Ghi tên thi bắt đầu từ tuần `2027-W02`. Nên báo trước cho người chơi: thứ Sáu phải vào game trong khoảng 16:40 tới 23:50 thì tuần đó mới có điểm.
 - Bật cùng lúc với bản 3D, đúng 17 giờ thứ Sáu, sau khi đã chốt và trả thưởng tuần cũ. Đừng đổi giữa tuần, vì điểm theo hạng và điểm cộng thẳng không so được với nhau.
 - Con số tổng của mỗi nhà sẽ lớn hơn trước nhiều lần. Nên đăng một thư báo trước vài ngày.
 - Hệ số cân quân số vẫn tính trên ba tuần gần nhất, dùng tiếp số liệu cũ.
@@ -126,6 +144,7 @@ Ván đang chơi dở của Đề thi có thêm ô `rec[trò].do.thi` là mã tu
 
 ## Đã thử tới đâu
 
+- `node thu/dangky.mjs luat` thử giờ mở sổ, ai ghi được, chín kiểu gian và lúc mở lại bản cũ; `node thu/dangky.mjs dt` bấm thử trên màn hình.
 - `node thu/dethi.mjs luat` thử luật, tám kiểu sửa bản lưu, và so số cộng dồn với số tính lại từ đầu, kể cả khi có người chạm mức tối đa. `node thu/dethi.mjs trang` chơi hết một đề trên bốn cỡ màn hình.
 - Chạy thử 16 tuần bằng chính các hàm này, 50 lần, với 40 người chơi giả định: 16 người ghé chơi 1 giờ một tuần, 14 người chơi đều 4 giờ, 7 người chăm 10 giờ, 3 người cày 20 giờ.
 

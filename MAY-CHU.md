@@ -792,3 +792,30 @@ Chép: `src/soghe.js`, `src/thamviec.js`, `src/nhacviec.js` (tệp mới), và `
 - `traiXem()` thêm đúng một ô `huyDe`: số tuần của đề, chỉ có khi trại đang có huy hiệu của tuần này.
 - Ô mới trong hồ sơ, không nằm trong `trai`: `ghe`, `vat`, `khen` (người đi), `nhanGhe` (chủ trại), `nhac`, `nhacKe`.
 - **Gửi lời nhắc:** cứ năm phút gọi `TT.guiNhac(await kho.denHen(Date.now()), gui)`, `gui(uid, { ma, loi })` là hàm thông báo của HPVN. Lời viết sẵn, không có tên người. Nhiều nhất ba lời một ngày, không có lời nào từ 22 giờ tới 7 giờ, trễ quá 45 phút hoặc người chơi đang mở game thì bỏ. Firestore cần chỉ mục một ô cho `nhacKe`, có sẵn theo mặc định.
+
+## Thành tựu và ghi tên thi Cúp Nhà (2027-01-02)
+
+Chép lại bằng `node may-chu/chep.mjs`. Tệp mới máy chủ cần: `src/thanhtuu.js`. Tệp đổi: `src/cup.js`, `src/kiem.js`, `src/ao.js`, `src/nhacviec.js`, `src/luat/modan.js`, `may-chu/trangtrai.js`, `may-chu/cupnha.js`.
+
+**Ghi tên thi:** luật và ô dữ liệu ở `CUP-NHA.md`, mục Ghi tên thi.
+
+- `goiLai()` đã tính `cupTuan.thi`, `soGop()` đã bỏ qua người chưa ghi tên. Không phải viết thêm.
+- Mã `cup-dk` không gắn `nghi`. `save` ghi `dkSai: <mã tuần>` vào hồ sơ, `duocCup` trả `false` tới hết tuần đó. Trại và việc đổi Sickle không ảnh hưởng.
+- `restore` giữ tên đã ghi trong tuần (`giuTen`), vì sổ đóng rồi người chơi không ghi lại được.
+- Game gửi bản lưu ngay sau khi ghi tên, không chờ lượt lưu định kỳ.
+- `remind` có thêm mã `thi`: lời nhắc lúc 16:40 thứ Sáu cho người đã mở đủ trò.
+
+**Thành tựu:** 53 thành tựu, mỗi cái ba bậc Đồng, Bạc, Vàng, và bảy chuyện bí mật. Ô mới `trai.tt`, thiếu thì coi như chưa mở tủ.
+
+| Ô | Nghĩa |
+|---|---|
+| `nhan` | `{ mã: bậc đã nhận }`, 1 tới 3. Bậc tính lại được từ các sổ đếm có sẵn trong trại |
+| `moc` | Số mốc quà đã nhận, 0 tới 12 |
+| `deo` | Mã thành tựu có danh hiệu đang đeo, rỗng là không đeo |
+| `bm` | Các chuyện bí mật đã tìm ra, không trùng |
+| `cao` | Điểm Cúp Nhà cao nhất từng góp trong một tuần, tối đa 1.000 |
+
+- Quà ở các mốc là đồ trang trí, màu sơn và viền huy hiệu. **Không có Sickle, không có phân bón.**
+- `kiem()` soi qua `khuonTt` và `kiemTt`, mã lỗi `thanh-tuu`. Nhận bậc chưa đạt, nhận mốc chưa tới, lùi bậc hoặc đeo danh hiệu chưa có đều bị bắt.
+- `friends` trả thêm `hieu`: danh hiệu đang đeo, chuỗi rỗng khi không có.
+- **Đừng nâng mốc** của thành tựu đã phát hành: người đã nhận sẽ bị báo nhầm là gian lận.

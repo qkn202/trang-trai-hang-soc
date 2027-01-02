@@ -3,6 +3,8 @@
 // Hàm thuần, máy chủ chép dùng chung (locMoc, LOI_NHAC). Mặc định không nhắc ai cả: người chơi tự bật trong Cài đặt.
 import * as R from './rules.js';
 import { dangChay, dangRanh, xongRoi } from './demgio.js';
+import { canDk, soDk } from './cup.js';
+import { moHet } from './luattro.js';
 
 const PHUT = 60_000,
   GIO = 60 * PHUT,
@@ -22,6 +24,7 @@ export const LOI_NHAC = {
   lo: 'Bếp vừa xong mẻ cuối. Ron đứng canh từ nãy, hơi đáng lo.',
   tho: 'Thợ dựng xong rồi. Bác Arthur đang đi vòng quanh gật gù.',
   doi: 'Mấy con vật đang ngó ra cổng đợi bữa. Ghé lúc nào cũng được.',
+  thi: 'Sổ thi Cúp Nhà mở rồi, tới 23:50 tối nay. Muốn thi tuần này thì ghé ghi tên nhé.',
   nhieu: 'Mấy việc ở trại cùng xong một lúc. Trà của bác Molly vẫn còn ấm.',
 };
 const MA = {
@@ -46,7 +49,8 @@ const tranhKhuya = (luc) => {
       : luc;
 };
 /**
- * Bỏ mốc sai, mốc quá gần hay quá xa, dời khỏi giờ nghỉ, gộp mốc sát nhau, giữ nhiều nhất ba lời một ngày. Máy chủ chạy
+ * Bỏ mốc sai, mốc quá gần hay quá xa, dời khỏi giờ nghỉ, gộp mốc sát nhau (lời nhắc ghi tên thi đứng riêng), giữ nhiều
+ * nhất ba lời một ngày. Máy chủ chạy
  * lại đúng hàm này trên danh sách game gửi lên.
  */
 export function locMoc(L, now) {
@@ -63,13 +67,13 @@ export function locMoc(L, now) {
     G = [];
   for (const m of D) {
     const g = G.at(-1);
-    if (g && m.luc - g.dau < HAN_NHAC.gop) {
+    if (g && m.ma !== 'thi' && g.ma !== 'thi' && m.luc - g.dau < HAN_NHAC.gop) {
       g.luc = tranhKhuya(m.luc) === m.luc ? m.luc : g.luc;
       if (g.ma !== m.ma) g.ma = 'nhieu';
     } else G.push({ dau: m.luc, ...m });
   }
   const dem = {};
-  return G.sort((a, b) => (a.ma === 'doi') - (b.ma === 'doi') || a.luc - b.luc)
+  return G.sort((a, b) => (b.ma === 'thi') - (a.ma === 'thi') || (a.ma === 'doi') - (b.ma === 'doi') || a.luc - b.luc)
     .filter((m) => {
       const n = Math.floor((m.luc + VN) / NGAY);
       return (dem[n] = (dem[n] ?? 0) + 1) <= HAN_NHAC.ngay;
@@ -78,7 +82,8 @@ export function locMoc(L, now) {
     .sort((a, b) => a.luc - b.luc);
 }
 /**
- * Các mốc sắp tới của trại, đã lọc: cây chín, sữa, trứng, len, mẻ lò cuối, thợ xong, thú đang đói. Nhịp nhanh của bản
+ * Các mốc sắp tới của trại, đã lọc: cây chín, sữa, trứng, len, mẻ lò cuối, thợ xong, thú đang đói, giờ mở sổ đăng ký
+ * thi Cúp Nhà cho người đã mở đủ trò. Nhịp nhanh của bản
  * thử thì không có gì để nhắc.
  */
 export function mocKe(s, now) {
@@ -87,6 +92,8 @@ export function mocKe(s, now) {
     .filter((v) => MA[v.noi])
     .map((v) => ({ luc: now + (v.het ?? v.con) * 1000, ma: MA[v.noi] }));
   if (dangRanh(s).some((t) => /đang đợi/.test(t))) L.push({ luc: now + 3 * GIO, ma: 'doi' });
+  const q = soDk(now);
+  if (moHet(s) && canDk(q.khoa) && !q.dang) L.push({ luc: q.mo, ma: 'thi' });
   return locMoc(L, now);
 }
 const KE = {

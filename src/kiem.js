@@ -30,6 +30,7 @@ import { khuonHoi, kiemHoi, tangHoi } from './giohoi.js';
 import { khuonLe, kiemLe, tangLe } from './le.js';
 import { daDoHog, khuonHog, kiemHog } from './hogluat.js';
 import { khuonBa, kiemBa, phanBa, tangBa } from './quaba.js';
+import { khuonTt, kiemTt, tangTt } from './thanhtuu.js';
 import { khuonCan, kiemCan, tangCan } from './cantuan.js';
 import { khuonTham, kiemTham, tangTham } from './thamviec.js';
 import { khuonCuc, tienKhay } from './bocuc.js';
@@ -378,6 +379,7 @@ export function dungKhuon(s) {
   l.push(...khuonHoi(s));
   l.push(...khuonLe(s)); /* hội mùa: bộ giỏ đúng tuần, sổ quà không quá số hội đã xong */
   l.push(...khuonBa(s), ...khuonCan(s)); /* quà chọn một trong ba, hội cân tuần */
+  l.push(...khuonTt(s)); /* huy chương, mốc quà và danh hiệu */
   l.push(...khuonTham(s)); /* việc lúc đi thăm: đồ giấu, sổ khách, đề bày trại */
   l.push(...khuonHog(s), ...khuonBep(s), ...khuonPho(s), ...khuonThan2(s));
   /* làng Hogsmeade: truyện, thư, quà, chạn bếp và xưởng */
@@ -540,6 +542,7 @@ function soi(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng = null, n
           Math.max(0, tangBep(sau, k) - tangBep(truoc, k)) +
           Math.max(0, tangBa(sau, k) - tangBa(truoc, k)) +
           Math.max(0, tangCan(sau, k) - tangCan(truoc, k)) +
+          Math.max(0, tangTt(sau, k) - tangTt(truoc, k)) +
           Math.max(0, tangTham(sau, k) - tangTham(truoc, k)) +
           Math.max(0, tangBan2(sau, k) - tangBan2(truoc, k)) +
           Math.max(0, tangLe(sau, k) - tangLe(truoc, k)) +
@@ -690,6 +693,7 @@ function soi(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng = null, n
     ...kiemHog(truoc, sau, d, nowMs),
     ...kiemBep(truoc, sau, d, tranNgay + 1),
     ...kiemBa(truoc, sau, d, tranNgay + 1),
+    ...kiemTt(truoc, sau),
     ...kiemCan(truoc, sau, d),
     ...kiemTham(truoc, sau, tranNgay + 1),
     ...kiemBo(truoc, sau),
@@ -762,6 +766,7 @@ function soi(truoc, sau, truocMs, nowMs, van = null, chuyen = 0, rieng = null, n
     }
   }
   for (const x of kiemCup(truoc, sau, nowMs)) la(true, x);
+  la(d('thi') > 1 + Math.ceil(ngay / 7), 'cup-dk'); /* mỗi tuần ghi tên một lần */
   for (const k of MON_RIENG)
     la(dangCo(sau, k) > (Array.isArray(rieng) ? (rieng.includes(k) ? 1 : 0) : dangCo(truoc, k)), 'mon-rieng');
   return { ok: !loi.length, loi, thuNhap, toiDa, ...(ve ? { ve } : {}) };

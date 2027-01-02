@@ -1,9 +1,10 @@
 // Luật Cúp Nhà ở phía trại: lịch tuần, điểm mỗi màn, Đề thi tuần, mốc vụ mùa của nông trại, bảng tổng. Hàm thuần.
 // Lịch, liên minh và bậc điểm khớp với src/hpvn/houseCup.ts đang chạy trên HPVN; hạn mức tuần và Đề thi là luật mới,
 // máy chủ phải sửa theo CUP-NHA.md.
-import { DS, MAN, TRO } from './luattro.js';
+import { DS, MAN, TRO, dangMo, moHet } from './luattro.js';
 import { NAM } from './lichtet.js';
 import { quaBa } from './quaba.js';
+import { dem } from './rules.js';
 
 /** Khóa nhà là tên máy chủ dùng, đừng đổi. ngoc: màu ngọc trong đồng hồ cát. */
 export const NHA = {
@@ -53,6 +54,73 @@ export function chuKy(ms) {
     q = thi ? tu : tu + 7 * NGAY;
   return { pha: thi ? 'thi' : 'nghi', tu: q, den: q + 7 * NGAY - GIO, khoa: khoaTuan(q + 7 * NGAY - GIO) };
 }
+/**
+ * Sổ đăng ký thi: mở 16:40 thứ Sáu, hai mươi phút trước giờ vào tuần, đóng 23:50 cùng tối. Chủ game quyết 2027-01-02:
+ * mở đủ mười một trò mới được ghi tên, có tên thì tuần đó mới tính điểm, không có tên vẫn chơi như thường.
+ * DK_TU: tuần đầu tiên phải ghi tên; các tuần trước đó giữ như cũ để không ai mất điểm đang có.
+ */
+export const DK_TU = '2027-W02',
+  DK_SOM = GIO / 3,
+  DK_DAI = 6 * GIO + 50 * 60_000,
+  DK_TRE = 2 * GIO; // DK_TRE: tên ghi đúng giờ mà mạng chậm thì máy chủ còn nhận tới chừng này sau giờ đóng sổ
+/** Sổ của tuần đang chạy, hoặc sổ sắp mở khi sổ tuần này đã đóng: { khoa, mo, dong, dang }. dang: đang mở ngay lúc này. */
+export function soDk(ms) {
+  const k = chuKy(ms),
+    so = (tu) => ({ khoa: khoaTuan(tu + 7 * NGAY - GIO), mo: tu - DK_SOM, dong: tu + DK_DAI }),
+    q = ms < k.tu + DK_DAI ? so(k.tu) : so(k.tu + 7 * NGAY);
+  return { ...q, dang: ms >= q.mo };
+}
+export const canDk = (khoa) => khoa >= DK_TU;
+/** Tuần này điểm có được tính không: tuần chưa cần ghi tên, hoặc đã ghi tên. */
+export const daDk = (s, ms) => {
+  const c = soCup(s, ms);
+  return !canDk(c.khoa) || !!c.dk;
+};
+/**
+ * Người này đang ở đâu với sổ đăng ký: 'cu' tuần chưa cần ghi tên, 'co' đã ghi tên, 'moi' ghi được ngay, 'thieu' sổ
+ * đang mở mà chưa mở đủ trò, 'dong' sổ đã đóng, 'cho' tuần cũ vừa chốt mà sổ tuần mới chưa mở (16:00 tới 16:40).
+ */
+export const ttDk = (s, ms) => {
+  const c = soCup(s, ms);
+  return !canDk(c.khoa)
+    ? 'cu'
+    : c.dk
+      ? 'co'
+      : !soDk(ms).dang
+        ? chuKy(ms).pha === 'thi'
+          ? 'dong'
+          : 'cho'
+        : moHet(s)
+          ? 'moi'
+          : 'thieu';
+};
+/** Còn phải mở mấy trò nữa mới được ghi tên. */
+export const thieuTro = (s) => (moHet(s) ? 0 : Math.max(1, DS.length - dangMo(s).length));
+/** Ghi tên vào sổ tuần này. Trả về false khi sổ đóng, chưa mở đủ trò hoặc đã có tên. */
+export function dangKy(s, ms) {
+  if (ttDk(s, ms) !== 'moi') return false;
+  const c = soCup(s, ms);
+  c.dk = Math.floor(ms);
+  delete c.thoi;
+  dem(s, 'thi');
+  return true;
+}
+/** Tuần này không thi: thôi không hỏi nữa. Còn giờ thì vẫn đổi ý được. */
+export function khongThi(s, ms) {
+  if (ttDk(s, ms) !== 'moi') return false;
+  soCup(s, ms).thoi = 1;
+  return true;
+}
+/** Mở lại bản lưu cũ: trại moi đã ghi tên tuần này thì bản cu cũng có tên, vì sổ đóng rồi không ghi lại được. */
+export function giuTen(moi, cu, ms) {
+  if (!moi?.cup?.dk || moi.cup.khoa !== chuKy(ms).khoa) return;
+  const c = soCup(cu, ms);
+  c.dk = moi.cup.dk;
+  delete c.thoi;
+  cu.dem = { ...cu.dem, thi: Math.max(nguyen(cu.dem?.thi), nguyen(moi.dem?.thi)) };
+}
+/** Có nên tự mở bảng mời ghi tên không. */
+export const nenMoi = (s, ms) => ttDk(s, ms) === 'moi' && !s.cup.thoi;
 /** Mã tuần ISO theo giờ Việt Nam, ví dụ 2026-W52. */
 export function khoaTuan(ms) {
   const v = new Date(ms + VN),
@@ -115,6 +183,8 @@ export function soCup(s, ms) {
     c.tuan = n ? c.tuan + 1 : 0;
     c.khoa = khoa;
     c.mon = {};
+    delete c.dk;
+    delete c.thoi;
   }
   return c;
 }
@@ -184,12 +254,15 @@ export function gopTu(L) {
   return { mon, tong };
 }
 export const gopNha = (s, ms) => gopTu(MON.map((id) => [id, phanCua(s, id, ms).diem]));
+/** Như gopNha nhưng đọc đúng tuần đang ghi trong sổ, không sang tuần. */
+export const gopSo = (s) => gopTu(MON.map((id) => [id, diemSo(docMon(s, id))]));
 /**
  * Ghi một ván thắng vào tuần này, trả về số điểm vừa thêm. man: số màn vừa qua; moi: lần đầu qua màn đó.
- * thi: { khoa, sao } khi là ván của Đề thi tuần khoa; thi lại thì giữ lần nhiều sao hơn. Giờ nghỉ chốt điểm thì không ghi.
+ * thi: { khoa, sao } khi là ván của Đề thi tuần khoa; thi lại thì giữ lần nhiều sao hơn. Giờ nghỉ chốt điểm và tuần
+ * không ghi tên thì không ghi gì.
  */
 export function ghiCup(s, id, man, moi, ms, thi = null) {
-  if (chuKy(ms).pha !== 'thi' || !MON.includes(id)) return 0;
+  if (chuKy(ms).pha !== 'thi' || !MON.includes(id) || !daDk(s, ms)) return 0;
   const c = soCup(s, ms),
     m = (c.mon[id] ??= rong());
   m.van += 1;
@@ -215,6 +288,17 @@ export const tangThi = (truoc, sau, id) => {
   return n;
 };
 /**
+ * Sai sổ đăng ký: có điểm mà không có tên, ghi tên ngoài giờ, chưa mở đủ trò, sửa giờ đã ghi, hay tên tới máy chủ quá
+ * muộn. cu: sổ tuần ở bản trước khi cùng tuần.
+ */
+function kiemDk(cu, sau, nowMs) {
+  const { dk, khoa, mon } = sau.cup;
+  if (dk === undefined) return !!cu.dk || (canDk(khoa) && Object.keys(mon).length > 0);
+  if (dk === cu.dk) return false;
+  const q = Number.isSafeInteger(dk) ? soDk(dk) : null;
+  return !q?.dang || q.khoa !== khoa || cu.dk !== undefined || !moHet(sau) || nowMs > q.dong + DK_TRE;
+}
+/**
  * Máy chủ kiểm sổ tuần: đúng tuần, chỉ dày lên, màn mới phải là màn vừa qua thật, đề thi chỉ dành cho người đã xong 150
  * màn. Trả về danh sách mã lỗi.
  */
@@ -227,6 +311,7 @@ export function kiemCup(truoc, sau, nowMs) {
   if (typeof c.khoa !== 'string' || !/^\d{4}-W\d\d$/.test(c.khoa) || !c.mon || typeof c.mon !== 'object')
     return ['cup'];
   if (c.khoa > nay || (truoc.cup && c.khoa < truoc.cup.khoa)) l.add('cup');
+  if (kiemDk(cung ? truoc.cup : {}, sau, nowMs)) l.add('cup-dk');
   for (const id in c.mon) {
     if (id !== 'farm' && !TRO[id]) {
       l.add('cup');
@@ -332,7 +417,7 @@ const CU = ['screw_jam', 'hogwarts_conquest', 'block_blast', 'pvz', 'spot_diff',
 export function choMayChu(s, ms) {
   const xong = (id) => nguyen(s.tro?.rec?.[id]?.xong),
     c = soCup(s, ms),
-    f = phanCua(s, 'farm', ms),
+    f = daDk(s, ms) ? phanCua(s, 'farm', ms) : { man: 0, diem: 0 }, // không ghi tên thi thì ô cũ cũng không có điểm tuần
     v = soVu(s);
   return {
     puzzleArcade: { sudokuCleared: xong('sudoku'), blockCleared: xong('blocks') },
@@ -363,6 +448,7 @@ export function choMayChu(s, ms) {
        kiểm, không tin số game gửi. */
     cupTuan: {
       khoa: c.khoa,
+      thi: daDk(s, ms),
       mon: Object.fromEntries(
         MON.map((id) => [id, phanCua(s, id, ms)])
           .filter(([, m]) => m.van || m.man)

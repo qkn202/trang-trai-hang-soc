@@ -14,6 +14,8 @@ const LUAT = [
   ['thutunap', '', 60],
   ['cantuan', 'luat', 40],
   ['quaba', 'luat', 40],
+  ['thanhtuu', 'luat', 40],
+  ['dangky', 'luat', 40],
   ['bangnay', 'luat', 40],
   ['haicach', 'luat', 40],
   ['chonqua', 'luat', 40],
@@ -80,6 +82,8 @@ const TRANG = [
   ...['dt', 'pc', 'ngang', 'nho'].flatMap((c) => [
     ['cantuan', c, 200],
     ['quaba', c, 200],
+    ['thanhtuu', c, 150],
+    ['dangky', c, 150],
   ]),
   ['phothan', 'dt', 200],
   ['phothan', 'pc', 200],
@@ -182,6 +186,8 @@ const TRANG = [
   ['mang', 'hai,cu,don,vi', 200],
   ['mang', 'nhap,ban,loi,dem', 150],
   ['mang', 'hainguoi', 90],
+  ['dangky', 'mang', 90],
+  ['dangky', 'toi', 150],
   ...['dt', 'pc'].flatMap((m) => [
     ['choi', `${m} 1`, 200],
     ['choi', `${m} 2 6`, 200],

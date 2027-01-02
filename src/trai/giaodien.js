@@ -4,6 +4,7 @@ import * as K from '../cap.js';
 import * as B4 from '../chuongbon.js';
 import { clamp } from '../kit.js';
 import { huyCap } from '../sotrai.js';
+import { khungTt } from '../thanhtuu.js';
 import * as NC from '../noichuyen.js';
 import { coQuaNgay, homNay, soXong } from '../homnay.js';
 import { nightAt } from '../light.js';
@@ -230,7 +231,10 @@ export function drawHud() {
   const cap = K.moRong(S) ? K.capCua(S) : null,
     chon = coQuaNgay(S),
     sang =
-      cap && (Object.keys(K.DAT_MO).some((k) => K.moDuoc(S, k)) || Object.keys(K.LON).some((k) => K.xayDuoc(S, k))),
+      cap &&
+      (chung.ttCho ||
+        Object.keys(K.DAT_MO).some((k) => K.moDuoc(S, k)) ||
+        Object.keys(K.LON).some((k) => K.xayDuoc(S, k))),
     kc =
       cap &&
       `${cap.cap},${Math.floor((cap.co / cap.can) * 60)},${sang},${goi.choNhan()},${chon},${homNay(S) ? soXong(S) : ''}`;
@@ -238,7 +242,7 @@ export function drawHud() {
     chung.capVe = kc;
     $('#trai').hidden = !cap || !goi.soMo();
     if (cap) {
-      $('#trai i').innerHTML = huyCap(cap.cap, cap.co / cap.can);
+      $('#trai i').innerHTML = huyCap(cap.cap, cap.co / cap.can, '', khungTt(S));
       const q = goi.choNhan();
       $('#trai').classList.toggle('goi', !!sang && !q && !chon);
       $('#trai').classList.toggle('qua', q || chon);

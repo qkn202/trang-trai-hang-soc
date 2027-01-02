@@ -24,7 +24,8 @@ import {
   soTro,
   giuVan,
 } from './luattro.js';
-import { DIEM_THI, HAN, TRAN, chuKy, deCua, gopNha, phanCua, tenDe } from './cup.js';
+import { DIEM_THI, HAN, TRAN, chuKy, daDk, deCua, gopNha, phanCua, tenDe, ttDk } from './cup.js';
+import { loiChua } from './dangky.js';
 import { LOI_TRO as LOI, taiChuSau } from './chusau.js';
 import { veVan } from './mang.js';
 const TRAN_CHU = TRAN.toLocaleString('vi-VN');
@@ -161,7 +162,7 @@ export class PhongTro {
       `<div class="moi" style="${nenTro(T.tep)}"><img src="${tuoi(id)}" alt="${TEN[T.ai]}"><blockquote>${chon(L.moi, S.day + r.xong)}</blockquote></div><h2>${T.ten}</h2><p>${T.viec}</p>
       ${r.xong >= MAN ? this.theDe(id, de) : `<div class="row"><span><b>Màn ${man}</b><small>${sau ? `Tới màn ${sau}: ${TEN[T.ai]} kể một chuyện${sau === 10 ? `, tặng ${tenNho(T.ky[0])}` : ''}` : 'Mọi chuyện đã được kể'}</small></span><i class="vach" style="--k:${sau ? ((r.xong - (MOC[nghe - 1] ?? 0)) / (sau - (MOC[nghe - 1] ?? 0))) * 100 : 100}%"></i></div>`}
       ${coCT(id, r) ? `<button class="row caoThu" id="vaoCT"><span><b>Chặng Cao Thủ, màn ${ctKe(r)}</b><small>${r.ct ? `Đã qua ${r.ct} màn. ` : ''}Màn tự sinh, khó dần, không có màn cuối. Không tính điểm Cúp Nhà.</small></span><em>Chơi</em></button>` : ''}
-      <div class="row"><span><b>${con || !r.xong ? quaCua(S, id) : 'Hôm nay đã nhận đủ quà'}</b><small>${!r.xong ? `Quà riêng cho ván thắng đầu tiên${hom ? ', nhân đôi vì là trò mời hôm nay' : ''}` : con ? `Qua màn mới hoặc lấy thêm sao thì có quà. Hôm nay còn ${con} phần${hom ? ', phần đầu nhân đôi' : ''}` : de || r.xong >= MAN ? 'Chơi thêm vẫn tính sao' : this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Màn và sao vẫn được ghi` : cup.man < HAN ? `Tuần này ${cup.man} trên ${HAN} màn tính điểm Cúp Nhà` : `Đã đủ ${HAN} màn tính điểm Cúp Nhà tuần này. Màn và sao vẫn được ghi`}</small></span><span class="cham">${Array.from({ length: QUA_NGAY }, (_, i) => `<i class="${i < con ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="row"><span><b>${con || !r.xong ? quaCua(S, id) : 'Hôm nay đã nhận đủ quà'}</b><small>${!r.xong ? `Quà riêng cho ván thắng đầu tiên${hom ? ', nhân đôi vì là trò mời hôm nay' : ''}` : con ? `Qua màn mới hoặc lấy thêm sao thì có quà. Hôm nay còn ${con} phần${hom ? ', phần đầu nhân đôi' : ''}` : de || r.xong >= MAN ? 'Chơi thêm vẫn tính sao' : !daDk(S, this.g.gio()) ? loiChua(S, this.g.gio()) : this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Màn và sao vẫn được ghi` : cup.man < HAN ? `Tuần này ${cup.man} trên ${HAN} màn tính điểm Cúp Nhà` : `Đã đủ ${HAN} màn tính điểm Cúp Nhà tuần này. Màn và sao vẫn được ghi`}</small></span><span class="cham">${Array.from({ length: QUA_NGAY }, (_, i) => `<i class="${i < con ? 'on' : ''}"></i>`).join('')}</span></div>
       <button class="row banDo" id="banDo"><span class="saoTo">${SAO}</span><span><b>${saoCua(S, id)} trên ${MAN * 3} sao</b><small>${T.sao.join('. ')}. Mỗi điều thêm một sao.</small></span><em>Bản đồ</em></button>
       <button class="go wide">${r.do ? (r.do.man > MAN ? `Chơi tiếp ván dở màn Cao Thủ ${r.do.man - MAN}` : `Chơi tiếp ván dở màn ${r.do.man}`) : de?.ke ? `${de.ke.sao ? 'Thi lại' : 'Vào'} màn thi ${de.so.indexOf(de.ke) + 1}` : coCT(id, r) ? `Vào màn Cao Thủ ${ctKe(r)}` : 'Vào chơi'}</button>${nghe ? `<button class="plain" id="ngheLai">Nghe lại ${nghe} chuyện của ${TEN[T.ai]}</button>` : ''}`,
       (b) => {
@@ -195,7 +196,7 @@ export class PhongTro {
     const T = TRO[id];
     if (!de)
       return `<div class="row"><span><b>Đã qua đủ 150 màn</b><small>${chuKy(this.g.gio()).pha === 'thi' ? 'Tuần này bạn đã đủ màn tính điểm. Đề thi mới mở lúc 17 giờ thứ Sáu' : `Đang chốt điểm. ${tenDe(chuKy(this.g.gio()).khoa)} mới mở lúc 17 giờ hôm nay`}</small></span></div>`;
-    return `<div class="deThi"><h3>${tenDe(de.khoa)}, ${de.xong} trên ${de.so.length} màn</h3><p>${this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Thi thêm vẫn được sao và tên trên bảng.` : `Mỗi màn thi thắng được ${DIEM_THI[1]} điểm Cúp Nhà, đủ ba sao được ${DIEM_THI[3]}. Thi lại được để lấy đủ sao.`}</p><div class="man" style="${nenTro(T.tep)}">${de.so.map((q, i) => `<button data-thi="${q.man}" class="${q === de.ke ? 'nay' : ''}" aria-label="Màn thi ${i + 1}, lấy từ màn ${q.man}, ${q.sao ? `${q.sao} sao` : 'chưa thắng'}"><b>${i + 1}</b><i>${[1, 2, 3].map((n) => `<u class="${q.sao >= n ? 'on' : ''}">${SAO}</u>`).join('')}</i></button>`).join('')}</div></div>`;
+    return `<div class="deThi"><h3>${tenDe(de.khoa)}, ${de.xong} trên ${de.so.length} màn</h3><p>${!daDk(this.g.S, this.g.gio()) ? (ttDk(this.g.S, this.g.gio()) === 'moi' ? 'Ghi tên thi trước 23:50 tối nay thì màn thi mới tính điểm. Chưa ghi vẫn lấy được sao.' : 'Tuần này bạn không ghi tên thi nên màn thi không tính điểm. Chơi vẫn lấy được sao.') : this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Thi thêm vẫn được sao và tên trên bảng.` : `Mỗi màn thi thắng được ${DIEM_THI[1]} điểm Cúp Nhà, đủ ba sao được ${DIEM_THI[3]}. Thi lại được để lấy đủ sao.`}</p><div class="man" style="${nenTro(T.tep)}">${de.so.map((q, i) => `<button data-thi="${q.man}" class="${q === de.ke ? 'nay' : ''}" aria-label="Màn thi ${i + 1}, lấy từ màn ${q.man}, ${q.sao ? `${q.sao} sao` : 'chưa thắng'}"><b>${i + 1}</b><i>${[1, 2, 3].map((n) => `<u class="${q.sao >= n ? 'on' : ''}">${SAO}</u>`).join('')}</i></button>`).join('')}</div></div>`;
   }
   /** Bản đồ 150 màn, mỗi trang 30 màn: chọn màn cũ để lấy đủ sao, thấy trước màn nào có chuyện kể. */
   banDo(id, trang = -1) {

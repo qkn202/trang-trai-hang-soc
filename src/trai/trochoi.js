@@ -6,7 +6,8 @@ import { streamZ } from '../dat.js';
 import { daNghe, soMau } from '../chuyenngay.js';
 import { PhongTro } from '../tro.js';
 import { conQua } from '../luattro.js';
-import { HAN, NHA, TOP, TRAN, chuKy, ghiCup, gopNha, phanCua } from '../cup.js';
+import { HAN, NHA, TOP, TRAN, chuKy, daDk, ghiCup, gopNha, phanCua, ttDk } from '../cup.js';
+import { moHet } from '../luattro.js';
 import { chung, goi } from './chung.js';
 import { S, save } from './trangthai.js';
 import { icon, field, gioNay, snd } from './canh.js';
@@ -97,17 +98,29 @@ export const tro = new PhongTro({
     chung.cupLuc = -999;
     return thi && thi.khoa !== chuKy(gioNay()).khoa
       ? 'Đề tuần trước đã đóng nên ván này không tính điểm Cúp'
-      : !nha
-        ? ''
-        : them
-          ? `Thêm ${them} điểm Cúp cho ${nha}`
-          : truoc >= TRAN && (d || moi)
-            ? `Bạn đã góp đủ ${TRAN.toLocaleString('vi-VN')} điểm Cúp tuần này`
-            : d
-              ? `Ván này được ${d} điểm. Cúp Nhà chỉ cộng ${TOP} trò bạn cao điểm nhất trong tuần, trò này chưa lọt vào nên tổng chưa đổi`
-              : moi && phanCua(S, id, gioNay()).man >= HAN
-                ? `Trò này đã đủ ${HAN} màn tính điểm Cúp tuần này`
-                : '';
+      : !daDk(S, gioNay())
+        ? !moHet(S) || !(moi || thi)
+          ? ''
+          : ttDk(S, gioNay()) === 'moi'
+            ? 'Ván này chưa tính điểm Cúp. Về trại ghi tên trước 23:50 thì các ván sau được tính'
+            : ttDk(S, gioNay()) === 'cho'
+              ? 'Đang giờ chốt điểm. Sổ đăng ký thi mở lúc 16:40 hôm nay'
+              : 'Tuần này bạn không ghi tên thi nên ván này không tính điểm Cúp'
+        : chuKy(gioNay()).pha !== 'thi'
+          ? moi || thi
+            ? 'Đang giờ chốt điểm. Từ 17:00 các ván mới được tính điểm Cúp'
+            : ''
+          : !nha
+            ? ''
+            : them
+              ? `Thêm ${them} điểm Cúp cho ${nha}`
+              : truoc >= TRAN && (d || moi)
+                ? `Bạn đã góp đủ ${TRAN.toLocaleString('vi-VN')} điểm Cúp tuần này`
+                : d
+                  ? `Ván này được ${d} điểm. Cúp Nhà chỉ cộng ${TOP} trò bạn cao điểm nhất trong tuần, trò này chưa lọt vào nên tổng chưa đổi`
+                  : moi && phanCua(S, id, gioNay()).man >= HAN
+                    ? `Trò này đã đủ ${HAN} màn tính điểm Cúp tuần này`
+                    : '';
   },
   get S() {
     return S;

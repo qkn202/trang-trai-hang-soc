@@ -63,8 +63,8 @@ export const MAU = {
 };
 /**
  * Màu tự nhuộm, sơn được cả mái, tường và khung, không mua được. g-<giống>: gặt đủ NHUOM giỏ giống lạ đó. p<n>, n<n>:
- * đủ n món phù sa, n bài nấm. l<n>, h<n>: đủ n đơn của làng, n đơn cùng nhóm. y<n>: quà mốc Lộc của Tết. c<n>: n lần
- * đạt Vàng ở hội cân tuần. v<n>: đủ n món Fred và George giấu ở trại bạn. b-<bộ>: bày đủ một bộ đồ. a<n>: quà của một
+ * đủ n món phù sa, n bài nấm. l<n>, h<n>: đủ n đơn của làng, n đơn cùng nhóm. y<n>: quà mốc Lộc của Tết. u<n>: quà mốc
+ * huy chương (thanhtuu.js). c<n>: n lần đạt Vàng ở hội cân tuần. v<n>: đủ n món Fred và George giấu ở trại bạn. b-<bộ>: bày đủ một bộ đồ. a<n>: quà của một
  * người bạn thân.
  */
 export const NHUOM = 3;
@@ -96,6 +96,13 @@ export const DAT_MAU = {
     8: ['Ruy băng giải nhất', '#2a8fb0'],
   },
   v: { 8: ['Hồng kẹo nổ', '#dd5a9b'] },
+  u: {
+    1: ['Đồng thau', '#b5763c'],
+    2: ['Bạc ánh trăng', '#aeb9c6'],
+    3: ['Vàng ròng', '#e3ac1e'],
+    4: ['Áo choàng dạ hội', '#4d2f6e'],
+    5: ['Cực quang', '#4fc3a8'],
+  },
   a: {
     1: ['Tạp dề bác Molly', '#c4705c'],
     2: ['Hộp phích cắm', '#8c8f86'],
@@ -131,6 +138,8 @@ const MAU_THAN = [
   'fleur',
 ];
 export const mauThan = (w) => `a${MAU_THAN.indexOf(w) + 1}`;
+/** Màu u<n> mở ở mốc huy chương thứ mấy, khớp với MOC_TT trong thanhtuu.js. */
+export const MOC_MAU_TT = [2, 5, 8, 11, 12];
 const TU_NHUOM = Object.fromEntries([
   ...Object.entries(dsGiong()).map(([id, v]) => [`g-${id}`, [v[2], v[3], 0, 0, 1]]),
   ...Object.entries(DAT_MAU).flatMap(([l, M]) => Object.entries(M).map(([n, v]) => [`${l}${n}`, [...v, 0, 0, 1]])),
@@ -160,7 +169,9 @@ export const daNhuom = (s, id) =>
                       ? s?.canTuan?.mau
                       : id[0] === 'v'
                         ? s?.tham?.vat?.length
-                        : s?.nam?.bai) ?? 0) >= +id.slice(1);
+                        : id[0] === 'u'
+                          ? MOC_MAU_TT.filter((m) => m <= (s?.tt?.moc ?? 0)).length
+                          : s?.nam?.bai) ?? 0) >= +id.slice(1);
 /**
  * Đếm màu tự nhuộm đã có và tất cả, không kể màu của bộ đồ (đếm riêng ở khay Xây). Màu Tết và màu ba mùa lễ chỉ tính
  * khi đã được, để ngoài dịp lễ không ai thấy thiếu màu không kiếm được; màu của bạn thân và của đồ giấu ở trại bạn cũng
@@ -168,7 +179,7 @@ export const daNhuom = (s, id) =>
  */
 export const demNhuom = (s) => {
   const L = Object.keys(TU_NHUOM).filter(
-    (id) => !id.startsWith('b-') && (!['y', 'e', 'a', 'v'].includes(id[0]) || daNhuom(s, id)),
+    (id) => !id.startsWith('b-') && (!['y', 'e', 'a', 'v', 'u'].includes(id[0]) || daNhuom(s, id)),
   );
   return [L.filter((id) => daNhuom(s, id)).length, L.length];
 };
@@ -262,32 +273,9 @@ export function sachAo(ao, xem = false) {
 }
 /** Dọn áo của trại vừa mở: bỏ mục lạ, cởi thứ chưa mua hoặc chưa tới cấp. */
 export function dungAo(s) {
-  const ao = sachAo(s.ao);
-  if (ao)
-    for (const cho in PHAN)
-      for (const l in ao[cho] ?? {})
-        if (
-          !coAo(
-            {
-              ao,
-              capNhan: s.capNhan,
-              lai: s.lai,
-              phusa: s.phusa,
-              nam: s.nam,
-              lang: s.lang,
-              nhom: s.nhom,
-              tet: s.tet,
-              canTuan: s.canTuan,
-              tham: s.tham,
-              bo: s.bo,
-              than2: s.than2,
-              le: s.le,
-            },
-            l,
-            ao[cho][l],
-          )
-        )
-          delete ao[cho][l];
+  const ao = sachAo(s.ao),
+    moi = { ...s, ao }; /* cả trại, để nguồn màu thêm sau này không bị bỏ sót */
+  if (ao) for (const cho in PHAN) for (const l in ao[cho] ?? {}) if (!coAo(moi, l, ao[cho][l])) delete ao[cho][l];
   const r = sachAo(ao);
   if (r) s.ao = r;
   else delete s.ao;

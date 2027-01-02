@@ -1,6 +1,6 @@
 // Cúp Nhà trong trại
 import * as R from '../rules.js';
-import { HAN, NHA, TRAN, gopNha, tinhVu, cupThu, bangThu, traoCup } from '../cup.js';
+import { HAN, NHA, TRAN, daDk, gopNha, tinhVu, cupThu, bangThu, traoCup } from '../cup.js';
 import { BangCup } from '../bangcup.js';
 import { chung, goi } from './chung.js';
 import { mang, S, save } from './trangthai.js';
@@ -38,6 +38,7 @@ export const bangCup = new BangCup({
   luu: save,
   cup: null,
   lay: layCup,
+  dangKy: () => goi.moDangKy(),
   bang: (id) => (mang ? mang.bang(id) : Promise.resolve(bangThu(S, id, S.nha ?? 'Gryffindor', gioNay()))),
   moi: (id) => {
     snd.start();
@@ -99,7 +100,7 @@ export function viecCup(dt) {
     const { them, g0 } = mocCho;
     mocCho = null;
     hint(
-      `Mốc vụ mùa ${S.vu.moc}! ${them > 0 ? `Thêm ${them} điểm cho ${NHA[cupNay?.nha]?.vi ?? 'Nhà bạn'}.` : g0 >= TRAN ? `Bạn đã góp đủ ${TRAN.toLocaleString('vi-VN')} điểm tuần này.` : `Tuần này đã đủ ${HAN} mốc tính điểm.`}`,
+      `Mốc vụ mùa ${S.vu.moc}! ${!daDk(S, gioNay()) ? 'Ruộng đồng ghi thêm một vụ đẹp.' : them > 0 ? `Thêm ${them} điểm cho ${NHA[cupNay?.nha]?.vi ?? 'Nhà bạn'}.` : g0 >= TRAN ? `Bạn đã góp đủ ${TRAN.toLocaleString('vi-VN')} điểm tuần này.` : `Tuần này đã đủ ${HAN} mốc tính điểm.`}`,
       4.5,
     );
     snd.win();

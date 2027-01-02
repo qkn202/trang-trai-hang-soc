@@ -3,10 +3,11 @@
 // Phần còn lại nằm chờ, thành chấm đỏ ở nút Sổ trại hoặc nút Xây và một hàng đầu bảng Hôm nay, rồi mở vào lần quay về
 // sau. Tệp này không đụng màn hình.
 /**
- * Thứ tự đứng trước thì mở trước: hết chương, rồi thứ bắt buộc cho việc truyện kế tiếp, rồi tin vừa xảy ra, rồi lời
+ * Thứ tự đứng trước thì mở trước: sổ đăng ký thi Cúp Nhà chỉ mở một tối mỗi tuần, hết chương, rồi thứ bắt buộc cho việc truyện kế tiếp, rồi tin vừa xảy ra, rồi lời
  * giới thiệu theo thứ tự mở trong truyện.
  */
 export const UU_TIEN = [
+  'thi',
   'het',
   'luong',
   'vang',
@@ -19,12 +20,13 @@ export const UU_TIEN = [
   'nang',
   'hoi',
   'vun',
+  'tt',
   'can',
   'anh',
   'floo',
 ];
 /** Mấy bảng dựng lại được từ bản lưu thì ghi vào s.bangCho, tải lại trang không mất. Còn lại là tin của phiên này. */
-export const GIU_LAI = ['het', 'luong', 'so', 'homnay', 'nang', 'hoi', 'vun', 'can', 'anh', 'floo'];
+export const GIU_LAI = ['het', 'luong', 'so', 'homnay', 'nang', 'hoi', 'vun', 'tt', 'can', 'anh', 'floo'];
 
 export class HangDoi {
   /**
