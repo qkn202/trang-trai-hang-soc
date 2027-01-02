@@ -8,7 +8,7 @@ import * as R from '../src/rules.js';
 import * as C from '../src/cup.js';
 import { DS } from '../src/luattro.js';
 import { capTrai } from '../src/cap.js';
-import { loiChua, loiDk } from '../src/dangky.js';
+import { hanGhi, loiChua, loiDk } from '../src/dangky.js';
 import { kiem } from '../src/kiem.js';
 import { duocCup, khoNho, taoTrangTrai } from '../may-chu/trangtrai.js';
 import { soGop } from '../may-chu/cupnha.js';
@@ -124,12 +124,60 @@ if (kieu === 'luat') {
       [khong, co],
     );
   }
-  const cu = trai(vn('2027-01-05T10:00:00'));
-  ok(
-    'tuần đang chạy vẫn tính như cũ, không ai mất điểm',
-    C.ttDk(cu, vn('2027-01-05T10:00:00')) === 'cu' && C.ghiCup(cu, 'pvz', 5, true, vn('2027-01-05T10:00:00')) > 0,
-  );
+  {
+    /* riêng tuần 2027-W01: sổ mở từ 2/1 tới 3/1, khi tuần đã chạy từ tối 1/1 */
+    ok(
+      'tuần này mở từ 0 giờ 2/1 tới 23:50 Chủ nhật 3/1',
+      !dang('2027-01-01T23:59:59') &&
+        dang('2027-01-02T00:00:00') &&
+        dang('2027-01-03T23:49:59') &&
+        !dang('2027-01-03T23:50:00') &&
+        C.soDk(vn('2027-01-02T09:00:00')).khoa === '2027-W01' &&
+        C.soDk(vn('2027-01-03T23:50:00')).mo === THU6,
+    );
+    ok(
+      'hạn ghi đúng ngày',
+      hanGhi(vn('2027-01-02T09:00:00')) === '23:50 Chủ nhật 3/1' &&
+        hanGhi(vn('2027-01-03T09:00:00')) === '23:50 tối nay' &&
+        hanGhi(THU6) === '23:50 tối nay',
+      hanGhi(vn('2027-01-02T09:00:00')),
+    );
+    const t = vn('2027-01-02T09:00:00'),
+      a = trai(t),
+      dau = C.ghiCup(a, 'pvz', 8, true, t);
+    ok('chưa ghi tên: điểm được giữ mà chưa cộng cho Nhà', dau > 0 && C.gopNha(a, t).tong === 0 && !C.daDk(a, t));
+    const khong = chep(a);
+    ok('ghi tên thì điểm từ đầu tuần được cộng', C.dangKy(a, t + GIO) && C.gopNha(a, t + GIO).tong === dau);
+    ok('chơi tiếp thì cộng thêm', C.ghiCup(a, 'pvz', 9, true, t + 2 * GIO) > 0 && C.gopSo(a).tong > dau);
+    const sau = vn('2027-01-04T09:00:00');
+    ok(
+      'hết ngày 3/1 mà chưa ghi thì thôi tính',
+      C.ttDk(khong, sau) === 'dong' &&
+        !C.dangKy(khong, sau) &&
+        C.ghiCup(khong, 'pvz', 9, true, sau) === 0 &&
+        C.gopNha(khong, sau).tong === 0 &&
+        /8\/1/.test(loiDk(khong, sau).nho),
+      loiDk(khong, sau),
+    );
+    khong.cup.mon.pvz.moi = 6;
+    C.soCup(khong, THU6);
+    ok('không ghi tên thì không có quà tham gia tuần đó', khong.cup.tuan === 0 && !khong.cup.truoc.mon, khong.cup);
 
+    /* máy chủ: bản lưu từ trước khi có luật này có điểm mà chưa có tên, không bị báo */
+    const t0 = vn('2027-01-02T08:00:00'),
+      x = trai(t0);
+    C.soCup(x, t0);
+    x.cup.mon.pvz = { dau: 1, moi: 3, thi: '', van: 3 };
+    const y = chep(x);
+    R.denGio(y, t);
+    ok('điểm có sẵn mà chưa có tên thì máy chủ không báo', kiem(x, y, t0, t).ok, kiem(x, y, t0, t).loi);
+    C.dangKy(y, t);
+    ok('ghi tên tuần này thì sạch', kiem(x, y, t0, t + PHUT).ok, kiem(x, y, t0, t + PHUT).loi);
+    const z = chep(x);
+    R.denGio(z, sau);
+    z.cup.dk = t;
+    ok('gian: sáng thứ Hai mới thêm tên', kiem(x, z, t0, sau).loi.includes('cup-dk'));
+  }
   /* máy chủ soi */
   const t0 = THU6 - 10 * PHUT,
     goc = trai(t0);
@@ -460,13 +508,55 @@ if (kieu === 'toi') {
     async () => {
       /* tuần trước có chơi, mở trại lúc 15:54 rồi để qua giờ chốt điểm */
       const { p, dong } = await mo(THU6 - 46 * PHUT, (s) => {
-        s.cup = { khoa: '2027-W01', mon: { blocks: { dau: 1, moi: 6, thi: '', van: 6 } }, tuan: 0, xem: '' };
+        s.cup = {
+          khoa: '2027-W01',
+          mon: { blocks: { dau: 1, moi: 6, thi: '', van: 6 } },
+          tuan: 0,
+          xem: '',
+          dk: vn('2027-01-02T10:00:00'),
+        };
       });
       await p.waitForTimeout(2500);
       await yen(p);
       await lech(p, 48 * PHUT);
       ok('bảng mời hiện sau bảng trao cúp', await doiMoi(p));
       ok('quà tham gia tuần trước vẫn có', (await cup(p)).tuan > 0, await cup(p));
+      await dong();
+    },
+    async () => {
+      /* riêng tuần 2027-W01: sáng thứ Bảy 2/1, đã có điểm từ tối thứ Sáu */
+      const { p, dong } = await moKit(vn('2027-01-02T10:00:00'), (s) => {
+        s.cup = { khoa: '2027-W01', mon: { blocks: { dau: 1, moi: 4, thi: '', van: 4 } }, tuan: 0, xem: '2026-W53' };
+      });
+      ok('sáng thứ Bảy 2/1 bảng mời tự hiện', await doiMoi(p));
+      const t = await chu(p);
+      ok(
+        'bảng nói đúng hạn Chủ nhật và giữ điểm từ đầu tuần',
+        /23:50 Chủ nhật 3\/1/.test(t) && /từ đầu tuần được giữ/.test(t) && /17:00 1\/1 tới 16:00 8\/1/.test(t),
+        t,
+      );
+      await p.waitForTimeout(500);
+      await anh(p, 'rieng');
+      await yen(p);
+      const van = await thang(p, await vaoTro(p, 'sudoku'));
+      ok('chưa ghi tên: ván được giữ điểm', /Ván này được giữ điểm/.test(van) && /Chủ nhật 3\/1/.test(van), van);
+      await anh(p, 'rieng-van');
+      await p.click('#tro [data-k=ve]');
+      await p.waitForFunction("document.querySelector('#tro').hidden");
+      await yen(p);
+      await p.evaluate(() => trai.xemCup());
+      await p.click('button.hangDk');
+      await p.click('[data-thi]');
+      await p.click('.soThi .go');
+      await p.evaluate(() => trai.xemCup());
+      await p.waitForSelector('.hangDk.dk-co');
+      await p.waitForTimeout(400);
+      await anh(p, 'rieng-cup');
+      ok(
+        'ghi tên xong thì điểm từ đầu tuần đã cộng',
+        /Tuần này bạn góp (?!0 )[\d.]+ điểm/.test(await chu(p)),
+        await chu(p),
+      );
       await dong();
     },
   ];

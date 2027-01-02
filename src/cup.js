@@ -57,24 +57,36 @@ export function chuKy(ms) {
 /**
  * Sổ đăng ký thi: mở 16:40 thứ Sáu, hai mươi phút trước giờ vào tuần, đóng 23:50 cùng tối. Chủ game quyết 2027-01-02:
  * mở đủ mười một trò mới được ghi tên, có tên thì tuần đó mới tính điểm, không có tên vẫn chơi như thường.
- * DK_TU: tuần đầu tiên phải ghi tên; các tuần trước đó giữ như cũ để không ai mất điểm đang có.
+ * DK_TU: tuần đầu tiên phải ghi tên; các tuần trước đó giữ như cũ.
+ * DK_RIENG: tuần có giờ mở sổ riêng. Sổ mở khi tuần đã chạy nên điểm từ đầu tuần vẫn được ghi, chỉ cộng cho Nhà khi có
+ * tên. Chủ game quyết 2027-01-02: tuần 2027-W01 ghi tên từ 2/1 tới 3/1.
  */
-export const DK_TU = '2027-W02',
+export const DK_RIENG = {
+    '2027-W01': { mo: Date.UTC(2027, 0, 2) - VN, dong: Date.UTC(2027, 0, 3, 23, 50) - VN },
+  },
+  DK_TU = '2027-W01',
   DK_SOM = GIO / 3,
   DK_DAI = 6 * GIO + 50 * 60_000,
   DK_TRE = 2 * GIO; // DK_TRE: tên ghi đúng giờ mà mạng chậm thì máy chủ còn nhận tới chừng này sau giờ đóng sổ
 /** Sổ của tuần đang chạy, hoặc sổ sắp mở khi sổ tuần này đã đóng: { khoa, mo, dong, dang }. dang: đang mở ngay lúc này. */
 export function soDk(ms) {
   const k = chuKy(ms),
-    so = (tu) => ({ khoa: khoaTuan(tu + 7 * NGAY - GIO), mo: tu - DK_SOM, dong: tu + DK_DAI }),
-    q = ms < k.tu + DK_DAI ? so(k.tu) : so(k.tu + 7 * NGAY);
+    so = (tu) => {
+      const khoa = khoaTuan(tu + 7 * NGAY - GIO);
+      return { khoa, mo: tu - DK_SOM, dong: tu + DK_DAI, ...DK_RIENG[khoa] };
+    },
+    nay = so(k.tu),
+    q = ms < nay.dong ? nay : so(k.tu + 7 * NGAY);
   return { ...q, dang: ms >= q.mo };
 }
 export const canDk = (khoa) => khoa >= DK_TU;
-/** Tuần này điểm có được tính không: tuần chưa cần ghi tên, hoặc đã ghi tên. */
-export const daDk = (s, ms) => {
-  const c = soCup(s, ms);
-  return !canDk(c.khoa) || !!c.dk;
+/** Sổ tuần c có được tính điểm không: tuần chưa cần ghi tên, hoặc đã ghi tên. */
+const coTen = (c) => !canDk(c.khoa) || !!c.dk;
+export const daDk = (s, ms) => coTen(soCup(s, ms));
+/** Đang trong giờ mở sổ của một tuần riêng: ván thắng được giữ điểm, ghi tên thì cộng cả. */
+export const giuDiem = (ms) => {
+  const q = soDk(ms);
+  return q.dang && !!DK_RIENG[q.khoa];
 };
 /**
  * Người này đang ở đâu với sổ đăng ký: 'cu' tuần chưa cần ghi tên, 'co' đã ghi tên, 'moi' ghi được ngay, 'thieu' sổ
@@ -178,7 +190,7 @@ export function soCup(s, ms) {
     c = (s.cup ??= { khoa, mon: {}, tuan: 0, xem: '' });
   for (const id in c.mon) if (c.mon[id].moi === undefined) c.mon[id] = docMon(s, id);
   if (c.khoa !== khoa) {
-    const n = duMon(c).length;
+    const n = coTen(c) ? duMon(c).length : 0;
     c.truoc = { khoa: c.khoa, mon: n };
     c.tuan = n ? c.tuan + 1 : 0;
     c.khoa = khoa;
@@ -253,16 +265,16 @@ export function gopTu(L) {
   );
   return { mon, tong };
 }
-export const gopNha = (s, ms) => gopTu(MON.map((id) => [id, phanCua(s, id, ms).diem]));
+export const gopNha = (s, ms) => gopTu(daDk(s, ms) ? MON.map((id) => [id, phanCua(s, id, ms).diem]) : []);
 /** Như gopNha nhưng đọc đúng tuần đang ghi trong sổ, không sang tuần. */
-export const gopSo = (s) => gopTu(MON.map((id) => [id, diemSo(docMon(s, id))]));
+export const gopSo = (s) => gopTu(s.cup && coTen(s.cup) ? MON.map((id) => [id, diemSo(docMon(s, id))]) : []);
 /**
  * Ghi một ván thắng vào tuần này, trả về số điểm vừa thêm. man: số màn vừa qua; moi: lần đầu qua màn đó.
  * thi: { khoa, sao } khi là ván của Đề thi tuần khoa; thi lại thì giữ lần nhiều sao hơn. Giờ nghỉ chốt điểm và tuần
- * không ghi tên thì không ghi gì.
+ * không ghi tên thì không ghi gì, trừ lúc giuDiem.
  */
 export function ghiCup(s, id, man, moi, ms, thi = null) {
-  if (chuKy(ms).pha !== 'thi' || !MON.includes(id) || !daDk(s, ms)) return 0;
+  if (chuKy(ms).pha !== 'thi' || !MON.includes(id) || !(daDk(s, ms) || giuDiem(ms))) return 0;
   const c = soCup(s, ms),
     m = (c.mon[id] ??= rong());
   m.van += 1;
@@ -293,7 +305,7 @@ export const tangThi = (truoc, sau, id) => {
  */
 function kiemDk(cu, sau, nowMs) {
   const { dk, khoa, mon } = sau.cup;
-  if (dk === undefined) return !!cu.dk || (canDk(khoa) && Object.keys(mon).length > 0);
+  if (dk === undefined) return !!cu.dk || (canDk(khoa) && !DK_RIENG[khoa] && Object.keys(mon).length > 0);
   if (dk === cu.dk) return false;
   const q = Number.isSafeInteger(dk) ? soDk(dk) : null;
   return !q?.dang || q.khoa !== khoa || cu.dk !== undefined || !moHet(sau) || nowMs > q.dong + DK_TRE;

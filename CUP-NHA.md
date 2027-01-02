@@ -46,7 +46,9 @@ Chủ game chốt ngày 2027-01-02. Chỉ ai ghi tên mới được tính đi�
 - **Ai ghi được:** người đã mở đủ mười một trò.
 - **Giờ mở sổ:** thứ Sáu hằng tuần, từ 16:40 tới 23:50 giờ Việt Nam, cho tuần thi bắt đầu lúc 17:00 hôm đó. Trong giờ này game tự hiện bảng mời. Ai chọn không thi vẫn đổi ý được tới 23:50.
 - **Điểm tính từ lúc ghi tên.** Màn thắng trước đó không được cộng lại. Quá 23:50 thì chờ thứ Sáu sau.
-- **Tuần đầu áp dụng:** `2027-W02`, sổ mở lần đầu thứ Sáu 8/1/2027. Các tuần trước đó giữ như cũ, để không ai mất điểm đang có. Mốc này là `DK_TU` trong `src/cup.js`; Trại chuyển từ bản cũ sang chỉ mở sẵn tám trò, phải đi tới chương bốn mới đủ mười một, nên ngày HPVN bật bản 3D chưa ai ghi tên được. Khi biết ngày bật, chủ game cần chọn lại `DK_TU` cho muộn hơn để mấy tuần đầu vẫn có người thi; đổi một dòng này là đủ.
+- **Tuần đầu áp dụng:** `2027-W01`, tức tuần 1/1 tới 8/1/2027. Mốc này là `DK_TU` trong `src/cup.js`.
+- **Riêng tuần `2027-W01`**, chủ game cho ghi tên từ 0 giờ thứ Bảy 2/1 tới 23:50 Chủ nhật 3/1/2027. Sổ mở khi tuần đã chạy, nên điểm có từ tối 1/1 vẫn nằm trong `trai.cup.mon`, nhưng chỉ cộng cho Nhà khi có tên. Không ghi tên thì cả tuần không có điểm. Giờ riêng này là `DK_RIENG` trong `src/cup.js`; muốn mở giờ khác cho tuần nào thì thêm một dòng ở đó. Từ thứ Sáu 8/1 sổ mở theo giờ thường.
+- **Ngày HPVN bật bản 3D:** trại chuyển từ bản cũ sang chỉ mở sẵn tám trò, phải đi tới chương bốn mới đủ mười một, nên ngày HPVN bật bản 3D chưa ai ghi tên được. Khi biết ngày bật, chủ game cần chọn lại `DK_TU` cho muộn hơn để mấy tuần đầu vẫn có người thi; đổi một dòng này là đủ.
 - **Trại chưa mở đủ trò** không ghi tên được nên không có điểm Cúp, kể cả điểm nông trại.
 
 Mọi giờ trên tính ở `soDk()` trong `src/cup.js`. Máy chủ không phải tự mở hay đóng sổ.
@@ -135,7 +137,7 @@ Ván đang chơi dở của Đề thi có thêm ô `rec[trò].do.thi` là mã tu
 
 ## Ngày bắt đầu
 
-- Ghi tên thi bắt đầu từ tuần `2027-W02`. Nên báo trước cho người chơi: thứ Sáu phải vào game trong khoảng 16:40 tới 23:50 thì tuần đó mới có điểm.
+- Ghi tên thi bắt đầu từ tuần `2027-W01` (ghi trong hai ngày 2/1 và 3/1), từ tuần `2027-W02` ghi tối thứ Sáu. Nên báo trước cho người chơi: thứ Sáu phải vào game trong khoảng 16:40 tới 23:50 thì tuần đó mới có điểm.
 - Bật cùng lúc với bản 3D, đúng 17 giờ thứ Sáu, sau khi đã chốt và trả thưởng tuần cũ. Đừng đổi giữa tuần, vì điểm theo hạng và điểm cộng thẳng không so được với nhau.
 - Con số tổng của mỗi nhà sẽ lớn hơn trước nhiều lần. Nên đăng một thư báo trước vài ngày.
 - Hệ số cân quân số vẫn tính trên ba tuần gần nhất, dùng tiếp số liệu cũ.

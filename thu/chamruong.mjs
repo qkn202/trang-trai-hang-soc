@@ -116,6 +116,12 @@ await song(
       }
     };
     await yen(11);
+    /* chuyện trong ngày do chính người mời chơi kể thì ghim chuyện hiện thay ghim trò: nghe trước cho khỏi trùng */
+    await E(async () => {
+      const { nghe, chuyenNay } = await import('./src/chuyenngay.js'),
+        c = chuyenNay(trai.S);
+      if (c) nghe(trai.S, c);
+    });
     /** Dọn sân: mọi người đứng yên bên nhà, lùn ngủ, máy quay về chỗ thường, luống có đủ nước. */
     const don = async (o = {}) => {
       await yen(1);
@@ -126,6 +132,7 @@ await song(
         if (!S.that) S.t = 0.35;
         /* nhịp nhanh một ngày chỉ một phút: đặt lại ban ngày cho từng cảnh, kẻo gặp lời báo sáng mới hay đêm người
            về nhà */
+        S.weather = 'nang'; /* giờ thật có lúc mưa, người vào hiên thì ghim của họ ẩn */
         q.lun.k = 'an';
         q.lun.t = 900;
         q.lun.nhanh = false;

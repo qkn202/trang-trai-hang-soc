@@ -6,7 +6,8 @@ import { streamZ } from '../dat.js';
 import { daNghe, soMau } from '../chuyenngay.js';
 import { PhongTro } from '../tro.js';
 import { conQua } from '../luattro.js';
-import { HAN, NHA, TOP, TRAN, chuKy, daDk, ghiCup, gopNha, phanCua, ttDk } from '../cup.js';
+import { HAN, NHA, TOP, TRAN, chuKy, daDk, ghiCup, giuDiem, gopNha, phanCua, ttDk } from '../cup.js';
+import { hanGhi } from '../dangky.js';
 import { moHet } from '../luattro.js';
 import { chung, goi } from './chung.js';
 import { S, save } from './trangthai.js';
@@ -102,7 +103,9 @@ export const tro = new PhongTro({
         ? !moHet(S) || !(moi || thi)
           ? ''
           : ttDk(S, gioNay()) === 'moi'
-            ? 'Ván này chưa tính điểm Cúp. Về trại ghi tên trước 23:50 thì các ván sau được tính'
+            ? giuDiem(gioNay())
+              ? `Ván này được giữ điểm. Ghi tên trước ${hanGhi(gioNay())} thì mới cộng cho Nhà`
+              : `Ván này chưa tính điểm Cúp. Về trại ghi tên trước ${hanGhi(gioNay())} thì các ván sau được tính`
             : ttDk(S, gioNay()) === 'cho'
               ? 'Đang giờ chốt điểm. Sổ đăng ký thi mở lúc 16:40 hôm nay'
               : 'Tuần này bạn không ghi tên thi nên ván này không tính điểm Cúp'

@@ -25,7 +25,7 @@ import {
   giuVan,
 } from './luattro.js';
 import { DIEM_THI, HAN, TRAN, chuKy, daDk, deCua, gopNha, phanCua, tenDe, ttDk } from './cup.js';
-import { loiChua } from './dangky.js';
+import { hanGhi, loiChua } from './dangky.js';
 import { LOI_TRO as LOI, taiChuSau } from './chusau.js';
 import { veVan } from './mang.js';
 const TRAN_CHU = TRAN.toLocaleString('vi-VN');
@@ -196,7 +196,7 @@ export class PhongTro {
     const T = TRO[id];
     if (!de)
       return `<div class="row"><span><b>Đã qua đủ 150 màn</b><small>${chuKy(this.g.gio()).pha === 'thi' ? 'Tuần này bạn đã đủ màn tính điểm. Đề thi mới mở lúc 17 giờ thứ Sáu' : `Đang chốt điểm. ${tenDe(chuKy(this.g.gio()).khoa)} mới mở lúc 17 giờ hôm nay`}</small></span></div>`;
-    return `<div class="deThi"><h3>${tenDe(de.khoa)}, ${de.xong} trên ${de.so.length} màn</h3><p>${!daDk(this.g.S, this.g.gio()) ? (ttDk(this.g.S, this.g.gio()) === 'moi' ? 'Ghi tên thi trước 23:50 tối nay thì màn thi mới tính điểm. Chưa ghi vẫn lấy được sao.' : 'Tuần này bạn không ghi tên thi nên màn thi không tính điểm. Chơi vẫn lấy được sao.') : this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Thi thêm vẫn được sao và tên trên bảng.` : `Mỗi màn thi thắng được ${DIEM_THI[1]} điểm Cúp Nhà, đủ ba sao được ${DIEM_THI[3]}. Thi lại được để lấy đủ sao.`}</p><div class="man" style="${nenTro(T.tep)}">${de.so.map((q, i) => `<button data-thi="${q.man}" class="${q === de.ke ? 'nay' : ''}" aria-label="Màn thi ${i + 1}, lấy từ màn ${q.man}, ${q.sao ? `${q.sao} sao` : 'chưa thắng'}"><b>${i + 1}</b><i>${[1, 2, 3].map((n) => `<u class="${q.sao >= n ? 'on' : ''}">${SAO}</u>`).join('')}</i></button>`).join('')}</div></div>`;
+    return `<div class="deThi"><h3>${tenDe(de.khoa)}, ${de.xong} trên ${de.so.length} màn</h3><p>${!daDk(this.g.S, this.g.gio()) ? (ttDk(this.g.S, this.g.gio()) === 'moi' ? `Ghi tên thi trước ${hanGhi(this.g.gio())} thì màn thi mới tính điểm. Chưa ghi vẫn lấy được sao.` : 'Tuần này bạn không ghi tên thi nên màn thi không tính điểm. Chơi vẫn lấy được sao.') : this.duTran() ? `Bạn đã góp đủ ${TRAN_CHU} điểm Cúp Nhà tuần này. Thi thêm vẫn được sao và tên trên bảng.` : `Mỗi màn thi thắng được ${DIEM_THI[1]} điểm Cúp Nhà, đủ ba sao được ${DIEM_THI[3]}. Thi lại được để lấy đủ sao.`}</p><div class="man" style="${nenTro(T.tep)}">${de.so.map((q, i) => `<button data-thi="${q.man}" class="${q === de.ke ? 'nay' : ''}" aria-label="Màn thi ${i + 1}, lấy từ màn ${q.man}, ${q.sao ? `${q.sao} sao` : 'chưa thắng'}"><b>${i + 1}</b><i>${[1, 2, 3].map((n) => `<u class="${q.sao >= n ? 'on' : ''}">${SAO}</u>`).join('')}</i></button>`).join('')}</div></div>`;
   }
   /** Bản đồ 150 màn, mỗi trang 30 màn: chọn màn cũ để lấy đủ sao, thấy trước màn nào có chuyện kể. */
   banDo(id, trang = -1) {

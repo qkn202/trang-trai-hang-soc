@@ -270,7 +270,7 @@ Hai mươi mục của bản đề xuất nâng cấp 2027-01, làm ngày 1/1/20
   - Mười hai mốc quà: món bày, năm màu sơn `u1` tới `u5` (`src/ao.js`), ba khung quanh huy hiệu cấp trại. Không có Sickle, không có phân bón.
   - Đạt Vàng thì được danh hiệu, đeo một cái, bạn bè thấy cạnh tên trại.
   - Thêm thành tựu: thêm một mục vào `TT`. **Đừng nâng số trong `moc` của cái đã phát hành**, người đã nhận sẽ bị báo nhầm.
-- **Ghi tên thi Cúp Nhà** (luật ở `soDk`, `ttDk`, `dangKy` trong `src/cup.js`, bảng mời `src/dangky.js`): thứ Sáu 16:40 tới 23:50 giờ Việt Nam, người đã mở đủ mười một trò được mời ghi tên. Có tên mới tính điểm tuần. Tắt bảng mà chưa chọn thì một tiếng sau mới hỏi lại; chọn không thi thì thôi hỏi, vẫn đổi ý được ở Hôm nay hoặc bảng Cúp.
+- **Ghi tên thi Cúp Nhà** (luật ở `soDk`, `ttDk`, `dangKy` trong `src/cup.js`, bảng mời `src/dangky.js`): thứ Sáu 16:40 tới 23:50 giờ Việt Nam, người đã mở đủ mười một trò được mời ghi tên. Có tên mới tính điểm tuần. Riêng tuần 1/1 tới 8/1/2027 ghi từ 2/1 tới 23:50 Chủ nhật 3/1, điểm từ đầu tuần được giữ (`DK_RIENG`). Tắt bảng mà chưa chọn thì một tiếng sau mới hỏi lại; chọn không thi thì thôi hỏi, vẫn đổi ý được ở Hôm nay hoặc bảng Cúp.
 - **Xem trước**: `?dangky=1` ở bản thử mở bảng mời ngay, bấm nút nào cũng không ghi gì.
 - Bài thử: `thanhtuu.mjs` và `dangky.mjs`, mỗi bài có `luat`, `dt`, `pc`, `ngang`, `nho`. `dangky.mjs` có thêm `mang` (ghi tên qua trang HPVN giả) và `toi` (16:40 tới đúng lúc đang chơi trò, đang xây, đang thăm bạn, đang chốt điểm).
 

@@ -1,6 +1,6 @@
 // node mang.mjs [tên bài,...] : thử trại online bằng trang HPVN giả (thu/hpvn.html). Cần `npm run dev` ở cổng 5173,
 // hoặc đặt DIA.
-import { canDk, chuKy, soDk } from '../src/cup.js';
+import { DK_RIENG, canDk, chuKy, soDk } from '../src/cup.js';
 import { readFileSync } from 'node:fs';
 import { DIA, RA, moTrinhDuyet, song } from './trinhduyet.mjs';
 const MA = readFileSync(new URL(import.meta.url), 'utf8'),
@@ -607,10 +607,10 @@ const BAI = {
   },
   async cup() {
     // Cúp Nhà qua máy chủ: bảng tổng, bảng môn, bản lưu mang theo ô số màn cho máy chủ đọc. Trại mẫu đã ghi tên thi
-    // tuần này, vì từ tuần 2027-W02 không có tên thì không có điểm
+    // tuần này, vì không có tên thì không có điểm
     const q = soDk(Date.now() + (+process.env.LECH_NGAY || 0) * 86_400_000),
       khoa = chuKy(Date.now() + (+process.env.LECH_NGAY || 0) * 86_400_000).khoa,
-      dk = (q.khoa === khoa ? q.mo : q.mo - 7 * 86_400_000) + 60_000,
+      dk = (DK_RIENG[khoa]?.mo ?? (q.khoa === khoa ? q.mo : q.mo - 7 * 86_400_000)) + 60_000,
       ten = JSON.stringify({ khoa, mon: {}, tuan: 0, xem: '', ...(canDk(khoa) ? { dk } : {}) }),
       { p, loi, dong } = await mo('', { chep: `hpvn.chep(Object.assign(hpvn.sauChuong(), { cup: ${ten} }))` });
     const f = await vao(p);

@@ -695,7 +695,8 @@ Chơi vẫn y như cũ, chỉ đổi cách xếp. Bản đồ ở `SO-DO-MA.md`.
 ## Thành tựu và ghi tên thi Cúp Nhà (chủ game giao 2027-01-02)
 
 - [x] Thành tựu: 53 cái ba bậc, bảy chuyện bí mật, mười hai mốc quà, danh hiệu cho bạn bè thấy. Không có Sickle.
-- [x] Ghi tên thi: thứ Sáu 16:40 tới 23:50, chỉ người đã mở đủ mười một trò; không ghi tên thì chơi như thường, không tính điểm tuần. Lần đầu thứ Sáu 8/1/2027, tuần đang chạy giữ như cũ.
+- [x] Ghi tên thi: thứ Sáu 16:40 tới 23:50, chỉ người đã mở đủ mười một trò; không ghi tên thì chơi như thường, không tính điểm tuần. Tuần thường ghi tối thứ Sáu, lần đầu 8/1/2027.
+- [x] Riêng tuần 1/1 tới 8/1/2027: chủ game cho ghi tên từ 2/1 tới 23:50 Chủ nhật 3/1. Ghi tên thì điểm từ đầu tuần được giữ; không ghi thì tuần đó không tính.
 - [x] Mẫu máy chủ và `CUP-NHA.md`, `MAY-CHU.md`.
 - [x] Soát trước khi đưa lên mạng, cùng ngày. Đã sửa: màu sơn thưởng bị mất khi tải lại trang; thẻ giới thiệu tủ huy chương hiện lại mãi sau khi bấm Để sau; thẻ báo huy chương đã nhận rồi; "Hội nào cũng có mặt" đếm theo món nhặt thay vì việc xong (mốc nay là 3, 14, 30); đóng bảng mời thì một giờ thật sau mới hỏi lại; 16:00 tới 16:40 thứ Sáu nói nhầm là không thi; lời ở bảng trò và sau ván khi sổ còn mở; máy chủ phạt đúng tuần của bản lưu tới muộn; ô `farmScore` không có điểm tuần của người không ghi tên.
 - [ ] HPVN chép luật mới trước 16:40 thứ Sáu 8/1/2027.

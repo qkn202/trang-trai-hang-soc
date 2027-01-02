@@ -1,5 +1,5 @@
 // Sổ đăng ký thi Cúp Nhà: bảng mời ghi tên tối thứ Sáu, hàng ở Hôm nay và dòng trạng thái trong bảng Cúp. Luật ở cup.js.
-import { NHA, chuKy, dangKy, khongThi, soDk, thieuTro, ttDk } from './cup.js';
+import { NHA, chuKy, dangKy, giuDiem, khongThi, soDk, thieuTro, ttDk } from './cup.js';
 import { themHang } from './ngan.js';
 
 const VN = 7 * 3_600_000,
@@ -12,6 +12,12 @@ const VN = 7 * 3_600_000,
     const d = new Date(ms + VN);
     return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
   };
+const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'];
+/** "23:50 tối nay", hay "23:50 Chủ nhật 3/1" khi sổ mở nhiều ngày. */
+export const hanGhi = (ms) => {
+  const { dong } = soDk(ms);
+  return `${gioCua(dong)} ${ngayCua(dong) === ngayCua(ms) ? 'tối nay' : `${THU[new Date(dong + VN).getUTCDay()]} ${ngayCua(dong)}`}`;
+};
 /** "16:40 tới 23:50 thứ Sáu 8/1" */
 const khiMo = (q) => `${gioCua(q.mo)} tới ${gioCua(q.dong)} thứ Sáu ${ngayCua(q.mo)}`;
 
@@ -28,7 +34,7 @@ export function loiDk(s, ms) {
       : tt === 'moi'
         ? {
             ten: 'Sổ đăng ký thi đang mở',
-            nho: `Ghi tên trước ${gioCua(q.dong)} tối nay thì tuần này mới tính điểm.`,
+            nho: `Ghi tên trước ${hanGhi(ms)} thì tuần này mới tính điểm.`,
             nut: 'Ghi tên',
           }
         : tt === 'thieu'
@@ -49,7 +55,7 @@ export function loiDk(s, ms) {
 /** Một câu cho người chưa có tên trong sổ, hiện ở bảng mời của từng trò. */
 export const loiChua = (s, ms) =>
   ({
-    moi: 'Ghi tên thi trước 23:50 tối nay thì màn mới được tính điểm Cúp Nhà',
+    moi: `Ghi tên thi trước ${hanGhi(ms)} thì màn mới được tính điểm Cúp Nhà`,
     cho: 'Đang chốt điểm Cúp Nhà. Sổ đăng ký thi mở lúc 16:40',
   })[ttDk(s, ms)] ?? 'Tuần này chơi cho vui, không tính điểm Cúp Nhà';
 /**
@@ -61,14 +67,15 @@ export function moDangKy(g, { thu = false } = {}) {
   if (!thu && ttDk(g.S, ms) !== 'moi') return false;
   const q = soDk(ms),
     k = chuKy(q.mo),
+    giu = giuDiem(ms),
     nha = NHA[g.nha()],
     khien = nha ? g.khien(g.nha()) : '',
     tenNha = nha ? `Nhà ${nha.vi}` : 'Nhà của bạn';
   g.snd.pop();
   g.open(
     `<div class="soThi"><div class="speaker"><img src="assets/mat-percy.webp" alt="Percy"><div><h2>Đăng ký thi Cúp Nhà</h2><p>Tôi đang giữ sổ thí sinh tuần này. Cậu có ghi tên không?</p></div></div>
-    <div class="giayThi">${khien}<b>${tenNha}</b><small>Tuần thi từ 17:00 ${ngayCua(k.tu)} tới 16:00 ${ngayCua(k.den)}</small><span class="hanThi">Sổ đóng lúc <b>${gioCua(q.dong)}</b> tối nay</span></div>
-    <ul class="luatThi"><li class="co"><b>Ghi tên</b><span>Màn mới, màn thi và mốc vụ mùa từ ${ms < k.tu ? '17:00' : 'lúc này'} được cộng điểm cho Nhà.</span></li><li><b>Không ghi tên</b><span>Vẫn chơi đủ mười một trò, vẫn có sao và quà. Chỉ không tính điểm tuần.</span></li></ul>
+    <div class="giayThi">${khien}<b>${tenNha}</b><small>Tuần thi từ 17:00 ${ngayCua(k.tu)} tới 16:00 ${ngayCua(k.den)}</small><span class="hanThi">Sổ đóng lúc <b>${hanGhi(ms)}</b></span></div>
+    <ul class="luatThi"><li class="co"><b>Ghi tên</b><span>${giu ? 'Điểm bạn có từ đầu tuần được giữ, chơi tiếp thì cộng thêm cho Nhà.' : `Màn mới, màn thi và mốc vụ mùa từ ${ms < k.tu ? '17:00' : 'lúc này'} được cộng điểm cho Nhà.`}</span></li><li><b>Không ghi tên</b><span>Vẫn chơi đủ mười một trò, vẫn có sao và quà. Chỉ không tính điểm tuần.</span></li></ul>
     ${thu ? '<p class="phu">Đây là bản xem thử, bấm nút nào cũng không ghi gì.</p>' : ''}
     <button class="go wide" data-thi>Ghi tên thi tuần này</button><button class="plain" data-thoi>Tuần này chơi thôi</button></div>`,
     (b) => {
@@ -78,7 +85,7 @@ export function moDangKy(g, { thu = false } = {}) {
           g.luu();
         }
         b.querySelector('.soThi').innerHTML =
-          `<h2>Hẹn tuần sau nhé</h2><p>Tuần này bạn chơi thoải mái, không tính điểm. Đổi ý thì mở bảng Cúp Nhà trước ${gioCua(q.dong)}.</p><button class="go wide">Đồng ý</button>`;
+          `<h2>Hẹn tuần sau nhé</h2><p>Tuần này bạn chơi thoải mái, không tính điểm. Đổi ý thì mở bảng Cúp Nhà trước ${hanGhi(ms)}.</p><button class="go wide">Đồng ý</button>`;
         b.querySelector('.go').onclick = () => g.sheet.close();
         b.querySelector('.go').focus();
         g.sau?.(false);
@@ -98,7 +105,7 @@ export function moDangKy(g, { thu = false } = {}) {
         g.snd.win();
         g.phao?.();
         b.querySelector('.soThi').innerHTML =
-          `<div class="giayThi daKy">${khien}<b>Đã có tên trong sổ</b><small>${tenNha}, tuần ${ngayCua(k.tu)} tới ${ngayCua(k.den)}</small><i class="trien" aria-hidden="true">Đã ghi</i></div><p>${g.gio() < k.tu ? 'Mười bảy giờ bắt đầu tính điểm.' : 'Từ giờ màn nào qua được cũng tính điểm.'} Chúc bạn may mắn!</p><button class="go wide">Vào tuần thi</button>`;
+          `<div class="giayThi daKy">${khien}<b>Đã có tên trong sổ</b><small>${tenNha}, tuần ${ngayCua(k.tu)} tới ${ngayCua(k.den)}</small><i class="trien" aria-hidden="true">Đã ghi</i></div><p>${giu ? 'Điểm từ đầu tuần được giữ nguyên, chơi tiếp là có thêm.' : g.gio() < k.tu ? 'Mười bảy giờ bắt đầu tính điểm.' : 'Từ giờ màn nào qua được cũng tính điểm.'} Chúc bạn may mắn!</p><button class="go wide">Vào tuần thi</button>`;
         b.querySelector('.go').onclick = () => g.sheet.close();
         b.querySelector('.go').focus();
         g.sau?.(true);
@@ -119,8 +126,8 @@ themHang({
           hinh: 'cup',
           ten: 'Đăng ký thi Cúp Nhà',
           nho: s.cup.thoi
-            ? `Bạn chọn không thi. Đổi ý được tới ${gioCua(soDk(so.g.gio()).dong)}`
-            : `Sổ đóng lúc ${gioCua(soDk(so.g.gio()).dong)} tối nay`,
+            ? `Bạn chọn không thi. Đổi ý được tới ${hanGhi(so.g.gio())}`
+            : `Sổ đóng lúc ${hanGhi(so.g.gio())}`,
           nut: 'Ghi tên',
         }
       : null,

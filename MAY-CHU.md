@@ -802,6 +802,7 @@ Chép lại bằng `node may-chu/chep.mjs`. Tệp mới máy chủ cần: `src/t
 - `goiLai()` đã tính `cupTuan.thi`, `soGop()` đã bỏ qua người chưa ghi tên. Không phải viết thêm.
 - Mã `cup-dk` không gắn `nghi`. `save` ghi `dkSai: <mã tuần>` vào hồ sơ, `duocCup` trả `false` tới hết tuần đó. Trại và việc đổi Sickle không ảnh hưởng.
 - `restore` giữ tên đã ghi trong tuần (`giuTen`), vì sổ đóng rồi người chơi không ghi lại được.
+- Tuần `2027-W01` có giờ ghi tên riêng (`DK_RIENG` trong `src/cup.js`): bản lưu tuần đó có điểm mà chưa có tên là bình thường, `kiem()` không báo, `soGop()` không cộng cho tới khi có tên.
 - Game gửi bản lưu ngay sau khi ghi tên, không chờ lượt lưu định kỳ.
 - `remind` có thêm mã `thi`: lời nhắc lúc 16:40 thứ Sáu cho người đã mở đủ trò.
 

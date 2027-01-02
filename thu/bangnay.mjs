@@ -277,6 +277,7 @@ const LON = async (q = {}) => {
   for (const k in S.bag) S.bag[k] = 3;
   S.dem ??= {};
   S.dem.don = 40;
+  S.tt = { nhan: {}, moc: 0, deo: '', bm: [], cao: 0 }; /* đã xem thẻ giới thiệu tủ huy chương */
   S.weather = 'nang';
   S.t = 0.36;
   S.giua = 3;
@@ -286,6 +287,8 @@ const LON = async (q = {}) => {
   S.xu = 500;
   S.order = { ...T.R.EXTRA[13] };
   Object.assign(S, q);
+  /* đang giờ mở sổ thi Cúp Nhà thì hàng ghi tên chiếm một chỗ ở Làm ngay: trại này chọn không thi */
+  (await import('./src/cup.js')).khongThi(S, Date.now());
   T.R.sangNay(S);
   T.applyStage(false);
   T.bay();

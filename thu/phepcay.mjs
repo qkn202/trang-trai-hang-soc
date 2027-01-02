@@ -34,6 +34,7 @@ await song(
       for (const x in S.kim) S.kim[x] = 0;
       S.order = { ...R.EXTRA[0], need: { sup: 9, keo: 3 } };
       S.stats.harvests = 9;
+      S.tt = { nhan: {}, moc: 0, deo: '', bm: [], cao: 0 }; /* đã xem thẻ giới thiệu tủ huy chương */
       S.cho = null;
       R.doCho(S);
       R.dungVac(S);
